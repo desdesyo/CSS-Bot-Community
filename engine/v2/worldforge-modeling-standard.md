@@ -73,7 +73,11 @@ For each model, produce:
 
 Compare silhouette, proportions, key landmarks, negative spaces, colour regions and edge character. If the source view is distorted by perspective, do not compare raw pixel widths without camera/scale correction. Visual inspection must use the actual exported asset in the target viewer, not a temporary source canvas.
 
-## 8. Multi-view reconstruction path
+## 8. Mandatory human visual acceptance gate
+
+Technical checks, a successful GLB export, and a 14-view render do not establish that the asset resembles its references. For hard-surface game assets, the modeler exposes a separate user-controlled visual-acceptance action after the technical final audit and GLB round-trip pass. The reviewer must inspect front, rear, left, right, top, and oblique views against confirmed references, checking silhouette, proportions, landmarks, openings/negative spaces, and material regions. Record model ID, timestamp, and reviewed views. Any geometry change invalidates this approval. `accept_artifact` remains blocked until this evidence exists for the currently active model.
+
+## 9. Multi-view reconstruction path
 
 When there are enough photographs:
 1. Require overlap and different camera positions; target at least three views covering each important surface.
@@ -85,7 +89,7 @@ When there are enough photographs:
 
 COLMAP is the preferred free/open-source reference implementation for this route. Do not try to run a full dense reconstruction on a low-memory mobile browser; use a desktop/headless worker or treat it as an optional offline job. The current browser-only single-photo path remains useful for low-cost props, but it is not a substitute.
 
-## 9. Performance policy
+## 10. Performance policy
 
 - Use a deterministic working resolution and a documented triangle budget.
 - Keep high-detail source geometry separate from runtime LODs.
@@ -93,7 +97,7 @@ COLMAP is the preferred free/open-source reference implementation for this route
 - Measure actual frame time on the target device. Polygon count alone is not a performance measurement.
 - Never lower quality arbitrarily. Profile first, then choose a controlled LOD/texture strategy.
 
-## 10. Free technical references
+## 11. Free technical references
 
 - Blender Remeshing / Retopology: https://docs.blender.org/manual/en/4.5/modeling/meshes/retopology.html
 - Blender Bevel Modifier: https://docs.blender.org/manual/en/5.4/modeling/modifiers/generate/bevel.html
@@ -103,7 +107,7 @@ COLMAP is the preferred free/open-source reference implementation for this route
 
 These references explain tool behavior and capture requirements. The modeler must implement and test the relevant operations rather than merely repeat the terminology.
 
-## 11. Mandatory production SfM/MVS reconstruction pipeline
+## 12. Mandatory production SfM/MVS reconstruction pipeline
 
 This section is binding implementation guidance. It supersedes any assumption that silhouette extrusion, mirrored backs, primitive fitting, or visual hulls are equivalent to photogrammetry.
 
