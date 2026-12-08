@@ -1,0 +1,74 @@
+{
+  "schemaVersion": 1,
+  "modelId": "tec9-r4-authored-independent-v2",
+  "evidence": {
+    "blockoutSnapshot": {
+      "id": "TEC-9 · R4 Independent Authored Master v2:blockout:1796721759138",
+      "stage": "blockout",
+      "meshCount": 26,
+      "vertexCount": 4924,
+      "triangleCount": 4216,
+      "geometryHash": "3463f3ec",
+      "persisted": true
+    },
+    "highPolySnapshot": {
+      "id": "TEC-9 · R4 Independent Authored Master v2:high-poly-master:1796722633757",
+      "stage": "high-poly-master",
+      "meshCount": 26,
+      "vertexCount": 4924,
+      "triangleCount": 4216,
+      "geometryHash": "9e8310bc",
+      "persisted": true
+    },
+    "referenceSetVerified": true,
+    "referenceCount": 2,
+    "lowPoly": {
+      "sourceTriangles": 4216,
+      "outputTriangles": 3836,
+      "reductionRatio": 0.09013282732447814,
+      "outputMeshCount": 26
+    },
+    "topologyAudit": null,
+    "uvAudit": null,
+    "bake": null,
+    "pbrAudit": null,
+    "visualReview": null
+  },
+  "snapshots": [],
+  "executionState": {
+    "mfgPipeline": null,
+    "published": null,
+    "mfgFinalPipeline": null,
+    "accepted": null
+  },
+  "savedAt": "2026-12-08T11:56:09.214Z",
+  "stageBefore": "low-poly",
+  "stageAfter": "topology",
+  "stageResult": {
+    "ok": true,
+    "modelId": "tec9-r4-authored-independent-v2",
+    "completedStage": {
+      "id": "low-poly",
+      "label": "Low Poly",
+      "action": "create_mfg_low_poly",
+      "result": {
+        "ok": true,
+        "sourceTriangles": 4216,
+        "outputTriangles": 3836,
+        "reductionRatio": 0.09013282732447814,
+        "meshCount": 26
+      }
+    },
+    "currentStage": "topology",
+    "currentStageLabel": "Топология",
+    "completed": 5,
+    "total": 14,
+    "confirmedChecks": [
+      "method",
+      "references",
+      "blockout",
+      "high-poly",
+      "low-poly"
+    ]
+  }
+}
