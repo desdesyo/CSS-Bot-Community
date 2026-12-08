@@ -96,18 +96,34 @@ def render_step(sr: int, seed: int, env_name: str, recipe: dict, variant: int = 
 def render_group(sr: int, seed: int, env_name: str, template: dict, task: dict) -> np.ndarray:
     recipe = template["recipe"]
     events = task.get("sequence", {}).get("events", [])
+    rng = random.Random(seed)
     if not events:
-        interval = recipe["default_interval_seconds"]
-        events = [{"asset_template": recipe["step_template"], "at_seconds": i * interval, "gain": 1.0, "variation": i % 2} for i in range(12)]
+        # Seeded cumulative timing and gain variation prevents a mechanically repeated cadence.
+        interval = float(recipe["default_interval_seconds"])
+        timing = float(recipe.get("timing_variation_percent", 0)) / 100
+        gain_variation = float(recipe.get("gain_variation_percent", 0)) / 100
+        events = []
+        cursor = 0.0
+        for i in range(12):
+            if i:
+                cursor += interval * (1 + rng.uniform(-timing, timing))
+            gain = 1 + rng.uniform(-gain_variation, gain_variation)
+            events.append({
+                "asset_template": recipe["step_template"],
+                "at_seconds": cursor,
+                "gain": gain,
+                "variation": i % 2
+            })
     starts = [float(e["at_seconds"]) for e in events]
     if starts != sorted(starts):
         raise ValueError("sequence events must be ordered by at_seconds")
     pieces = []
     end = 0
+    step_recipe = next(t["recipe"] for t in CATALOG["templates"] if t["id"] == recipe["step_template"])
     for i, event in enumerate(events):
         if event["asset_template"] != recipe["step_template"]:
             raise ValueError("group references an unregistered child template")
-        step = render_step(sr, seed, env_name, CATALOG["templates"][0]["recipe"], int(event.get("variation", i % 2)))
+        step = render_step(sr, seed, env_name, step_recipe, int(event.get("variation", i % 2)))
         start = int(starts[i] * sr)
         end = max(end, start + len(step))
         pieces.append((start, step * float(event.get("gain", 1.0))))
@@ -116,7 +132,6 @@ def render_group(sr: int, seed: int, env_name: str, template: dict, task: dict) 
         mix[start:start+len(piece)] += piece
     peak = max(1e-9, float(np.max(np.abs(mix))))
     return mix / max(1.0, peak / 0.88)
-
 def process(path: Path) -> None:
     task = json.loads(path.read_text(encoding="utf-8"))
     task_id = task.get("task_id", path.stem)
