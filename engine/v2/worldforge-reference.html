@@ -2175,7 +2175,8 @@ async exportMfgCheckpoint(){
  };
  const state=window.__WORLDFORGE_LAST_EXECUTION_STATE__||{};
  const executionState={mfgPipeline:state.mfgPipeline||null,published:state.published||null,mfgFinalPipeline:state.mfgFinalPipeline||null,accepted:state.accepted||null};
- return {schemaVersion:1,modelId:activeModelId,evidence,lowPolyBase64,snapshots:await listMfgSnapshots(activeModelId),executionState};
+ const lowPolyGeometry=activeMfgLowPoly?.root?mfgMeshes(activeMfgLowPoly.root).map(mesh=>({name:mesh.name,vertexCount:mesh.getTotalVertices?.()||0,indices:Array.from(mesh.getIndices?.()||[]),uv0:Array.from(mesh.getVerticesData?.(B.VertexBuffer.UVKind)||[])})):null;
+ return {schemaVersion:1,modelId:activeModelId,evidence,lowPolyBase64,lowPolyGeometry,snapshots:await listMfgSnapshots(activeModelId),executionState};
 },
 async restoreMfgCheckpoint(checkpoint={}){
  if(checkpoint.schemaVersion!==1)throw new Error("Unsupported WorldForge checkpoint schema.");
@@ -2210,25 +2211,24 @@ async restoreMfgCheckpoint(checkpoint={}){
   pbrAudit:evidence.pbrAudit||null,
   visualReview:evidence.visualReview||null
  };
- // GLB round-trip may restore a valid triangle mesh without carrying its UV0 buffers.
- // Rehydrate the already-approved Low Poly UV stage from the restored geometry only.
- if(evidence.uvAudit?.passed&&activeMfgLowPoly?.root){
+ // Restore UV0 and triangle indices as data on the imported Low Poly meshes.
+ // This avoids replacing scene meshes/materials during checkpoint restoration.
+ if(Array.isArray(checkpoint.lowPolyGeometry)&&activeMfgLowPoly?.root){
   const restoredMeshes=mfgMeshes(activeMfgLowPoly.root);
-  const missingUvMeshes=restoredMeshes.filter(mesh=>!mesh.getVerticesData?.(B.VertexBuffer.UVKind));
-  if(missingUvMeshes.length){
-   for(const mesh of missingUvMeshes){
-    const indices=mesh.getIndices?.(),vertexCount=mesh.getTotalVertices?.()||0;
-    if(!indices?.length){
-     if(vertexCount<3||vertexCount%3!==0)throw new Error('Low Poly checkpoint cannot restore UV0 safely: '+mesh.name+' has no indices and '+vertexCount+' vertices.');
-     mesh.setIndices(Array.from({length:vertexCount},(_,index)=>index));
-    }
-   }
-   const rehydrated=unwrapMfgTriangleAtlas(B,scene,missingUvMeshes,{padding:0.025,maxVertices:120000});
-   if(!rehydrated?.ok||rehydrated.meshCount!==missingUvMeshes.length)throw new Error('Low Poly checkpoint UV0 rehydration did not process every affected mesh.');
+  const byName=new Map(restoredMeshes.map(mesh=>[mesh.name,mesh]));
+  for(const saved of checkpoint.lowPolyGeometry){
+   const mesh=byName.get(saved.name);
+   if(!mesh)throw new Error('Low Poly checkpoint mesh missing during UV restore: '+saved.name);
+   const vertexCount=mesh.getTotalVertices?.()||0;
+   if(vertexCount!==saved.vertexCount)throw new Error('Low Poly checkpoint vertex count changed for '+saved.name+': expected '+saved.vertexCount+', got '+vertexCount);
+   if(!Array.isArray(saved.indices)||!saved.indices.length||saved.indices.length%3!==0)throw new Error('Low Poly checkpoint has invalid saved indices: '+saved.name);
+   if(!Array.isArray(saved.uv0)||saved.uv0.length!==vertexCount*2)throw new Error('Low Poly checkpoint has invalid saved UV0: '+saved.name);
+   mesh.setIndices(saved.indices);
+   mesh.setVerticesData(B.VertexBuffer.UVKind,saved.uv0,true,2);
   }
-  const restoredUvAudit=inspectMfgUV(B,mfgMeshes(activeMfgLowPoly.root));
-  if(!restoredUvAudit.passed)throw new Error('Low Poly checkpoint UV0 rehydration failed audit: '+JSON.stringify(restoredUvAudit.reports.filter(item=>!item.valid)));
-  activeMfgEvidence.uvAudit=restoredUvAudit;
+  const restoredUvAudit=inspectMfgUV(B,restoredMeshes);
+  if(evidence.uvAudit?.passed&&!restoredUvAudit.passed)throw new Error('Low Poly checkpoint UV0 restore failed audit: '+JSON.stringify(restoredUvAudit.reports.filter(item=>!item.valid)));
+  if(evidence.uvAudit?.passed)activeMfgEvidence.uvAudit=restoredUvAudit;
  }
  if(evidence.bake&&activeMfgLowPoly?.root){
   const meshes=activeMfgLowPoly.root.getChildMeshes(false);
