@@ -81,7 +81,7 @@ test("AUTOPILOT.RUN_CURRENT_STAGE executes exactly one allowed stage without the
 });
 
 test("persistent typed command center is mounted in the independent modeler",()=>{
- assert.ok(modelerHtml.includes("worldforge-command-database.mjs?v=7-autopilot-commands"));
+ assert.ok(modelerHtml.includes("worldforge-command-database.mjs?v=8-mfg-reference-commands"));
  assert.ok(modelerHtml.includes("window.worldForgeCommandCenter"));
  assert.ok(modelerHtml.includes("run_modeler_command"));
  assert.ok(modelerHtml.includes("commandManifest:activeModelRoot?worldForgeCommandManifest():null"));
