@@ -63,47 +63,40 @@ try {
     console.log("Restored MAIN checkpoint:", JSON.stringify(restored));
   }
 
-  const before = await page.evaluate(() => window.worldForgeCommandCenter.execute({ op: "AUTOPILOT.INSPECT" }));
-  console.log("Autopilot before:", JSON.stringify({ currentStage: before.currentStage, completed: before.completed, total: before.total, pending: before.pendingChecks?.map(x => x.id) }));
-  const manualStages = new Set(["references", "blockout", "high-poly", "visual-review", "acceptance"]);
-  if (before.complete || before.currentStage === "complete") {
+  const profile = await page.evaluate(() => window.__WORLDFORGE_WORKSPACE__.automationProfile);
+  if (profile?.schema !== "solo.worldforge.automation/v1" || profile.projectId !== projectId || profile.sourceOfTruth !== "main") {
+    throw new Error("The WorldForge modeler does not expose the pinned R4 MAIN automation contract.");
+  }
+  const before = await page.evaluate(() => window.__WORLDFORGE_WORKSPACE__.inspectAutomation());
+  console.log("Pinned WorldForge automation profile:", JSON.stringify(profile));
+  console.log("Autopilot before:", JSON.stringify({ currentStage: before.currentStage, completed: before.completed, total: before.total, pendingChecks: before.pendingChecks?.map(x => x.id) }));
+  const cycle = await page.evaluate(() => window.__WORLDFORGE_WORKSPACE__.runAutomationStage());
+  if (cycle.status === "complete") {
     console.log("All stages already complete. No model changes needed.");
     await writeSummary({ status: "complete", before, pageErrors });
     process.exitCode = 0;
-  } else if (manualStages.has(before.currentStage)) {
-    console.log("Safe stop: this stage requires user input or visual approval; it will not be auto-confirmed:", before.currentStage);
-    await writeSummary({ status: "awaiting-user", before, pageErrors });
+  } else if (cycle.status === "awaiting-user") {
+    console.log("Safe stop at modeler-owned manual approval gate:", cycle.before.currentStage);
+    await writeSummary({ status: "awaiting-user", before: cycle.before, pageErrors });
     process.exitCode = 0;
-  } else {
-    if (before.currentStage === "uv") {
-      const uv = await page.evaluate(() => window.worldForgeCommandCenter.execute({ op: "MFG.UV.INSPECT" }));
-      console.log("Low Poly UV0 preflight:", JSON.stringify({ passed: uv.report?.passed, meshCount: uv.report?.meshCount, invalidMeshes: uv.report?.invalidMeshes }));
-      if (uv.report?.passed !== true) {
-        const unwrap = await page.evaluate(() => window.worldForgeCommandCenter.execute({ op: "MFG.UV.UNWRAP_LOW_POLY" }));
-        if (unwrap?.ok !== true || unwrap.audit?.passed !== true) throw new Error("Supported Low Poly UV unwrap did not pass its real audit: " + JSON.stringify(unwrap));
-        console.log("Applied existing MFG.UV.UNWRAP_LOW_POLY command:", JSON.stringify({ meshCount: unwrap.meshCount, triangles: unwrap.triangleCount, auditPassed: unwrap.audit.passed }));
-      }
-    }
-    const result = await page.evaluate(() => window.worldForgeCommandCenter.execute({ op: "AUTOPILOT.RUN_CURRENT_STAGE" }));
-    const after = await page.evaluate(() => window.worldForgeCommandCenter.execute({ op: "AUTOPILOT.INSPECT" }));
-    if (!result?.ok || after.currentStage === before.currentStage) {
-      throw new Error("The current stage did not produce verified progress: " + JSON.stringify({ result, after }));
-    }
+  } else if (cycle.status === "stage-passed") {
     const model = await page.evaluate(async () => {
       const workspace = window.__WORLDFORGE_WORKSPACE__;
       const glb = await workspace.exportGLBBase64();
       const checkpoint = await workspace.exportMfgCheckpoint();
       return { glb, checkpoint, metadata: workspace.getRemoteStateMetadata() };
     });
-    if (model.checkpoint.modelId !== projectId || !model.glb?.base64) throw new Error("Checkpoint export does not match the protected R4 project.");
-    await persistMainCheckpoint({ model, after, before, result, pageErrors });
-    await writeSummary({ status: "stage-saved", before, after, result, pageErrors });
-    if (!manualStages.has(after.currentStage) && after.currentStage !== "complete") {
+    if (model.checkpoint.modelId !== profile.projectId || !model.glb?.base64) throw new Error("Checkpoint export does not match the modeler-pinned R4 project.");
+    await persistMainCheckpoint({ model, after: cycle.after, before: cycle.before, result: cycle.result, pageErrors });
+    await writeSummary({ status: "stage-saved", before: cycle.before, after: cycle.after, result: cycle.result, pageErrors });
+    if (!profile.manualGates.includes(cycle.after.currentStage) && cycle.after.currentStage !== "complete") {
       await dispatchNextRun();
-      console.log("Next single-stage run queued.");
+      console.log("Next single-stage run queued by the pinned WorldForge runner.");
     } else {
-      console.log("Runner paused at user gate:", after.currentStage);
+      console.log("Runner paused at modeler-owned approval gate:", cycle.after.currentStage);
     }
+  } else {
+    throw new Error("Unknown WorldForge automation cycle status: " + cycle.status);
   }
 } catch (error) {
   console.error(error?.stack || error);
