@@ -1,3 +1,4 @@
+import { validateWorldForgeCommand } from "./worldforge-command-database.mjs";
 // Safe, explicit command contract for remote control of the live WorldForge page.
 export const WORLDFORGE_CONTROL_SCHEMA = "solo.worldforge.control/v1";
 const plain = value => Boolean(value) && typeof value === "object" && !Array.isArray(value);
@@ -44,6 +45,10 @@ export function validateWorldForgeControlCommand(command, index = 0) {
   const allowed = (value, values, label) => { if (!values.includes(value)) fail("command " + index + " has unsupported " + label); };
   switch (command.op) {
     case "inspect": case "describe_model": case "unwrap_uv0": case "apply_modifier_stack": case "discard_modifier_stack": case "export_glb": case "evaluate_spatial": case "mfg_preflight":
+      break;
+    case "run_modeler_command":
+      if (!plain(a.command)) fail("typed modeler command must be an object");
+      try { validateWorldForgeCommand(a.command); } catch (error) { fail("invalid typed modeler command: " + error.message); }
       break;
     case "set_model_identity": requiredString("modelId"); requiredString("name"); if(!/^[a-z0-9][a-z0-9._-]{2,63}$/i.test(a.modelId) || a.name.length>100) fail("invalid model identity"); break;
     case "open_model":
