@@ -68,3 +68,10 @@ test("command templates are all accepted by the runtime validator",()=>{
   assert.doesNotThrow(()=>validateWorldForgeCommand(copy),item.command);
  }
 });
+
+test("modifier stack control commands are present and validated",()=>{
+ for(const op of ["GEOMETRY.STACK.INSPECT","GEOMETRY.STACK.APPLY","GEOMETRY.STACK.DISCARD","GEOMETRY.STACK.REFRESH"]){
+  assert.equal(validateWorldForgeCommand({op}).op,op);
+  assert.ok(WORLDFORGE_COMMAND_TEMPLATES.some(item=>item.command===op));
+ }
+});
