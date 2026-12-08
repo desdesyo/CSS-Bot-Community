@@ -16,8 +16,9 @@ const HARD_SURFACE_STAGES = Object.freeze([
   { id: "pbr", label: "PBR-материалы", tool: "inspect_mfg_pbr", evidence: "Материалы Low Poly проверены по типу, параметрам и назначенным текстурам." },
   { id: "pipeline-audit", label: "Сводный аудит этапов", tool: "audit_mfg_pipeline", evidence: "Каждый обязательный этап имеет проверяемое свидетельство; неподдерживаемые операции остаются блокерами." },
   { id: "export-roundtrip", label: "Экспорт и повторный импорт", tool: "publish_current_model", evidence: "GLB экспортирован, повторно импортирован и передан в библиотеку без потери геометрии." },
-  { id: "final-audit", label: "Финальная приёмка", tool: "audit_mfg_final", evidence: "Повторная проверка после экспорта пройдена; техническая и художественная оценки разделены." },
-  { id: "acceptance", label: "Приёмка ассета", tool: "accept_artifact", evidence: "Технические критерии пройдены; художественное сходство подтверждено отдельной визуальной оценкой." }
+  { id: "final-audit", label: "Финальный технический аудит", tool: "audit_mfg_final", evidence: "Экспортированный GLB повторно импортирован; геометрия, материалы и ракурсы повторно проверены." },
+  { id: "visual-review", label: "Ручная сверка с референсами", tool: "confirm_visual_similarity", evidence: "Пользователь осмотрел итоговую модель в шести ракурсах и подтвердил пропорции, силуэт, детали и негативные пространства." },
+  { id: "acceptance", label: "Приёмка ассета", tool: "accept_artifact", evidence: "Все технические gates пройдены, а художественное сходство отдельно подтверждено пользователем." }
 ]);
 
 const HARD_SURFACE_MODEL_IDS = new Set(["p90", "tec9", "ak74", "mp5a3-r4"]);
