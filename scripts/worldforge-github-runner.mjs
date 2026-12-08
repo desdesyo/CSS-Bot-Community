@@ -76,10 +76,10 @@ try {
     process.exitCode = 0;
   } else {
     if (before.currentStage === "uv") {
-      const uv = await page.evaluate(() => window.worldForgeCommandCenter.execute({ op: "run_modeler_command", args: { command: { op: "MFG.UV.INSPECT" } } }));
+      const uv = await page.evaluate(() => window.worldForgeCommandCenter.execute({ op: "MFG.UV.INSPECT" }));
       console.log("Low Poly UV0 preflight:", JSON.stringify({ passed: uv.report?.passed, meshCount: uv.report?.meshCount, invalidMeshes: uv.report?.invalidMeshes }));
       if (uv.report?.passed !== true) {
-        const unwrap = await page.evaluate(() => window.worldForgeCommandCenter.execute({ op: "run_modeler_command", args: { command: { op: "MFG.UV.UNWRAP_LOW_POLY" } } }));
+        const unwrap = await page.evaluate(() => window.worldForgeCommandCenter.execute({ op: "MFG.UV.UNWRAP_LOW_POLY" }));
         if (unwrap?.ok !== true || unwrap.audit?.passed !== true) throw new Error("Supported Low Poly UV unwrap did not pass its real audit: " + JSON.stringify(unwrap));
         console.log("Applied existing MFG.UV.UNWRAP_LOW_POLY command:", JSON.stringify({ meshCount: unwrap.meshCount, triangles: unwrap.triangleCount, auditPassed: unwrap.audit.passed }));
       }
