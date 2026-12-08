@@ -52,6 +52,13 @@ test("hard-surface pipeline audit uses a real blocking comparison", () => {
   assert.doesNotMatch(modelerHtml, /if\(!getMandatoryModelingPipeline\(activeModelId\)\.enforcement===['"]blocking['"]\)/);
 });
 
+test("MFG Blockout and High Poly evidence round-trips with the persisted GLB",()=>{
+ assert.ok(modelerHtml.includes("mfgEvidence:activeMfgEvidence.modelId===activeModelId"));
+ assert.ok(modelerHtml.includes("if(metadata.mfgEvidence&&typeof metadata.mfgEvidence==="+"\"object\""+")"));
+ assert.ok(modelerHtml.includes("mfgEvidence:{blockoutSnapshot:activeMfgEvidence.blockoutSnapshot||null,highPolySnapshot:activeMfgEvidence.highPolySnapshot||null}"));
+ assert.ok(modelerHtml.includes("if(op==='MFG.HIGH_POLY.SAVE')"));
+});
+
 test("Blockout snapshot is saved through the typed MFG command before autopilot verification",()=>{
  assert.ok(modelerHtml.includes("if(op==='MFG.BLOCKOUT.SAVE')"));
  assert.ok(modelerHtml.includes("await saveMfgStage('blockout')"));
