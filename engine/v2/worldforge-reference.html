@@ -666,6 +666,7 @@ function createProductionAgentRegistry(state){
   const references=await listWorldForgeReferences().catch(()=>[]);
   const topology=evidence.topologyAudit,uv=evidence.uvAudit,pbr=evidence.pbrAudit,low=evidence.lowPoly,bake=evidence.bake;
   const stages=[
+   {id:'method-selection',label:'Выбор реального метода моделирования и перечень поддерживаемых операций',complete:!!root?.metadata?.worldForge?.mfgMethod?.key&&Array.isArray(root.metadata.worldForge.mfgMethod.supportedOperations)},
    {id:'reference-intake',label:'Референсы: 2+ сохранённых фото и ручное подтверждение',complete:references.length>=2&&evidence.referenceSetVerified===true},
    {id:'high-poly-blockout',label:'Утверждённый Blockout: геометрия сохранена в IndexedDB',complete:!!evidence.blockoutSnapshot?.persisted&&evidence.blockoutSnapshot.meshCount>0},
    {id:'high-poly-detail',label:'High Poly Master: отдельная сохранённая версия с изменённой геометрией',complete:!!evidence.highPolySnapshot?.persisted&&evidence.highPolySnapshot.triangleCount>0&&evidence.highPolySnapshot.geometryHash!==evidence.blockoutSnapshot?.geometryHash&&meshes.length>0},
@@ -793,11 +794,11 @@ function renderMandatoryModelingPipeline(){
  const execution=window.__WORLDFORGE_LAST_EXECUTION_STATE__||{};
  const stages=pipeline.stages;
  const passed={
-  method:!!activeModelRoot&&!!activeModelId,
-  references:evidence.referenceSetVerified===true,
+  method:!!activeModelRoot&&!!activeModelId&&!!activeModelRoot.metadata?.worldForge?.mfgMethod?.key,
+  references:evidence.referenceSetVerified===true&&Number(evidence.referenceCount||0)>=2,
   blockout:!!evidence.blockoutSnapshot?.persisted&&!!evidence.blockoutSnapshot?.meshCount,
   'high-poly':!!evidence.highPolySnapshot?.persisted&&evidence.highPolySnapshot.geometryHash!==evidence.blockoutSnapshot?.geometryHash,
-  'low-poly':!!evidence.lowPoly?.root&&!evidence.lowPoly.root.isDisposed?.()&&evidence.lowPoly.outputTriangles>0,
+  'low-poly':!!evidence.lowPoly?.root&&!evidence.lowPoly.root.isDisposed?.()&&evidence.lowPoly.outputTriangles>0&&evidence.lowPoly.outputTriangles<evidence.lowPoly.sourceTriangles,
   topology:evidence.topologyAudit?.passed===true,
   uv:evidence.uvAudit?.passed===true,
   bake:!!evidence.bake?.baked&&!evidence.bake.baked.isDisposed?.()&&['baseColor','normal','AO','ORM'].every(map=>evidence.bake.maps?.includes(map))&&evidence.bake.normalMap===true&&evidence.bake.aoMap===true&&evidence.bake.skipped?.length===0,
