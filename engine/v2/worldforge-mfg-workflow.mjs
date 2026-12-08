@@ -190,7 +190,7 @@ export function inspectMfgUV(B, meshes) {
 // are welded by position+normal first, then split only at the six chart boundaries.
 // This keeps each chart connected and avoids the per-triangle disconnected topology
 // of the earlier fallback while retaining a bounded, non-overlapping chart layout.
-export function unwrapMfgTriangleAtlas(B, scene, meshes, { padding = 0.025, maxVertices = 120000 } = {}) {
+export function unwrapMfgTriangleAtlas(B, scene, meshes, { padding = 0.025, maxVertices = 120000, inPlace = false } = {}) {
   if (!B?.Mesh || !B?.VertexData || !scene || !Array.isArray(meshes)) throw new TypeError("Babylon.js, scene and mesh array are required.");
   if (!(padding >= 0.005 && padding <= 0.1)) throw new RangeError("UV padding must be between 0.5% and 10%.");
   const reports = [];
@@ -250,19 +250,22 @@ export function unwrapMfgTriangleAtlas(B, scene, meshes, { padding = 0.025, maxV
       }
     }
     if(outputPositions.length/3>maxVertices)throw new RangeError("UV unwrap exceeds vertex budget for "+source.name+": "+outputPositions.length/3);
-    const replacement=new B.Mesh((source.name||"mesh")+" · UV0 Atlas",scene),data=new B.VertexData();
+    const target=inPlace?source:new B.Mesh((source.name||"mesh")+" · UV0 Atlas",scene),data=new B.VertexData();
     data.positions=outputPositions;data.indices=outIndices;data.uvs=uvs;
     if(outputNormals.length===outputPositions.length)data.normals=outputNormals;
     else{data.normals=[];B.VertexData.ComputeNormals(outputPositions,outIndices,data.normals);}
-    data.applyToMesh(replacement,true);replacement.parent=source.parent||null;
-    if(replacement.position?.copyFrom&&source.position)replacement.position.copyFrom(source.position);
-    if(replacement.rotation?.copyFrom&&source.rotation)replacement.rotation.copyFrom(source.rotation);
-    if(replacement.scaling?.copyFrom&&source.scaling)replacement.scaling.copyFrom(source.scaling);
-    if(source.rotationQuaternion?.clone)replacement.rotationQuaternion=source.rotationQuaternion.clone();
-    replacement.material=source.material||null;replacement.isVisible=source.isVisible;replacement.visibility=source.visibility;replacement.isPickable=source.isPickable;
-    replacement.metadata={...(source.metadata||{}),worldForgeUV:{method:"six-chart-cube-projection",sourceMesh:source.name,triangles,charts:chartTransforms.filter(Boolean).length,padding,vertexWeld:"position+normal"}};
-    if(typeof source.dispose==="function")source.dispose(false,false);else source.disposed=true;
-    reports.push({source:source.name,output:replacement.name,triangles,sourceVertices:positions.length/3,vertices:outputPositions.length/3,charts:chartTransforms.filter(Boolean).length,uv0Values:uvs.length,padding,passed:true});
+    data.applyToMesh(target,true);
+    if(!inPlace){
+      target.parent=source.parent||null;
+      if(target.position?.copyFrom&&source.position)target.position.copyFrom(source.position);
+      if(target.rotation?.copyFrom&&source.rotation)target.rotation.copyFrom(source.rotation);
+      if(target.scaling?.copyFrom&&source.scaling)target.scaling.copyFrom(source.scaling);
+      if(source.rotationQuaternion?.clone)target.rotationQuaternion=source.rotationQuaternion.clone();
+      target.material=source.material||null;target.isVisible=source.isVisible;target.visibility=source.visibility;target.isPickable=source.isPickable;
+    }
+    target.metadata={...(source.metadata||{}),worldForgeUV:{method:"six-chart-cube-projection",sourceMesh:source.name,triangles,charts:chartTransforms.filter(Boolean).length,padding,vertexWeld:"position+normal",restoredInPlace:inPlace}};
+    if(!inPlace){if(typeof source.dispose==="function")source.dispose(false,false);else source.disposed=true;}
+    reports.push({source:source.name,output:target.name,triangles,sourceVertices:positions.length/3,vertices:outputPositions.length/3,charts:chartTransforms.filter(Boolean).length,uv0Values:uvs.length,padding,restoredInPlace:inPlace,passed:true});
   }
   return {ok:reports.length>0,method:"six-chart-cube-projection",meshCount:reports.length,triangleCount:reports.reduce((n,x)=>n+x.triangles,0),outputVertices:reports.reduce((n,x)=>n+x.vertices,0),reports,limitations:["chart projection may overlap on folded/self-occluding surfaces","texel density and pixel padding require a later texture-resolution audit","UV seams are split at six dominant-normal chart boundaries"]};
 }
