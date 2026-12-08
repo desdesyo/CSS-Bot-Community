@@ -1,0 +1,231 @@
+{
+  "schema": "solo.worldforge.control-result/v1",
+  "taskId": "autopilot-run-current-20261208-01",
+  "status": "failed",
+  "pageUrl": "http://127.0.0.1:44831/engine/v2/worldforge-reference.html",
+  "commands": [
+    {
+      "op": "restore_state",
+      "ok": true,
+      "projectId": "tec9-r4-authored-independent-v2",
+      "sourcePath": "/home/runner/work/CSS-Bot-Community/CSS-Bot-Community/engine/v2/generated/worldforge-projects/tec9-r4-authored-independent-v2/model.glb",
+      "result": {
+        "ok": true,
+        "id": "tec9-r4-authored-independent-v2",
+        "name": "TEC-9 · R4 Independent Authored Master v2",
+        "meshes": [
+          {
+            "id": 10,
+            "name": "__root__",
+            "vertices": 0,
+            "triangles": 0,
+            "visible": true
+          },
+          {
+            "id": 26,
+            "name": "R4 · Upper receiver · flattened authored shell · UV0 Atlas · UV0 Atlas · UV0 Atlas",
+            "vertices": 110,
+            "triangles": 120,
+            "visible": true
+          },
+          {
+            "id": 30,
+            "name": "R4 · Forward shroud · faceted rectangular housing · UV0 Atlas · UV0 Atlas · UV0 Atlas",
+            "vertices": 90,
+            "triangles": 96,
+            "visible": true
+          },
+          {
+            "id": 33,
+            "name": "R4 · Muzzle collar · squared end ring · UV0 Atlas · UV0 Atlas · UV0 Atlas",
+            "vertices": 58,
+            "triangles": 48,
+            "visible": true
+          },
+          {
+            "id": 36,
+            "name": "R4 · Muzzle recessed dark face · UV0 Atlas · UV0 Atlas · UV0 Atlas",
+            "vertices": 58,
+            "triangles": 48,
+            "visible": true
+          },
+          {
+            "id": 39,
+            "name": "R4 · Lower receiver · angular frame · UV0 Atlas · UV0 Atlas · UV0 Atlas",
+            "vertices": 92,
+            "triangles": 96,
+            "visible": true
+          },
+          {
+            "id": 42,
+            "name": "R4 · Rear receiver cap · beveled closure · UV0 Atlas · UV0 Atlas · UV0 Atlas",
+            "vertices": 60,
+            "triangles": 48,
+            "visible": true
+          },
+          {
+            "id": 45,
+            "name": "R4 · Upper sight rail · continuous spine · UV0 Atlas · UV0 Atlas · UV0 Atlas",
+            "vertices": 94,
+            "triangles": 96,
+            "visible": true
+          },
+          {
+            "id": 48,
+            "name": "R4 · Rail serrations · nine raised transverse ribs · UV0 Atlas · UV0 Atlas · UV0 Atlas",
+            "vertices": 522,
+            "triangles": 432,
+            "visible": true
+          },
+          {
+            "id": 51,
+            "name": "R4 · Long magazine · curved rectangular shell · UV0 Atlas · UV0 Atlas · UV0 Atlas",
+            "vertices": 114,
+            "triangles": 120,
+            "visible": true
+          },
+          {
+            "id": 54,
+            "name": "R4 · Magazine floorplate · flared base · UV0 Atlas · UV0 Atlas · UV0 Atlas",
+            "vertices": 58,
+            "triangles": 48,
+            "visible": true
+          },
+          {
+            "id": 57,
+            "name": "R4 · Magazine · seven paired raised traction bands · UV0 Atlas · UV0 Atlas · UV0 Atlas",
+            "vertices": 812,
+            "triangles": 672,
+            "visible": true
+          },
+          {
+            "id": 60,
+            "name": "R4 · Angled pistol grip · sculpted polymer shell · UV0 Atlas · UV0 Atlas · UV0 Atlas",
+            "vertices": 114,
+            "triangles": 120,
+            "visible": true
+          },
+          {
+            "id": 63,
+            "name": "R4 · Grip · paired recessed side panels · UV0 Atlas · UV0 Atlas · UV0 Atlas",
+            "vertices": 116,
+            "triangles": 96,
+            "visible": true
+          },
+          {
+            "id": 66,
+            "name": "R4 · Grip · seven paired traction grooves · UV0 Atlas · UV0 Atlas · UV0 Atlas",
+            "vertices": 812,
+            "triangles": 672,
+            "visible": true
+          },
+          {
+            "id": 69,
+            "name": "R4 · Trigger · curved internal lever · UV0 Atlas · UV0 Atlas · UV0 Atlas",
+            "vertices": 58,
+            "triangles": 48,
+            "visible": true
+          },
+          {
+            "id": 72,
+            "name": "R4 · Front sight · dovetail base · UV0 Atlas · UV0 Atlas · UV0 Atlas",
+            "vertices": 58,
+            "triangles": 48,
+            "visible": true
+          },
+          {
+            "id": 75,
+            "name": "R4 · Rear sight · dovetail base · UV0 Atlas · UV0 Atlas · UV0 Atlas",
+            "vertices": 58,
+            "triangles": 48,
+            "visible": true
+          },
+          {
+            "id": 78,
+            "name": "R4 · Rear sight · twin protective ears and notch · UV0 Atlas · UV0 Atlas · UV0 Atlas",
+            "vertices": 174,
+            "triangles": 144,
+            "visible": true
+          },
+          {
+            "id": 81,
+            "name": "R4 · Receiver · paired side armor panels · UV0 Atlas · UV0 Atlas · UV0 Atlas",
+            "vertices": 116,
+            "triangles": 96,
+            "visible": true
+          },
+          {
+            "id": 84,
+            "name": "R4 · Receiver · paired dark inset panels · UV0 Atlas · UV0 Atlas · UV0 Atlas",
+            "vertices": 116,
+            "triangles": 96,
+            "visible": true
+          },
+          {
+            "id": 87,
+            "name": "R4 · Forward shroud · paired side plates · UV0 Atlas · UV0 Atlas · UV0 Atlas",
+            "vertices": 116,
+            "triangles": 96,
+            "visible": true
+          },
+          {
+            "id": 90,
+            "name": "R4 · Receiver · four beveled fastener heads · UV0 Atlas · UV0 Atlas · UV0 Atlas",
+            "vertices": 232,
+            "triangles": 192,
+            "visible": true
+          },
+          {
+            "id": 93,
+            "name": "R4 · Side safety selector · short angled paddle · UV0 Atlas · UV0 Atlas · UV0 Atlas",
+            "vertices": 58,
+            "triangles": 48,
+            "visible": true
+          },
+          {
+            "id": 96,
+            "name": "R4 · Trigger guard · single swept continuous profile · UV0 Atlas · UV0 Atlas",
+            "vertices": 114,
+            "triangles": 96,
+            "visible": true
+          },
+          {
+            "id": 99,
+            "name": "R4 · Forward shroud · exposed paired ventilation slots · UV0 Atlas · UV0 Atlas",
+            "vertices": 580,
+            "triangles": 480,
+            "visible": true
+          },
+          {
+            "id": 102,
+            "name": "R4 · Front sight · corrected protective hood and blade · UV0 Atlas",
+            "vertices": 134,
+            "triangles": 112,
+            "visible": true
+          }
+        ],
+        "modifiers": []
+      },
+      "metadataRestored": true
+    },
+    {
+      "index": 0,
+      "op": "run_modeler_command",
+      "ok": false,
+      "error": "page.evaluate: Error: Текущий этап не выполнен: Technical acceptance was not established.\n    at executeWorldForgeCommand (http://127.0.0.1:44831/engine/v2/worldforge-reference.html?controlJob=autopilot-run-current-20261208-01:1138:43)\n    at async Object.execute (http://127.0.0.1:44831/engine/v2/worldforge-reference.html?controlJob=autopilot-run-current-20261208-01:1258:84)\n    at async Object.execute (http://127.0.0.1:44831/engine/v2/worldforge-reference.html?controlJob=autopilot-run-current-20261208-01:1941:149)\n    at async <anonymous>:381:23"
+    }
+  ],
+  "error": "Error: Command 1 (run_modeler_command) failed: page.evaluate: Error: Текущий этап не выполнен: Technical acceptance was not established.\n    at executeWorldForgeCommand (http://127.0.0.1:44831/engine/v2/worldforge-reference.html?controlJob=autopilot-run-current-20261208-01:1138:43)\n    at async Object.execute (http://127.0.0.1:44831/engine/v2/worldforge-reference.html?controlJob=autopilot-run-current-20261208-01:1258:84)\n    at async Object.execute (http://127.0.0.1:44831/engine/v2/worldforge-reference.html?controlJob=autopilot-run-current-20261208-01:1941:149)\n    at async <anonymous>:381:23\n    at file:///home/runner/work/CSS-Bot-Community/CSS-Bot-Community/tools/worldforge-control-agent.mjs:95:13",
+  "browserErrors": [],
+  "persistedGLB": null,
+  "persistedStateMetadata": null,
+  "renderDiagnostics": null,
+  "projectId": "tec9-r4-authored-independent-v2",
+  "modelingPolicy": {
+    "placeholderPrimitivesAllowed": false,
+    "autonomousProductionAgent": false,
+    "acceptanceAuthority": "user"
+  },
+  "preview": "/home/runner/work/CSS-Bot-Community/CSS-Bot-Community/worldforge-control/results/autopilot-run-current-20261208-01-preview.png",
+  "completedAt": "2026-12-08T09:01:08.803Z"
+}
