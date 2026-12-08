@@ -31,7 +31,7 @@ import {createMP5A3R4Meshes} from "./worldforge-mp5a3-r4.mjs?v=20261204-rounded-
 import {createAK74Model} from "./worldforge-ak74.mjs?v=20261205-solid-stock-opaque-r3";
 import {createTec9Model} from "./worldforge-tec9.mjs?v=1";
 import {getMandatoryModelingPipeline} from "./worldforge-modeling-pipeline.mjs?v=20261207-pipeline-v3";
-import {resolveWorldForgeAutopilot} from "./worldforge-autopilot.mjs?v=20261208-autopilot-v1";
+import {resolveWorldForgeAutopilot,filterWorldForgeAutopilotPlan} from "./worldforge-autopilot.mjs?v=20261208-autopilot-v2";
 import {createP90Model} from "./worldforge-p90.mjs?v=1";
 import {createDiamondForkMeshes} from "./worldforge-diamond-fork.mjs?v=20261204-curved-tines";
 import {createTarrhunBottle} from "./worldforge-tarrhun-bottle.mjs?v=20261204-readable-label-2048";
@@ -625,7 +625,7 @@ function createProductionAgentRegistry(state){
   state.modelId=activeModelId;state.geometry=geometry;state.visual=visual;state.root=root;
   return {ok:true,modelId:activeModelId,vertices:geometry.vertices,triangles:geometry.triangles,components:geometry.components,structuralScore:geometry.score,visualViews:visual.viewCount,requiredViews:visual.requiredViewCount,materialCount:visual.materialReport.materialCount,referenceSimilarity:visual.referenceSimilarity?.percent??null,artisticSimilarity:'not-evaluated'};
  });
- registry.register('create_mfg_geometry_variant',{type:'object',properties:{operation:{type:'string',enum:['mirror','subdivision','rounding','array']},axis:{type:'string',enum:['x','y','z']},offset:{type:'number'},levels:{type:'integer'},count:{type:'integer'},spacing:{type:'number'},width:{type:'number',minimum:0.001,maximum:1},maxTriangles:{type:'integer'}},required:['operation'],additionalProperties:false},async(args)=>mfgAddLiveModifierOperation(args));
+ registry.register('create_mfg_geometry_variant',{type:'object',properties:{operation:{type:'string',enum:['mirror','subdivision','rounding','array']},axis:{type:'string',enum:['x','y','z']},offset:{type:'number'},levels:{type:'integer'},count:{type:'integer'},spacing:{type:'number'},width:{type:'number',minimum:0.001,maximum:1},maxTriangles:{type:'integer'}},required:['operation'],additionalProperties:false},async(args)=>{const stage=window.__WORLDFORGE_MFG_AUTOPILOT__?.currentStage;if(!['blockout','high-poly'].includes(stage))throw Error('Геометрию можно менять только на текущем этапе Blockout или High Poly. Сейчас: '+(stage||'не определён'));return mfgAddLiveModifierOperation(args);});
  registry.register('clear_mfg_geometry_variants',WORLD_FORGE_EMPTY_ARGS,async()=>mfgClearGeometryVariantsOperation());
  registry.register('apply_mfg_modifier_stack',WORLD_FORGE_EMPTY_ARGS,async()=>mfgApplyLiveModifierStack());
  registry.register('discard_mfg_modifier_stack',WORLD_FORGE_EMPTY_ARGS,async()=>{mfgDiscardLiveModifierStack();return {ok:true,discarded:true};});
@@ -729,10 +729,15 @@ async function runWorldForgeProductionAgent(){
    else if(route.route==='reference-workbench'){$('image').scrollIntoView({behavior:'smooth',block:'center'});$('image').focus();}
    button.textContent='АГЕНТ ОЖИДАЕТ ДАННЫЕ';return;
   }
+  const activeAutopilot=window.__WORLDFORGE_MFG_AUTOPILOT__||resolveWorldForgeAutopilot({passed:{}});
+  const filteredPlan=filterWorldForgeAutopilotPlan(route.plan,activeAutopilot,{activeModelId,requestedModelId:route.specialist?.id||null});
+  if(!filteredPlan.ok)throw new Error(filteredPlan.reason);
+  if(!filteredPlan.plan.length)throw new Error('На текущем этапе нет разрешённой автоматической операции. Открой MFG Workbench и выполни действие текущего этапа.');
+  window.__WORLDFORGE_PRODUCTION_AGENT__.autopilot={stage:filteredPlan.currentStage,plannedSteps:filteredPlan.plan.map(step=>step.tool)};
   const executionTask=createWorldForgeExecutionTask({
    id:'wf-native-'+Date.now().toString(36),
    intent:prompt,
-   payload:{plan:route.plan},
+   payload:{plan:filteredPlan.plan},
    requiredCapabilities:[WORLDFORGE_CAPABILITIES.MESH_CREATE,WORLDFORGE_CAPABILITIES.TOPOLOGY_AUDIT,WORLDFORGE_CAPABILITIES.UV_UNWRAP,WORLDFORGE_CAPABILITIES.BAKE_BASE_COLOR,WORLDFORGE_CAPABILITIES.PBR_MATERIAL,WORLDFORGE_CAPABILITIES.EXPORT_GLB],
    preferredBackend:'babylon-native',
    metadata:{specialistLabel:route.specialist?.label||''}
@@ -967,6 +972,7 @@ $('mfgInspectTopology').addEventListener('click',()=>{try{mfgInspectTopologyOper
 
 
 function mfgEnsureLiveModifierStack(){
+ const stage=window.__WORLDFORGE_MFG_AUTOPILOT__?.currentStage;if(!['blockout','high-poly'].includes(stage))throw new Error('Редактирование геометрии закрыто автопилотом. Разрешён этап: '+(window.__WORLDFORGE_MFG_AUTOPILOT__?.currentStageLabel||'не определён'));
  const source=mfgSelectedGeometryMesh();if(!source)throw new Error('Выбери исходный mesh.');
  if(activeMfgLiveStack&&activeMfgLiveSource!==source)throw new Error('Сначала примени стек или отбрось его, прежде чем менять целевой mesh.');
  if(!activeMfgLiveStack){
