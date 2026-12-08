@@ -52,6 +52,12 @@ test("hard-surface pipeline audit uses a real blocking comparison", () => {
   assert.doesNotMatch(modelerHtml, /if\(!getMandatoryModelingPipeline\(activeModelId\)\.enforcement===['"]blocking['"]\)/);
 });
 
+test("MFG UV unwrap command runs the six-chart atlas unwrap on the High Poly source",()=>{
+ assert.ok(modelerHtml.includes("if(op==='MFG.UV.UNWRAP')"));
+ assert.ok(modelerHtml.includes("unwrapMfgTriangleAtlas(B,scene,sources,{padding:0.025,maxVertices:120000})"));
+ assert.ok(modelerHtml.includes("const audit=inspectMfgUV(B,mfgMeshes(activeModelRoot))"));
+});
+
 test("MFG UV diagnostic exposes the real validation report through the command interface",()=>{
  assert.ok(modelerHtml.includes("if(op==='MFG.UV.INSPECT')"));
  assert.ok(modelerHtml.includes("const report=mfgValidateUVOperation()"));
