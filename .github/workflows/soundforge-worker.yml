@@ -38,7 +38,21 @@ jobs:
           python -m pip install --disable-pip-version-check numpy jsonschema
 
       - name: Validate and render one queued task
-        run: python soundforge/worker/render.py
+        shell: bash
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          TASKS=(soundforge/inbox/*.json)
+          if (( ${#TASKS[@]} == 0 )); then
+            echo "No queued SoundForge task."
+            exit 0
+          fi
+          if (( ${#TASKS[@]} != 1 )); then
+            echo "::error::One task per inbox commit is required; found ${#TASKS[@]}."
+            exit 1
+          fi
+          python soundforge/worker/render.py
+          git rm -- "${TASKS[0]}"
 
       - name: Commit render and report
         env:
