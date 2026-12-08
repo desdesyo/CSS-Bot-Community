@@ -33,17 +33,30 @@ try {
         const requestUrl = new URL(request.url, "http://127.0.0.1");
         if(requestUrl.pathname==="/__worldforge-reference"){
           const sources={
-            "tec9-original-left":"https://www.hyattshootingcomplex.com/images/D/1358814-IMG_1112.jpg",
-            "tec9-original-right":"https://www.hyattshootingcomplex.com/images/D/1358814-IMG_1111.jpg"
+            "tec9-original-left":[
+              {url:"https://www.hyattshootingcomplex.com/images/D/1358814-IMG_1112.jpg",referer:"https://www.hyattshootingcomplex.com/intratec-tec-9-9mm-pistol-collectible.html"},
+              {url:"https://images.guns.com/prod/2021/02/15/58-TEC-9-12712-1.jpg?imwidth=700",referer:"https://www.guns.com/search?keyword=tec+9"}
+            ],
+            "tec9-original-right":[
+              {url:"https://www.hyattshootingcomplex.com/images/D/1358814-IMG_1111.jpg",referer:"https://www.hyattshootingcomplex.com/intratec-tec-9-9mm-pistol-collectible.html"},
+              {url:"https://cdn.rockislandauction.com/dev_cdn/2064/326.jpg?cachebust=2022-09-14T15%3A35%3A58.000Z",referer:"https://www.rockislandauction.com/detail/2064/326/intratec-tec9-semiautomatic-pistol"}
+            ]
           };
-          const source=sources[requestUrl.searchParams.get("source")];
-          if(!source){response.writeHead(400);response.end("Unknown reference source");return;}
-          const upstream=await fetch(source,{redirect:"error",headers:{Accept:"image/jpeg,image/*;q=0.9"}});
-          if(!upstream.ok){response.writeHead(upstream.status);response.end("Reference source HTTP "+upstream.status);return;}
+          const candidates=sources[requestUrl.searchParams.get("source")];
+          if(!candidates){response.writeHead(400);response.end("Unknown reference source");return;}
+          let upstream=null,selectedUrl=null,lastStatus=502;
+          for(const candidate of candidates){
+            try{
+              const attempt=await fetch(candidate.url,{redirect:"follow",headers:{Accept:"image/jpeg,image/*;q=0.9","User-Agent":"Mozilla/5.0 (compatible; WorldForgeReferenceBot/1.0)","Referer":candidate.referer}});
+              if(attempt.ok&&(attempt.headers.get("content-type")||"").startsWith("image/")){upstream=attempt;selectedUrl=candidate.url;break;}
+              lastStatus=attempt.status;
+            }catch(error){lastStatus=502;}
+          }
+          if(!upstream){response.writeHead(lastStatus);response.end("No approved TEC-9 reference source was reachable");return;}
           const contentType=upstream.headers.get("content-type")||"";
           const bytes=Buffer.from(await upstream.arrayBuffer());
           if(!contentType.startsWith("image/")||bytes.length<1000||bytes.length>15*1024*1024){response.writeHead(415);response.end("Invalid reference image");return;}
-          response.writeHead(200,{"Content-Type":contentType,"Cache-Control":"no-store","Content-Length":bytes.length});
+          response.writeHead(200,{"Content-Type":contentType,"X-WorldForge-Source-Url":selectedUrl,"Cache-Control":"no-store","Content-Length":bytes.length});
           response.end(bytes);return;
         }
         const pathname = decodeURIComponent(requestUrl.pathname);
