@@ -28,6 +28,7 @@ try{
       triangleCount:meshes.reduce((n,m)=>n+(m.getTotalIndices?.()||0)/3,0),
       viewerTitle:document.querySelector('#worldForgeSharedViewTitle')?.textContent||'',
       viewerStatus:status,
+      viewBannerExists:!!document.querySelector('#worldForgeSharedViewBanner'),
       drawerDisplay:getComputedStyle(document.querySelector('#toolDrawer')).display,
       sceneReady:!!window.__WORLDFORGE_REFERENCE__?.scene?.isReady?.(),
       opaqueGuard:root?.metadata?.worldForgeTec9OpaqueGuard||null
@@ -36,7 +37,8 @@ try{
   assert.equal(state.sharedProjectId,'tec9-r4-authored-independent-v2',JSON.stringify(state));
   assert.ok(state.version>=24&&state.displayedVersion===state.version,'published version label does not match loaded project: '+JSON.stringify(state));
   assert.ok(state.meshCount>=15&&state.triangleCount>=1500,'TEC-9 authored geometry missing or incomplete: '+JSON.stringify(state));
-  assert.match(state.viewerTitle,/TEC-9.*v\d+.*только вращение и масштабирование/i);
+  assert.match(state.viewerStatus,/Открыта сохранённая версия \d+\. Редактирование отключено\./i);
+  assert.equal(state.viewBannerExists,false,'canonical picker keeps the legacy viewer banner hidden');
   assert.equal(state.drawerDisplay,'none','shared project must open read-only');
   assert.equal(state.sceneReady,true);
   assert.equal(state.opaqueGuard?.passed,true,'TEC-9 opaque material guard did not pass: '+JSON.stringify(state.opaqueGuard));
