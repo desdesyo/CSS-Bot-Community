@@ -148,14 +148,21 @@ async function readMaterialTextures(material,cache){
  return {albedo:await get(material?.albedoTexture||material?.diffuseTexture),metallic:await get(material?.metallicTexture),roughness:await get(material?.roughnessTexture),ao:await get(material?.ambientTexture)};
 }
 function vectorAt(B,data,index){return new B.Vector3(data[index*3],data[index*3+1],data[index*3+2]);}
+export function resolveBakeTriangleIndices(mesh,positions,uvs){
+ const indexed=mesh?.getIndices?.();
+ if(indexed?.length&&indexed.length%3===0)return indexed;
+ const vertexCount=(positions?.length||0)/3;
+ if(!Number.isInteger(vertexCount)||vertexCount<3||vertexCount%3!==0||uvs?.length!==vertexCount*2)return null;
+ return Array.from({length:vertexCount},(_,index)=>index);
+}
 export async function bakeStaticMeshesToAtlas(B,scene,meshes,{resolution=2048,name='WorldForge UV Bake'}={}){
  if(!B?.Mesh||!B?.VertexData||!B?.PBRMaterial||!B?.DynamicTexture)throw new Error('Babylon.js UV bake dependencies are unavailable.');
  const candidates=(meshes||[]).filter(m=>m&&!m.isDisposed?.()&&m.isVisible!==false&&m.getTotalVertices?.()>0);
  if(!candidates.length)throw new Error('Нет видимой геометрии для запекания.');
  const cache=new Map(),triangles=[],sources=[],skipped=[];
  for(const mesh of candidates){
-  const indices=mesh.getIndices(),positions=mesh.getVerticesData(B.VertexBuffer.PositionKind),normals=mesh.getVerticesData(B.VertexBuffer.NormalKind),uvs=mesh.getVerticesData(B.VertexBuffer.UVKind),colors=mesh.getVerticesData(B.VertexBuffer.ColorKind);
-  if(!indices||!positions||!uvs){skipped.push({name:mesh.name,reason:'Нет индексов или UV0'});continue;}
+  const positions=mesh.getVerticesData(B.VertexBuffer.PositionKind),normals=mesh.getVerticesData(B.VertexBuffer.NormalKind),uvs=mesh.getVerticesData(B.VertexBuffer.UVKind),colors=mesh.getVerticesData(B.VertexBuffer.ColorKind),indices=resolveBakeTriangleIndices(mesh,positions,uvs);
+  if(!indices||!positions||!uvs){skipped.push({name:mesh.name,reason:'Нет индексов, последовательных треугольников или UV0'});continue;}
   mesh.computeWorldMatrix(true);const world=mesh.getWorldMatrix();
   let accepted=0;const triangleStart=triangles.length;
   for(let offset=0;offset<indices.length;offset+=3){
