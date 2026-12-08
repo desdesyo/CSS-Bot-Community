@@ -52,6 +52,11 @@ test("hard-surface pipeline audit uses a real blocking comparison", () => {
   assert.doesNotMatch(modelerHtml, /if\(!getMandatoryModelingPipeline\(activeModelId\)\.enforcement===['"]blocking['"]\)/);
 });
 
+test("selected MFG method survives a fresh control-run import/export cycle",()=>{
+ assert.ok(modelerHtml.includes("mfgMethod:activeModelRoot?.metadata?.worldForge?.mfgMethod||null"));
+ assert.ok(modelerHtml.includes("if(metadata.mfgMethod)root.metadata="));
+});
+
 test("AUTOPILOT.RUN_CURRENT_STAGE executes exactly one allowed stage without the full-plan acceptance gate",()=>{
  const start=modelerHtml.indexOf("if(op==='AUTOPILOT.RUN_CURRENT_STAGE')");
  const end=modelerHtml.indexOf("if(op==='MODEL.INSPECT')",start);
