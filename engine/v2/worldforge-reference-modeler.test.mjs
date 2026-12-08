@@ -347,3 +347,20 @@ test("NURBS de Boor sampling preserves endpoints and responds to rational weight
   assert.ok(sweep.uvs.every(Number.isFinite));
   assert.throws(()=>resampleNurbs(points,8,3,[1,0,1,1]),/weights/i);
 });
+
+
+test('persistent R4 automation is owned by the modeler and cannot be recreated as a chat-only runner chain',()=>{
+ const page=readFileSync(new URL('./worldforge-reference.html',import.meta.url),'utf8');
+ const runner=readFileSync(new URL('../../scripts/worldforge-github-runner.mjs',import.meta.url),'utf8');
+ const workflow=readFileSync(new URL('../../.github/workflows/worldforge-github-runner.yml',import.meta.url),'utf8');
+ assert.match(page,/get automationProfile\(\)\{return Object\.freeze\(\{schema:"solo\.worldforge\.automation\/v1",projectId:"tec9-r4-authored-independent-v2"/);
+ assert.match(page,/async inspectAutomation\(\)[\s\S]*?execute\(\{op:"AUTOPILOT\.INSPECT"\}\)/);
+ assert.match(page,/async runAutomationStage\(\)[\s\S]*?execute\(\{op:profile\.executionCommand\}\)/);
+ assert.match(page,/after\.completed<=before\.completed/);
+ assert.match(page,/manualGates:\["references","blockout","high-poly","visual-review","acceptance"\]/);
+ assert.match(runner,/workspace\.runAutomationStage\(\)/);
+ assert.doesNotMatch(runner,/worldForgeCommandCenter\.execute\(\{ op: "AUTOPILOT\.RUN_CURRENT_STAGE"/);
+ assert.match(runner,/persistMainCheckpoint/);
+ assert.match(workflow,/engine\/v2\/worldforge-reference\.html/);
+ assert.doesNotMatch(page,/id=["']worldForgeAutomation(?:Run|Start|Continue)/i,'automation must not add user-facing controls');
+});
