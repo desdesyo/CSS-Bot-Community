@@ -17,8 +17,8 @@ The command database schema is `solo.worldforge.command/v1`. Per-model semantic 
 
 ## Coordinate contract
 
-- Model coordinate frame is right-handed: +X right, +Y up, +Z forward; units default to metres.
-- `TRANSFORM.APPLY.position` is XYZ in the requested local/world space.
+- Each model has a persisted right-handed coordinate frame. New projects default to +X right, +Y up, +Z forward; units default to metres. TEC-9 R4 declares +Z right, +Y up, -X forward.\n- `space:"model"` interprets coordinates in that model frame and converts them into the mesh local axes. `space:"local"` passes raw local XYZ. `space:"world"` supports translation only until a parent-aware matrix adapter is available.
+- `TRANSFORM.APPLY.position` is XYZ in the requested model/local/world space.\n- Model-space rotations are composed around the declared right/up/forward basis; model-space scale factors are mapped to the matching local axes.
 - `rotationDeg` is Euler XYZ in degrees.
 - `scale` is a dimensionless XYZ multiplier.
 - `mode:absolute` sets values; `mode:relative` adds translation/rotation and multiplies scale.
@@ -72,7 +72,7 @@ await worldForgeCommandCenter.execute({
 
 ## Localized geometry deformation
 
-The deformation command acts only on vertices inside a declared region. It supports box and sphere masks and translate, scale or rotate operations. Falloff is a smoothstep ramp measured inward from the region boundary. A zero falloff gives a hard selection boundary. The operation remains in the live modifier stack until explicitly applied; discard restores the original mesh.
+The deformation command acts only on vertices inside a declared region. In model space, box/sphere masks, translation vectors and scale axes are converted through the model coordinate frame. Mask rotation currently requires `space:"local"`. It supports box and sphere masks and translate, scale or rotate operations. Falloff is a smoothstep ramp measured inward from the region boundary. A zero falloff gives a hard selection boundary. The operation remains in the live modifier stack until explicitly applied; discard restores the original mesh.
 
 ```js
 await worldForgeCommandCenter.execute({
