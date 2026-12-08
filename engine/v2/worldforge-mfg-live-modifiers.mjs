@@ -19,6 +19,41 @@ function appendGeometry(target, source, dx=0,dy=0,dz=0, reverse=false) {
   }
   if(target.uvs&&source.uvs) target.uvs.push(...source.uvs);
 }
+
+function deformGeometry(data, modifier) {
+ const region=modifier.region||{},shape=region.shape||"box",falloff=Math.max(0,Number(modifier.falloff||0)),mode=modifier.deformMode||"translate";
+ const min=region.min||{x:-Infinity,y:-Infinity,z:-Infinity},max=region.max||{x:Infinity,y:Infinity,z:Infinity},center=region.center||{x:0,y:0,z:0},radius=Number(region.radius||0);
+ const vector=modifier.vector||{x:0,y:0,z:0},pivot=modifier.pivot||center;
+ if(shape==="box"&&(!["x","y","z"].every(k=>Number.isFinite(min[k])&&Number.isFinite(max[k])&&min[k]<max[k])))throw new TypeError("Box deformation requires finite min/max XYZ bounds.");
+ if(shape==="sphere"&&(!["x","y","z"].every(k=>Number.isFinite(center[k]))||!(radius>0)))throw new TypeError("Sphere deformation requires finite center and positive radius.");
+ if(!["box","sphere"].includes(shape)||!["translate","scale","rotate"].includes(mode))throw new RangeError("Unsupported deformation region or mode.");
+ const smooth=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t);};
+ const positions=data.positions.slice();
+ for(let i=0;i<positions.length;i+=3){
+  const p={x:positions[i],y:positions[i+1],z:positions[i+2]};
+  let distance,inside;
+  if(shape==="box"){inside=["x","y","z"].every(k=>p[k]>=min[k]&&p[k]<=max[k]);distance=Math.min(...["x","y","z"].flatMap(k=>[p[k]-min[k],max[k]-p[k]]));}
+  else {distance=radius-Math.hypot(p.x-center.x,p.y-center.y,p.z-center.z);inside=distance>=0;}
+  if(!inside)continue;
+  const weight=falloff>0?smooth(distance/falloff):1;if(weight<=0)continue;
+  let q={...p};
+  if(mode==="translate")for(const k of ["x","y","z"])q[k]+=Number(vector[k]||0)*weight;
+  else if(mode==="scale")for(const k of ["x","y","z"])q[k]=pivot[k]+(q[k]-pivot[k])*(1+(Number(vector[k]??1)-1)*weight);
+  else {
+   const angles=["x","y","z"].map(k=>Number(vector[k]||0)*Math.PI/180*weight),v={x:q.x-pivot.x,y:q.y-pivot.y,z:q.z-pivot.z};
+   for(const [axis,a] of ["x","y","z"].map((axis,index)=>[axis,angles[index]])){
+    const c=Math.cos(a),sn=Math.sin(a);
+    if(axis==="x")v={x:v.x,y:v.y*c-v.z*sn,z:v.y*sn+v.z*c};
+    else if(axis==="y")v={x:v.x*c+v.z*sn,y:v.y,z:-v.x*sn+v.z*c};
+    else v={x:v.x*c-v.y*sn,y:v.x*sn+v.y*c,z:v.z};
+   }
+   q={x:pivot.x+v.x,y:pivot.y+v.y,z:pivot.z+v.z};
+  }
+  positions[i]=q.x;positions[i+1]=q.y;positions[i+2]=q.z;
+ }
+ return {...data,positions};
+}
+
 export function evaluateMfgModifierStack(baseGeometry, modifiers, {maxTriangles=120000}={}) {
   validate(baseGeometry);
   let data={positions:Array.from(baseGeometry.positions),indices:Array.from(baseGeometry.indices),uvs:baseGeometry.uvs?Array.from(baseGeometry.uvs):null};
@@ -74,7 +109,7 @@ export function createMfgLiveModifierStack(B, scene, source, {maxTriangles=12000
   const api={
     source, get preview(){return preview;}, get modifiers(){return modifiers.map(m=>({...m}));},
     add(type,params={}) {
-      if(!["mirror","subdivision","rounding","array"].includes(type)) throw new RangeError("Unsupported live modifier type.");
+      if(!["mirror","subdivision","rounding","array","deform"].includes(type)) throw new RangeError("Unsupported live modifier type.");
       const item={id:"mfg-mod-"+(typeof crypto!=="undefined"&&crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random()),type,enabled:true,axis:params.axis||"x",offset:Number(params.offset||0),levels:Math.max(1,Math.min(3,Math.floor(params.levels||1))),count:Math.max(2,Math.min(32,Math.floor(params.count||3))),spacing:Number(params.spacing??.12),width:Number(params.width??.02)};
       modifiers.push(item);try{rebuild();}catch(error){modifiers.pop();throw error;}return item.id;
     },
