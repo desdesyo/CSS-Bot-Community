@@ -16,6 +16,17 @@ test("command database is versioned and has a complete typed template library",(
  }
 });
 
+test("autopilot commands are registered, typed, and have no undocumented parameters",()=>{
+ for(const op of ["AUTOPILOT.INSPECT","AUTOPILOT.RUN_CURRENT_STAGE"]){
+  assert.equal(validateWorldForgeCommand({op}).op,op);
+  assert.ok(WORLDFORGE_COMMAND_TEMPLATES.some(item=>item.command===op));
+ }
+ assert.equal(WORLDFORGE_COMMAND_CAPABILITIES["AUTOPILOT.INSPECT"].mutates,false);
+ assert.equal(WORLDFORGE_COMMAND_CAPABILITIES["AUTOPILOT.RUN_CURRENT_STAGE"].mutates,true);
+ assert.throws(()=>validateWorldForgeCommand({op:"AUTOPILOT.INSPECT",stage:"high-poly"}),/does not accept field/);
+ assert.throws(()=>validateWorldForgeCommand({op:"AUTOPILOT.RUN_CURRENT_STAGE",action:"create_mfg_low_poly"}),/does not accept field/);
+});
+
 test("TEC-9 catalog defines semantic parts and assembly groups without guessing mesh names",()=>{
  const catalog=WORLDFORGE_PART_CATALOG.tec9;
  assert.ok(catalog.parts.some(part=>part.id==="barrel"));
