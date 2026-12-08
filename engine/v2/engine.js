@@ -2388,6 +2388,10 @@ async function boot() {
             // tactical planner replace that chain while the isolated bot is crossing.
             const scriptedTraversal=state.bots.some(bot=>bot.jumpTestActive);
             if(!scriptedTraversal&&state.aiAccumulator>=aiTick){state.aiAccumulator%=aiTick;updateBotAI();}
+            // The QA hook fast-forwards simulation time synchronously. Refresh the
+            // wall-clock watchdog for isolated scripted traversals; route stalls are
+            // still detected by the smoke runner's per-batch position delta.
+            for(const bot of state.bots)if(bot.jumpTestActive){bot.lastProgressAt=performance.now();bot.stuckSince=0;}
             updateBotMotion(dt);
             state.simTime+=dt;
             advanced++;
