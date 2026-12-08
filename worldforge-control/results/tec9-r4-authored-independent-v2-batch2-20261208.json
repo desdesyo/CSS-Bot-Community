@@ -1,0 +1,1809 @@
+{
+  "schema": "solo.worldforge.control-result/v1",
+  "taskId": "tec9-r4-authored-independent-v2-batch2-20261208",
+  "status": "completed",
+  "pageUrl": "http://127.0.0.1:44273/engine/v2/worldforge-reference.html",
+  "commands": [
+    {
+      "op": "restore_state",
+      "ok": true,
+      "projectId": "tec9-r4-authored-independent-v2",
+      "sourcePath": "/home/runner/work/CSS-Bot-Community/CSS-Bot-Community/engine/v2/generated/worldforge-projects/tec9-r4-authored-independent-v2/model.glb",
+      "result": {
+        "ok": true,
+        "id": "tec9-r4-authored-independent-v2",
+        "name": "TEC-9 · R4 Independent Authored Master v2",
+        "meshes": [
+          {
+            "id": 10,
+            "name": "__root__",
+            "vertices": 0,
+            "triangles": 0,
+            "visible": true
+          },
+          {
+            "id": 12,
+            "name": "R4 · Upper receiver · flattened authored shell",
+            "vertices": 62,
+            "triangles": 120,
+            "visible": true
+          },
+          {
+            "id": 16,
+            "name": "R4 · Forward shroud · faceted rectangular housing",
+            "vertices": 50,
+            "triangles": 96,
+            "visible": true
+          },
+          {
+            "id": 19,
+            "name": "R4 · Muzzle collar · squared end ring",
+            "vertices": 26,
+            "triangles": 48,
+            "visible": true
+          },
+          {
+            "id": 22,
+            "name": "R4 · Muzzle recessed dark face",
+            "vertices": 26,
+            "triangles": 48,
+            "visible": true
+          },
+          {
+            "id": 25,
+            "name": "R4 · Lower receiver · angular frame",
+            "vertices": 50,
+            "triangles": 96,
+            "visible": true
+          },
+          {
+            "id": 28,
+            "name": "R4 · Rear receiver cap · beveled closure",
+            "vertices": 26,
+            "triangles": 48,
+            "visible": true
+          },
+          {
+            "id": 31,
+            "name": "R4 · Upper sight rail · continuous spine",
+            "vertices": 50,
+            "triangles": 96,
+            "visible": true
+          },
+          {
+            "id": 34,
+            "name": "R4 · Rail serrations · nine raised transverse ribs",
+            "vertices": 234,
+            "triangles": 432,
+            "visible": true
+          },
+          {
+            "id": 37,
+            "name": "R4 · Long magazine · curved rectangular shell",
+            "vertices": 62,
+            "triangles": 120,
+            "visible": true
+          },
+          {
+            "id": 40,
+            "name": "R4 · Magazine floorplate · flared base",
+            "vertices": 26,
+            "triangles": 48,
+            "visible": true
+          },
+          {
+            "id": 43,
+            "name": "R4 · Magazine · seven paired raised traction bands",
+            "vertices": 364,
+            "triangles": 672,
+            "visible": true
+          }
+        ],
+        "modifiers": []
+      },
+      "metadataRestored": true
+    },
+    {
+      "index": 0,
+      "op": "create_mesh_geometry",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "id": 47,
+        "name": "R4 · Angled pistol grip · sculpted polymer shell",
+        "vertices": 62,
+        "triangles": 120
+      }
+    },
+    {
+      "index": 1,
+      "op": "tag_component",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "component": {
+          "id": "tec9.grip",
+          "meshName": "R4 · Angled pistol grip · sculpted polymer shell",
+          "label": "Наклонная полимерная рукоять",
+          "aliases": [],
+          "role": "grip",
+          "axisRoles": null,
+          "surfaces": [
+            "left",
+            "right",
+            "top",
+            "bottom",
+            "front",
+            "back"
+          ],
+          "dimensions": {
+            "x": 0.15199999313335866,
+            "y": 0.23599999770522118,
+            "z": 0.07400000095367432
+          },
+          "localCenter": {
+            "x": 0.07499999651918188,
+            "y": -0.058000000193715096,
+            "z": 0
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "scaling": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "labels": []
+        },
+        "change": {
+          "id": "semantic-mxe3o1wb-pc2pu",
+          "revision": 12,
+          "targetComponentId": "tec9.grip",
+          "operation": "tag-component",
+          "before": {},
+          "after": {
+            "id": "tec9.grip",
+            "meshName": "R4 · Angled pistol grip · sculpted polymer shell",
+            "label": "Наклонная полимерная рукоять",
+            "aliases": [],
+            "role": "grip",
+            "surfaces": [
+              "left",
+              "right",
+              "top",
+              "bottom",
+              "front",
+              "back"
+            ]
+          },
+          "userNote": "",
+          "createdAt": 1796698114715
+        }
+      }
+    },
+    {
+      "index": 2,
+      "op": "create_mesh_geometry",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "id": 50,
+        "name": "R4 · Grip · paired recessed side panels",
+        "vertices": 52,
+        "triangles": 96
+      }
+    },
+    {
+      "index": 3,
+      "op": "tag_component",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "component": {
+          "id": "tec9.grip-panels",
+          "meshName": "R4 · Grip · paired recessed side panels",
+          "label": "Боковые накладки рукояти",
+          "aliases": [],
+          "role": "grip-panel",
+          "axisRoles": null,
+          "surfaces": [
+            "left",
+            "right",
+            "top",
+            "bottom",
+            "front",
+            "back"
+          ],
+          "dimensions": {
+            "x": 0.06699999794363976,
+            "y": 0.10500000230967999,
+            "z": 0.07699999958276749
+          },
+          "localCenter": {
+            "x": 0.08299999870359898,
+            "y": -0.0700000012293458,
+            "z": 0
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "scaling": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "labels": []
+        },
+        "change": {
+          "id": "semantic-mxe3o21b-wwh57",
+          "revision": 13,
+          "targetComponentId": "tec9.grip-panels",
+          "operation": "tag-component",
+          "before": {},
+          "after": {
+            "id": "tec9.grip-panels",
+            "meshName": "R4 · Grip · paired recessed side panels",
+            "label": "Боковые накладки рукояти",
+            "aliases": [],
+            "role": "grip-panel",
+            "surfaces": [
+              "left",
+              "right",
+              "top",
+              "bottom",
+              "front",
+              "back"
+            ]
+          },
+          "userNote": "",
+          "createdAt": 1796698114895
+        }
+      }
+    },
+    {
+      "index": 4,
+      "op": "create_mesh_geometry",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "id": 53,
+        "name": "R4 · Grip · seven paired traction grooves",
+        "vertices": 364,
+        "triangles": 672
+      }
+    },
+    {
+      "index": 5,
+      "op": "tag_component",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "component": {
+          "id": "tec9.grip-ribs",
+          "meshName": "R4 · Grip · seven paired traction grooves",
+          "label": "Рифление рукояти",
+          "aliases": [],
+          "role": "grip-texture",
+          "axisRoles": null,
+          "surfaces": [
+            "left",
+            "right",
+            "top",
+            "bottom",
+            "front",
+            "back"
+          ],
+          "dimensions": {
+            "x": 0.05000000447034836,
+            "y": 0.0867999978363514,
+            "z": 0.07999999821186066
+          },
+          "localCenter": {
+            "x": 0.08300000056624413,
+            "y": -0.06999999843537807,
+            "z": 0
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "scaling": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "labels": []
+        },
+        "change": {
+          "id": "semantic-mxe3o23p-3wndr",
+          "revision": 14,
+          "targetComponentId": "tec9.grip-ribs",
+          "operation": "tag-component",
+          "before": {},
+          "after": {
+            "id": "tec9.grip-ribs",
+            "meshName": "R4 · Grip · seven paired traction grooves",
+            "label": "Рифление рукояти",
+            "aliases": [],
+            "role": "grip-texture",
+            "surfaces": [
+              "left",
+              "right",
+              "top",
+              "bottom",
+              "front",
+              "back"
+            ]
+          },
+          "userNote": "",
+          "createdAt": 1796698114981
+        }
+      }
+    },
+    {
+      "index": 6,
+      "op": "create_mesh_geometry",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "id": 56,
+        "name": "R4 · Trigger guard · open curved metal loop",
+        "vertices": 390,
+        "triangles": 720
+      }
+    },
+    {
+      "index": 7,
+      "op": "tag_component",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "component": {
+          "id": "tec9.trigger-guard",
+          "meshName": "R4 · Trigger guard · open curved metal loop",
+          "label": "Открытая спусковая скоба",
+          "aliases": [],
+          "role": "trigger-guard",
+          "axisRoles": null,
+          "surfaces": [
+            "left",
+            "right",
+            "top",
+            "bottom",
+            "front",
+            "back"
+          ],
+          "dimensions": {
+            "x": 0.13032496720552444,
+            "y": 0.07726260460913181,
+            "z": 0.0860000029206276
+          },
+          "localCenter": {
+            "x": 0.030903514474630356,
+            "y": 0.015368699096143246,
+            "z": 0
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "scaling": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "labels": []
+        },
+        "change": {
+          "id": "semantic-mxe3o260-7n8g9",
+          "revision": 15,
+          "targetComponentId": "tec9.trigger-guard",
+          "operation": "tag-component",
+          "before": {},
+          "after": {
+            "id": "tec9.trigger-guard",
+            "meshName": "R4 · Trigger guard · open curved metal loop",
+            "label": "Открытая спусковая скоба",
+            "aliases": [],
+            "role": "trigger-guard",
+            "surfaces": [
+              "left",
+              "right",
+              "top",
+              "bottom",
+              "front",
+              "back"
+            ]
+          },
+          "userNote": "",
+          "createdAt": 1796698115064
+        }
+      }
+    },
+    {
+      "index": 8,
+      "op": "create_mesh_geometry",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "id": 59,
+        "name": "R4 · Trigger · curved internal lever",
+        "vertices": 26,
+        "triangles": 48
+      }
+    },
+    {
+      "index": 9,
+      "op": "tag_component",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "component": {
+          "id": "tec9.trigger",
+          "meshName": "R4 · Trigger · curved internal lever",
+          "label": "Спусковой рычаг",
+          "aliases": [],
+          "role": "trigger",
+          "axisRoles": null,
+          "surfaces": [
+            "left",
+            "right",
+            "top",
+            "bottom",
+            "front",
+            "back"
+          ],
+          "dimensions": {
+            "x": 0.02093718945980072,
+            "y": 0.03997725620865822,
+            "z": 0.012000000569969416
+          },
+          "localCenter": {
+            "x": 0.03500000014901161,
+            "y": 0.02500000037252903,
+            "z": -0.0020000000949949026
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "scaling": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "labels": []
+        },
+        "change": {
+          "id": "semantic-mxe3o27e-i3igf",
+          "revision": 16,
+          "targetComponentId": "tec9.trigger",
+          "operation": "tag-component",
+          "before": {},
+          "after": {
+            "id": "tec9.trigger",
+            "meshName": "R4 · Trigger · curved internal lever",
+            "label": "Спусковой рычаг",
+            "aliases": [],
+            "role": "trigger",
+            "surfaces": [
+              "left",
+              "right",
+              "top",
+              "bottom",
+              "front",
+              "back"
+            ]
+          },
+          "userNote": "",
+          "createdAt": 1796698115114
+        }
+      }
+    },
+    {
+      "index": 10,
+      "op": "create_mesh_geometry",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "id": 62,
+        "name": "R4 · Front sight · dovetail base",
+        "vertices": 26,
+        "triangles": 48
+      }
+    },
+    {
+      "index": 11,
+      "op": "tag_component",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "component": {
+          "id": "tec9.front-sight-base",
+          "meshName": "R4 · Front sight · dovetail base",
+          "label": "Основание мушки",
+          "aliases": [],
+          "role": "front-sight-base",
+          "axisRoles": null,
+          "surfaces": [
+            "left",
+            "right",
+            "top",
+            "bottom",
+            "front",
+            "back"
+          ],
+          "dimensions": {
+            "x": 0.02699999511241913,
+            "y": 0.007999986410140991,
+            "z": 0.03400000184774399
+          },
+          "localCenter": {
+            "x": -0.221500001847744,
+            "y": 0.16899999976158142,
+            "z": 0
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "scaling": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "labels": []
+        },
+        "change": {
+          "id": "semantic-mxe3o28v-c2f1h",
+          "revision": 17,
+          "targetComponentId": "tec9.front-sight-base",
+          "operation": "tag-component",
+          "before": {},
+          "after": {
+            "id": "tec9.front-sight-base",
+            "meshName": "R4 · Front sight · dovetail base",
+            "label": "Основание мушки",
+            "aliases": [],
+            "role": "front-sight-base",
+            "surfaces": [
+              "left",
+              "right",
+              "top",
+              "bottom",
+              "front",
+              "back"
+            ]
+          },
+          "userNote": "",
+          "createdAt": 1796698115167
+        }
+      }
+    },
+    {
+      "index": 12,
+      "op": "create_mesh_geometry",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "id": 65,
+        "name": "R4 · Front sight · protective hood and blade",
+        "vertices": 104,
+        "triangles": 192
+      }
+    },
+    {
+      "index": 13,
+      "op": "tag_component",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "component": {
+          "id": "tec9.front-sight",
+          "meshName": "R4 · Front sight · protective hood and blade",
+          "label": "Защищённая передняя мушка",
+          "aliases": [],
+          "role": "front-sight",
+          "axisRoles": null,
+          "surfaces": [
+            "left",
+            "right",
+            "top",
+            "bottom",
+            "front",
+            "back"
+          ],
+          "dimensions": {
+            "x": 0.025000005960464478,
+            "y": 0.035999998450279236,
+            "z": 0.039000000804662704
+          },
+          "localCenter": {
+            "x": -0.22200000286102295,
+            "y": 0.18900000303983688,
+            "z": 0
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "scaling": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "labels": []
+        },
+        "change": {
+          "id": "semantic-mxe3o2af-9y8jw",
+          "revision": 18,
+          "targetComponentId": "tec9.front-sight",
+          "operation": "tag-component",
+          "before": {},
+          "after": {
+            "id": "tec9.front-sight",
+            "meshName": "R4 · Front sight · protective hood and blade",
+            "label": "Защищённая передняя мушка",
+            "aliases": [],
+            "role": "front-sight",
+            "surfaces": [
+              "left",
+              "right",
+              "top",
+              "bottom",
+              "front",
+              "back"
+            ]
+          },
+          "userNote": "",
+          "createdAt": 1796698115223
+        }
+      }
+    },
+    {
+      "index": 14,
+      "op": "create_mesh_geometry",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "id": 68,
+        "name": "R4 · Rear sight · dovetail base",
+        "vertices": 26,
+        "triangles": 48
+      }
+    },
+    {
+      "index": 15,
+      "op": "tag_component",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "component": {
+          "id": "tec9.rear-sight-base",
+          "meshName": "R4 · Rear sight · dovetail base",
+          "label": "Основание целика",
+          "aliases": [],
+          "role": "rear-sight-base",
+          "axisRoles": null,
+          "surfaces": [
+            "left",
+            "right",
+            "top",
+            "bottom",
+            "front",
+            "back"
+          ],
+          "dimensions": {
+            "x": 0.03199999779462814,
+            "y": 0.009000003337860107,
+            "z": 0.035999998450279236
+          },
+          "localCenter": {
+            "x": 0.12099999561905861,
+            "y": 0.16899999976158142,
+            "z": 0
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "scaling": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "labels": []
+        },
+        "change": {
+          "id": "semantic-mxe3o2bv-auit5",
+          "revision": 19,
+          "targetComponentId": "tec9.rear-sight-base",
+          "operation": "tag-component",
+          "before": {},
+          "after": {
+            "id": "tec9.rear-sight-base",
+            "meshName": "R4 · Rear sight · dovetail base",
+            "label": "Основание целика",
+            "aliases": [],
+            "role": "rear-sight-base",
+            "surfaces": [
+              "left",
+              "right",
+              "top",
+              "bottom",
+              "front",
+              "back"
+            ]
+          },
+          "userNote": "",
+          "createdAt": 1796698115275
+        }
+      }
+    },
+    {
+      "index": 16,
+      "op": "create_mesh_geometry",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "id": 71,
+        "name": "R4 · Rear sight · twin protective ears and notch",
+        "vertices": 78,
+        "triangles": 144
+      }
+    },
+    {
+      "index": 17,
+      "op": "tag_component",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "component": {
+          "id": "tec9.rear-sight",
+          "meshName": "R4 · Rear sight · twin protective ears and notch",
+          "label": "Задний целик с защитными ушками",
+          "aliases": [],
+          "role": "rear-sight",
+          "axisRoles": null,
+          "surfaces": [
+            "left",
+            "right",
+            "top",
+            "bottom",
+            "front",
+            "back"
+          ],
+          "dimensions": {
+            "x": 0.03399999439716339,
+            "y": 0.03300000727176666,
+            "z": 0.03799999877810478
+          },
+          "localCenter": {
+            "x": 0.12099999934434891,
+            "y": 0.18550000339746475,
+            "z": 0
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "scaling": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "labels": []
+        },
+        "change": {
+          "id": "semantic-mxe3o2dd-d42wy",
+          "revision": 20,
+          "targetComponentId": "tec9.rear-sight",
+          "operation": "tag-component",
+          "before": {},
+          "after": {
+            "id": "tec9.rear-sight",
+            "meshName": "R4 · Rear sight · twin protective ears and notch",
+            "label": "Задний целик с защитными ушками",
+            "aliases": [],
+            "role": "rear-sight",
+            "surfaces": [
+              "left",
+              "right",
+              "top",
+              "bottom",
+              "front",
+              "back"
+            ]
+          },
+          "userNote": "",
+          "createdAt": 1796698115329
+        }
+      }
+    },
+    {
+      "index": 18,
+      "op": "create_mesh_geometry",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "id": 74,
+        "name": "R4 · Receiver · paired side armor panels",
+        "vertices": 52,
+        "triangles": 96
+      }
+    },
+    {
+      "index": 19,
+      "op": "tag_component",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "component": {
+          "id": "tec9.side-panels",
+          "meshName": "R4 · Receiver · paired side armor panels",
+          "label": "Боковые панели ствольной коробки",
+          "aliases": [],
+          "role": "side-panel",
+          "axisRoles": null,
+          "surfaces": [
+            "left",
+            "right",
+            "top",
+            "bottom",
+            "front",
+            "back"
+          ],
+          "dimensions": {
+            "x": 0.27000001072883606,
+            "y": 0.05199999362230301,
+            "z": 0.08900000154972076
+          },
+          "localCenter": {
+            "x": -0.008000001311302185,
+            "y": 0.1119999997317791,
+            "z": 0
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "scaling": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "labels": []
+        },
+        "change": {
+          "id": "semantic-mxe3o2f1-e0ffd",
+          "revision": 21,
+          "targetComponentId": "tec9.side-panels",
+          "operation": "tag-component",
+          "before": {},
+          "after": {
+            "id": "tec9.side-panels",
+            "meshName": "R4 · Receiver · paired side armor panels",
+            "label": "Боковые панели ствольной коробки",
+            "aliases": [],
+            "role": "side-panel",
+            "surfaces": [
+              "left",
+              "right",
+              "top",
+              "bottom",
+              "front",
+              "back"
+            ]
+          },
+          "userNote": "",
+          "createdAt": 1796698115389
+        }
+      }
+    },
+    {
+      "index": 20,
+      "op": "create_mesh_geometry",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "id": 77,
+        "name": "R4 · Receiver · paired dark inset panels",
+        "vertices": 52,
+        "triangles": 96
+      }
+    },
+    {
+      "index": 21,
+      "op": "tag_component",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "component": {
+          "id": "tec9.receiver-insets",
+          "meshName": "R4 · Receiver · paired dark inset panels",
+          "label": "Утопленные боковые вставки",
+          "aliases": [],
+          "role": "side-detail",
+          "axisRoles": null,
+          "surfaces": [
+            "left",
+            "right",
+            "top",
+            "bottom",
+            "front",
+            "back"
+          ],
+          "dimensions": {
+            "x": 0.14499999582767487,
+            "y": 0.020000003278255463,
+            "z": 0.09149999916553497
+          },
+          "localCenter": {
+            "x": 0.017999999225139618,
+            "y": 0.1119999997317791,
+            "z": 0
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "scaling": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "labels": []
+        },
+        "change": {
+          "id": "semantic-mxe3o2gw-lx2yy",
+          "revision": 22,
+          "targetComponentId": "tec9.receiver-insets",
+          "operation": "tag-component",
+          "before": {},
+          "after": {
+            "id": "tec9.receiver-insets",
+            "meshName": "R4 · Receiver · paired dark inset panels",
+            "label": "Утопленные боковые вставки",
+            "aliases": [],
+            "role": "side-detail",
+            "surfaces": [
+              "left",
+              "right",
+              "top",
+              "bottom",
+              "front",
+              "back"
+            ]
+          },
+          "userNote": "",
+          "createdAt": 1796698115456
+        }
+      }
+    },
+    {
+      "index": 22,
+      "op": "create_mesh_geometry",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "id": 80,
+        "name": "R4 · Forward shroud · paired side plates",
+        "vertices": 52,
+        "triangles": 96
+      }
+    },
+    {
+      "index": 23,
+      "op": "tag_component",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "component": {
+          "id": "tec9.shroud-panels",
+          "meshName": "R4 · Forward shroud · paired side plates",
+          "label": "Боковые накладки кожуха",
+          "aliases": [],
+          "role": "front-housing-panel",
+          "axisRoles": null,
+          "surfaces": [
+            "left",
+            "right",
+            "top",
+            "bottom",
+            "front",
+            "back"
+          ],
+          "dimensions": {
+            "x": 0.0950000137090683,
+            "y": 0.04999999701976776,
+            "z": 0.07699999958276749
+          },
+          "localCenter": {
+            "x": -0.21800000220537186,
+            "y": 0.1119999960064888,
+            "z": 0
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "scaling": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "labels": []
+        },
+        "change": {
+          "id": "semantic-mxe3o2if-cb75k",
+          "revision": 23,
+          "targetComponentId": "tec9.shroud-panels",
+          "operation": "tag-component",
+          "before": {},
+          "after": {
+            "id": "tec9.shroud-panels",
+            "meshName": "R4 · Forward shroud · paired side plates",
+            "label": "Боковые накладки кожуха",
+            "aliases": [],
+            "role": "front-housing-panel",
+            "surfaces": [
+              "left",
+              "right",
+              "top",
+              "bottom",
+              "front",
+              "back"
+            ]
+          },
+          "userNote": "",
+          "createdAt": 1796698115511
+        }
+      }
+    },
+    {
+      "op": "persist_shared_project",
+      "ok": true,
+      "result": {
+        "id": "tec9-r4-authored-independent-v2",
+        "name": "TEC-9 · R4 Independent Authored Master v2",
+        "version": 2,
+        "asset": "/home/runner/work/CSS-Bot-Community/CSS-Bot-Community/engine/v2/generated/worldforge-projects/tec9-r4-authored-independent-v2/model.glb",
+        "metadata": "/home/runner/work/CSS-Bot-Community/CSS-Bot-Community/engine/v2/generated/worldforge-projects/tec9-r4-authored-independent-v2/metadata.json"
+      }
+    }
+  ],
+  "error": null,
+  "browserErrors": [],
+  "persistedGLB": {
+    "path": "/home/runner/work/CSS-Bot-Community/CSS-Bot-Community/engine/v2/generated/worldforge-control/latest.glb",
+    "bytes": 102996,
+    "magic": "glTF"
+  },
+  "persistedStateMetadata": "/home/runner/work/CSS-Bot-Community/CSS-Bot-Community/engine/v2/generated/worldforge-control/latest-state.json",
+  "renderDiagnostics": {
+    "sceneReady": true,
+    "activeMeshCount": 25,
+    "activeMeshNames": [
+      "grid",
+      "__root__",
+      "R4 · Upper receiver · flattened authored shell",
+      "R4 · Forward shroud · faceted rectangular housing",
+      "R4 · Muzzle collar · squared end ring",
+      "R4 · Muzzle recessed dark face",
+      "R4 · Lower receiver · angular frame",
+      "R4 · Rear receiver cap · beveled closure",
+      "R4 · Upper sight rail · continuous spine",
+      "R4 · Rail serrations · nine raised transverse ribs",
+      "R4 · Long magazine · curved rectangular shell",
+      "R4 · Magazine floorplate · flared base",
+      "R4 · Magazine · seven paired raised traction bands",
+      "R4 · Angled pistol grip · sculpted polymer shell",
+      "R4 · Grip · paired recessed side panels",
+      "R4 · Grip · seven paired traction grooves",
+      "R4 · Trigger guard · open curved metal loop",
+      "R4 · Trigger · curved internal lever",
+      "R4 · Front sight · dovetail base",
+      "R4 · Front sight · protective hood and blade"
+    ],
+    "totalSceneMeshes": 25,
+    "root": {
+      "name": "TEC-9 · R4 Independent Authored Master v2",
+      "enabled": true,
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "scaling": [
+        1,
+        1,
+        1
+      ]
+    },
+    "activeCamera": {
+      "name": "camera",
+      "position": [
+        3.061616997868383e-16,
+        3.061616997868383e-16,
+        5
+      ],
+      "target": [
+        0,
+        0,
+        0
+      ],
+      "fov": 0.8,
+      "minZ": 1,
+      "maxZ": 10000
+    },
+    "meshStates": [
+      {
+        "name": "grid",
+        "enabled": true,
+        "visible": true,
+        "visibility": 1,
+        "inFrustum": true,
+        "bounds": {
+          "min": [
+            -2.5,
+            -1.7999999523162842,
+            -2.5
+          ],
+          "max": [
+            2.5,
+            -1.7999999523162842,
+            2.5
+          ]
+        },
+        "material": {
+          "name": "gridmat",
+          "alpha": 1,
+          "backFaceCulling": true
+        }
+      },
+      {
+        "name": "R4 · Upper receiver · flattened authored shell",
+        "enabled": true,
+        "visible": true,
+        "visibility": 1,
+        "inFrustum": true,
+        "bounds": {
+          "min": [
+            -0.17800000309944153,
+            0.07000000029802322,
+            -0.041999999433755875
+          ],
+          "max": [
+            0.1550000011920929,
+            0.15600000321865082,
+            0.041999999433755875
+          ]
+        },
+        "material": {
+          "name": "R4 · Upper receiver · flattened authored shell · authored PBR",
+          "alpha": 1,
+          "backFaceCulling": true
+        }
+      },
+      {
+        "name": "R4 · Forward shroud · faceted rectangular housing",
+        "enabled": true,
+        "visible": true,
+        "visibility": 1,
+        "inFrustum": true,
+        "bounds": {
+          "min": [
+            -0.2919999957084656,
+            0.07599999755620956,
+            -0.035999998450279236
+          ],
+          "max": [
+            -0.14499999582767487,
+            0.14800000190734863,
+            0.035999998450279236
+          ]
+        },
+        "material": {
+          "name": "R4 · Forward shroud · faceted rectangular housing · authored PBR",
+          "alpha": 1,
+          "backFaceCulling": true
+        }
+      },
+      {
+        "name": "R4 · Muzzle collar · squared end ring",
+        "enabled": true,
+        "visible": true,
+        "visibility": 1,
+        "inFrustum": true,
+        "bounds": {
+          "min": [
+            -0.31200000643730164,
+            0.08100000023841858,
+            -0.029999999329447746
+          ],
+          "max": [
+            -0.2919999957084656,
+            0.14100000262260437,
+            0.029999999329447746
+          ]
+        },
+        "material": {
+          "name": "R4 · Muzzle collar · squared end ring · authored PBR",
+          "alpha": 1,
+          "backFaceCulling": true
+        }
+      },
+      {
+        "name": "R4 · Muzzle recessed dark face",
+        "enabled": true,
+        "visible": true,
+        "visibility": 1,
+        "inFrustum": true,
+        "bounds": {
+          "min": [
+            -0.31299999356269836,
+            0.09399999678134918,
+            -0.017000000923871994
+          ],
+          "max": [
+            -0.3109999895095825,
+            0.12800000607967377,
+            0.017000000923871994
+          ]
+        },
+        "material": {
+          "name": "R4 · Muzzle recessed dark face · authored PBR",
+          "alpha": 1,
+          "backFaceCulling": true
+        }
+      },
+      {
+        "name": "R4 · Lower receiver · angular frame",
+        "enabled": true,
+        "visible": true,
+        "visibility": 1,
+        "inFrustum": true,
+        "bounds": {
+          "min": [
+            -0.0949999988079071,
+            0.03400000184774399,
+            -0.03799999877810478
+          ],
+          "max": [
+            0.1120000034570694,
+            0.09000000357627869,
+            0.03799999877810478
+          ]
+        },
+        "material": {
+          "name": "R4 · Lower receiver · angular frame · authored PBR",
+          "alpha": 1,
+          "backFaceCulling": true
+        }
+      },
+      {
+        "name": "R4 · Rear receiver cap · beveled closure",
+        "enabled": true,
+        "visible": true,
+        "visibility": 1,
+        "inFrustum": true,
+        "bounds": {
+          "min": [
+            0.1509999930858612,
+            0.07599999755620956,
+            -0.03700000047683716
+          ],
+          "max": [
+            0.1809999942779541,
+            0.1420000046491623,
+            0.03700000047683716
+          ]
+        },
+        "material": {
+          "name": "R4 · Rear receiver cap · beveled closure · authored PBR",
+          "alpha": 1,
+          "backFaceCulling": true
+        }
+      },
+      {
+        "name": "R4 · Upper sight rail · continuous spine",
+        "enabled": true,
+        "visible": true,
+        "visibility": 1,
+        "inFrustum": true,
+        "bounds": {
+          "min": [
+            -0.13699999451637268,
+            0.15549999475479126,
+            -0.017999999225139618
+          ],
+          "max": [
+            0.12600000202655792,
+            0.17149999737739563,
+            0.017999999225139618
+          ]
+        },
+        "material": {
+          "name": "R4 · Upper sight rail · continuous spine · authored PBR",
+          "alpha": 1,
+          "backFaceCulling": true
+        }
+      },
+      {
+        "name": "R4 · Rail serrations · nine raised transverse ribs",
+        "enabled": true,
+        "visible": true,
+        "visibility": 1,
+        "inFrustum": true,
+        "bounds": {
+          "min": [
+            -0.10849999636411667,
+            0.17149999737739563,
+            -0.017000000923871994
+          ],
+          "max": [
+            0.09849999845027924,
+            0.17649999260902405,
+            0.017000000923871994
+          ]
+        },
+        "material": {
+          "name": "R4 · Rail serrations · nine raised transverse ribs · authored PBR",
+          "alpha": 1,
+          "backFaceCulling": true
+        }
+      },
+      {
+        "name": "R4 · Long magazine · curved rectangular shell",
+        "enabled": true,
+        "visible": true,
+        "visibility": 1,
+        "inFrustum": true,
+        "bounds": {
+          "min": [
+            -0.11900000274181366,
+            -0.3370000123977661,
+            -0.02800000086426735
+          ],
+          "max": [
+            -0.019999999552965164,
+            0.02800000086426735,
+            0.02800000086426735
+          ]
+        },
+        "material": {
+          "name": "R4 · Long magazine · curved rectangular shell · authored PBR",
+          "alpha": 1,
+          "backFaceCulling": true
+        }
+      },
+      {
+        "name": "R4 · Magazine floorplate · flared base",
+        "enabled": true,
+        "visible": true,
+        "visibility": 1,
+        "inFrustum": true,
+        "bounds": {
+          "min": [
+            -0.09300000220537186,
+            -0.3529999852180481,
+            -0.027000000700354576
+          ],
+          "max": [
+            -0.010999999940395355,
+            -0.3370000123977661,
+            0.027000000700354576
+          ]
+        },
+        "material": {
+          "name": "R4 · Magazine floorplate · flared base · authored PBR",
+          "alpha": 1,
+          "backFaceCulling": true
+        }
+      },
+      {
+        "name": "R4 · Magazine · seven paired raised traction bands",
+        "enabled": true,
+        "visible": true,
+        "visibility": 1,
+        "inFrustum": true,
+        "bounds": {
+          "min": [
+            -0.1046176478266716,
+            -0.2747499942779541,
+            -0.02800000086426735
+          ],
+          "max": [
+            -0.02454705908894539,
+            -0.04324999824166298,
+            0.02800000086426735
+          ]
+        },
+        "material": {
+          "name": "R4 · Magazine · seven paired raised traction bands · authored PBR",
+          "alpha": 1,
+          "backFaceCulling": true
+        }
+      },
+      {
+        "name": "R4 · Angled pistol grip · sculpted polymer shell",
+        "enabled": true,
+        "visible": true,
+        "visibility": 1,
+        "inFrustum": true,
+        "bounds": {
+          "min": [
+            -0.0010000000474974513,
+            -0.17599999904632568,
+            -0.03700000047683716
+          ],
+          "max": [
+            0.1509999930858612,
+            0.05999999865889549,
+            0.03700000047683716
+          ]
+        },
+        "material": {
+          "name": "R4 · Angled pistol grip · sculpted polymer shell · authored PBR",
+          "alpha": 1,
+          "backFaceCulling": true
+        }
+      },
+      {
+        "name": "R4 · Grip · paired recessed side panels",
+        "enabled": true,
+        "visible": true,
+        "visibility": 1,
+        "inFrustum": true,
+        "bounds": {
+          "min": [
+            0.0494999997317791,
+            -0.12250000238418579,
+            -0.03849999979138374
+          ],
+          "max": [
+            0.11649999767541885,
+            -0.017500000074505806,
+            0.03849999979138374
+          ]
+        },
+        "material": {
+          "name": "R4 · Grip · paired recessed side panels · authored PBR",
+          "alpha": 1,
+          "backFaceCulling": true
+        }
+      },
+      {
+        "name": "R4 · Grip · seven paired traction grooves",
+        "enabled": true,
+        "visible": true,
+        "visibility": 1,
+        "inFrustum": true,
+        "bounds": {
+          "min": [
+            0.057999998331069946,
+            -0.11339999735355377,
+            -0.03999999910593033
+          ],
+          "max": [
+            0.1080000028014183,
+            -0.026599999517202377,
+            0.03999999910593033
+          ]
+        },
+        "material": {
+          "name": "R4 · Grip · seven paired traction grooves · authored PBR",
+          "alpha": 1,
+          "backFaceCulling": true
+        }
+      },
+      {
+        "name": "R4 · Trigger guard · open curved metal loop",
+        "enabled": true,
+        "visible": true,
+        "visibility": 1,
+        "inFrustum": true,
+        "bounds": {
+          "min": [
+            -0.034258969128131866,
+            -0.02326260320842266,
+            -0.0430000014603138
+          ],
+          "max": [
+            0.09606599807739258,
+            0.05400000140070915,
+            0.0430000014603138
+          ]
+        },
+        "material": {
+          "name": "R4 · Trigger guard · open curved metal loop · authored PBR",
+          "alpha": 1,
+          "backFaceCulling": true
+        }
+      },
+      {
+        "name": "R4 · Trigger · curved internal lever",
+        "enabled": true,
+        "visible": true,
+        "visibility": 1,
+        "inFrustum": true,
+        "bounds": {
+          "min": [
+            0.024531405419111252,
+            0.005011372268199921,
+            -0.00800000037997961
+          ],
+          "max": [
+            0.04546859487891197,
+            0.04498862847685814,
+            0.004000000189989805
+          ]
+        },
+        "material": {
+          "name": "R4 · Trigger · curved internal lever · authored PBR",
+          "alpha": 1,
+          "backFaceCulling": true
+        }
+      },
+      {
+        "name": "R4 · Front sight · dovetail base",
+        "enabled": true,
+        "visible": true,
+        "visibility": 1,
+        "inFrustum": true,
+        "bounds": {
+          "min": [
+            -0.23499999940395355,
+            0.16500000655651093,
+            -0.017000000923871994
+          ],
+          "max": [
+            -0.20800000429153442,
+            0.17299999296665192,
+            0.017000000923871994
+          ]
+        },
+        "material": {
+          "name": "R4 · Front sight · dovetail base · authored PBR",
+          "alpha": 1,
+          "backFaceCulling": true
+        }
+      },
+      {
+        "name": "R4 · Front sight · protective hood and blade",
+        "enabled": true,
+        "visible": true,
+        "visibility": 1,
+        "inFrustum": true,
+        "bounds": {
+          "min": [
+            -0.2345000058412552,
+            0.17100000381469727,
+            -0.019500000402331352
+          ],
+          "max": [
+            -0.2094999998807907,
+            0.2070000022649765,
+            0.019500000402331352
+          ]
+        },
+        "material": {
+          "name": "R4 · Front sight · protective hood and blade · authored PBR",
+          "alpha": 1,
+          "backFaceCulling": true
+        }
+      },
+      {
+        "name": "R4 · Rear sight · dovetail base",
+        "enabled": true,
+        "visible": true,
+        "visibility": 1,
+        "inFrustum": true,
+        "bounds": {
+          "min": [
+            0.10499999672174454,
+            0.16449999809265137,
+            -0.017999999225139618
+          ],
+          "max": [
+            0.13699999451637268,
+            0.17350000143051147,
+            0.017999999225139618
+          ]
+        },
+        "material": {
+          "name": "R4 · Rear sight · dovetail base · authored PBR",
+          "alpha": 1,
+          "backFaceCulling": true
+        }
+      },
+      {
+        "name": "R4 · Rear sight · twin protective ears and notch",
+        "enabled": true,
+        "visible": true,
+        "visibility": 1,
+        "inFrustum": true,
+        "bounds": {
+          "min": [
+            0.10400000214576721,
+            0.16899999976158142,
+            -0.01899999938905239
+          ],
+          "max": [
+            0.1379999965429306,
+            0.20200000703334808,
+            0.01899999938905239
+          ]
+        },
+        "material": {
+          "name": "R4 · Rear sight · twin protective ears and notch · authored PBR",
+          "alpha": 1,
+          "backFaceCulling": true
+        }
+      },
+      {
+        "name": "R4 · Receiver · paired side armor panels",
+        "enabled": true,
+        "visible": true,
+        "visibility": 1,
+        "inFrustum": true,
+        "bounds": {
+          "min": [
+            -0.14300000667572021,
+            0.0860000029206276,
+            -0.04450000077486038
+          ],
+          "max": [
+            0.12700000405311584,
+            0.1379999965429306,
+            0.04450000077486038
+          ]
+        },
+        "material": {
+          "name": "R4 · Receiver · paired side armor panels · authored PBR",
+          "alpha": 1,
+          "backFaceCulling": true
+        }
+      },
+      {
+        "name": "R4 · Receiver · paired dark inset panels",
+        "enabled": true,
+        "visible": true,
+        "visibility": 1,
+        "inFrustum": true,
+        "bounds": {
+          "min": [
+            -0.054499998688697815,
+            0.10199999809265137,
+            -0.04574999958276749
+          ],
+          "max": [
+            0.09049999713897705,
+            0.12200000137090683,
+            0.04574999958276749
+          ]
+        },
+        "material": {
+          "name": "R4 · Receiver · paired dark inset panels · authored PBR",
+          "alpha": 1,
+          "backFaceCulling": true
+        }
+      },
+      {
+        "name": "R4 · Forward shroud · paired side plates",
+        "enabled": true,
+        "visible": true,
+        "visibility": 1,
+        "inFrustum": true,
+        "bounds": {
+          "min": [
+            -0.265500009059906,
+            0.08699999749660492,
+            -0.03849999979138374
+          ],
+          "max": [
+            -0.1704999953508377,
+            0.13699999451637268,
+            0.03849999979138374
+          ]
+        },
+        "material": {
+          "name": "R4 · Forward shroud · paired side plates · authored PBR",
+          "alpha": 1,
+          "backFaceCulling": true
+        }
+      }
+    ],
+    "canvas": {
+      "width": 1440,
+      "height": 1000,
+      "clientWidth": 1440,
+      "clientHeight": 1000
+    },
+    "webGLVersion": 2,
+    "maxTextureSize": 8192
+  },
+  "projectId": "tec9-r4-authored-independent-v2",
+  "modelingPolicy": {
+    "placeholderPrimitivesAllowed": false,
+    "autonomousProductionAgent": false,
+    "acceptanceAuthority": "user"
+  },
+  "preview": "/home/runner/work/CSS-Bot-Community/CSS-Bot-Community/worldforge-control/results/tec9-r4-authored-independent-v2-batch2-20261208-preview.png",
+  "completedAt": "2026-12-08T02:48:37.508Z"
+}
