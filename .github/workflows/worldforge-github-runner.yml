@@ -2,6 +2,11 @@ name: WorldForge GitHub Runner
 
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/worldforge-github-runner.mjs'
+      - '.github/workflows/worldforge-github-runner.yml'
 
 permissions:
   contents: write
