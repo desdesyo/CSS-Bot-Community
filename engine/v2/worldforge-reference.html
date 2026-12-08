@@ -1714,7 +1714,7 @@ async function refreshWorldForgeProjectList(selectedId=""){
 }
 function getWorldForgeSemanticMeshes(root=activeModelRoot){
  if(!root||root.isDisposed?.())return [];
- return root.getChildMeshes(false).filter(mesh=>!mesh.isDisposed?.()&&(mesh.getTotalVertices?.()||0)>0&&!mesh.metadata?.worldForgeSemanticLabel);
+ return root.getChildMeshes(false).filter(mesh=>!mesh.isDisposed?.()&&(mesh.getTotalVertices?.()||0)>0&&mesh.metadata?.worldForgeMfg?.operation!=="live-modifier-stack"&&!mesh.metadata?.worldForgeSemanticLabel);
 }
 function getWorldForgeSemanticComponent(mesh){
  const bb=mesh.getBoundingInfo?.()?.boundingBox,extent=bb?.extendSize;
