@@ -27,6 +27,14 @@ Every item in `commands[]` must have exactly this form:
 
 The inner `command.op` and every parameter are validated against `engine/v2/worldforge-command-database.mjs`. Unknown commands, blocked capabilities, unsupported fields, malformed values, and commands not registered as implemented are rejected. There is no fallback to direct mesh APIs, Babylon.js scene access, arbitrary source code, or a “similar” operation.
 
+## Autopilot commands
+
+The typed modeler command database also exposes:
+- `AUTOPILOT.INSPECT` — read the current stage and confirmed checks.
+- `AUTOPILOT.RUN_CURRENT_STAGE` — execute only the action already allowed by the active stage and require its evidence to pass.
+
+Neither command accepts a caller-supplied stage or action. The runner must use the exact locked R4 project and the normal `run_modeler_command` envelope.
+
 ## Missing capability protocol
 
 If the requested operation has no implemented modeler command, execution stops before any mutation. The assistant must report:
