@@ -313,3 +313,16 @@ This MFG workflow is the controlling production rule for hard-surface game props
 
 Temporary primitives are allowed only as editable blockout aids. The older prohibition on primitive assembly remains in force for final geometry: final authored forms must replace blockout placeholders. A missing stage must block final acceptance/export, not block the modeler from creating and inspecting an in-progress candidate. No documentation-only change counts as implementation evidence.
 
+
+
+## 13. Mandatory autopilot state machine
+
+The Workbench must behave as a stage-controlled production environment, not an unrestricted tool shelf.
+
+- On model open, restore persisted Blockout and High Poly snapshots, model identity, reference confirmation, and valid stage evidence before exposing operations.
+- Resolve the active stage as the first required stage without valid evidence. Only actions belonging to that stage may execute. The UI must disable later-stage actions, and the execution registry must reject the same calls even when invoked programmatically.
+- The Production Agent must resume from the active stage, not replay completed stages. It must not reopen or replace an already active model while resuming.
+- Geometry edits are permitted only during Blockout or High Poly. Any geometry change invalidates High Poly-derived evidence (Low Poly, topology, UV, bake, PBR, export, final audit, and visual review) and moves the active stage back to the earliest invalidated stage.
+- A stage advances only after its operation returns verifiable evidence and the evidence is bound to the active model identity/revision. Text labels, planned operations, and optimistic status messages are not evidence.
+- Unsupported operations are explicit hard blockers. The current atlas baker supports Base Color + ORM only; Normal and AO are not considered complete until real maps are generated, validated, and included in the evidence.
+- The current stage and its blocker must be visible in the Workbench. Completion requires every required stage, a GLB round-trip, and user visual review of the exported model.
