@@ -2210,6 +2210,26 @@ async restoreMfgCheckpoint(checkpoint={}){
   pbrAudit:evidence.pbrAudit||null,
   visualReview:evidence.visualReview||null
  };
+ // GLB round-trip may restore a valid triangle mesh without carrying its UV0 buffers.
+ // Rehydrate the already-approved Low Poly UV stage from the restored geometry only.
+ if(evidence.uvAudit?.passed&&activeMfgLowPoly?.root){
+  const restoredMeshes=mfgMeshes(activeMfgLowPoly.root);
+  const missingUvMeshes=restoredMeshes.filter(mesh=>!mesh.getVerticesData?.(B.VertexBuffer.UVKind));
+  if(missingUvMeshes.length){
+   for(const mesh of missingUvMeshes){
+    const indices=mesh.getIndices?.(),vertexCount=mesh.getTotalVertices?.()||0;
+    if(!indices?.length){
+     if(vertexCount<3||vertexCount%3!==0)throw new Error('Low Poly checkpoint cannot restore UV0 safely: '+mesh.name+' has no indices and '+vertexCount+' vertices.');
+     mesh.setIndices(Array.from({length:vertexCount},(_,index)=>index));
+    }
+   }
+   const rehydrated=unwrapMfgTriangleAtlas(B,scene,missingUvMeshes,{padding:0.025,maxVertices:120000});
+   if(!rehydrated?.ok||rehydrated.meshCount!==missingUvMeshes.length)throw new Error('Low Poly checkpoint UV0 rehydration did not process every affected mesh.');
+  }
+  const restoredUvAudit=inspectMfgUV(B,mfgMeshes(activeMfgLowPoly.root));
+  if(!restoredUvAudit.passed)throw new Error('Low Poly checkpoint UV0 rehydration failed audit: '+JSON.stringify(restoredUvAudit.reports.filter(item=>!item.valid)));
+  activeMfgEvidence.uvAudit=restoredUvAudit;
+ }
  if(evidence.bake&&activeMfgLowPoly?.root){
   const meshes=activeMfgLowPoly.root.getChildMeshes(false);
   const baked=meshes.find(mesh=>mesh.name===evidence.bake.bakedMeshName)||meshes.find(mesh=>mesh.getTotalVertices?.()>0)||null;
