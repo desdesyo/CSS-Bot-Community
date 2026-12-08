@@ -359,7 +359,7 @@ test('persistent R4 automation is owned by the modeler and cannot be recreated a
  assert.match(page,/async runAutomationStage\(\)[\s\S]*?execute\(\{op:profile\.executionCommand\}\)/);
  assert.match(page,/after\.completed<=before\.completed/);
  assert.match(page,/manualGates:\["references","blockout","high-poly","visual-review","acceptance"\]/);
- assert.match(runner,/__WORLDFORGE_WORKSPACE__\\.runAutomationStage\\(\\)/);
+ assert.match(runner,/__WORLDFORGE_WORKSPACE__\.runAutomationStage\(\)/);
  assert.doesNotMatch(runner,/worldForgeCommandCenter\.execute\(\{ op: "AUTOPILOT\.RUN_CURRENT_STAGE"/);
  assert.match(runner,/persistMainCheckpoint/);
  assert.match(workflow,/engine\/v2\/worldforge-reference\.html/);
