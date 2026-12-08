@@ -191,7 +191,7 @@ test("legacy UV recovery updates the existing mesh in place and preserves its ma
   };
   class Mesh { constructor(name){this.name=name;} }
   const B={Mesh,VertexData,VertexBuffer:{PositionKind:"position",NormalKind:"normal"}};
-  const result=unwrapMfgTriangleAtlas(B,{},[source],{inPlace:true});
+  const result=unwrapMfgTriangleAtlas(B,{},[source]);
   assert.equal(result.ok,true);
   assert.equal(result.meshCount,1);
   assert.equal(result.reports[0].restoredInPlace,true);
@@ -214,7 +214,7 @@ test("triangle atlas unwrap duplicates face corners, preserves normals/materials
   VertexData.ComputeNormals=(p,idx,out)=>{for(let i=0;i<p.length;i+=3)out.push(0,0,1);};
   const source={name:"two-faces",parent:null,position:{x:1,y:2,z:3},rotation:{x:0,y:0,z:0},scaling:{x:1,y:1,z:1},material:{id:"mat"},isVisible:true,visibility:1,isPickable:true,metadata:{tag:1},isDisposed:()=>false,getTotalVertices:()=>4,getVerticesData:k=>k==="position"?[0,0,0,1,0,0,1,1,0,0,1,0]:k==="normal"?[0,0,1,0,0,1,0,0,1,0,0,1]:null,getIndices:()=>[0,1,2,0,2,3]};
   const B={Mesh,VertexData,VertexBuffer:{PositionKind:"position",NormalKind:"normal"}};
-  const result=unwrapMfgTriangleAtlas(B,{},[source]);
+  const result=unwrapMfgTriangleAtlas(B,{},[source],{inPlace:false});
   assert.equal(result.ok,true);assert.equal(result.meshCount,1);assert.equal(result.outputVertices,4);
   assert.equal(source.disposed,true);
   const mesh=result.reports[0];
