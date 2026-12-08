@@ -305,9 +305,12 @@ test('read-only shared viewer imports GLB asynchronously into the viewport witho
  assert.match(html,/viewerLoadStatus/);
 });
 
-test('picker-only view exposes only the model selector while retaining viewport gestures',()=>{
- assert.match(html,/view!=='editor'/,'the compact picker remains the default unless editor mode is explicitly requested');
- assert.match(html,/if\(picker\)document\.documentElement\.classList\.add\('picker-only'\)/,'picker-only chrome must be applied only to the compact picker view');
+test('canonical WorldForge UI rejects legacy editor routes and locks to the reference picker version',()=>{
+ assert.match(html,/const canonicalUi='1\.0'/,'the modeler must declare its single accepted UI version');
+ assert.match(html,/view!=='picker'\|\|version!==canonicalUi/,'every legacy or unversioned route must be redirected');
+ assert.match(html,/params\.set\('view','picker'\)/,'only the canonical picker view may open');
+ assert.match(html,/params\.set\('wfui',canonicalUi\)/,'the canonical version marker must be enforced');
+ assert.match(html,/document\.documentElement\.classList\.add\('picker-only'\)/,'the canonical compact UI must be active');
  assert.match(html,/html\.picker-only #drawerContent> :not\(\.viewer-picker-row\)/);
  assert.match(html,/class="viewer-picker-row"/);
  assert.match(html,/id="viewerProjectSelect"/);
