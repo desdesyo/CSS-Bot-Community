@@ -52,6 +52,13 @@ test("hard-surface pipeline audit uses a real blocking comparison", () => {
   assert.doesNotMatch(modelerHtml, /if\(!getMandatoryModelingPipeline\(activeModelId\)\.enforcement===['"]blocking['"]\)/);
 });
 
+test("TEC-9 reference photos enter and confirm only through typed MFG commands",()=>{
+ assert.ok(modelerHtml.includes("if(op==='MFG.REFERENCE.IMPORT')"));
+ assert.ok(modelerHtml.includes("if(op==='MFG.REFERENCE.CONFIRM')"));
+ assert.ok(modelerHtml.includes("saveWorldForgeReferences"));
+ assert.ok(modelerHtml.includes("referenceSetVerified=true"));
+});
+
 test("selected MFG method survives a fresh control-run import/export cycle",()=>{
  assert.ok(modelerHtml.includes("mfgMethod:activeModelRoot?.metadata?.worldForge?.mfgMethod||null"));
  assert.ok(modelerHtml.includes("if(metadata.mfgMethod)root.metadata="));
