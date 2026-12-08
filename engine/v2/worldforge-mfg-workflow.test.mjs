@@ -45,6 +45,18 @@ test("mandatory texture-safe in-place UV policy applies to every WorldForge mode
   }
 });
 
+test("MAIN stage-by-stage iteration and rollback policy applies to every WorldForge method",()=>{
+  assert.equal(MFG_ITERATION_POLICY.branch,"main");
+  assert.equal(MFG_ITERATION_POLICY.commit,"commit-each-completed-stage-directly-to-main");
+  assert.equal(MFG_ITERATION_POLICY.publish,"publish-after-each-stage");
+  assert.equal(MFG_ITERATION_POLICY.review,"pause-for-user-review-after-each-stage");
+  assert.equal(MFG_ITERATION_POLICY.checkpoint,"capture-before-each-stage");
+  assert.equal(MFG_ITERATION_POLICY.rollback,"restore-last-good-checkpoint-if-review-or-validation-fails");
+  for(const objectClass of ["hard-surface","organic","reference-driven"]){
+    assert.equal(selectModelingMethod({objectClass}).iterationPolicy,MFG_ITERATION_POLICY);
+  }
+});
+
 test("UV audit checks real UV0 buffers and rejects missing, non-finite and degenerate UVs", () => {
   const B = { VertexBuffer: { UVKind: "uv" } };
   const mesh = (name, uv) => ({ name, isVisible: true, isDisposed: () => false, getTotalVertices: () => 3, getVerticesData: () => uv, getIndices: () => [0,1,2], getTotalIndices: () => 3 });
