@@ -102,3 +102,16 @@ test('alpha-test cutout materials remain masked rather than becoming blended or 
  assert.equal(material.useAlphaFromAlbedoTexture,true);
  assert.equal(material.alpha,1);
 });
+
+test('mixed opaque and transparent submaterials cannot inherit mesh-wide vertex alpha',()=>{
+ const glass={name:'clear glass panel',alpha:.4,transparencyMode:2};
+ const body={name:'TEC9 polymer housing',alpha:1,transparencyMode:0};
+ const mesh={material:{subMaterials:[glass,body]},visibility:.8,hasVertexAlpha:true};
+ repairWorldForgeMaterials([mesh]);
+ assert.equal(glass.alpha,.4);
+ assert.equal(glass.transparencyMode,2);
+ assert.equal(body.alpha,1);
+ assert.equal(body.transparencyMode,0);
+ assert.equal(mesh.visibility,1);
+ assert.equal(mesh.hasVertexAlpha,false);
+});
