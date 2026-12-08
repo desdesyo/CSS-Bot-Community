@@ -12,19 +12,26 @@ function axisToken(token){
  if(!match)throw new TypeError("Coordinate frame axis must be signed X/Y/Z.");
  return {axis:match[2].toLowerCase(),sign:match[1]==="-"?-1:1};
 }
+function coordinateFrameAxes(frame={right:"+X",up:"+Y",forward:"+Z"}){
+ const axes={right:axisToken(frame.right||"+X"),up:axisToken(frame.up||"+Y"),forward:axisToken(frame.forward||"+Z")};
+ if(new Set(Object.values(axes).map(item=>item.axis)).size!==3)throw new TypeError("Coordinate frame must use three unique axes.");
+ const vector=item=>({x:item.axis==="x"?item.sign:0,y:item.axis==="y"?item.sign:0,z:item.axis==="z"?item.sign:0});
+ const r=vector(axes.right),u=vector(axes.up),f=vector(axes.forward),cross={x:r.y*u.z-r.z*u.y,y:r.z*u.x-r.x*u.z,z:r.x*u.y-r.y*u.x};
+ if(cross.x!==f.x||cross.y!==f.y||cross.z!==f.z)throw new TypeError("Coordinate frame must be right-handed: right × up = forward.");
+ return axes;
+}
 export function worldForgeModelVectorToLocal(vector,frame={right:"+X",up:"+Y",forward:"+Z"}){
  finiteVector(vector,"model vector");
- const out={x:0,y:0,z:0};
+ const axes=coordinateFrameAxes(frame),out={x:0,y:0,z:0};
  for(const [key,role] of [["x","right"],["y","up"],["z","forward"]]){
-  const mapped=axisToken(frame[role]||({right:"+X",up:"+Y",forward:"+Z"})[role]);
-  out[mapped.axis]+=vector[key]*mapped.sign;
+  const mapped=axes[role];out[mapped.axis]+=vector[key]*mapped.sign;
  }
  return out;
 }
 export function worldForgeModelScaleToLocal(scale,frame={right:"+X",up:"+Y",forward:"+Z"}){
  finiteVector(scale,"model scale");
- const out={x:1,y:1,z:1};
- for(const [key,role] of [["x","right"],["y","up"],["z","forward"]])out[axisToken(frame[role]||({right:"+X",up:"+Y",forward:"+Z"})[role]).axis]=scale[key];
+ const axes=coordinateFrameAxes(frame),out={x:1,y:1,z:1};
+ for(const [key,role] of [["x","right"],["y","up"],["z","forward"]])out[axes[role].axis]=scale[key];
  return out;
 }
 export const WORLDFORGE_PART_CATALOG=Object.freeze({
@@ -194,5 +201,6 @@ export function validateWorldForgeCommand(command,{allowBatch=true}={}){
 export function createWorldForgeCommandManifest(modelId,stored=null){
  if(typeof modelId!=="string"||!modelId.trim())throw new TypeError("A model ID is required for a command manifest.");
  const source=plain(stored)?stored:{};
- return {schema:WORLDFORGE_COMMAND_SCHEMA,version:WORLDFORGE_COMMAND_DB_VERSION,modelId,revision:Number.isInteger(source.revision)?source.revision:1,coordinateFrame:source.coordinateFrame||{right:"+X",up:"+Y",forward:"+Z",units:"metres"},parts:Array.isArray(source.parts)?source.parts:[],groups:Array.isArray(source.groups)?source.groups:[],updatedAt:Date.now()};
+ const coordinateFrame=source.coordinateFrame||{right:"+X",up:"+Y",forward:"+Z",units:"metres"};coordinateFrameAxes(coordinateFrame);
+ return {schema:WORLDFORGE_COMMAND_SCHEMA,version:WORLDFORGE_COMMAND_DB_VERSION,modelId,revision:Number.isInteger(source.revision)?source.revision:1,coordinateFrame,parts:Array.isArray(source.parts)?source.parts:[],groups:Array.isArray(source.groups)?source.groups:[],updatedAt:Date.now()};
 }
