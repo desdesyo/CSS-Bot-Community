@@ -14,7 +14,7 @@ export const MFG_METHODS = Object.freeze({
     lowPoly: "source-derived-quadratic-decimation",
     uv: "per-mesh-uv0-validation",
     bake: ["baseColor", "normal", "AO", "ORM"],
-    note: "Photogrammetry is not inferred from a few photos; use it only when a real capture/reconstruction tool is available.",
+    note: "Photogrammetry is not inferred from a few photos; use it only when a real capture/reconstruction tool is available. UV rule for every project: recover UV0 in place on existing meshes; preserve the exact material/texture/alpha state; never use destructive replacement for UV repair.",
     productionPrinciples: [
       "reference-and-scale-first",
       "silhouette-and-proportions-before-detail",
@@ -186,11 +186,13 @@ export function inspectMfgUV(B, meshes) {
 }
 
 
+// GLOBAL TEXTURE-SAFETY RULE: UV recovery/unwrap edits the existing mesh in place by default.
+// Never replace/dispose source meshes or mutate/reattach materials during UV repair.
 // Deterministic six-chart cube-projection unwrap. Coincident face-corner vertices
 // are welded by position+normal first, then split only at the six chart boundaries.
 // This keeps each chart connected and avoids the per-triangle disconnected topology
 // of the earlier fallback while retaining a bounded, non-overlapping chart layout.
-export function unwrapMfgTriangleAtlas(B, scene, meshes, { padding = 0.025, maxVertices = 120000, inPlace = false } = {}) {
+export function unwrapMfgTriangleAtlas(B, scene, meshes, { padding = 0.025, maxVertices = 120000, inPlace = true } = {}) {
   if (!B?.Mesh || !B?.VertexData || !scene || !Array.isArray(meshes)) throw new TypeError("Babylon.js, scene and mesh array are required.");
   if (!(padding >= 0.005 && padding <= 0.1)) throw new RangeError("UV padding must be between 0.5% and 10%.");
   const reports = [];
