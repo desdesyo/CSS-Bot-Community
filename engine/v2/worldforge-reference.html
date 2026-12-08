@@ -1113,7 +1113,7 @@ function invalidateWorldForgeMaterialEvidence(reason){
  window.__WORLDFORGE_MFG_EVIDENCE__=activeMfgEvidence;
  mfgStatus('Материал изменён ('+reason+'). Bake, PBR-аудит и визуальная приёмка сброшены; геометрические версии сохранены.');
 }
-async async function executeWorldForgeCommand(command,{nested=false}={}){
+async function executeWorldForgeCommand(command,{nested=false}={}){
  const validation=validateWorldForgeCommand(command,{allowBatch:!nested}),op=validation.op;
  if(!activeModelRoot||!activeModelId)throw new Error('Открой модель перед отправкой команды.');
  const manifest=worldForgeCommandManifest();
