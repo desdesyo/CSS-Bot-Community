@@ -52,6 +52,12 @@ test("hard-surface pipeline audit uses a real blocking comparison", () => {
   assert.doesNotMatch(modelerHtml, /if\(!getMandatoryModelingPipeline\(activeModelId\)\.enforcement===['"]blocking['"]\)/);
 });
 
+test("MFG Low Poly UV unwrap repairs simplifier output before UV validation",()=>{
+ assert.ok(modelerHtml.includes("if(op==='MFG.UV.UNWRAP_LOW_POLY')"));
+ assert.ok(modelerHtml.includes("unwrapMfgTriangleAtlas(B,scene,sources,{padding:0.025,maxVertices:120000})"));
+ assert.ok(modelerHtml.includes("inspectMfgUV(B,mfgMeshes(activeMfgLowPoly.root))"));
+});
+
 test("MFG UV unwrap command runs the six-chart atlas unwrap on the High Poly source",()=>{
  assert.ok(modelerHtml.includes("if(op==='MFG.UV.UNWRAP')"));
  assert.ok(modelerHtml.includes("unwrapMfgTriangleAtlas(B,scene,sources,{padding:0.025,maxVertices:120000})"));
