@@ -70,6 +70,7 @@ worldForgeBackendRegistry.register({
  capabilities:[WORLDFORGE_CAPABILITIES.MESH_CREATE,WORLDFORGE_CAPABILITIES.MESH_EDIT,WORLDFORGE_CAPABILITIES.TOPOLOGY_AUDIT,WORLDFORGE_CAPABILITIES.UV_UNWRAP,WORLDFORGE_CAPABILITIES.BAKE_BASE_COLOR,WORLDFORGE_CAPABILITIES.PBR_MATERIAL,WORLDFORGE_CAPABILITIES.SCENE_RENDER,WORLDFORGE_CAPABILITIES.EXPORT_GLB],
  execute:async task=>{
   const state={},toolRegistry=createProductionAgentRegistry(state);
+  window.__WORLDFORGE_LAST_EXECUTION_STATE__=state;
   const result=await runWorldForgePlan({registry:toolRegistry,plan:task.payload.plan,maxSteps:32,onStep:step=>{
    const agent=window.__WORLDFORGE_PRODUCTION_AGENT__;
    if(agent)agent.steps.push({...step});
@@ -630,30 +631,34 @@ function createProductionAgentRegistry(state){
  registry.register('discard_mfg_modifier_stack',WORLD_FORGE_EMPTY_ARGS,async()=>{mfgDiscardLiveModifierStack();return {ok:true,discarded:true};});
  registry.register('refresh_mfg_modifier_source',WORLD_FORGE_EMPTY_ARGS,async()=>{if(!activeMfgLiveStack)throw Error('Modifier stack is empty.');const result=activeMfgLiveStack.refreshSource();return {ok:true,refreshed:true,triangles:Math.floor(result.preview.getTotalIndices()/3)};});
  registry.register('select_mfg_method',WORLD_FORGE_EMPTY_ARGS,async()=>{
+  assertMfgAutopilotStage('method');
   if(!activeModelRoot||!activeModelId)throw Error('Open a model before selecting its MFG method.');
   const references=await listWorldForgeReferences().catch(()=>[]);
   const objectClass=activeModelId==='cat-figurine'?'organic':'hard-surface';
   const method=selectModelingMethod({objectClass,referenceCount:references.length});
   const methodRecord={key:method.key,base:method.base,blockout:method.blockout,primaryForms:method.primaryForms,supportedOperations:method.supportedOperations||[],detail:method.detail,lowPoly:method.lowPoly,uv:method.uv,bake:method.bake,unavailableOperations:method.unavailableOperations||[],productionPrinciples:method.productionPrinciples||[],operationPolicy:method.operationPolicy||{}};
   activeModelRoot.metadata={...(activeModelRoot.metadata||{}),worldForge:{...(activeModelRoot.metadata?.worldForge||{}),mfgMethod:methodRecord}};
-  refreshMfgMethodPanel();
+  refreshMfgMethodPanel();renderMandatoryModelingPipeline();
   return {ok:true,modelId:activeModelId,...methodRecord,referenceCount:references.length,referenceReady:method.referenceReady};
  });
  registry.register('verify_mfg_references',WORLD_FORGE_EMPTY_ARGS,async()=>{
+  assertMfgAutopilotStage('references');
   const references=await listWorldForgeReferences().catch(()=>[]);
   const evidence=window.__WORLDFORGE_MFG_EVIDENCE__?.modelId===activeModelId?window.__WORLDFORGE_MFG_EVIDENCE__:activeMfgEvidence;
   if(references.length<2||evidence.referenceSetVerified!==true)throw Error('MFG reference intake requires 2+ stored views and explicit user confirmation in the MFG Workbench.');
-  return {ok:true,referenceCount:references.length,userConfirmed:true};
+  renderMandatoryModelingPipeline();return {ok:true,referenceCount:references.length,userConfirmed:true};
  });
  registry.register('verify_mfg_blockout',WORLD_FORGE_EMPTY_ARGS,async()=>{
+  assertMfgAutopilotStage('blockout');
   const evidence=window.__WORLDFORGE_MFG_EVIDENCE__?.modelId===activeModelId?window.__WORLDFORGE_MFG_EVIDENCE__:activeMfgEvidence;
   if(!evidence.blockoutSnapshot?.persisted||!evidence.blockoutSnapshot.meshCount)throw Error('Approve and save the Blockout in MFG Workbench before the agent continues.');
-  return {ok:true,stage:'blockout',snapshotId:evidence.blockoutSnapshot.id,meshCount:evidence.blockoutSnapshot.meshCount,triangles:evidence.blockoutSnapshot.triangleCount};
+  renderMandatoryModelingPipeline();return {ok:true,stage:'blockout',snapshotId:evidence.blockoutSnapshot.id,meshCount:evidence.blockoutSnapshot.meshCount,triangles:evidence.blockoutSnapshot.triangleCount};
  });
  registry.register('verify_mfg_high_poly',WORLD_FORGE_EMPTY_ARGS,async()=>{
+  assertMfgAutopilotStage('high-poly');
   const evidence=window.__WORLDFORGE_MFG_EVIDENCE__?.modelId===activeModelId?window.__WORLDFORGE_MFG_EVIDENCE__:activeMfgEvidence;
   if(!evidence.highPolySnapshot?.persisted||!evidence.highPolySnapshot.triangleCount||evidence.highPolySnapshot.geometryHash===evidence.blockoutSnapshot?.geometryHash)throw Error('Edit/refine the model after Blockout, then save a distinct High Poly Master in MFG Workbench.');
-  return {ok:true,stage:'high-poly-master',snapshotId:evidence.highPolySnapshot.id,meshCount:evidence.highPolySnapshot.meshCount,triangles:evidence.highPolySnapshot.triangleCount,geometryHash:evidence.highPolySnapshot.geometryHash};
+  renderMandatoryModelingPipeline();return {ok:true,stage:'high-poly-master',snapshotId:evidence.highPolySnapshot.id,meshCount:evidence.highPolySnapshot.meshCount,triangles:evidence.highPolySnapshot.triangleCount,geometryHash:evidence.highPolySnapshot.geometryHash};
  });
  registry.register('create_mfg_low_poly',WORLD_FORGE_EMPTY_ARGS,async()=>mfgCreateLowPolyOperation());
  registry.register('inspect_mfg_topology',WORLD_FORGE_EMPTY_ARGS,async()=>mfgInspectTopologyOperation());
@@ -678,26 +683,29 @@ function createProductionAgentRegistry(state){
    {id:'pbr-texturing',label:'PBR: все активные Low Poly материалы проверены',complete:pbr?.passed===true&&pbr.materialCount>0}
   ];
   const blockers=stages.filter(stage=>!stage.complete).map(stage=>stage.label);
+  assertMfgAutopilotStage('pipeline-audit');
   state.mfgPipeline={modelId:activeModelId,preflightComplete:blockers.length===0,complete:false,stages,blockers,referenceCount:references.length,highPolyMeshes:meshes.length,lowPolyTriangles:low?.outputTriangles??null,topologyAudit:topology||null,uvAudit:uv||null,pbrAudit:pbr||null,bakeMaps:bake?.maps||[]};
   root.metadata={...(root.metadata||{}),worldForge:{...(root.metadata?.worldForge||{}),mfgPipelineAudit:state.mfgPipeline}};
   if(blockers.length)throw new Error('MFG WORKFLOW BLOCKED — отсутствуют реальные результаты этапов: '+blockers.join('; ')+'. Открой MFG Workbench и выполни операции по порядку.');
-  return {ok:true,modelId:activeModelId,preflightComplete:true,stages,referenceCount:references.length,lowPolyTriangles:low.outputTriangles,uvAudit:uv,pbrAudit:pbr,bakeMaps:bake.maps};
+  renderMandatoryModelingPipeline();return {ok:true,modelId:activeModelId,preflightComplete:true,stages,referenceCount:references.length,lowPolyTriangles:low.outputTriangles,uvAudit:uv,pbrAudit:pbr,bakeMaps:bake.maps};
  });
  registry.register('publish_current_model',WORLD_FORGE_EMPTY_ARGS,async()=>{
+  assertMfgAutopilotStage('export-roundtrip');
   if(!state.geometry||!state.visual?.passed||activeModelId!==state.modelId)throw Error('Fresh audit evidence for the same active model is required before publication.');
   if(getMandatoryModelingPipeline(activeModelId).enforcement==='blocking'&&!state.mfgPipeline?.preflightComplete)throw Error('MFG preflight evidence is incomplete; final publication is blocked.');
   const published=await publishCurrentModelToCartographer();
   if(!published?.id||!published.byteLength||published.roundTrip?.passed!==true)throw Error('GLB round-trip or shared-library handoff did not pass.');
-  state.published=published;return {ok:true,id:published.id,name:published.name,byteLength:published.byteLength,roundTrip:published.roundTrip};
+  state.published=published;renderMandatoryModelingPipeline();return {ok:true,id:published.id,name:published.name,byteLength:published.byteLength,roundTrip:published.roundTrip};
  });
   registry.register('audit_mfg_final',WORLD_FORGE_EMPTY_ARGS,async()=>{
+  assertMfgAutopilotStage('final-audit');
   if(!state.published?.roundTrip?.passed||!state.published?.byteLength)throw Error('MFG final stage requires a successful GLB export and re-import round-trip.');
   const stages=[...(state.mfgPipeline?.stages||[]),{id:'render-export',label:'Финальный render/export: GLB round-trip',complete:true}];
   const blockers=stages.filter(stage=>!stage.complete).map(stage=>stage.label);
   state.mfgFinalPipeline={modelId:activeModelId,complete:blockers.length===0,stages,blockers,glbBytes:state.published.byteLength,roundTrip:state.published.roundTrip};
   activeMfgEvidence.finalAudit={modelId:activeModelId,complete:blockers.length===0,roundTrip:state.published.roundTrip,completedAt:new Date().toISOString()};window.__WORLDFORGE_MFG_EVIDENCE__=activeMfgEvidence;
   if(blockers.length)throw Error('MFG final acceptance blocked: '+blockers.join('; '));
-  return {ok:true,complete:true,stages,glbBytes:state.published.byteLength,roundTrip:state.published.roundTrip};
+  renderMandatoryModelingPipeline();return {ok:true,complete:true,stages,glbBytes:state.published.byteLength,roundTrip:state.published.roundTrip};
  });
 registry.register('accept_artifact',WORLD_FORGE_EMPTY_ARGS,async()=>{
   if(!state.geometry||!state.visual?.passed||!state.published?.roundTrip?.passed||activeModelId!==state.modelId)throw Error('Technical acceptance evidence is incomplete or refers to a different model.');
