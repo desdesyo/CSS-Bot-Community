@@ -116,15 +116,6 @@
           "op": "MODEL.INSPECT"
         }
       }
-    },
-    {
-      "op": "run_modeler_command",
-      "args": {
-        "command": {
-          "op": "AUDIT.GEOMETRY",
-          "target": "all"
-        }
-      }
     }
   ]
 }
