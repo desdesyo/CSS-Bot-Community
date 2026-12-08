@@ -241,7 +241,7 @@ export function repairWorldForgeMaterials(meshes,{environmentIntensity=1.15}={})
  let meshOverrides=0;
  for(const mesh of list){
   const meshMaterials=mesh.material?(mesh.material.subMaterials||[mesh.material]).filter(Boolean):[];
-  const canBeTransparent=meshMaterials.some(isIntentionalTransparent);
+  const canBeTransparent=meshMaterials.length>0&&meshMaterials.every(isIntentionalTransparent);
   if(!canBeTransparent){
    if(Number.isFinite(mesh.visibility)&&mesh.visibility!==1){mesh.visibility=1;meshOverrides++;}
    if(mesh.hasVertexAlpha===true){mesh.hasVertexAlpha=false;meshOverrides++;}
