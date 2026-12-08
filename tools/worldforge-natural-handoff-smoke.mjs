@@ -9,28 +9,24 @@ try{
  modeler.on("pageerror",error=>errors.push("modeler: "+error.message));
  await modeler.goto(base+"/engine/v2/worldforge-reference.html",{waitUntil:"domcontentloaded",timeout:45000});
  await modeler.waitForFunction(()=>Boolean(window.__WORLDFORGE_REFERENCE__?.scene)&&document.documentElement.classList.contains("picker-only"),null,{timeout:30000});
- // Keep the published URL locked to the canonical picker. Only this isolated QA page
- // temporarily reveals the authoring controls so the hidden generation/GLB bridge
- // can be exercised without creating a public legacy-editor route.
- await modeler.evaluate(()=>document.documentElement.classList.remove("picker-only"));
- await modeler.locator("#drawerHeader").click();
- await modeler.waitForFunction(()=>document.querySelector("#toolDrawer")?.classList.contains("open")&&document.querySelector("#drawerHeader")?.getAttribute("aria-expanded")==="true",null,{timeout:10000}).catch(async error=>{
-  const state=await modeler.evaluate(()=>({drawer:document.querySelector("#toolDrawer")?.className,expanded:document.querySelector("#drawerHeader")?.getAttribute("aria-expanded"),headerRect:(()=>{const r=document.querySelector("#drawerHeader")?.getBoundingClientRect();return r?{x:r.x,y:r.y,w:r.width,h:r.height}:null})(),body:document.body.innerText.slice(0,500)}));
-  throw new Error("Modeler drawer did not open: "+JSON.stringify(state)+"; "+error.message);
+ // Keep the canonical picker class active for the entire test. Exercise the
+ // internal authoring handlers through the isolated test page without exposing
+ // the hidden authoring drawer or navigating to any legacy editor route.
+ await modeler.evaluate(()=>{
+  const set=(id,value)=>{const node=document.querySelector("#"+id);if(!node)throw new Error("Missing test control: "+id);node.value=value;node.dispatchEvent(new Event("change",{bubbles:true}));};
+  set("modelAssetCategory","grass");set("naturalAssetSeed","71");set("naturalAssetSize","1");
+  document.querySelector("#generateNaturalAsset").click();
  });
- await modeler.locator("#modelAssetCategory").selectOption("grass");
- await modeler.locator("#naturalAssetSeed").fill("71");
- await modeler.locator("#naturalAssetSize").fill("1");
- await modeler.locator("#generateNaturalAsset").click();
+ if(!(await modeler.evaluate(()=>document.documentElement.classList.contains("picker-only"))))throw new Error("Canonical picker UI was not preserved during the smoke test.");
  await modeler.waitForFunction(()=>!!window.__WORLDFORGE_REFERENCE__?.activeModelRoot,null,{timeout:15000}).catch(async error=>{
   const state=await modeler.evaluate(()=>({category:document.querySelector("#modelAssetCategory")?.value,assetStatus:document.querySelector("#assetLibraryStatus")?.textContent,sculptStatus:document.querySelector("#modelSculptStatus")?.textContent,activeRoot:!!window.__WORLDFORGE_REFERENCE__?.activeModelRoot,drawer:document.querySelector("#toolDrawer")?.className}));
   throw new Error("Natural asset generation did not create an active model: "+JSON.stringify(state)+"; "+error.message);
  });
  const generated=await modeler.evaluate(()=>({category:window.__WORLDFORGE_REFERENCE__?.activeModelRoot?.metadata?.worldForgeCategory,version:window.__WORLDFORGE_REFERENCE__?.activeModelRoot?.metadata?.worldForgeNaturalAssetVersion,status:document.querySelector("#assetLibraryStatus")?.textContent||""}));
  if(generated.category!=="grass"||generated.version!==1)throw new Error("Modeler created an asset with incorrect metadata: "+JSON.stringify(generated));
- await modeler.locator("#sendToCartographer").click();
+ await modeler.evaluate(()=>document.querySelector("#sendToCartographer").click());
  await modeler.waitForFunction(()=>document.querySelector("#sendToCartographer")?.textContent.includes("ПЕРЕДАНО КАРТОГРАФУ"),null,{timeout:240000}).catch(async error=>{
-  const state=await modeler.evaluate(()=>({buttonText:document.querySelector("#sendToCartographer")?.textContent,buttonDisabled:document.querySelector("#sendToCartographer")?.disabled,visualQaProgress:window.__WORLDFORGE_VISUAL_QA_PROGRESS__||null,status:document.querySelector("#status")?.textContent,assetStatus:document.querySelector("#assetLibraryStatus")?.textContent,sculptStatus:document.querySelector("#modelSculptStatus")?.textContent,activeModelId:window.__WORLDFORGE_REFERENCE__?.activeModelId,rootMeshes:window.__WORLDFORGE_REFERENCE__?.activeModelRoot?.getChildMeshes?.(false)?.length||0,exporter:!!window.BABYLON?.GLTF2Export?.GLBAsync}));
+  const state=await modeler.evaluate(()=>({pickerOnly:document.documentElement.classList.contains("picker-only"),buttonText:document.querySelector("#sendToCartographer")?.textContent,buttonDisabled:document.querySelector("#sendToCartographer")?.disabled,visualQaProgress:window.__WORLDFORGE_VISUAL_QA_PROGRESS__||null,status:document.querySelector("#status")?.textContent,assetStatus:document.querySelector("#assetLibraryStatus")?.textContent,sculptStatus:document.querySelector("#modelSculptStatus")?.textContent,activeModelId:window.__WORLDFORGE_REFERENCE__?.activeModelId,rootMeshes:window.__WORLDFORGE_REFERENCE__?.activeModelRoot?.getChildMeshes?.(false)?.length||0,exporter:!!window.BABYLON?.GLTF2Export?.GLBAsync}));
   throw new Error("GLB handoff did not complete: "+JSON.stringify(state)+"; "+error.message);
  });
  const modelerReport=await modeler.locator("#status").innerText();
