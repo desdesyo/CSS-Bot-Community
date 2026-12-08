@@ -42,7 +42,7 @@ def write_wav(path: Path, audio: np.ndarray, sample_rate: int, channels: int, su
         elif width == 2:
             payload = (np.clip(audio, -1, 1) * 32767).astype("<i2").tobytes()
         else:
-            vals = (np.clip(audio, -1, 1) * 8388607).astype(np.int32)
+            vals = (np.clip(audio, -1, 1) * 8388607).astype(np.int32).reshape(-1)
             packed = np.empty((len(vals), 3), dtype=np.uint8)
             packed[:,0] = vals & 255; packed[:,1] = (vals >> 8) & 255; packed[:,2] = (vals >> 16) & 255
             payload = packed.tobytes()
@@ -81,12 +81,15 @@ def render_step(sr: int, seed: int, env_name: str, recipe: dict, variant: int = 
     delay = int(sr * p["early_reflection_ms"] / 1000)
     if delay > 0 and delay < n:
         x[delay:] += x[:-delay] * p["early_reflection_gain"]
-    decay = max(1, int(sr * p["reverb_decay_ms"] / 1000))
-    tail = np.zeros(n)
-    tail_noise = rng.normal(0, 1, n)
-    tail[:] = np.convolve(tail_noise, np.exp(-np.arange(min(n, decay * 5)) / decay), mode="full")[:n]
-    tail /= max(1.0, float(np.max(np.abs(tail))))
-    x += tail * p["reverb_mix"] * np.exp(-t * 2.2)
+    decay_seconds = max(0.04, p["reverb_decay_ms"] / 1000)
+    tail = np.zeros(n, dtype=np.float64)
+    # Deterministic multi-tap diffuse reflections: bounded CPU cost on mobile-sized renders.
+    for tap, delay_ms in enumerate((19, 27, 37, 53, 71, 97, 131), start=1):
+        delay = int(sr * delay_ms / 1000)
+        if 0 < delay < n:
+            gain = p["reverb_mix"] * 0.42 * math.exp(-(tap * delay_ms / 1000) / decay_seconds)
+            tail[delay:] += x[:-delay] * gain
+    x += tail
     peak = max(1e-9, float(np.max(np.abs(x))))
     return (x / peak * 0.72).astype(np.float32)
 
