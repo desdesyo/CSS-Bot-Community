@@ -76,6 +76,8 @@ export function evaluateMfgModifierStack(baseGeometry, modifiers, {maxTriangles=
       const combined={positions:Array.from(data.positions),indices:Array.from(data.indices),uvs:data.uvs?Array.from(data.uvs):null};
       for(let i=1;i<count;i++) appendGeometry(combined,data,axis==="x"?spacing*i:0,axis==="y"?spacing*i:0,axis==="z"?spacing*i:0);
       data=combined;
+    } else if(modifier.type==="deform") {
+      data=deformGeometry(data,modifier);
     } else throw new RangeError("Unsupported live modifier: "+modifier.type);
     if(data.indices.length/3>maxTriangles) throw new RangeError("Modifier stack exceeds the triangle budget.");
   }
