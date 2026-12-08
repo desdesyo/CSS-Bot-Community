@@ -1,5 +1,5 @@
 {
-  "catalog_version": "1.0.0",
+  "catalog_version": "1.1.0",
   "policy": "Only enabled templates may render. No implicit fallback.",
   "templates": [
     {
@@ -7,36 +7,88 @@
       "status": "enabled",
       "kind": "procedural_event",
       "description": "Single close-miked boot step on wet asphalt; layered low contact thud, sole slap and short granular surface texture.",
-      "operations": ["render_asset"],
-      "environments": ["wet_outdoor", "dry_outdoor", "small_room", "large_room", "industrial_hall"],
-      "playback": ["one_shot"],
+      "operations": [
+        "render_asset"
+      ],
+      "environments": [
+        "wet_outdoor",
+        "dry_outdoor",
+        "small_room",
+        "large_room",
+        "industrial_hall"
+      ],
+      "playback": [
+        "one_shot"
+      ],
       "recipe": {
         "attack_ms": 3,
         "body_ms": 105,
         "tail_ms": 190,
         "low_body_hz": 105,
-        "surface_band_hz": [650, 5200],
+        "surface_band_hz": [
+          650,
+          5200
+        ],
         "surface_noise_ms": 72,
         "transient_ms": 8,
         "variation_policy": "seeded_micro_variation",
         "spatial_profiles": {
-          "wet_outdoor": {"early_reflection_ms": 0, "early_reflection_gain": 0, "reverb_decay_ms": 90, "reverb_mix": 0.035},
-          "dry_outdoor": {"early_reflection_ms": 0, "early_reflection_gain": 0, "reverb_decay_ms": 45, "reverb_mix": 0.015},
-          "small_room": {"early_reflection_ms": 17, "early_reflection_gain": 0.13, "reverb_decay_ms": 260, "reverb_mix": 0.12},
-          "large_room": {"early_reflection_ms": 31, "early_reflection_gain": 0.19, "reverb_decay_ms": 680, "reverb_mix": 0.2},
-          "industrial_hall": {"early_reflection_ms": 47, "early_reflection_gain": 0.22, "reverb_decay_ms": 1250, "reverb_mix": 0.24}
+          "wet_outdoor": {
+            "early_reflection_ms": 0,
+            "early_reflection_gain": 0,
+            "reverb_decay_ms": 90,
+            "reverb_mix": 0.035
+          },
+          "dry_outdoor": {
+            "early_reflection_ms": 0,
+            "early_reflection_gain": 0,
+            "reverb_decay_ms": 45,
+            "reverb_mix": 0.015
+          },
+          "small_room": {
+            "early_reflection_ms": 17,
+            "early_reflection_gain": 0.13,
+            "reverb_decay_ms": 260,
+            "reverb_mix": 0.12
+          },
+          "large_room": {
+            "early_reflection_ms": 31,
+            "early_reflection_gain": 0.19,
+            "reverb_decay_ms": 680,
+            "reverb_mix": 0.2
+          },
+          "industrial_hall": {
+            "early_reflection_ms": 47,
+            "early_reflection_gain": 0.22,
+            "reverb_decay_ms": 1250,
+            "reverb_mix": 0.24
+          }
         }
       },
-      "acceptance": {"peak_dbfs_max": -0.5, "must_decode": true, "must_not_clip": true}
+      "acceptance": {
+        "peak_dbfs_max": -0.5,
+        "must_decode": true,
+        "must_not_clip": true
+      }
     },
     {
       "id": "human_running_wet_asphalt_v1",
       "status": "enabled",
       "kind": "event_group",
       "description": "Alternating left/right wet-asphalt boot steps with deterministic timing and subtle per-step variation.",
-      "operations": ["render_group"],
-      "environments": ["wet_outdoor", "dry_outdoor", "small_room", "large_room", "industrial_hall"],
-      "playback": ["sequence"],
+      "operations": [
+        "render_group"
+      ],
+      "environments": [
+        "wet_outdoor",
+        "dry_outdoor",
+        "small_room",
+        "large_room",
+        "industrial_hall"
+      ],
+      "playback": [
+        "sequence"
+      ],
       "recipe": {
         "step_template": "footstep_wet_asphalt_v1",
         "default_interval_seconds": 0.34,
@@ -44,43 +96,166 @@
         "timing_variation_percent": 5,
         "gain_variation_percent": 8
       },
-      "acceptance": {"must_decode": true, "must_not_clip": true, "events_must_be_ordered": true}
+      "acceptance": {
+        "must_decode": true,
+        "must_not_clip": true,
+        "events_must_be_ordered": true
+      }
     },
     {
       "id": "sustained_fm_instrument_v1",
       "status": "requires_library",
       "kind": "hybrid_instrument",
       "description": "Sustained instrument voice with key-down sustain, optional loop region, and release tail.",
-      "required_library": ["instrument_waveforms", "instrument_envelopes"],
-      "operations": ["render_asset"],
-      "playback": ["loop", "hold_release"]
+      "required_library": [
+        "instrument_waveforms",
+        "instrument_envelopes"
+      ],
+      "operations": [
+        "render_asset"
+      ],
+      "playback": [
+        "loop",
+        "hold_release"
+      ]
     },
     {
       "id": "animal_vocalization_hybrid_v1",
       "status": "requires_library",
       "kind": "hybrid_source",
       "description": "Animal vocalization built from validated source recordings and controllable formant/pitch/time processing.",
-      "required_library": ["animal_vocalizations", "species_labels", "source_licenses"],
-      "operations": ["render_asset", "render_group"],
-      "playback": ["one_shot", "sequence"]
+      "required_library": [
+        "animal_vocalizations",
+        "species_labels",
+        "source_licenses"
+      ],
+      "operations": [
+        "render_asset",
+        "render_group"
+      ],
+      "playback": [
+        "one_shot",
+        "sequence"
+      ]
     },
     {
       "id": "weapon_transient_hybrid_v1",
       "status": "requires_library",
       "kind": "hybrid_event",
       "description": "Layered weapon transient with mechanism, report, body and environment tail.",
-      "required_library": ["weapon_transients", "mechanism_layers", "environment_impulses"],
-      "operations": ["render_asset"],
-      "playback": ["one_shot"]
+      "required_library": [
+        "weapon_transients",
+        "mechanism_layers",
+        "environment_impulses"
+      ],
+      "operations": [
+        "render_asset"
+      ],
+      "playback": [
+        "one_shot"
+      ]
     },
     {
       "id": "guitar_hybrid_v1",
       "status": "requires_library",
       "kind": "hybrid_instrument",
       "description": "Plucked string instrument with pick attack, string body, harmonics and controllable sustain/release.",
-      "required_library": ["guitar_notes", "guitar_articulations"],
-      "operations": ["render_asset"],
-      "playback": ["one_shot", "loop", "hold_release"]
+      "required_library": [
+        "guitar_notes",
+        "guitar_articulations"
+      ],
+      "operations": [
+        "render_asset"
+      ],
+      "playback": [
+        "one_shot",
+        "loop",
+        "hold_release"
+      ]
+    },
+    {
+      "id": "fm_synth_voice_v1",
+      "status": "enabled",
+      "kind": "procedural_instrument",
+      "description": "Polyphonic FM synthesizer with carrier/modulator, ADSR envelope, LFO vibrato and low-pass filter. Synthetic electronic timbres only; not an acoustic instrument emulation.",
+      "operations": [
+        "render_asset"
+      ],
+      "environments": [
+        "dry_outdoor"
+      ],
+      "playback": [
+        "one_shot",
+        "loop",
+        "hold_release"
+      ],
+      "recipe": {
+        "engine": "fm",
+        "carrier_wave": "sine",
+        "mod_wave": "sine",
+        "presets": [
+          {
+            "id": "fm_soft_pad",
+            "name": "Soft Pad",
+            "description": "Мягкий объёмный синтетический тембр с плавной атакой и длинным затуханием.",
+            "carrier_wave": "sine",
+            "mod_wave": "sine",
+            "mod_ratio": 2,
+            "index": 1.8,
+            "filter_hz": 4200,
+            "lfo_rate": 4.8,
+            "lfo_depth": 7,
+            "adsr": {
+              "attack": 0.32,
+              "decay": 0.65,
+              "sustain": 0.62,
+              "release": 0.85
+            }
+          },
+          {
+            "id": "fm_round_bass",
+            "name": "Round Bass",
+            "description": "Собранный низкий FM-бас с короткой атакой и плотной серединой.",
+            "carrier_wave": "sine",
+            "mod_wave": "sine",
+            "mod_ratio": 1,
+            "index": 2.7,
+            "filter_hz": 1100,
+            "lfo_rate": 0.35,
+            "lfo_depth": 1.5,
+            "adsr": {
+              "attack": 0.012,
+              "decay": 0.24,
+              "sustain": 0.72,
+              "release": 0.22
+            }
+          },
+          {
+            "id": "fm_bell",
+            "name": "FM Bell",
+            "description": "Яркий колокольный электронный тембр с металлическими обертонами.",
+            "carrier_wave": "sine",
+            "mod_wave": "sine",
+            "mod_ratio": 3.5,
+            "index": 5.2,
+            "filter_hz": 9500,
+            "lfo_rate": 5.2,
+            "lfo_depth": 1,
+            "adsr": {
+              "attack": 0.004,
+              "decay": 1.4,
+              "sustain": 0.03,
+              "release": 0.9
+            }
+          }
+        ]
+      },
+      "acceptance": {
+        "must_decode": true,
+        "must_not_clip": true,
+        "adsr_release_required": true,
+        "live_note_off_required": true
+      }
     }
   ]
 }
