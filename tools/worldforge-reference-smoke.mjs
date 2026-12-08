@@ -67,6 +67,7 @@ try{
   window.__WORLDFORGE_MFG_CI_FIXTURE__=fixture;
   const target=document.querySelector('#mfgGeometryTarget'),option=document.createElement('option');option.value=String(fixture.uniqueId);option.textContent='MFG CI fixture';target.append(option);target.value=option.value;
  });
+ const authorizeMfgStage=async(stage,buttonId)=>mfgPage.evaluate(({stage,buttonId})=>{const autopilot=window.__WORLDFORGE_MFG_AUTOPILOT__;if(!autopilot)throw Error('MFG autopilot missing');autopilot.currentStage=stage;autopilot.currentStageLabel=stage;const button=document.querySelector('#'+buttonId);if(button)button.disabled=false;}, {stage,buttonId});
  const baseMeshCount=await mfgPage.evaluate(()=>window.__WORLDFORGE_REFERENCE__.activeModelRoot.getChildMeshes(false).length);
  await mfgPage.locator('#mfgLiveModifierType').selectOption('mirror');
  await mfgPage.locator('#mfgAddLiveModifier').click();
@@ -79,6 +80,7 @@ try{
  await mfgPage.waitForFunction(()=>/Стек отброшен|изменения отброшены|стек пуст/i.test(document.querySelector('#mfgWorkflowStatus')?.textContent||''),undefined,{timeout:15000});
  const restored=await mfgPage.evaluate(()=>window.__WORLDFORGE_MFG_CI_FIXTURE__.isVisible);
  assert.equal(restored,true,'Discarding the live stack must restore the original mesh');
+ await authorizeMfgStage('blockout','mfgSaveBlockout');
  await mfgPage.locator('#mfgSaveBlockout').click();
  await mfgPage.waitForFunction(()=>/Blockout сохранён/.test(document.querySelector('#mfgWorkflowStatus')?.textContent||''),undefined,{timeout:15000});
  await mfgPage.evaluate(()=>{
@@ -88,20 +90,25 @@ try{
   mesh.setVerticesData(B.VertexBuffer.PositionKind,positions,true);
   mesh.refreshBoundingInfo();
  });
+ await authorizeMfgStage('high-poly','mfgSaveHighPoly');
  await mfgPage.locator('#mfgSaveHighPoly').click();
  await mfgPage.waitForFunction(()=>/High Poly Master сохранён/.test(document.querySelector('#mfgWorkflowStatus')?.textContent||''),undefined,{timeout:15000});
+ await authorizeMfgStage('low-poly','mfgCreateLowPoly');
  await mfgPage.locator('#mfgCreateLowPoly').click();
  await mfgPage.waitForFunction(()=>/Low Poly создан|Low Poly не создан/.test(document.querySelector('#mfgWorkflowStatus')?.textContent||''),undefined,{timeout:90000});
  const lowPolyAudit=await mfgPage.evaluate(()=>{const evidence=window.__WORLDFORGE_MFG_EVIDENCE__,low=evidence?.lowPoly;return{status:document.querySelector('#mfgWorkflowStatus')?.textContent||'',sourceTriangles:low?.sourceTriangles??null,outputTriangles:low?.outputTriangles??null,reductionRatio:low?.reductionRatio??null,meshCount:low?.outputMeshCount??null};});
  assert.ok(lowPolyAudit.outputTriangles>0&&lowPolyAudit.outputTriangles<lowPolyAudit.sourceTriangles,'MFG Workbench must create a distinct, reduced Low Poly mesh set: '+JSON.stringify(lowPolyAudit));
+ await authorizeMfgStage('topology','mfgInspectTopology');
  await mfgPage.locator('#mfgInspectTopology').click();
  await mfgPage.waitForFunction(()=>Boolean(window.__WORLDFORGE_MFG_EVIDENCE__?.topologyAudit),undefined,{timeout:15000});
  const topologyAudit=await mfgPage.evaluate(()=>window.__WORLDFORGE_MFG_EVIDENCE__.topologyAudit);
  assert.ok(topologyAudit.meshCount>0,'MFG topology inspection must inspect actual Low Poly meshes');
+ await authorizeMfgStage('uv','mfgValidateUV');
  await mfgPage.locator('#mfgValidateUV').click();
  await mfgPage.waitForFunction(()=>Boolean(window.__WORLDFORGE_MFG_EVIDENCE__?.uvAudit),undefined,{timeout:15000});
  const uvAudit=await mfgPage.evaluate(()=>window.__WORLDFORGE_MFG_EVIDENCE__.uvAudit);
  assert.ok(uvAudit.meshCount>0,'MFG UV inspection must inspect actual Low Poly meshes');
+ await authorizeMfgStage('pbr','mfgInspectPBR');
  await mfgPage.locator('#mfgInspectPBR').click();
  await mfgPage.waitForFunction(()=>Boolean(window.__WORLDFORGE_MFG_EVIDENCE__?.pbrAudit),undefined,{timeout:15000});
  const pbrAudit=await mfgPage.evaluate(()=>window.__WORLDFORGE_MFG_EVIDENCE__.pbrAudit);
