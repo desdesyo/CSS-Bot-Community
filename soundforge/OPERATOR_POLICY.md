@@ -28,3 +28,10 @@ Verify file decode, declared format, duration, channels, sample rate, bit depth,
 
 ## 8. Persistence and isolation
 Never overwrite an accepted version. Use unique task IDs and immutable result folders. Keep SoundForge isolated from SOLO:WG and WorldForge. The legacy worker/render.py is historical comparison code only; never use it as the required renderer.
+
+
+## 9. User interface separation
+The public player is for playing sounds, not editing DSP internals. Keep advanced parameters, template IDs, seeds, sample rates, bit depths, debug controls, and implementation switches out of the main user interface. User-facing controls are limited to musical intent (preset/timbre, octave, touch keyboard, volume, play/stop, export). Do not expose developer settings as user actions unless the user explicitly requests an advanced editor.
+
+## 10. FM synthesizer 1.1.0
+The enabled template `fm_synth_voice_v1` uses only its catalogued presets and parameter values. It supports FM carrier/modulator synthesis, ADSR, LFO vibrato, low-pass filtering, live note-on/note-off and local WAV export. Presets currently available: Soft Pad, Round Bass, FM Bell. These are electronic synth patches, not realistic acoustic instrument emulations. Do not label them guitar, violin, cat, or any other acoustic source.
