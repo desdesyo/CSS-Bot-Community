@@ -67,3 +67,20 @@ test("rounded-edge modifier creates a width-controlled bevel on a closed mesh",(
  assert.notDeepEqual(rounded.positions,wider.positions);
  assert.throws(()=>evaluateMfgModifierStack(square,[{type:"rounding",width:.02}],{maxTriangles:100}),/closed/i);
 });
+
+test("region deformation affects only vertices inside the selected mask",()=>{
+ const deformed=evaluateMfgModifierStack(square,[{type:"deform",deformMode:"translate",region:{shape:"sphere",center:{x:0,y:0,z:0},radius:.8},vector:{x:0,y:0,z:.5},falloff:.1}]);
+ assert.equal(deformed.positions[2],.5);
+ assert.equal(deformed.positions[5],0);
+ assert.equal(deformed.positions[8],0);
+ assert.equal(deformed.positions[11],0);
+ assert.notDeepEqual(deformed.positions,square.positions);
+});
+test("region deformation validates selection bounds and supports scale and rotation",()=>{
+ assert.throws(()=>evaluateMfgModifierStack(square,[{type:"deform",deformMode:"translate",region:{shape:"box",min:{x:1,y:0,z:0},max:{x:0,y:1,z:1}},vector:{x:1,y:0,z:0}}]),/bounds/i);
+ const scaled=evaluateMfgModifierStack(square,[{type:"deform",deformMode:"scale",region:{shape:"box",min:{x:-1,y:-1,z:-1},max:{x:2,y:2,z:1}},vector:{x:2,y:1,z:1},pivot:{x:0,y:0,z:0},falloff:0}]);
+ assert.equal(scaled.positions[3],2);
+ const rotated=evaluateMfgModifierStack(square,[{type:"deform",deformMode:"rotate",region:{shape:"sphere",center:{x:0,y:0,z:0},radius:2},vector:{x:0,y:0,z:90},pivot:{x:0,y:0,z:0},falloff:0}]);
+ assert.ok(Math.abs(rotated.positions[0])<1e-8);
+ assert.ok(Math.abs(rotated.positions[1])<1e-8);
+});
