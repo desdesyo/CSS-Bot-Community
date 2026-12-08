@@ -249,6 +249,9 @@ export function repairWorldForgeMaterials(meshes,{environmentIntensity=1.15}={})
     if('opacityTexture' in material)material.opacityTexture=null;
    }
    if('forceDepthWrite' in material)material.forceDepthWrite=true;
+   if('disableDepthWrite' in material)material.disableDepthWrite=false;
+   if('needDepthPrePass' in material)material.needDepthPrePass=false;
+   if('twoSidedLighting' in material)material.twoSidedLighting=false;
    if('separateCullingPass' in material)material.separateCullingPass=false;
    if(wasBlended)changes.push(name+': принудительно непрозрачный режим'+(alphaTest?' с сохранением Alpha Test':''));
   }
