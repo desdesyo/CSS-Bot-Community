@@ -35,3 +35,7 @@ The public player is for playing sounds, not editing DSP internals. Keep advance
 
 ## 10. FM synthesizer 1.1.0
 The enabled template `fm_synth_voice_v1` uses only its catalogued presets and parameter values. It supports FM carrier/modulator synthesis, ADSR, LFO vibrato, low-pass filtering, live note-on/note-off and local WAV export. Presets currently available: Soft Pad, Round Bass, FM Bell. These are electronic synth patches, not realistic acoustic instrument emulations. Do not label them guitar, violin, cat, or any other acoustic source.
+
+
+## 11. Guitar plucked-string engine 1.2.0
+The enabled template `guitar_pluck_v1` uses the catalogued Karplus–Strong plucked-string model and exactly five presets: steel-string acoustic, nylon classical, clean electric, overdriven electric, and 12-string acoustic. Use the selected preset and its catalog values; never silently substitute an FM patch. These are procedural approximations, not recordings or validated replicas of specific guitars. Keep perceptual status pending until actual listening review. The public player exposes the five guitar choices in the same timbre selector and exports the selected note as WAV.
