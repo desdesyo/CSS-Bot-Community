@@ -60,3 +60,10 @@ test("per-model manifest keeps stable schema, coordinate frame and semantic iden
  assert.equal(manifest.parts[0].meshName,"Mesh_12");
  assert.equal(manifest.coordinateFrame.units,"metres");
 });
+
+test("command templates are all accepted by the runtime validator",()=>{
+ for(const item of WORLDFORGE_COMMAND_TEMPLATES){
+  const copy=structuredClone(item.template);
+  assert.doesNotThrow(()=>validateWorldForgeCommand(copy),item.command);
+ }
+});
