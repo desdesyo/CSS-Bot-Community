@@ -1,5 +1,5 @@
 {
-  "catalog_version": "1.1.0",
+  "catalog_version": "1.2.0",
   "policy": "Only enabled templates may render. No implicit fallback.",
   "templates": [
     {
@@ -156,24 +156,6 @@
       ]
     },
     {
-      "id": "guitar_hybrid_v1",
-      "status": "requires_library",
-      "kind": "hybrid_instrument",
-      "description": "Plucked string instrument with pick attack, string body, harmonics and controllable sustain/release.",
-      "required_library": [
-        "guitar_notes",
-        "guitar_articulations"
-      ],
-      "operations": [
-        "render_asset"
-      ],
-      "playback": [
-        "one_shot",
-        "loop",
-        "hold_release"
-      ]
-    },
-    {
       "id": "fm_synth_voice_v1",
       "status": "enabled",
       "kind": "procedural_instrument",
@@ -255,6 +237,102 @@
         "must_not_clip": true,
         "adsr_release_required": true,
         "live_note_off_required": true
+      }
+    },
+    {
+      "id": "guitar_pluck_v1",
+      "status": "enabled",
+      "kind": "procedural_plucked_string_instrument",
+      "description": "Five playable guitar-like plucked-string patches using a local Karplus-Strong string model with pick transient, damping, body resonance and optional drive/doubling. These are synthesized approximations, not recordings or sample-based exact replicas.",
+      "operations": [
+        "render_asset"
+      ],
+      "environments": [
+        "dry_outdoor"
+      ],
+      "playback": [
+        "one_shot",
+        "hold_release"
+      ],
+      "recipe": {
+        "engine": "karplus_strong",
+        "sample_rate_min": 22050,
+        "sample_rate_max": 96000,
+        "duration_seconds": 3.2,
+        "release_seconds": 0.24,
+        "presets": [
+          {
+            "id": "gtr_steel_acoustic",
+            "name": "Акустическая · стальные струны",
+            "description": "Яркая щипковая атака и звонкий корпус стальной акустической гитары.",
+            "decay": 0.99955,
+            "brightness": 0.28,
+            "body": 0.16,
+            "pick": 0.72,
+            "release": 0.24,
+            "drive": 1,
+            "stereo": 0.02,
+            "detune": 0
+          },
+          {
+            "id": "gtr_nylon_classical",
+            "name": "Классическая · нейлон",
+            "description": "Мягкая округлая атака, тёплая середина и короткое естественное затухание нейлоновых струн.",
+            "decay": 0.9987,
+            "brightness": 0.12,
+            "body": 0.24,
+            "pick": 0.38,
+            "release": 0.32,
+            "drive": 1,
+            "stereo": 0.01,
+            "detune": 0
+          },
+          {
+            "id": "gtr_clean_electric",
+            "name": "Электрогитара · чистый звук",
+            "description": "Чистый электрический тембр с ровной атакой, плотной серединой и увеличенным сустейном.",
+            "decay": 0.99982,
+            "brightness": 0.2,
+            "body": 0.3,
+            "pick": 0.56,
+            "release": 0.42,
+            "drive": 1.08,
+            "stereo": 0.035,
+            "detune": 0
+          },
+          {
+            "id": "gtr_overdrive",
+            "name": "Электрогитара · перегруз",
+            "description": "Плотный перегруженный тембр с мягким ограничением пиков и усиленными верхними гармониками.",
+            "decay": 0.99972,
+            "brightness": 0.34,
+            "body": 0.36,
+            "pick": 0.84,
+            "release": 0.38,
+            "drive": 2.8,
+            "stereo": 0.025,
+            "detune": 0
+          },
+          {
+            "id": "gtr_twelve_string",
+            "name": "Акустическая · 12 струн",
+            "description": "Звонкая сдвоенная струна с лёгким биением и расширенным верхним спектром.",
+            "decay": 0.99948,
+            "brightness": 0.3,
+            "body": 0.19,
+            "pick": 0.7,
+            "release": 0.28,
+            "drive": 1,
+            "stereo": 0.12,
+            "detune": 5.5
+          }
+        ]
+      },
+      "acceptance": {
+        "must_decode": true,
+        "must_not_clip": true,
+        "deterministic_seed": true,
+        "perceptual_status": "pending_listening"
       }
     }
   ]
