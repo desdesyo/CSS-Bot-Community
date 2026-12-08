@@ -306,7 +306,8 @@ test('read-only shared viewer imports GLB asynchronously into the viewport witho
 });
 
 test('picker-only view exposes only the model selector while retaining viewport gestures',()=>{
- assert.match(html,/get\('view'\)==='picker'/);
+ assert.match(html,/view!=='editor'/,'the compact picker remains the default unless editor mode is explicitly requested');
+ assert.match(html,/if\(picker\)document\.documentElement\.classList\.add\('picker-only'\)/,'picker-only chrome must be applied only to the compact picker view');
  assert.match(html,/html\.picker-only #drawerContent> :not\(\.viewer-picker-row\)/);
  assert.match(html,/class="viewer-picker-row"/);
  assert.match(html,/id="viewerProjectSelect"/);
