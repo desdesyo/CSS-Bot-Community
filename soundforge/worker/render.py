@@ -174,9 +174,11 @@ def process(path: Path) -> None:
 
 def main() -> None:
     paths = sorted(p for p in INBOX.glob("*.json") if p.name != "README.md")
-    if len(paths) != 1:
-        raise SystemExit(f"Expected exactly one task JSON per worker run; found {len(paths)}")
-    process(paths[0])
+    if not paths:
+        print("No queued SoundForge tasks.")
+        return
+    for path in paths:
+        process(path)
 
 if __name__ == "__main__":
     main()
