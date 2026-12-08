@@ -1212,7 +1212,7 @@
       }
     ],
     "revision": 30,
-    "updatedAt": 1796724145222
+    "updatedAt": 1796748966761
   },
   "semanticHistory": [
     {
@@ -2300,7 +2300,7 @@
         ]
       }
     ],
-    "updatedAt": 1796724140996
+    "updatedAt": 1796748964225
   },
   "commandHistory": [
     {
@@ -3325,6 +3325,139 @@
       "result": {
         "ok": true,
         "summary": "AUTOPILOT.INSPECT",
+        "error": null
+      }
+    },
+    {
+      "at": "2026-12-08T11:56:07.179Z",
+      "command": {
+        "op": "AUTOPILOT.INSPECT"
+      },
+      "result": {
+        "ok": true,
+        "summary": "AUTOPILOT.INSPECT",
+        "error": null
+      }
+    },
+    {
+      "at": "2026-12-08T11:56:07.229Z",
+      "command": {
+        "op": "AUTOPILOT.RUN_CURRENT_STAGE"
+      },
+      "result": {
+        "ok": true,
+        "summary": "AUTOPILOT.RUN_CURRENT_STAGE",
+        "error": null
+      }
+    },
+    {
+      "at": "2026-12-08T11:56:08.663Z",
+      "command": {
+        "op": "AUTOPILOT.INSPECT"
+      },
+      "result": {
+        "ok": true,
+        "summary": "AUTOPILOT.INSPECT",
+        "error": null
+      }
+    },
+    {
+      "at": "2026-12-08T11:56:58.810Z",
+      "command": {
+        "op": "AUTOPILOT.INSPECT"
+      },
+      "result": {
+        "ok": true,
+        "summary": "AUTOPILOT.INSPECT",
+        "error": null
+      }
+    },
+    {
+      "at": "2026-12-08T11:56:58.969Z",
+      "command": {
+        "op": "AUTOPILOT.RUN_CURRENT_STAGE"
+      },
+      "result": {
+        "ok": true,
+        "summary": "AUTOPILOT.RUN_CURRENT_STAGE",
+        "error": null
+      }
+    },
+    {
+      "at": "2026-12-08T11:56:59.174Z",
+      "command": {
+        "op": "AUTOPILOT.INSPECT"
+      },
+      "result": {
+        "ok": true,
+        "summary": "AUTOPILOT.INSPECT",
+        "error": null
+      }
+    },
+    {
+      "at": "2026-12-08T12:35:48.559Z",
+      "command": {
+        "op": "AUTOPILOT.INSPECT"
+      },
+      "result": {
+        "ok": true,
+        "summary": "AUTOPILOT.INSPECT",
+        "error": null
+      }
+    },
+    {
+      "at": "2026-12-08T12:35:48.681Z",
+      "command": {
+        "op": "AUTOPILOT.INSPECT"
+      },
+      "result": {
+        "ok": true,
+        "summary": "AUTOPILOT.INSPECT",
+        "error": null
+      }
+    },
+    {
+      "at": "2026-12-08T12:35:48.682Z",
+      "command": {
+        "op": "AUTOPILOT.RUN_CURRENT_STAGE"
+      },
+      "result": {
+        "ok": true,
+        "summary": "AUTOPILOT.RUN_CURRENT_STAGE",
+        "error": null
+      }
+    },
+    {
+      "at": "2026-12-08T12:35:48.722Z",
+      "command": {
+        "op": "AUTOPILOT.INSPECT"
+      },
+      "result": {
+        "ok": true,
+        "summary": "AUTOPILOT.INSPECT",
+        "error": null
+      }
+    },
+    {
+      "at": "2026-12-08T16:56:04.711Z",
+      "command": {
+        "op": "MODEL.INSPECT"
+      },
+      "result": {
+        "ok": true,
+        "summary": "MODEL.INSPECT",
+        "error": null
+      }
+    },
+    {
+      "at": "2026-12-08T16:56:04.757Z",
+      "command": {
+        "op": "AUDIT.TOPOLOGY",
+        "target": "all"
+      },
+      "result": {
+        "ok": true,
+        "summary": "all",
         "error": null
       }
     }
