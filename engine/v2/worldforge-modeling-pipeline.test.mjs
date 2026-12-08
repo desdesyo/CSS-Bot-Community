@@ -52,6 +52,17 @@ test("hard-surface pipeline audit uses a real blocking comparison", () => {
   assert.doesNotMatch(modelerHtml, /if\(!getMandatoryModelingPipeline\(activeModelId\)\.enforcement===['"]blocking['"]\)/);
 });
 
+test("AUTOPILOT.RUN_CURRENT_STAGE executes exactly one allowed stage without the full-plan acceptance gate",()=>{
+ const start=modelerHtml.indexOf("if(op==='AUTOPILOT.RUN_CURRENT_STAGE')");
+ const end=modelerHtml.indexOf("if(op==='MODEL.INSPECT')",start);
+ assert.ok(start>=0&&end>start);
+ const handler=modelerHtml.slice(start,end);
+ assert.ok(handler.includes("before.allowedActions.includes(stage.action)"));
+ assert.ok(handler.includes("registry.execute(stage.action,{})"));
+ assert.ok(handler.includes("const verified=after?.stages?.find(item=>item.id===stage.id)?.complete===true"));
+ assert.doesNotMatch(handler,/runWorldForgePlan/);
+});
+
 test("persistent typed command center is mounted in the independent modeler",()=>{
  assert.ok(modelerHtml.includes("worldforge-command-database.mjs?v=7-autopilot-commands"));
  assert.ok(modelerHtml.includes("window.worldForgeCommandCenter"));
