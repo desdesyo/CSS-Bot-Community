@@ -8,8 +8,12 @@ try{
  const modeler=await context.newPage();
  modeler.on("pageerror",error=>errors.push("modeler: "+error.message));
  await modeler.goto(base+"/engine/v2/worldforge-reference.html",{waitUntil:"domcontentloaded",timeout:45000});
- await modeler.waitForFunction(()=>Boolean(window.__WORLDFORGE_REFERENCE__?.scene),null,{timeout:30000});
- await modeler.locator("#drawerHeader").click({force:true});
+ await modeler.waitForFunction(()=>Boolean(window.__WORLDFORGE_REFERENCE__?.scene)&&document.documentElement.classList.contains("picker-only"),null,{timeout:30000});
+ // Keep the published URL locked to the canonical picker. Only this isolated QA page
+ // temporarily reveals the authoring controls so the hidden generation/GLB bridge
+ // can be exercised without creating a public legacy-editor route.
+ await modeler.evaluate(()=>document.documentElement.classList.remove("picker-only"));
+ await modeler.locator("#drawerHeader").click();
  await modeler.waitForFunction(()=>document.querySelector("#toolDrawer")?.classList.contains("open")&&document.querySelector("#drawerHeader")?.getAttribute("aria-expanded")==="true",null,{timeout:10000}).catch(async error=>{
   const state=await modeler.evaluate(()=>({drawer:document.querySelector("#toolDrawer")?.className,expanded:document.querySelector("#drawerHeader")?.getAttribute("aria-expanded"),headerRect:(()=>{const r=document.querySelector("#drawerHeader")?.getBoundingClientRect();return r?{x:r.x,y:r.y,w:r.width,h:r.height}:null})(),body:document.body.innerText.slice(0,500)}));
   throw new Error("Modeler drawer did not open: "+JSON.stringify(state)+"; "+error.message);
