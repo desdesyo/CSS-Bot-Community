@@ -92,6 +92,30 @@ export function validateWorldForgeCommand(command,{allowBatch=true}={}){
  if(!plain(command)||typeof command.op!=="string")throw new TypeError("Команда должна быть объектом с полем op.");
  const op=command.op.toUpperCase(),cap=WORLDFORGE_COMMAND_CAPABILITIES[op];
  if(!cap)throw new RangeError("Неизвестная команда "+op+". Получи список из commandCenter.help().");
+ const fields={
+  "MODEL.INSPECT":[],
+  "PART.CATALOG":["modelId"],
+  "PART.LIST":[],
+  "PART.BIND":["partId","meshName","label","aliases","group"],
+  "PART.SELECT":["target"],
+  "GROUP.BIND":["groupId","label","parts","aliases"],
+  "GROUP.SELECT":["target"],
+  "TRANSFORM.APPLY":["target","space","position","rotationDeg","scale","mode"],
+  "GEOMETRY.BEVEL":["target","width"],
+  "GEOMETRY.SUBDIVIDE":["target","levels"],
+  "GEOMETRY.MIRROR":["target","axis","offset"],
+  "GEOMETRY.ARRAY":["target","axis","count","spacing"],
+  "GEOMETRY.DEFORM":["target","deformMode","region","vector","pivot","falloff"],
+  "MATERIAL.ASSIGN":["target","name","baseColor","roughness","metallic"],
+  "INSPECT.COMPONENT":["target"],
+  "INSPECT.GROUP":["target"],
+  "VIEW.FRAME":["target"],
+  "AUDIT.GEOMETRY":["target"],
+  "BATCH.RUN":["commands"]
+ }[op];
+ const unknown=Object.keys(command).filter(key=>key!=="op"&&!fields.includes(key));
+ if(unknown.length)throw new TypeError(op+" does not accept field(s): "+unknown.join(", ")+".");
+
  if(cap.status!=="implemented")throw new Error(op+" заблокирована: "+cap.reason);
  if(op==="BATCH.RUN"){
   if(!allowBatch)throw new Error("Вложенные BATCH.RUN запрещены.");
