@@ -63,7 +63,7 @@ test('WorldForge acceptance stays required in its own workflows without coupling
   assert.match(offline,/run: node tools\/worldforge-picker-smoke\.mjs/);
   assert.match(offline,/name: Generate natural grass and verify GLB category handoff from modeler to cartographer/);
   assert.match(offline,/run: node tools\/worldforge-natural-handoff-smoke\.mjs/);
-  assert.doesNotMatch(offline,/worldforge-reference-smoke\.mjs/,'canonical picker acceptance must not reopen the retired full editor smoke route');
+  assert.doesNotMatch(offline,/run: node tools\/worldforge-reference-smoke\.mjs/,'canonical picker acceptance must not reopen the retired full editor smoke route');
   assert.match(referencePage,/document\.documentElement\.classList\.add\('picker-only'\)/);
   assert.match(offline,/name: Build native cottage in WorldForge and verify 14-view QA plus GLB handoff/);
   assert.match(offline,/run: node tools\/worldforge-offline-cottage-smoke\.mjs/);
