@@ -42,6 +42,12 @@ test("MFG Blockout snapshot command is a typed, argument-free operation",()=>{
  assert.throws(()=>validateWorldForgeCommand({op:"MFG.BLOCKOUT.SAVE",stage:"high-poly"}),/does not accept field/);
 });
 
+test("MFG High Poly snapshot command is a typed, argument-free operation",()=>{
+ assert.equal(validateWorldForgeCommand({op:"MFG.HIGH_POLY.SAVE"}).op,"MFG.HIGH_POLY.SAVE");
+ assert.equal(WORLDFORGE_COMMAND_CAPABILITIES["MFG.HIGH_POLY.SAVE"].stage,"high-poly");
+ assert.throws(()=>validateWorldForgeCommand({op:"MFG.HIGH_POLY.SAVE",stage:"blockout"}),/does not accept field/);
+});
+
 test("TEC-9 catalog defines semantic parts and assembly groups without guessing mesh names",()=>{
  const catalog=WORLDFORGE_PART_CATALOG.tec9;
  assert.ok(catalog.parts.some(part=>part.id==="barrel"));
