@@ -68,7 +68,7 @@ import {createMfgLiveModifierStack} from './worldforge-mfg-live-modifiers.mjs?v=
 import {createWorldForgeProject,createIndexedDbWorldForgeProjectStore} from "./worldforge-project-store.mjs?v=1";
 import {resolveSemanticComponent,semanticSurfaceFrame,scaleForSemanticDimensions,createSemanticModelIndex,createSemanticChangeRecord,validateSemanticFrame} from "./worldforge-semantic-model.mjs?v=4";
 import {buildWorldForgeLearningBrief,createWorldForgeLearningStore,evaluateWorldForgeLearning,getWorldForgeReferenceCase,WORLD_FORGE_REFERENCE_CASES,WORLD_FORGE_LEARNING_RULES} from './worldforge-learning-system.mjs?v=20261204-learning1';
-import {WORLDFORGE_COMMAND_SCHEMA,WORLDFORGE_COMMAND_DB_VERSION,WORLDFORGE_PART_CATALOG,WORLDFORGE_COMMAND_TEMPLATES,WORLDFORGE_COMMAND_CAPABILITIES,getWorldForgeCommandTemplate,validateWorldForgeCommand,createWorldForgeCommandManifest} from "./worldforge-command-database.mjs?v=3-command-db";
+import {WORLDFORGE_COMMAND_SCHEMA,WORLDFORGE_COMMAND_DB_VERSION,WORLDFORGE_PART_CATALOG,WORLDFORGE_COMMAND_TEMPLATES,WORLDFORGE_COMMAND_CAPABILITIES,getWorldForgeCommandTemplate,validateWorldForgeCommand,createWorldForgeCommandManifest,worldForgeModelVectorToLocal,worldForgeModelScaleToLocal} from "./worldforge-command-database.mjs?v=3-command-db";
 
 const $=id=>document.getElementById(id),trace=$('trace'),ctx=trace.getContext('2d'),status=$('status'),B=window.BABYLON;
 let worldForgeLearningStorePromise=null,worldForgeFeedbackCache=[];
@@ -1149,22 +1149,38 @@ async function executeWorldForgeCommand(command,{nested=false}={}){
  }
  if(op==='TRANSFORM.APPLY'){
   assertWorldForgeCommandGeometryStage();
-  const targets=resolveWorldForgeCommandTargets(command.target),mode=command.mode||'absolute',space=command.space||'local';
-  if(space==='world'&&(command.rotationDeg||command.scale))throw new Error('Мировой поворот/масштаб пока заблокирован: нужен матричный parent-aware adapter. Используй space:"local"; мировое перемещение поддерживается.');
+  const targets=resolveWorldForgeCommandTargets(command.target),mode=command.mode||'absolute',space=command.space||'model',frame=manifest.coordinateFrame||{right:"+X",up:"+Y",forward:"+Z"};
+  if(space==='world'&&(command.rotationDeg||command.scale))throw new Error('Мировой поворот/масштаб заблокирован до parent-aware matrix adapter. Используй space:"model" или "local".');
   for(const mesh of targets){
-   if(command.position){if(space==='world'){const absolute=mesh.getAbsolutePosition();mesh.setAbsolutePosition(mode==='relative'?absolute.add(new B.Vector3(command.position.x,command.position.y,command.position.z)):new B.Vector3(command.position.x,command.position.y,command.position.z));}else for(const axis of ['x','y','z'])mesh.position[axis]=mode==='relative'?mesh.position[axis]+command.position[axis]:command.position[axis];}
-   if(command.rotationDeg)for(const axis of ['x','y','z']){const value=command.rotationDeg[axis]*Math.PI/180;mesh.rotation[axis]=mode==='relative'?mesh.rotation[axis]+value:value;}
-   if(command.scale)for(const axis of ['x','y','z'])mesh.scaling[axis]=mode==='relative'?mesh.scaling[axis]*command.scale[axis]:command.scale[axis];
+   if(command.position){const position=space==='model'?worldForgeModelVectorToLocal(command.position,frame):command.position;if(space==='world'){const absolute=mesh.getAbsolutePosition();mesh.setAbsolutePosition(mode==='relative'?absolute.add(new B.Vector3(position.x,position.y,position.z)):new B.Vector3(position.x,position.y,position.z));}else for(const axis of ['x','y','z'])mesh.position[axis]=mode==='relative'?mesh.position[axis]+position[axis]:position[axis];}
+   if(command.rotationDeg){
+    if(space==='model'){
+     const axisVector=token=>{const sign=String(token||'').startsWith('-')?-1:1,axis=String(token||'').replace(/[+-]/g,'').toUpperCase();return axis==='X'?new B.Vector3(sign,0,0):axis==='Y'?new B.Vector3(0,sign,0):axis==='Z'?new B.Vector3(0,0,sign):null;};
+     const qx=B.Quaternion.RotationAxis(axisVector(frame.right),command.rotationDeg.x*Math.PI/180),qy=B.Quaternion.RotationAxis(axisVector(frame.up),command.rotationDeg.y*Math.PI/180),qz=B.Quaternion.RotationAxis(axisVector(frame.forward),command.rotationDeg.z*Math.PI/180),delta=qz.multiply(qy).multiply(qx);
+     const current=mesh.rotationQuaternion||B.Quaternion.FromEulerAngles(mesh.rotation.x,mesh.rotation.y,mesh.rotation.z);
+     mesh.rotationQuaternion=mode==='relative'?delta.multiply(current):delta;mesh.rotation.set(0,0,0);
+    }else for(const axis of ['x','y','z']){const value=command.rotationDeg[axis]*Math.PI/180;mesh.rotation[axis]=mode==='relative'?mesh.rotation[axis]+value:value;}
+   }
+   if(command.scale){const scale=space==='model'?worldForgeModelScaleToLocal(command.scale,frame):command.scale;for(const axis of ['x','y','z'])mesh.scaling[axis]=mode==='relative'?mesh.scaling[axis]*scale[axis]:scale[axis];}
    mesh.computeWorldMatrix?.(true);mesh.refreshBoundingInfo?.();
   }
   invalidateMfgDerivedEvidence('command transform');refreshMfgMethodPanel();
-  return {ok:true,transformed:targets.map(mesh=>mesh.name),mode,space,transforms:inspectWorldForgeCommandMeshes(targets)};
+  return {ok:true,transformed:targets.map(mesh=>mesh.name),mode,space,coordinateFrame:frame,transforms:inspectWorldForgeCommandMeshes(targets)};
  }
  if(['GEOMETRY.BEVEL','GEOMETRY.SUBDIVIDE','GEOMETRY.MIRROR','GEOMETRY.ARRAY','GEOMETRY.DEFORM'].includes(op)){
   const targets=resolveWorldForgeCommandTargets(command.target);if(targets.length!==1)throw new Error(op+' пока применяется к одной детали за команду. Для группы отправь BATCH.RUN с отдельной командой на каждый partId.');
   assertMfgAutopilotStage(window.__WORLDFORGE_MFG_AUTOPILOT__?.currentStage);
   $('mfgGeometryTarget').value=String(targets[0].uniqueId);
-  const args={operation:({ 'GEOMETRY.BEVEL':'rounding','GEOMETRY.SUBDIVIDE':'subdivision','GEOMETRY.MIRROR':'mirror','GEOMETRY.ARRAY':'array','GEOMETRY.DEFORM':'deform'})[op],...command};
+  const modifierCommand={...command};
+  if(op==='GEOMETRY.DEFORM'&&(command.space||'model')==='model'){
+   if(command.deformMode==='rotate')throw new Error('Поворот внутри маски пока требует space:"local"; model-space translate и scale поддерживаются.');
+   const frame=manifest.coordinateFrame||{right:"+X",up:"+Y",forward:"+Z"},region=command.region;
+   if(region.shape==='sphere')modifierCommand.region={...region,center:worldForgeModelVectorToLocal(region.center,frame)};
+   else{const corners=[];for(const x of [region.min.x,region.max.x])for(const y of [region.min.y,region.max.y])for(const z of [region.min.z,region.max.z])corners.push(worldForgeModelVectorToLocal({x,y,z},frame));modifierCommand.region={shape:'box',min:{x:Math.min(...corners.map(v=>v.x)),y:Math.min(...corners.map(v=>v.y)),z:Math.min(...corners.map(v=>v.z))},max:{x:Math.max(...corners.map(v=>v.x)),y:Math.max(...corners.map(v=>v.y)),z:Math.max(...corners.map(v=>v.z))}};}
+   modifierCommand.vector=command.deformMode==='translate'?worldForgeModelVectorToLocal(command.vector,frame):worldForgeModelScaleToLocal(command.vector,frame);
+   if(command.pivot)modifierCommand.pivot=worldForgeModelVectorToLocal(command.pivot,frame);
+  }
+  const args={operation:({ 'GEOMETRY.BEVEL':'rounding','GEOMETRY.SUBDIVIDE':'subdivision','GEOMETRY.MIRROR':'mirror','GEOMETRY.ARRAY':'array','GEOMETRY.DEFORM':'deform'})[op],...modifierCommand};
   const result=mfgAddLiveModifierOperation(args);return {...result,command:op,target:targets[0].name};
  }
  if(op==='GEOMETRY.STACK.INSPECT')return {ok:true,active:!!activeMfgLiveStack,source:activeMfgLiveSource?.name||null,modifiers:activeMfgLiveStack?.modifiers||[],previewTriangles:activeMfgLiveStack?.preview?Math.floor(activeMfgLiveStack.preview.getTotalIndices()/3):0};
