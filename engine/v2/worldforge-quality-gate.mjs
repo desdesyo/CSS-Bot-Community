@@ -57,7 +57,7 @@ function auditTriangleSelfIntersections(triangles,{epsilon,maxCandidatePairs=250
  return {complete,candidatePairs:Math.min(candidates,maxCandidatePairs),count:pairs.length,pairs:pairs.slice(0,100)};
 }
 
-export function inspectTriangleGeometry(positions,indices,{expectedClosed=false,expectedConnected=false,detectSelfIntersections=true,maxSelfIntersectionPairs=250000}={}) {
+export function inspectTriangleGeometry(positions,indices,{expectedClosed=false,expectedConnected=false,detectSelfIntersections=true,allowSelfIntersections=false,maxSelfIntersectionPairs=250000}={}) {
  if((!Array.isArray(positions)&&!ArrayBuffer.isView(positions))||(!Array.isArray(indices)&&!ArrayBuffer.isView(indices)))throw new TypeError('Geometry buffers must be arrays');
  if(!positions.length||positions.length%3)throw new Error('Geometry has no valid vertex positions');
  if(!indices.length||indices.length%3)throw new Error('Geometry has no triangle faces');
@@ -103,7 +103,7 @@ export function inspectTriangleGeometry(positions,indices,{expectedClosed=false,
  const connectedComponentCount=componentTriangleCounts.length,isolatedVertexCount=vertexCount-activeVertices.size;
  const closed=boundaryEdges===0&&nonManifoldEdges===0;
  const selfIntersections=detectSelfIntersections?auditTriangleSelfIntersections(triangles,{epsilon:Math.max(1e-8,diagonal*1e-8),maxCandidatePairs:maxSelfIntersectionPairs}):{complete:false,candidatePairs:0,count:0,pairs:[]};
- const valid=nonFiniteVertices===0&&invalidIndices===0&&degenerateTriangles<=degenerateLimit&&collapsedTriangles<=collapsedLimit&&duplicateTriangles===0&&(!expectedClosed||closed)&&(!expectedConnected||(connectedComponentCount===1&&isolatedVertexCount===0))&&(!detectSelfIntersections||(selfIntersections.complete&&selfIntersections.count===0)),warnings=[];
+ const valid=nonFiniteVertices===0&&invalidIndices===0&&degenerateTriangles<=degenerateLimit&&collapsedTriangles<=collapsedLimit&&duplicateTriangles===0&&(!expectedClosed||closed)&&(!expectedConnected||(connectedComponentCount===1&&isolatedVertexCount===0))&&(!detectSelfIntersections||(selfIntersections.complete&&(allowSelfIntersections||selfIntersections.count===0))),warnings=[];
  if(boundaryEdges)warnings.push(boundaryEdges+' boundary edges');if(nonManifoldEdges)warnings.push(nonManifoldEdges+' non-manifold edges');
  if(degenerateTriangles)warnings.push(degenerateTriangles+' collinear/zero-area triangles (tolerance '+degenerateLimit+')');
  if(collapsedTriangles)warnings.push(collapsedTriangles+' collapsed pole/cap triangles (tolerance '+collapsedLimit+')');
@@ -111,7 +111,7 @@ export function inspectTriangleGeometry(positions,indices,{expectedClosed=false,
  if(duplicateTriangles)warnings.push(duplicateTriangles+' same-winding duplicate faces');
  if(expectedClosed&&!closed)warnings.push('closed shell required but topology is open');
  if(connectedComponentCount>1)warnings.push(connectedComponentCount+' disconnected mesh components');if(isolatedVertexCount)warnings.push(isolatedVertexCount+' isolated vertices');
- if(detectSelfIntersections&&selfIntersections.count)warnings.push(selfIntersections.count+' self-intersecting triangle pairs');
+ if(detectSelfIntersections&&selfIntersections.count)warnings.push(selfIntersections.count+(allowSelfIntersections?' intentional foliage-overlap triangle pairs':' self-intersecting triangle pairs'));
  if(detectSelfIntersections&&!selfIntersections.complete)warnings.push('self-intersection audit incomplete: candidate-pair limit reached');
  return {valid,closed,vertexCount,triangleCount,edgeCount:edges.size,boundaryEdges,nonManifoldEdges,nonFiniteVertices,invalidIndices,degenerateTriangles,degenerateLimit,collapsedTriangles,collapsedLimit,duplicateTriangles,duplicateBackfaceTriangles,coincidentTolerance,selfIntersectionCount:selfIntersections.count,selfIntersectionPairs:selfIntersections.pairs,selfIntersectionAuditComplete:selfIntersections.complete,selfIntersectionCandidatePairs:selfIntersections.candidatePairs,connectedComponentCount,componentTriangleCounts,isolatedVertexCount,warnings};
 }
@@ -192,7 +192,7 @@ export function evaluateModelMeshes(meshes,{referenceViewCount=0,referenceProvid
  if(![minTriangles,maxTriangles,maxVertices,maxComponents].every(finite)||minTriangles<1||maxTriangles<minTriangles||maxVertices<3||maxComponents<1)throw new RangeError('Invalid WorldForge quality limits');
  const renderable=meshes.filter(m=>m&&typeof m.getVerticesData==='function'&&typeof m.getIndices==='function'&&(m.getTotalVertices?.()||0)>0),blockers=[];
  if(!renderable.length)blockers.push('нет геометрических мешей');
- const audits=renderable.map(m=>inspectTriangleGeometry(m.getVerticesData('position')||[],m.getIndices()||[]));
+ const audits=renderable.map(m=>{const category=m.metadata?.worldForgeCategory;const foliageOverlapAllowed=['grass','small-vegetation','forest-litter'].includes(category);return inspectTriangleGeometry(m.getVerticesData('position')||[],m.getIndices()||[],{allowSelfIntersections:foliageOverlapAllowed});});
  audits.forEach((a,i)=>{if(!a.valid)blockers.push('меш '+(i+1)+': геометрическая ошибка (NaN '+a.nonFiniteVertices+', индексы '+a.invalidIndices+', вырожденные '+a.degenerateTriangles+', схлопнутые '+a.collapsedTriangles+', дубли '+a.duplicateTriangles+')');if(a.nonManifoldEdges)blockers.push('меш '+(i+1)+': non-manifold топология')});
  const vertices=audits.reduce((n,a)=>n+a.vertexCount,0),triangles=audits.reduce((n,a)=>n+a.triangleCount,0),boundaryEdges=audits.reduce((n,a)=>n+a.boundaryEdges,0),nonManifoldEdges=audits.reduce((n,a)=>n+a.nonManifoldEdges,0),degenerateTriangles=audits.reduce((n,a)=>n+a.degenerateTriangles,0),materials=new Set(renderable.map(m=>m.material).filter(Boolean));
  if(triangles<minTriangles)blockers.push('недостаточная геометрия: '+triangles+' треугольников, минимум '+minTriangles);
