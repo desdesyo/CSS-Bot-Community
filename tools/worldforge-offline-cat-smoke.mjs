@@ -3,6 +3,9 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 
 const base = process.env.SOLO_BASE_URL || "http://127.0.0.1:4173";
 const release = process.env.SOLO_RELEASE || "";
+const modelerParams = new URLSearchParams({ view: "picker", wfui: "1.0", asset: "cat-figurine" });
+if (release) modelerParams.set("release", release);
+const modelerQuery = "?" + modelerParams.toString();
 const releaseQuery = release ? "?release=" + encodeURIComponent(release) : "";
 const output = "artifacts/ui-audit";
 const stumpSource = await readFile(new URL("../engine/v2/forest-stump-statue-viewer.html", import.meta.url), "utf8");
@@ -14,27 +17,29 @@ const page = await context.newPage();
 const pageErrors = [];
 page.on("pageerror", error => pageErrors.push(error.message));
 try {
-  await page.goto(base + "/engine/v2/worldforge-reference.html" + releaseQuery, { waitUntil: "domcontentloaded", timeout: 45000 });
+  await page.goto(base + "/engine/v2/worldforge-reference.html" + modelerQuery, { waitUntil: "domcontentloaded", timeout: 45000 });
   await page.waitForSelector("#status", { state: "attached", timeout: 30000 });
   await page.waitForFunction(() => Boolean(window.BABYLON?.Engine), null, { timeout: 30000 });
-  await page.locator("#drawerHeader").click();
-  await page.waitForFunction(() => document.querySelector("aside")?.classList.contains("open"), null, { timeout: 5000 });
+  const pickerOnly = await page.evaluate(() => document.documentElement.classList.contains("picker-only"));
+  if (!pickerOnly) throw new Error("Canonical WorldForge picker-only mode was not retained.");
   const canvas = await page.locator("#view").evaluate(element => ({ width: element.width, height: element.height, rect: element.getBoundingClientRect().toJSON() }));
   if (canvas.width < 320 || canvas.height < 240 || canvas.rect.width < 320 || canvas.rect.height < 240) throw new Error("WorldForge canvas did not initialize at a usable size: " + JSON.stringify(canvas));
   const autonomousButton = page.locator("#runAutonomousCat");
-  if (!(await autonomousButton.isVisible())) throw new Error("Autonomous cat production control is not visible in the expanded modeler drawer.");
-  await autonomousButton.click();
+  const autonomousState = await autonomousButton.evaluate(element => ({ exists: !!element, disabled: !!element?.disabled }));
+  if (!autonomousState.exists || autonomousState.disabled) throw new Error("Autonomous cat production control is unavailable: " + JSON.stringify(autonomousState));
+  await page.evaluate(() => document.querySelector("#runAutonomousCat").click());
   await page.waitForFunction(() => document.querySelector("#status")?.textContent.includes("АВТОНОМНЫЙ ЦИКЛ КОШКИ ЗАВЕРШЁН"), null, { timeout: 90000 });
-  const report = await page.locator("#status").innerText();
-  const buttonLabel = await autonomousButton.innerText();
+  const report = await page.locator("#status").evaluate(element => element.textContent || "");
+  const buttonLabel = await autonomousButton.evaluate(element => element.textContent || "");
   if (!buttonLabel.includes("КОШКА СОЗДАНА И ПЕРЕДАНА")) throw new Error("Autonomous pipeline did not reach its final accepted state: " + buttonLabel);
   if (!/компонентов/.test(report) || !/Повторный импорт/.test(report) || !/Передача картографу подтверждена/.test(report)) throw new Error("Autonomous pipeline omitted production evidence: " + report);
   if (!/GLB/.test(report)) throw new Error("Autonomous pipeline did not report a GLB artifact: " + report);
   let batch=null;
   if(process.env.WORLDFORGE_BATCH_QA==="1"){
   const batchButton=page.locator("#batchModelQA");
-  if(!(await batchButton.isVisible()))throw new Error("Batch model QA control is not visible.");
-  await batchButton.click();
+  const batchState=await batchButton.evaluate(element=>({exists:!!element,disabled:!!element?.disabled}));
+  if(!batchState.exists||batchState.disabled)throw new Error("Batch model QA control is unavailable: "+JSON.stringify(batchState));
+  await page.evaluate(()=>document.querySelector("#batchModelQA").click());
   const batchDeadline=Date.now()+900000;let lastProgress="";
   while(Date.now()<batchDeadline){
    const progress=await page.evaluate(()=>({batch:window.__WORLDFORGE_BATCH_MODEL_QA__||null,view:window.__WORLDFORGE_VISUAL_QA_PROGRESS__||null,status:document.querySelector("#status")?.textContent||""}));
@@ -48,7 +53,7 @@ try {
   const contactSheetIds=new Set();
   if(batch){for(const model of batch.models||[]){const data=model.visual?.contactSheet;if(typeof data==="string"&&data.startsWith("data:image/png;base64,")){await writeFile(output+"/worldforge-"+model.id+"-14-view-qa.png",Buffer.from(data.slice(data.indexOf(",")+1),"base64"));contactSheetIds.add(model.id);}if(model.visual)delete model.visual.contactSheet;}await writeFile(output+"/worldforge-batch-model-qa.json",JSON.stringify(batch,null,2));}
   const expectedModelCount=Number(batch?.total||0);
-  if(!batch||!batch.complete||!Number.isInteger(expectedModelCount)||expectedModelCount<1||batch.completed!==expectedModelCount||batch.models.length!==expectedModelCount)throw new Error("Batch QA did not finish all catalog models ("+(batch?.completed||0)+"/"+expectedModelCount+"): "+(batch?.error||await page.locator("#status").innerText()));
+  if(!batch||!batch.complete||!Number.isInteger(expectedModelCount)||expectedModelCount<1||batch.completed!==expectedModelCount||batch.models.length!==expectedModelCount)throw new Error("Batch QA did not finish all catalog models ("+(batch?.completed||0)+"/"+expectedModelCount+"): "+(batch?.error||await page.locator("#status").evaluate(element => element.textContent || "")));
   const incomplete=batch.models.filter(x=>x.visual.viewCount!==14||x.visual.requiredViewCount!==14||!contactSheetIds.has(x.id));
   const blocked=batch.models.filter(x=>x.geometry.blockers.length||x.visual.blockers.length);
   const missingEnvironment=batch.models.filter(x=>x.visual.environmentReady!==true);
@@ -56,8 +61,6 @@ try {
   if(incomplete.length)throw new Error("Some models did not complete 14-view QA: "+incomplete.map(x=>x.id).join(", "));
   if(blocked.length)throw new Error("Model library QA found blocking defects: "+blocked.map(x=>x.id+": "+[...x.geometry.blockers,...x.visual.blockers].join("; ")).join(" | "));
   }
-  await page.locator("#drawerHeader").click();
-  await page.waitForTimeout(250);
   await page.screenshot({ path: output + "/worldforge-offline-cat.png", fullPage: true });
   const cartographer = await context.newPage();
   cartographer.on("pageerror", error => pageErrors.push("cartographer: " + error.message));
@@ -81,7 +84,7 @@ try {
   await cartographer.screenshot({ path: output + "/worldforge-cartographer-glb-restored.png", fullPage: true });
 
   if (pageErrors.length) throw new Error("Browser page errors: " + pageErrors.join(" | "));
-  console.log(JSON.stringify({ ok: true, mode: "autonomous-cat-orchestrator-plus-10-model-batch-qa", buttonLabel, canvas, metrics: await page.locator("#metrics").innerText(), report, batchModels: batch?.models?.map(x=>({id:x.id,geometryScore:x.geometry.score,viewCount:x.visual.viewCount,transparentOverlapCount:x.visual.transparentOverlapCount}))||[], projectVersion: project.version, embeddedGLBBytes: project.embeddedAssets[0].byteLength, restored, screenshots: [output + "/worldforge-offline-cat.png", output + "/worldforge-cartographer-glb-restored.png"] }, null, 2));
+  console.log(JSON.stringify({ ok: true, pickerOnly: true, mode: "autonomous-cat-orchestrator-plus-10-model-batch-qa", buttonLabel, canvas, metrics: await page.locator("#metrics").evaluate(element => element.textContent || ""), report, batchModels: batch?.models?.map(x=>({id:x.id,geometryScore:x.geometry.score,viewCount:x.visual.viewCount,transparentOverlapCount:x.visual.transparentOverlapCount}))||[], projectVersion: project.version, embeddedGLBBytes: project.embeddedAssets[0].byteLength, restored, screenshots: [output + "/worldforge-offline-cat.png", output + "/worldforge-cartographer-glb-restored.png"] }, null, 2));
 } catch (error) {
   await page.screenshot({ path: output + "/worldforge-offline-cat-failure.png", fullPage: true }).catch(() => {});
   console.error(error);
