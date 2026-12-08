@@ -36,6 +36,12 @@ test("MFG reference intake commands accept only the two fixed TEC-9 photo source
  assert.equal(WORLDFORGE_COMMAND_CAPABILITIES["MFG.REFERENCE.IMPORT"].stage,"references");
 });
 
+test("MFG Blockout snapshot command is a typed, argument-free operation",()=>{
+ assert.equal(validateWorldForgeCommand({op:"MFG.BLOCKOUT.SAVE"}).op,"MFG.BLOCKOUT.SAVE");
+ assert.equal(WORLDFORGE_COMMAND_CAPABILITIES["MFG.BLOCKOUT.SAVE"].stage,"blockout");
+ assert.throws(()=>validateWorldForgeCommand({op:"MFG.BLOCKOUT.SAVE",stage:"high-poly"}),/does not accept field/);
+});
+
 test("TEC-9 catalog defines semantic parts and assembly groups without guessing mesh names",()=>{
  const catalog=WORLDFORGE_PART_CATALOG.tec9;
  assert.ok(catalog.parts.some(part=>part.id==="barrel"));
