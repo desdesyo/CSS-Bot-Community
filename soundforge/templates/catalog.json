@@ -42,7 +42,7 @@
         "default_interval_seconds": 0.34,
         "alternating_variants": true,
         "timing_variation_percent": 5,
-        "gain_variation_percent": 8,
+        "gain_variation_percent": 8
       },
       "acceptance": {"must_decode": true, "must_not_clip": true, "events_must_be_ordered": true}
     },
