@@ -1902,7 +1902,7 @@ test('Poison River matches the 5 Dec author drawing axes: CT/B above Z=0 and T/A
   assert.ok(POISON_RIVER_SPEC.spawnAnchors.CT.z>0&&POISON_RIVER_SPEC.objectives.B.z>0);
   assert.ok(POISON_RIVER_SPEC.spawnAnchors.CT.z-POISON_RIVER_SPEC.spawnAnchors.CT.x>0&&POISON_RIVER_SPEC.objectives.B.z-POISON_RIVER_SPEC.objectives.B.x>0);
  assert.equal(POISON_RIVER_SPEC.mapRotationDegrees,0);
- assert.equal(POISON_RIVER_SPEC.orientation,'blueprint-native-x-width-y-length-z-height');
+ assert.equal(POISON_RIVER_SPEC.orientation,'X-width-1000m_Y-length-2000m_Z-height');
  assert.equal(POISON_RIVER_SPEC.river.axis,'north-south');
  assert.equal(POISON_RIVER_SPEC.mountain.axis,'west-east');
  assert.deepEqual(POISON_RIVER_SPEC.crossings.map(x=>x.walkFloor),[0,0,0]);
