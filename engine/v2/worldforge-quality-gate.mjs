@@ -215,9 +215,11 @@ export function repairWorldForgeMaterials(meshes,{environmentIntensity=1.15}={})
    const wasBlended=material.transparencyMode===2||originalAlpha<.985||material.useAlphaFromAlbedoTexture===true||material.useAlphaFromDiffuseTexture===true||!!material.opacityTexture;
    material.alpha=1;
    if('transparencyMode' in material)material.transparencyMode=alphaTest?1:0;
-   if('useAlphaFromAlbedoTexture' in material)material.useAlphaFromAlbedoTexture=false;
-   if('useAlphaFromDiffuseTexture' in material)material.useAlphaFromDiffuseTexture=false;
-   if('opacityTexture' in material)material.opacityTexture=null;
+   if(!alphaTest){
+    if('useAlphaFromAlbedoTexture' in material)material.useAlphaFromAlbedoTexture=false;
+    if('useAlphaFromDiffuseTexture' in material)material.useAlphaFromDiffuseTexture=false;
+    if('opacityTexture' in material)material.opacityTexture=null;
+   }
    if('forceDepthWrite' in material)material.forceDepthWrite=true;
    if('separateCullingPass' in material)material.separateCullingPass=false;
    if(wasBlended)changes.push(name+': принудительно непрозрачный режим'+(alphaTest?' с сохранением Alpha Test':''));
