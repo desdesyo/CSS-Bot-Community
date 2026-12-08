@@ -37,3 +37,18 @@ export function resolveWorldForgeAutopilot({passed={}, enforcement="blocking"}={
 export function isWorldForgeActionAllowed(state, action) {
   return state?.complete===true ? action==="accept_artifact" : state?.allowedActions?.includes(action)===true;
 }
+
+export function filterWorldForgeAutopilotPlan(plan, state, {activeModelId=null,requestedModelId=null}={}) {
+  if(activeModelId&&requestedModelId&&activeModelId!==requestedModelId) {
+    return {ok:false,reason:"Запрошенный специалист не совпадает с уже открытой моделью; автопилот не будет заменять активную модель.",plan:[]};
+  }
+  const currentIndex=state?.complete?WORLDFORGE_AUTOPILOT_STAGES.length:WORLDFORGE_AUTOPILOT_STAGES.findIndex(stage=>stage.id===state?.currentStage);
+  if(currentIndex<0)return {ok:false,reason:"Не удалось определить текущий подтверждённый этап.",plan:[]};
+  const stageIndex=new Map(WORLDFORGE_AUTOPILOT_STAGES.map((stage,index)=>[stage.action,index]));
+  const filtered=(Array.isArray(plan)?plan:[]).filter(step=>{
+    if(step.tool==="select_authored_specialist"&&activeModelId)return false;
+    const index=stageIndex.get(step.tool);
+    return index===undefined||index>=currentIndex;
+  });
+  return {ok:true,currentStage:state?.currentStage||"complete",plan:filtered};
+}
