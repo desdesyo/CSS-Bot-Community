@@ -1,5 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {inspectTriangleGeometry,evaluateModelMeshes,assertModelExportable,inspectMaterialQuality,inspectTransparentLayerIntersections,repairWorldForgeMaterials,repairWorldForgeGeometry} from './worldforge-quality-gate.mjs';
+import {buildGrassTuftGeometry} from './worldforge-natural-assets.mjs';
 test('valid tetrahedron passes closed topology audit',()=>{const a=inspectTriangleGeometry([0,0,0,1,0,0,0,1,0,0,0,1],[0,2,1,0,1,3,1,2,3,2,0,3]);assert.equal(a.valid,true);assert.equal(a.closed,true);assert.equal(a.boundaryEdges,0)});
 test('flat-shaded duplicate vertices still produce a closed geometric shell',()=>{const points=[[0,0,0],[1,0,0],[0,1,0],[0,0,1]],faces=[[0,2,1],[0,1,3],[1,2,3],[2,0,3]],positions=[],indices=[];for(const face of faces)for(const index of face){positions.push(...points[index]);indices.push(indices.length);}const report=inspectTriangleGeometry(positions,indices);assert.equal(report.closed,true);assert.equal(report.boundaryEdges,0);});
 test('open surface reports boundary edges and non-manifold topology is visible',()=>{const a=inspectTriangleGeometry([0,0,0,1,0,0,1,1,0,0,1,0],[0,1,2,0,2,3]);assert.equal(a.boundaryEdges,4);const b=inspectTriangleGeometry([0,0,0,1,0,0,1,1,0,0,1,0,0,-1,0],[0,1,2,0,1,3,0,1,4]);assert.ok(b.nonManifoldEdges>0)});
@@ -41,6 +42,18 @@ test('foliage skips irrelevant blade-overlap scan while hard-surface intersectio
  assert.equal(inherited.blockers.length,0,'foliage category must inherit from the authored model root');
 });
 
+test('authored grass tuft with open leaf ribbons and disconnected blades passes through inherited foliage QA',()=>{
+ const geometry=buildGrassTuftGeometry({seed:71,blades:16,segments:8});
+ const mesh={metadata:{},parent:{metadata:{worldForgeCategory:'grass'},parent:null},
+  getVerticesData:kind=>kind==='position'?geometry.positions:null,getIndices:()=>geometry.indices,
+  getTotalVertices:()=>geometry.positions.length/3,material:{}};
+ const report=evaluateModelMeshes([mesh],{minTriangles:1});
+ assert.equal(geometry.indices.length/3,512);
+ assert.ok(report.audits[0].boundaryEdges>0,'foliage ribbons are intentionally open surfaces');
+ assert.ok(report.audits[0].connectedComponentCount>1,'each authored blade is a separate connected component');
+ assert.equal(report.audits[0].selfIntersectionAuditComplete,false,'foliage skips the irrelevant pairwise blade-overlap scan');
+ assert.equal(report.blockers.length,0,JSON.stringify(report.blockers));
+});
 test('triangle geometry quality gate detects non-coplanar and coplanar self intersections',()=>{
  const crossing=inspectTriangleGeometry(
   [0,0,0, 2,0,0, 0,2,0, 1,-1,-1, 1,2,1, 1,2,-1],
