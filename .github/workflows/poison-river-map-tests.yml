@@ -6,6 +6,7 @@ on:
     branches: [main]
     paths:
       - "engine/v2/engine.js"
+      - "engine/v2/engine.test.mjs"
       - "engine/v2/poison-river-worldforge.mjs"
       - "engine/v2/poison-river-blueprint-contract.mjs"
       - "engine/v2/poison-river-blueprint-v1.mjs"
