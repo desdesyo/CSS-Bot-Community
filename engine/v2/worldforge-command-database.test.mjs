@@ -60,6 +60,12 @@ test("MFG UV diagnostic is a typed argument-free command",()=>{
  assert.throws(()=>validateWorldForgeCommand({op:"MFG.UV.INSPECT",target:"all"}),/does not accept field/);
 });
 
+test("MFG UV unwrap is a typed mutating operation limited to High Poly",()=>{
+ assert.equal(validateWorldForgeCommand({op:"MFG.UV.UNWRAP"}).op,"MFG.UV.UNWRAP");
+ assert.equal(WORLDFORGE_COMMAND_CAPABILITIES["MFG.UV.UNWRAP"].stage,"high-poly");
+ assert.throws(()=>validateWorldForgeCommand({op:"MFG.UV.UNWRAP",padding:0.2}),/does not accept field/);
+});
+
 test("TEC-9 catalog defines semantic parts and assembly groups without guessing mesh names",()=>{
  const catalog=WORLDFORGE_PART_CATALOG.tec9;
  assert.ok(catalog.parts.some(part=>part.id==="barrel"));
