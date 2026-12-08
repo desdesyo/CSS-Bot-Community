@@ -168,7 +168,7 @@ export function validateWorldForgeCommand(command,{allowBatch=true}={}){
  }
  if(op==="GROUP.BIND"&&(!command.groupId||!command.label||!ids(command.parts)))throw new TypeError("GROUP.BIND requires groupId, label and parts[].");
  if(op==="TRANSFORM.APPLY"){
-  if(!command.target||!["local","model","world"].includes(command.space||"model"))throw new TypeError("TRANSFORM.APPLY requires target and space local|world.");
+  if(!command.target||!["local","model","world"].includes(command.space||"model"))throw new TypeError("TRANSFORM.APPLY requires target and space local|model|world.");
   if(command.position)finiteVector(command.position,"position");
   if(command.rotationDeg)finiteVector(command.rotationDeg,"rotationDeg");
   if(command.scale){finiteVector(command.scale,"scale");if(Object.values(command.scale).some(v=>v===0))throw new RangeError("Scale components cannot be zero.");}
