@@ -43,7 +43,6 @@
         "alternating_variants": true,
         "timing_variation_percent": 5,
         "gain_variation_percent": 8,
-        "shared_environment_bus": true
       },
       "acceptance": {"must_decode": true, "must_not_clip": true, "events_must_be_ordered": true}
     },
