@@ -1836,6 +1836,396 @@
       "right": "+Z",
       "up": "+Y",
       "forward": "-X"
+    },
+    "commandManifest": {
+      "schema": "solo.worldforge.command/v1",
+      "version": "1.0.0",
+      "modelId": "tec9-r4-authored-independent-v2",
+      "revision": 1,
+      "coordinateFrame": {
+        "right": "+Z",
+        "up": "+Y",
+        "forward": "-X",
+        "handedness": "right",
+        "units": "metres"
+      },
+      "parts": [
+        {
+          "id": "tec9.receiver",
+          "meshName": "R4 · Upper receiver · flattened authored shell · UV0 Atlas · UV0 Atlas · UV0 Atlas",
+          "label": "Основной плоский верхний корпус",
+          "aliases": [
+            "корпус",
+            "ресивер",
+            "receiver",
+            "верхний корпус"
+          ],
+          "group": "tec9.upper-assembly"
+        },
+        {
+          "id": "tec9.shroud",
+          "meshName": "R4 · Forward shroud · faceted rectangular housing · UV0 Atlas · UV0 Atlas · UV0 Atlas",
+          "label": "Передний перфорированный кожух",
+          "aliases": [
+            "кожух",
+            "передний кожух",
+            "forward shroud"
+          ],
+          "group": "tec9.upper-assembly"
+        },
+        {
+          "id": "tec9.muzzle",
+          "meshName": "R4 · Muzzle collar · squared end ring · UV0 Atlas · UV0 Atlas · UV0 Atlas",
+          "label": "Передняя окантовка",
+          "aliases": [
+            "дульная часть",
+            "дуло",
+            "muzzle collar"
+          ],
+          "group": "tec9.upper-assembly"
+        },
+        {
+          "id": "R4 · Muzzle recessed dark face",
+          "meshName": "R4 · Muzzle recessed dark face · UV0 Atlas · UV0 Atlas · UV0 Atlas",
+          "label": "R4 · Muzzle recessed dark face",
+          "aliases": [
+            "дульное отверстие",
+            "muzzle face",
+            "recessed muzzle face"
+          ],
+          "group": "tec9.upper-assembly"
+        },
+        {
+          "id": "tec9.lower",
+          "meshName": "R4 · Lower receiver · angular frame · UV0 Atlas · UV0 Atlas · UV0 Atlas",
+          "label": "Нижняя рамка корпуса",
+          "aliases": [
+            "нижняя рамка",
+            "нижний корпус",
+            "lower receiver"
+          ],
+          "group": "tec9.lower-assembly"
+        },
+        {
+          "id": "tec9.receiver-cap",
+          "meshName": "R4 · Rear receiver cap · beveled closure · UV0 Atlas · UV0 Atlas · UV0 Atlas",
+          "label": "Задняя крышка корпуса",
+          "aliases": [
+            "задняя крышка",
+            "rear cap",
+            "receiver cap"
+          ],
+          "group": "tec9.upper-assembly"
+        },
+        {
+          "id": "tec9.sight-rail",
+          "meshName": "R4 · Upper sight rail · continuous spine · UV0 Atlas · UV0 Atlas · UV0 Atlas",
+          "label": "Верхняя прицельная планка",
+          "aliases": [
+            "прицельная планка",
+            "верхняя планка",
+            "sight rail"
+          ],
+          "group": "tec9.upper-assembly"
+        },
+        {
+          "id": "tec9.rail-ribs",
+          "meshName": "R4 · Rail serrations · nine raised transverse ribs · UV0 Atlas · UV0 Atlas · UV0 Atlas",
+          "label": "Поперечные рёбра планки",
+          "aliases": [
+            "рёбра планки",
+            "rail serrations"
+          ],
+          "group": "tec9.upper-assembly"
+        },
+        {
+          "id": "tec9.magazine",
+          "meshName": "R4 · Long magazine · curved rectangular shell · UV0 Atlas · UV0 Atlas · UV0 Atlas",
+          "label": "Длинный слегка изогнутый магазин",
+          "aliases": [
+            "магазин",
+            "mag",
+            "magazine"
+          ],
+          "group": "tec9.magazine-assembly"
+        },
+        {
+          "id": "tec9.magazine-floorplate",
+          "meshName": "R4 · Magazine floorplate · flared base · UV0 Atlas · UV0 Atlas · UV0 Atlas",
+          "label": "Основание магазина",
+          "aliases": [
+            "пятка магазина",
+            "основание магазина",
+            "floorplate"
+          ],
+          "group": "tec9.magazine-assembly"
+        },
+        {
+          "id": "tec9.magazine-ribs",
+          "meshName": "R4 · Magazine · seven paired raised traction bands · UV0 Atlas · UV0 Atlas · UV0 Atlas",
+          "label": "Рёбра магазина",
+          "aliases": [
+            "рифление магазина",
+            "magazine ribs"
+          ],
+          "group": "tec9.magazine-assembly"
+        },
+        {
+          "id": "tec9.grip",
+          "meshName": "R4 · Angled pistol grip · sculpted polymer shell · UV0 Atlas · UV0 Atlas · UV0 Atlas",
+          "label": "Наклонная полимерная рукоять",
+          "aliases": [
+            "рукоять",
+            "пистолетная рукоять",
+            "grip"
+          ],
+          "group": "tec9.grip-assembly"
+        },
+        {
+          "id": "tec9.grip-panels",
+          "meshName": "R4 · Grip · paired recessed side panels · UV0 Atlas · UV0 Atlas · UV0 Atlas",
+          "label": "Боковые накладки рукояти",
+          "aliases": [
+            "накладки рукояти",
+            "grip panels"
+          ],
+          "group": "tec9.grip-assembly"
+        },
+        {
+          "id": "tec9.grip-ribs",
+          "meshName": "R4 · Grip · seven paired traction grooves · UV0 Atlas · UV0 Atlas · UV0 Atlas",
+          "label": "Рифление рукояти",
+          "aliases": [
+            "рифление рукояти",
+            "grip grooves"
+          ],
+          "group": "tec9.grip-assembly"
+        },
+        {
+          "id": "tec9.trigger",
+          "meshName": "R4 · Trigger · curved internal lever · UV0 Atlas · UV0 Atlas · UV0 Atlas",
+          "label": "Спусковой рычаг",
+          "aliases": [
+            "спусковой крючок",
+            "спуск",
+            "trigger"
+          ],
+          "group": "tec9.trigger-assembly"
+        },
+        {
+          "id": "tec9.front-sight-base",
+          "meshName": "R4 · Front sight · dovetail base · UV0 Atlas · UV0 Atlas · UV0 Atlas",
+          "label": "Основание мушки",
+          "aliases": [
+            "основание мушки",
+            "front sight base"
+          ],
+          "group": "tec9.sights"
+        },
+        {
+          "id": "tec9.rear-sight-base",
+          "meshName": "R4 · Rear sight · dovetail base · UV0 Atlas · UV0 Atlas · UV0 Atlas",
+          "label": "Основание целика",
+          "aliases": [
+            "основание целика",
+            "rear sight base"
+          ],
+          "group": "tec9.sights"
+        },
+        {
+          "id": "tec9.rear-sight",
+          "meshName": "R4 · Rear sight · twin protective ears and notch · UV0 Atlas · UV0 Atlas · UV0 Atlas",
+          "label": "Задний целик с защитными ушками",
+          "aliases": [
+            "целик",
+            "rear sight"
+          ],
+          "group": "tec9.sights"
+        },
+        {
+          "id": "tec9.side-panels",
+          "meshName": "R4 · Receiver · paired side armor panels · UV0 Atlas · UV0 Atlas · UV0 Atlas",
+          "label": "Боковые панели ствольной коробки",
+          "aliases": [
+            "боковые панели",
+            "side armor panels"
+          ],
+          "group": "tec9.upper-assembly"
+        },
+        {
+          "id": "tec9.receiver-insets",
+          "meshName": "R4 · Receiver · paired dark inset panels · UV0 Atlas · UV0 Atlas · UV0 Atlas",
+          "label": "Утопленные боковые вставки",
+          "aliases": [
+            "утопленные вставки",
+            "receiver insets"
+          ],
+          "group": "tec9.upper-assembly"
+        },
+        {
+          "id": "tec9.shroud-panels",
+          "meshName": "R4 · Forward shroud · paired side plates · UV0 Atlas · UV0 Atlas · UV0 Atlas",
+          "label": "Боковые накладки кожуха",
+          "aliases": [
+            "накладки кожуха",
+            "shroud side plates"
+          ],
+          "group": "tec9.upper-assembly"
+        },
+        {
+          "id": "tec9.fasteners",
+          "meshName": "R4 · Receiver · four beveled fastener heads · UV0 Atlas · UV0 Atlas · UV0 Atlas",
+          "label": "Крепёжные головки",
+          "aliases": [
+            "крепёж",
+            "винты",
+            "fasteners"
+          ],
+          "group": "tec9.upper-assembly"
+        },
+        {
+          "id": "tec9.side-control",
+          "meshName": "R4 · Side safety selector · short angled paddle · UV0 Atlas · UV0 Atlas · UV0 Atlas",
+          "label": "Боковой переключатель",
+          "aliases": [
+            "предохранитель",
+            "боковой переключатель",
+            "safety selector"
+          ],
+          "group": "tec9.lower-assembly"
+        },
+        {
+          "id": "tec9.trigger-guard",
+          "meshName": "R4 · Trigger guard · single swept continuous profile · UV0 Atlas · UV0 Atlas",
+          "label": "Непрерывная спусковая скоба",
+          "aliases": [
+            "спусковая скоба",
+            "trigger guard"
+          ],
+          "group": "tec9.trigger-assembly"
+        },
+        {
+          "id": "tec9.shroud-vents",
+          "meshName": "R4 · Forward shroud · exposed paired ventilation slots · UV0 Atlas · UV0 Atlas",
+          "label": "Открытые вентиляционные прорези кожуха",
+          "aliases": [
+            "вентиляционные прорези",
+            "vents",
+            "shroud vents"
+          ],
+          "group": "tec9.upper-assembly"
+        },
+        {
+          "id": "tec9.front-sight",
+          "meshName": "R4 · Front sight · corrected protective hood and blade · UV0 Atlas",
+          "label": "Исправленная защищённая мушка",
+          "aliases": [
+            "мушка",
+            "front sight"
+          ],
+          "group": "tec9.sights"
+        }
+      ],
+      "groups": [
+        {
+          "id": "tec9.upper-assembly",
+          "label": "Верхняя сборка",
+          "parts": [
+            "tec9.receiver",
+            "tec9.shroud",
+            "tec9.muzzle",
+            "R4 · Muzzle recessed dark face",
+            "tec9.receiver-cap",
+            "tec9.sight-rail",
+            "tec9.rail-ribs",
+            "tec9.side-panels",
+            "tec9.receiver-insets",
+            "tec9.shroud-panels",
+            "tec9.fasteners",
+            "tec9.shroud-vents"
+          ]
+        },
+        {
+          "id": "tec9.sights",
+          "label": "Прицельные приспособления",
+          "parts": [
+            "tec9.sight-rail",
+            "tec9.front-sight-base",
+            "tec9.front-sight",
+            "tec9.rear-sight-base",
+            "tec9.rear-sight",
+            "tec9.rail-ribs"
+          ]
+        },
+        {
+          "id": "tec9.magazine-assembly",
+          "label": "Магазин в сборе",
+          "parts": [
+            "tec9.magazine",
+            "tec9.magazine-floorplate",
+            "tec9.magazine-ribs"
+          ]
+        },
+        {
+          "id": "tec9.grip-assembly",
+          "label": "Рукоять в сборе",
+          "parts": [
+            "tec9.grip",
+            "tec9.grip-panels",
+            "tec9.grip-ribs"
+          ]
+        },
+        {
+          "id": "tec9.trigger-assembly",
+          "label": "Спусковой узел",
+          "parts": [
+            "tec9.trigger",
+            "tec9.trigger-guard"
+          ]
+        },
+        {
+          "id": "tec9.lower-assembly",
+          "label": "Нижняя сборка",
+          "parts": [
+            "tec9.lower",
+            "tec9.grip",
+            "tec9.grip-panels",
+            "tec9.grip-ribs",
+            "tec9.magazine",
+            "tec9.magazine-floorplate",
+            "tec9.magazine-ribs",
+            "tec9.trigger",
+            "tec9.trigger-guard",
+            "tec9.side-control"
+          ]
+        },
+        {
+          "id": "tec9.front-assembly",
+          "label": "Передняя сборка",
+          "parts": [
+            "tec9.shroud",
+            "tec9.muzzle",
+            "R4 · Muzzle recessed dark face",
+            "tec9.shroud-panels",
+            "tec9.shroud-vents",
+            "tec9.front-sight-base",
+            "tec9.front-sight"
+          ]
+        },
+        {
+          "id": "tec9.receiver-assembly",
+          "label": "Корпус и боковые панели",
+          "parts": [
+            "tec9.receiver",
+            "tec9.lower",
+            "tec9.receiver-cap",
+            "tec9.side-panels",
+            "tec9.receiver-insets",
+            "tec9.fasteners"
+          ]
+        }
+      ],
+      "updatedAt": "2026-12-08T08:21:31.595Z"
     }
   },
   "modelingPolicy": {
