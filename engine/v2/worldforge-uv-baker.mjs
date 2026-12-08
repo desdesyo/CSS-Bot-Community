@@ -65,6 +65,67 @@ function subFor(mesh,indexOffset){return mesh.subMeshes?.find(s=>indexOffset>=s.
 function isProtected(mesh,mat){const maps=[mat?.albedoTexture,mat?.diffuseTexture,mat?.metallicTexture,mat?.roughnessTexture,mat?.ambientTexture];const unsupportedUv=maps.some(t=>t&&((t.coordinatesIndex??0)!==0||Math.abs(t.uAng||0)>.0001||Math.abs(t.vAng||0)>.0001||Math.abs(t.wAng||0)>.0001));const advanced=mat?.clearCoat?.isEnabled||mat?.sheen?.isEnabled||mat?.anisotropy?.isEnabled||mat?.iridescence?.isEnabled||mat?.subSurface?.isRefractionEnabled||mat?.reflectionTexture||mat?.refractionTexture;return !!(mesh.skeleton||mesh.morphTargetManager||mesh.isAnInstance||mesh.hasThinInstances||mesh.physicsBody||mesh.physicsImpostor||mesh.animations?.length||mesh.parent?.metadata?.worldForgeOptimization?.kind==='uv-atlas-bake'||mat?.alpha<.999||mat?.transparencyMode||mat?.needDepthPrePass||mat?.emissiveTexture||mat?.bumpTexture||mat?.normalTexture||mat?.opacityTexture||maps.some(t=>t?.hasAlpha)||unsupportedUv||advanced||mat?.emissiveColor&&(mat.emissiveColor.r+mat.emissiveColor.g+mat.emissiveColor.b>.01));}
 function uvAt(layout,index){const col=index%layout.columns,row=Math.floor(index/layout.columns),x=col*layout.cell,y=row*layout.cell,m=layout.margin,c=layout.cell;return [[(x+m)/layout.resolution,(y+m)/layout.resolution],[(x+c-m)/layout.resolution,(y+m)/layout.resolution],[(x+m)/layout.resolution,(y+c-m)/layout.resolution]];}
 function barycentric(u,v){let a=1-u-v,b=u,c=v;if(a<0||b<0||c<0){a=Math.max(0,a);b=Math.max(0,b);c=Math.max(0,c);const sum=a+b+c||1;a/=sum;b/=sum;c/=sum;}return [a,b,c];}
+
+function triangleBounds(tri){
+ const p=tri.positions;
+ return {min:[0,1,2].map(k=>Math.min(p[0].asArray()[k],p[1].asArray()[k],p[2].asArray()[k])),max:[0,1,2].map(k=>Math.max(p[0].asArray()[k],p[1].asArray()[k],p[2].asArray()[k]))};
+}
+function buildOcclusionBVH(triangles){
+ const items=triangles.map((tri,index)=>({tri,index,bounds:triangleBounds(tri),center:[0,1,2].map(k=>(tri.positions[0].asArray()[k]+tri.positions[1].asArray()[k]+tri.positions[2].asArray()[k])/3)}));
+ const build=list=>{
+  const bounds={min:[0,1,2].map(k=>Math.min(...list.map(x=>x.bounds.min[k]))),max:[0,1,2].map(k=>Math.max(...list.map(x=>x.bounds.max[k])))};
+  if(list.length<=8)return {bounds,items:list,left:null,right:null};
+  const ext=bounds.max.map((v,k)=>v-bounds.min[k]),axis=ext.indexOf(Math.max(...ext));
+  list.sort((a,b)=>a.center[axis]-b.center[axis]);const mid=list.length>>1;
+  return {bounds,items:null,left:build(list.slice(0,mid)),right:build(list.slice(mid))};
+ };
+ return build(items);
+}
+function rayBox(origin,dir,bounds,maxT){
+ let lo=0,hi=maxT;
+ for(let k=0;k<3;k++){
+  if(Math.abs(dir[k])<1e-10){if(origin[k]<bounds.min[k]||origin[k]>bounds.max[k])return false;continue;}
+  const a=(bounds.min[k]-origin[k])/dir[k],b=(bounds.max[k]-origin[k])/dir[k];
+  lo=Math.max(lo,Math.min(a,b));hi=Math.min(hi,Math.max(a,b));if(hi<lo)return false;
+ }
+ return true;
+}
+function rayTriangle(origin,dir,tri,maxT){
+ const [a,b,c]=tri.positions.map(p=>p.asArray()),sub=(u,v)=>u.map((x,k)=>x-v[k]),cross=(u,v)=>[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]],dot=(u,v)=>u.reduce((n,x,k)=>n+x*v[k],0);
+ const e1=sub(b,a),e2=sub(c,a),h=cross(dir,e2),det=dot(e1,h);if(Math.abs(det)<1e-8)return Infinity;
+ const inv=1/det,s=sub(origin,a),u=inv*dot(s,h);if(u<0||u>1)return Infinity;
+ const q=cross(s,e1),v=inv*dot(dir,q);if(v<0||u+v>1)return Infinity;
+ const t=inv*dot(e2,q);return t>.002&&t<maxT?t:Infinity;
+}
+function occluded(bvh,origin,dir,maxT,skipIndex){
+ const visit=node=>{
+  if(!node||!rayBox(origin,dir,node.bounds,maxT))return false;
+  if(node.items)return node.items.some(item=>item.index!==skipIndex&&rayTriangle(origin,dir,item.tri,maxT)!==Infinity);
+  return visit(node.left)||visit(node.right);
+ };
+ return visit(bvh);
+}
+function buildTangentFrame(tri){
+ const p=tri.positions.map(v=>v.asArray()),uv=tri.uv,edge1=p[1].map((v,k)=>v-p[0][k]),edge2=p[2].map((v,k)=>v-p[0][k]);
+ const du1=uv[1][0]-uv[0][0],dv1=uv[1][1]-uv[0][1],du2=uv[2][0]-uv[0][0],dv2=uv[2][1]-uv[0][1],det=du1*dv2-du2*dv1;
+ const norm=v=>{const l=Math.hypot(...v)||1;return v.map(x=>x/l);},cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],dot=(a,b)=>a.reduce((n,x,k)=>n+x*b[k],0);
+ let tangent=Math.abs(det)>1e-10?edge1.map((v,k)=>(v*dv2-edge2[k]*dv1)/det):edge1;
+ const n=norm(tri.normals.reduce((a,v)=>a.map((x,k)=>x+v.asArray()[k]),[0,0,0]));
+ tangent=norm(tangent.map((v,k)=>v-n[k]*dot(n,tangent)));
+ if(!Number.isFinite(tangent[0]))tangent=norm(cross(Math.abs(n[1])<.9?[0,1,0]:[1,0,0],n));
+ const bitangent=norm(cross(n,tangent));
+ return {tangent,bitangent,normal:n};
+}
+function bakeTriangleAO(tri,bvh,triangleIndex,maxDistance){
+ const frame=buildTangentFrame(tri),vertices=tri.positions.map(p=>{
+  const origin=p.asArray().map((v,k)=>v+frame.normal[k]*.003),directions=[];
+  for(let j=0;j<12;j++){const z=(j+.5)/12,r=Math.sqrt(Math.max(0,1-z*z)),phi=j*2.399963229728653,local=[r*Math.cos(phi),r*Math.sin(phi),z];directions.push([0,1,2].map(k=>frame.tangent[k]*local[0]+frame.bitangent[k]*local[1]+frame.normal[k]*local[2]));}
+  let blocked=0;for(const dir of directions)if(occluded(bvh,origin,dir,maxDistance,triangleIndex))blocked++;
+  return clamp(1-blocked/directions.length*.9,.08,1);
+ });
+ return vertices;
+}
+
 function rasterTriangle(ctx,ormCtx,normalCtx,aoCtx,layout,tri,atlasIndex){
  const col=atlasIndex%layout.columns,row=Math.floor(atlasIndex/layout.columns),x0=col*layout.cell,y0=row*layout.cell,cell=layout.cell,m=layout.margin,span=cell-2*m;
  const mat=tri.material,base=colorOf(mat),metal=clamp(mat?.metallic??0),rough=clamp(mat?.roughness??.85);
