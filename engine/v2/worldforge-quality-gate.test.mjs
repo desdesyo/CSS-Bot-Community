@@ -22,6 +22,8 @@ test('glass is made less see-through while its environment reflection is restrai
 test('opaque polished metal keeps strong environment reflections',()=>{const material={name:'Wheel · forged graphite alloy',alpha:1,metallic:.88,roughness:.27,environmentIntensity:.2};repairWorldForgeMaterials([{material}],{environmentIntensity:1.15});assert.equal(material.environmentIntensity,1.15);assert.equal(material.alpha,1);});
 
 
+
+test('only authored foliage categories may contain intentional intersecting leaf blades; hard-surface intersections remain blocked',()=>{\n const positions=[0,0,0,2,0,0,0,2,0,1,-1,-1,1,2,1,1,2,-1],indices=[0,1,2,3,4,5];\n const make=category=>({metadata:{worldForgeCategory:category},getVerticesData:()=>positions,getIndices:()=>indices,getTotalVertices:()=>6,material:{}});\n const grass=evaluateModelMeshes([make('grass')],{minTriangles:1});\n assert.equal(grass.audits[0].selfIntersectionCount,1);\n assert.equal(grass.blockers.length,0);\n assert.match(grass.warnings.join(' '),/intentional foliage-overlap/);\n const receiver=evaluateModelMeshes([make('tec9-receiver')],{minTriangles:1});\n assert.equal(receiver.audits[0].selfIntersectionCount,1);\n assert.ok(receiver.blockers.some(item=>item.includes('геометрическая ошибка')));\n});\n
 test('triangle geometry quality gate detects non-coplanar and coplanar self intersections',()=>{
  const crossing=inspectTriangleGeometry(
   [0,0,0, 2,0,0, 0,2,0, 1,-1,-1, 1,2,1, 1,2,-1],
