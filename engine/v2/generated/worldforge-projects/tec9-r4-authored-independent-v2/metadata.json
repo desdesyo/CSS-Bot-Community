@@ -3,9 +3,9 @@
   "id": "tec9-r4-authored-independent-v2",
   "name": "TEC-9 · R4 Independent Authored Master v2",
   "modelId": "tec9-r4-authored-independent-v2",
-  "version": 13,
+  "version": 14,
   "createdAt": "2026-12-08T02:47:53.050Z",
-  "updatedAt": "2026-12-08T09:08:58.403Z",
+  "updatedAt": "2026-12-08T09:22:44.063Z",
   "asset": "model.glb",
   "metadata": {
     "modelName": "TEC-9 · R4 Independent Authored Master v2",
@@ -60,7 +60,7 @@
             "z": 0.08399999886751175
           },
           "localCenter": {
-            "x": -0.011500000953674316,
+            "x": 0.011500000953674316,
             "y": 0.11300000175833702,
             "z": 0
           },
@@ -106,7 +106,7 @@
             "z": 0.07199999690055847
           },
           "localCenter": {
-            "x": -0.21849999576807022,
+            "x": 0.21849999576807022,
             "y": 0.1119999997317791,
             "z": 0
           },
@@ -152,7 +152,7 @@
             "z": 0.05999999865889549
           },
           "localCenter": {
-            "x": -0.3020000010728836,
+            "x": 0.3020000010728836,
             "y": 0.11100000143051147,
             "z": 0
           },
@@ -198,7 +198,7 @@
             "z": 0.03400000184774399
           },
           "localCenter": {
-            "x": -0.31199999153614044,
+            "x": 0.31199999153614044,
             "y": 0.11100000143051147,
             "z": 0
           },
@@ -244,7 +244,7 @@
             "z": 0.07599999755620956
           },
           "localCenter": {
-            "x": 0.008500002324581146,
+            "x": -0.008500002324581146,
             "y": 0.06200000271201134,
             "z": 0
           },
@@ -290,7 +290,7 @@
             "z": 0.07400000095367432
           },
           "localCenter": {
-            "x": 0.16599999368190765,
+            "x": -0.16599999368190765,
             "y": 0.10900000110268593,
             "z": 0
           },
@@ -336,7 +336,7 @@
             "z": 0.035999998450279236
           },
           "localCenter": {
-            "x": -0.005499996244907379,
+            "x": 0.005499996244907379,
             "y": 0.16349999606609344,
             "z": 0
           },
@@ -381,7 +381,7 @@
             "z": 0.03400000184774399
           },
           "localCenter": {
-            "x": -0.004999998956918716,
+            "x": 0.004999998956918716,
             "y": 0.17399999499320984,
             "z": 0
           },
@@ -427,7 +427,7 @@
             "z": 0.0560000017285347
           },
           "localCenter": {
-            "x": -0.06950000114738941,
+            "x": 0.06950000114738941,
             "y": -0.15450000576674938,
             "z": 0
           },
@@ -473,7 +473,7 @@
             "z": 0.05400000140070915
           },
           "localCenter": {
-            "x": -0.052000001072883606,
+            "x": 0.052000001072883606,
             "y": -0.3449999988079071,
             "z": 0
           },
@@ -518,7 +518,7 @@
             "z": 0.0560000017285347
           },
           "localCenter": {
-            "x": -0.0645823534578085,
+            "x": 0.0645823534578085,
             "y": -0.15899999625980854,
             "z": 0
           },
@@ -564,7 +564,7 @@
             "z": 0.07400000095367432
           },
           "localCenter": {
-            "x": -0.07499999651918188,
+            "x": 0.07499999651918188,
             "y": -0.058000000193715096,
             "z": 0
           },
@@ -609,7 +609,7 @@
             "z": 0.07699999958276749
           },
           "localCenter": {
-            "x": -0.08299999870359898,
+            "x": 0.08299999870359898,
             "y": -0.0700000012293458,
             "z": 0
           },
@@ -651,10 +651,10 @@
           "dimensions": {
             "x": 0.05000000447034836,
             "y": 0.0867999978363514,
-            "z": 0.07999999821186066
+            "z": 0.0719999983906746
           },
           "localCenter": {
-            "x": -0.08300000056624413,
+            "x": 0.08300000056624413,
             "y": -0.06999999843537807,
             "z": 0
           },
@@ -671,7 +671,7 @@
           "scaling": {
             "x": 1,
             "y": 1,
-            "z": 1
+            "z": 0.9
           },
           "labels": []
         },
@@ -700,7 +700,7 @@
             "z": 0.012000000569969416
           },
           "localCenter": {
-            "x": -0.03500000014901161,
+            "x": 0.03500000014901161,
             "y": 0.02500000037252903,
             "z": -0.0020000000949949026
           },
@@ -745,12 +745,12 @@
             "z": 0.03400000184774399
           },
           "localCenter": {
-            "x": 0.221500001847744,
+            "x": -0.221500001847744,
             "y": 0.16899999976158142,
             "z": 0
           },
           "position": {
-            "x": 0,
+            "x": 0.0965,
             "y": 0,
             "z": 0
           },
@@ -790,7 +790,7 @@
             "z": 0.035999998450279236
           },
           "localCenter": {
-            "x": -0.12099999561905861,
+            "x": 0.12099999561905861,
             "y": 0.16899999976158142,
             "z": 0
           },
@@ -835,7 +835,7 @@
             "z": 0.03799999877810478
           },
           "localCenter": {
-            "x": -0.12099999934434891,
+            "x": 0.12099999934434891,
             "y": 0.18550000339746475,
             "z": 0
           },
@@ -880,7 +880,7 @@
             "z": 0.08900000154972076
           },
           "localCenter": {
-            "x": 0.008000001311302185,
+            "x": -0.008000001311302185,
             "y": 0.1119999997317791,
             "z": 0
           },
@@ -925,7 +925,7 @@
             "z": 0.09149999916553497
           },
           "localCenter": {
-            "x": -0.017999999225139618,
+            "x": 0.017999999225139618,
             "y": 0.1119999997317791,
             "z": 0
           },
@@ -970,7 +970,7 @@
             "z": 0.07699999958276749
           },
           "localCenter": {
-            "x": 0.21800000220537186,
+            "x": -0.21800000220537186,
             "y": 0.1119999960064888,
             "z": 0
           },
@@ -1062,7 +1062,7 @@
             "z": 0.006000000983476639
           },
           "localCenter": {
-            "x": 0.107999999076128,
+            "x": -0.107999999076128,
             "y": 0.13300000131130219,
             "z": 0.04700000025331974
           },
@@ -1107,7 +1107,7 @@
             "z": 0.00800000037997961
           },
           "localCenter": {
-            "x": -0.03399999998509884,
+            "x": 0.03399999998509884,
             "y": 0.017102492041885853,
             "z": 0
           },
@@ -1153,7 +1153,7 @@
             "z": 0.08299999684095383
           },
           "localCenter": {
-            "x": 0.21799999475479126,
+            "x": -0.21799999475479126,
             "y": 0.1119999997317791,
             "z": 0
           },
@@ -1195,17 +1195,17 @@
           "dimensions": {
             "x": 0.012999996542930603,
             "y": 0.029215767979621887,
-            "z": 0.23225000500679016
+            "z": 0.018580000400543212
           },
           "localCenter": {
-            "x": -0.21849999576807022,
+            "x": 0.21849999576807022,
             "y": 0.18860787898302078,
             "z": -0.09987500309944153
           },
           "position": {
-            "x": 0,
-            "y": 0,
-            "z": 0
+            "x": 0.0965,
+            "y": -0.001,
+            "z": 0.008
           },
           "rotation": {
             "x": 0,
@@ -1215,13 +1215,13 @@
           "scaling": {
             "x": 1,
             "y": 1,
-            "z": 1
+            "z": 0.08
           },
           "labels": []
         }
       ],
       "revision": 30,
-      "updatedAt": 1796720938355
+      "updatedAt": 1796721764018
     },
     "semanticHistory": [
       {
@@ -1923,7 +1923,7 @@
     ],
     "commandManifest": {
       "schema": "solo.worldforge.command/v1",
-      "version": "1.1.0",
+      "version": "1.2.0",
       "modelId": "tec9-r4-authored-independent-v2",
       "revision": 1,
       "coordinateFrame": {
@@ -2309,7 +2309,7 @@
           ]
         }
       ],
-      "updatedAt": 1796720936111
+      "updatedAt": 1796721755029
     },
     "commandHistory": [
       {
@@ -2437,6 +2437,172 @@
           "summary": "AUTOPILOT.INSPECT",
           "error": null
         }
+      },
+      {
+        "at": "2026-12-08T09:22:35.066Z",
+        "command": {
+          "op": "MFG.REFERENCE.IMPORT",
+          "viewId": "tec9-original-left"
+        },
+        "result": {
+          "ok": true,
+          "summary": "MFG.REFERENCE.IMPORT",
+          "error": null
+        }
+      },
+      {
+        "at": "2026-12-08T09:22:36.929Z",
+        "command": {
+          "op": "MFG.REFERENCE.IMPORT",
+          "viewId": "tec9-original-right"
+        },
+        "result": {
+          "ok": true,
+          "summary": "MFG.REFERENCE.IMPORT",
+          "error": null
+        }
+      },
+      {
+        "at": "2026-12-08T09:22:38.727Z",
+        "command": {
+          "op": "MFG.REFERENCE.CONFIRM"
+        },
+        "result": {
+          "ok": true,
+          "summary": "MFG.REFERENCE.CONFIRM",
+          "error": null
+        }
+      },
+      {
+        "at": "2026-12-08T09:22:39.131Z",
+        "command": {
+          "op": "MFG.BLOCKOUT.SAVE"
+        },
+        "result": {
+          "ok": true,
+          "summary": "MFG.BLOCKOUT.SAVE",
+          "error": null
+        }
+      },
+      {
+        "at": "2026-12-08T09:22:39.701Z",
+        "command": {
+          "op": "TRANSFORM.APPLY",
+          "target": "tec9.front-sight-base",
+          "space": "model",
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": -0.0965
+          },
+          "mode": "absolute"
+        },
+        "result": {
+          "ok": true,
+          "summary": "TRANSFORM.APPLY",
+          "error": null
+        }
+      },
+      {
+        "at": "2026-12-08T09:22:39.784Z",
+        "command": {
+          "op": "TRANSFORM.APPLY",
+          "target": "tec9.front-sight",
+          "space": "model",
+          "position": {
+            "x": 0.008,
+            "y": -0.001,
+            "z": -0.0965
+          },
+          "scale": {
+            "x": 0.08,
+            "y": 1,
+            "z": 1
+          },
+          "mode": "absolute"
+        },
+        "result": {
+          "ok": true,
+          "summary": "TRANSFORM.APPLY",
+          "error": null
+        }
+      },
+      {
+        "at": "2026-12-08T09:22:39.983Z",
+        "command": {
+          "op": "TRANSFORM.APPLY",
+          "target": "tec9.grip-ribs",
+          "space": "model",
+          "scale": {
+            "x": 0.9,
+            "y": 1,
+            "z": 1
+          },
+          "mode": "absolute"
+        },
+        "result": {
+          "ok": true,
+          "summary": "TRANSFORM.APPLY",
+          "error": null
+        }
+      },
+      {
+        "at": "2026-12-08T09:22:40.095Z",
+        "command": {
+          "op": "INSPECT.COMPONENT",
+          "target": "tec9.front-sight-base"
+        },
+        "result": {
+          "ok": true,
+          "summary": "tec9.front-sight-base",
+          "error": null
+        }
+      },
+      {
+        "at": "2026-12-08T09:22:40.178Z",
+        "command": {
+          "op": "INSPECT.COMPONENT",
+          "target": "tec9.front-sight"
+        },
+        "result": {
+          "ok": true,
+          "summary": "tec9.front-sight",
+          "error": null
+        }
+      },
+      {
+        "at": "2026-12-08T09:22:40.259Z",
+        "command": {
+          "op": "INSPECT.COMPONENT",
+          "target": "tec9.grip-ribs"
+        },
+        "result": {
+          "ok": true,
+          "summary": "tec9.grip-ribs",
+          "error": null
+        }
+      },
+      {
+        "at": "2026-12-08T09:22:40.340Z",
+        "command": {
+          "op": "MFG.HIGH_POLY.SAVE"
+        },
+        "result": {
+          "ok": true,
+          "summary": "MFG.HIGH_POLY.SAVE",
+          "error": null
+        }
+      },
+      {
+        "at": "2026-12-08T09:22:40.671Z",
+        "command": {
+          "op": "AUTOPILOT.INSPECT"
+        },
+        "result": {
+          "ok": true,
+          "summary": "AUTOPILOT.INSPECT",
+          "error": null
+        }
       }
     ],
     "mfgMethod": {
@@ -2498,6 +2664,26 @@
         "repetition": "parameterized arrays or instancing for repeated components, not duplicated hand-built geometry",
         "organicForms": "sculpt or curve-based construction only for forms that benefit from it",
         "optimization": "derive low-poly from approved high-poly, then inspect topology, UVs and shading"
+      }
+    },
+    "mfgEvidence": {
+      "blockoutSnapshot": {
+        "id": "TEC-9 · R4 Independent Authored Master v2:blockout:1796721759138",
+        "stage": "blockout",
+        "meshCount": 26,
+        "vertexCount": 4924,
+        "triangleCount": 4216,
+        "geometryHash": "3463f3ec",
+        "persisted": true
+      },
+      "highPolySnapshot": {
+        "id": "TEC-9 · R4 Independent Authored Master v2:high-poly-master:1796721760345",
+        "stage": "high-poly-master",
+        "meshCount": 26,
+        "vertexCount": 4924,
+        "triangleCount": 4216,
+        "geometryHash": "617cef44",
+        "persisted": true
       }
     },
     "spatialJoints": [],
