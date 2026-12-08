@@ -31,18 +31,18 @@ test('baker generates tangent-space Normal and ray-cast AO maps',()=>{
  assert.match(source,/buildOcclusionBVH/);
  assert.match(source,/rayTriangle/);
  assert.match(source,/bakeTriangleAO/);
- assert.match(source,/normalImage\\.data\\[ni\\+2\\]/);
- assert.match(source,/aoImage\\.data\\[ni\\+1\\]/);
- assert.match(source,/pbr\\.bumpTexture=normalTexture/);
- assert.match(source,/pbr\\.ambientTexture=aoTexture/);
- assert.match(source,/maps:\\['baseColor','normal','AO','ORM'\\]/);
+ assert.match(source,/normalImage\.data\[ni\+2\]/);
+ assert.match(source,/aoImage\.data\[ni\+1\]/);
+ assert.match(source,/pbr\.bumpTexture=normalTexture/);
+ assert.match(source,/pbr\.ambientTexture=aoTexture/);
+ assert.match(source,/maps:\['baseColor','normal','AO','ORM'\]/);
  assert.doesNotMatch(source,/normalMap:'protected-not-baked'/);
 });
 test('bake maps are exposed as required MFG stage outputs',()=>{
  const html=readFileSync(new URL('./worldforge-reference.html',import.meta.url),'utf8');
- assert.match(html,/maps:\\['baseColor','normal','AO','ORM'\\]/);
+ assert.match(html,/maps:\['baseColor','normal','AO','ORM'\]/);
  assert.match(html,/normalMap:true,aoMap:true/);
- assert.match(html,/WORLDFORGE_CAPABILITIES\\.BAKE_NORMAL/);
- assert.match(html,/WORLDFORGE_CAPABILITIES\\.BAKE_AO/);
- assert.match(html,/ЗАПЕЧЬ BASE COLOR \\+ NORMAL \\+ AO \\+ ORM/);
+ assert.match(html,/WORLDFORGE_CAPABILITIES\.BAKE_NORMAL/);
+ assert.match(html,/WORLDFORGE_CAPABILITIES\.BAKE_AO/);
+ assert.match(html,/ЗАПЕЧЬ BASE COLOR \+ NORMAL \+ AO \+ ORM/);
 });
