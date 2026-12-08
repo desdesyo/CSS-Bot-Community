@@ -67,7 +67,7 @@ import {createNaturalAssetMesh} from './worldforge-natural-assets.mjs?v=2';
 import {WORLDFORGE_MATERIAL_PRESETS,createProceduralMaterial,applyMaterialToMeshes,getPickUV,paintTextureAtUV,paintPbrChannelAtUV,captureTexturePixels,restoreTexturePixels,exportTextureDataUrl,createProceduralNormalTexture,createProceduralOrmTexture,createMaterialLayerStack,paintMaterialMaskAtUV,saveWorldForgeMaterial,listWorldForgeMaterials,getWorldForgeMaterial,createMaterialFromDataUrl} from './worldforge-material-authoring.mjs?v=2-material-library';
 import {searchCommonsImages,lookupCommonsImageByTitle} from './worldforge-reference-search.mjs';
 import {listWorldForgeReferences,saveWorldForgeReferences} from './worldforge-reference-store.mjs?v=2-mfg-reference-intake';
-import {evaluateModelMeshes,assertModelExportable,inspectMaterialQuality,inspectTransparentLayerIntersections,repairWorldForgeMaterials,repairWorldForgeGeometry,analyzeRenderedView} from './worldforge-quality-gate.mjs?v=11-no-opaque-alpha-cutouts';
+import {evaluateModelMeshes,assertModelExportable,inspectMaterialQuality,inspectTransparentLayerIntersections,repairWorldForgeMaterials,repairWorldForgeGeometry,analyzeRenderedView} from './worldforge-quality-gate.mjs?v=12-correct-inward-glb-shells';
 import {compareReferenceFrames} from './worldforge-reference-critic.mjs?v=1';
 import {bakeStaticMeshesToAtlas,commitBakedReplacement,restoreBakedReplacement} from './worldforge-uv-baker.mjs?v=2-dynamic-texture-source';
 import {publishGeneratedAsset} from './worldforge-bridge.mjs?v=7';
@@ -1880,7 +1880,7 @@ async function openWorldForgeSharedProject(projectId=null,versionOverride=null,e
   clearActiveModel();const root=new B.TransformNode("Shared model · "+id,scene);
   for(const node of nodes){if(node!==root&&(!node.parent||node.parent===scene))node.parent=root;if(node.isPickable!==undefined)node.isPickable=true;}
   importedRoot=root;activeModelRoot=root;activeModelId="shared:"+id;root.metadata={...(root.metadata||{}),worldForge:{...(root.metadata?.worldForge||{}),sharedProjectId:id,version:metadata.version||versionLabel}};
-  repairWorldForgeMaterials(root.getChildMeshes(false));
+  const sharedMeshes=root.getChildMeshes(false);const sharedGeometryRepair=repairWorldForgeGeometry(B,sharedMeshes);repairWorldForgeMaterials(sharedMeshes);root.metadata.worldForgeGeometryRepair=sharedGeometryRepair;
   const bounds=root.getHierarchyBoundingVectors(true),center=bounds.min.add(bounds.max).scale(.5),size=bounds.max.subtract(bounds.min).length();
   camera.setTarget(center);camera.alpha=-Math.PI/2+.18;camera.beta=1.12;camera.radius=Math.max(1.25,size*1.6);applyAdaptiveBackground(root);stopInspectionTour();setInspectionView(0);
  }
