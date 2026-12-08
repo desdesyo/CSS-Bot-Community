@@ -40,6 +40,9 @@ test('foliage skips irrelevant blade-overlap scan while hard-surface intersectio
  const inherited=evaluateModelMeshes([nestedGrass],{minTriangles:1});
  assert.equal(inherited.audits[0].selfIntersectionAuditComplete,false);
  assert.equal(inherited.blockers.length,0,'foliage category must inherit from the authored model root');
+ const explicit=evaluateModelMeshes([make('unclassified')],{minTriangles:1,worldForgeCategory:'grass'});
+ assert.equal(explicit.audits[0].foliageOverlapAllowed,true);
+ assert.equal(explicit.blockers.length,0,'the active authored category must also be accepted explicitly');
 });
 
 test('authored grass tuft with open leaf ribbons and disconnected blades passes through inherited foliage QA',()=>{
