@@ -65,5 +65,5 @@ test("persistent typed command center is mounted in the independent modeler",()=
  assert.ok(modelerHtml.includes("GEOMETRY.DEFORM"));
  assert.ok(modelerHtml.includes("MATERIAL.ASSIGN"));
  assert.ok(modelerHtml.includes("worldforge-command-manifest:"));
- assert.ok(modelerHtml.includes("Неизвестная команда"));
+ assert.ok(modelerHtml.includes("validateWorldForgeCommand"));
 });
