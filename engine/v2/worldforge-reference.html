@@ -1135,6 +1135,11 @@ async function executeWorldForgeCommand(command,{nested=false}={}){
   const [record]=await saveWorldForgeReferences([file],{sourceByName:{[source.name]:{sourceUrl:actualSourceUrl,sourceTitle:source.sourceTitle,referenceUse:'private-model-reference-only'}}});
   return {ok:true,modelId:activeModelId,viewId:command.viewId,stored:true,name:record.name,size:record.size,referenceCount:(await listWorldForgeReferences()).length,sourceUrl:actualSourceUrl,referenceUse:'private-model-reference-only'};
  }
+ if(op==='MFG.UV.INSPECT'){
+  assertMfgAutopilotStage('uv');
+  const report=mfgValidateUVOperation();
+  return {ok:true,modelId:activeModelId,report};
+ }
  if(op==='MFG.HIGH_POLY.REOPEN'){
   const autopilot=window.__WORLDFORGE_MFG_AUTOPILOT__;
   if(!autopilot||autopilot.currentStage!=='low-poly'||!activeMfgEvidence.highPolySnapshot?.persisted)throw new Error('High Poly can be reopened only after its snapshot is saved and before Low Poly work begins.');
