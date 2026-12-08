@@ -913,6 +913,7 @@ async function saveMfgStage(stage){
  activeMfgEvidence.modelId=activeModelId;
  activeMfgEvidence[stage==='blockout'?'blockoutSnapshot':'highPolySnapshot']=saved;
  window.__WORLDFORGE_MFG_EVIDENCE__=activeMfgEvidence;
+ activeModelRoot.metadata={...(activeModelRoot.metadata||{}),worldForge:{...(activeModelRoot.metadata?.worldForge||{}),mfgEvidence:{blockoutSnapshot:activeMfgEvidence.blockoutSnapshot||null,highPolySnapshot:activeMfgEvidence.highPolySnapshot||null}}};
  mfgStatus(stage==='blockout'?'Утверждённый Blockout сохранён в IndexedDB: '+saved.meshCount+' мешей, '+saved.triangleCount+' треугольников.':'High Poly Master сохранён отдельно в IndexedDB: '+saved.meshCount+' мешей, '+saved.triangleCount+' треугольников.');
 }
 $('mfgConfirmReferences').addEventListener('click',async()=>{
@@ -1133,6 +1134,13 @@ async function executeWorldForgeCommand(command,{nested=false}={}){
   const file=new File([blob],source.name,{type:blob.type});
   const [record]=await saveWorldForgeReferences([file],{sourceByName:{[source.name]:{sourceUrl:actualSourceUrl,sourceTitle:source.sourceTitle,referenceUse:'private-model-reference-only'}}});
   return {ok:true,modelId:activeModelId,viewId:command.viewId,stored:true,name:record.name,size:record.size,referenceCount:(await listWorldForgeReferences()).length,sourceUrl:actualSourceUrl,referenceUse:'private-model-reference-only'};
+ }
+ if(op==='MFG.HIGH_POLY.SAVE'){
+  assertMfgAutopilotStage('high-poly');
+  await saveMfgStage('high-poly-master');
+  const snapshot=activeMfgEvidence.highPolySnapshot;
+  renderMandatoryModelingPipeline();
+  return {ok:true,modelId:activeModelId,stage:'high-poly-master',snapshotId:snapshot.id,persisted:snapshot.persisted,meshCount:snapshot.meshCount,triangleCount:snapshot.triangleCount,geometryHash:snapshot.geometryHash};
  }
  if(op==='MFG.BLOCKOUT.SAVE'){
   assertMfgAutopilotStage('blockout');
@@ -1934,7 +1942,7 @@ async exportGLBBase64(){
  }
 },
 getRemoteStateMetadata(){
- return {modelName:activeModelRoot?.name||null,modelId:activeModelId||null,camera:{alpha:camera.alpha,beta:camera.beta,radius:camera.radius,target:{x:camera.target.x,y:camera.target.y,z:camera.target.z}},sourceMeshName:activeMfgLiveSource?.name||null,liveModifiers:activeMfgLiveStack?.modifiers||[],semanticModel:activeModelRoot?buildWorldForgeSemanticIndex():null,semanticHistory:activeModelRoot?.metadata?.worldForgeSemanticHistory||[],commandManifest:activeModelRoot?worldForgeCommandManifest():null,commandHistory:activeModelId?window.worldForgeCommandCenter?.history?.()||[]:[],mfgMethod:activeModelRoot?.metadata?.worldForge?.mfgMethod||null,spatialJoints:activeModelRoot?.metadata?.worldForgeJoints||[],spatialFrame:activeModelRoot?.metadata?.worldForgeSpatialFrame||{schema:"solo.worldforge.spatial/v1",handedness:"right",right:"+X",up:"+Y",forward:"+Z",units:"metres"}};
+ return {modelName:activeModelRoot?.name||null,modelId:activeModelId||null,camera:{alpha:camera.alpha,beta:camera.beta,radius:camera.radius,target:{x:camera.target.x,y:camera.target.y,z:camera.target.z}},sourceMeshName:activeMfgLiveSource?.name||null,liveModifiers:activeMfgLiveStack?.modifiers||[],semanticModel:activeModelRoot?buildWorldForgeSemanticIndex():null,semanticHistory:activeModelRoot?.metadata?.worldForgeSemanticHistory||[],commandManifest:activeModelRoot?worldForgeCommandManifest():null,commandHistory:activeModelId?window.worldForgeCommandCenter?.history?.()||[]:[],mfgMethod:activeModelRoot?.metadata?.worldForge?.mfgMethod||null,mfgEvidence:activeMfgEvidence.modelId===activeModelId?{blockoutSnapshot:activeMfgEvidence.blockoutSnapshot||null,highPolySnapshot:activeMfgEvidence.highPolySnapshot||null}:null,spatialJoints:activeModelRoot?.metadata?.worldForgeJoints||[],spatialFrame:activeModelRoot?.metadata?.worldForgeSpatialFrame||{schema:"solo.worldforge.spatial/v1",handedness:"right",right:"+X",up:"+Y",forward:"+Z",units:"metres"}};
 },
 async importGLBBase64(base64,name="WorldForge restored project",metadata={}){
  if(typeof base64!=="string"||base64.length<100||base64.length>90000000)throw new TypeError("Invalid persisted GLB payload.");
@@ -1949,6 +1957,7 @@ async importGLBBase64(base64,name="WorldForge restored project",metadata={}){
  for(const node of nodes){if(node!==root&&(!node.parent||node.parent===scene))node.parent=root;if(node.isPickable!==undefined)node.isPickable=true;}
  importedRoot=root;activeModelRoot=root;activeModelId=metadata.modelId||"remote-restored";
  if(metadata.mfgMethod)root.metadata={...(root.metadata||{}),worldForge:{...(root.metadata?.worldForge||{}),mfgMethod:metadata.mfgMethod}};
+ if(metadata.mfgEvidence&&typeof metadata.mfgEvidence==="object"){activeMfgEvidence={modelId:activeModelId,...metadata.mfgEvidence};window.__WORLDFORGE_MFG_EVIDENCE__=activeMfgEvidence;root.metadata={...(root.metadata||{}),worldForge:{...(root.metadata?.worldForge||{}),mfgEvidence:metadata.mfgEvidence}};}
  if(metadata.commandManifest?.schema===WORLDFORGE_COMMAND_SCHEMA){const manifest=createWorldForgeCommandManifest(activeModelId,metadata.commandManifest);worldForgeCommandManifests.set(activeModelId,manifest);try{localStorage.setItem(worldForgeCommandStorageKey(activeModelId),JSON.stringify(manifest));}catch{}}
  if(Array.isArray(metadata.commandHistory)){try{localStorage.setItem('worldforge-command-history:'+activeModelId,JSON.stringify(metadata.commandHistory.slice(-200)));}catch{}}
  repairWorldForgeMaterials(root.getChildMeshes(false));
