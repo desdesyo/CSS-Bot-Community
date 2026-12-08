@@ -67,7 +67,7 @@ import {createNaturalAssetMesh} from './worldforge-natural-assets.mjs?v=2';
 import {WORLDFORGE_MATERIAL_PRESETS,createProceduralMaterial,applyMaterialToMeshes,getPickUV,paintTextureAtUV,paintPbrChannelAtUV,captureTexturePixels,restoreTexturePixels,exportTextureDataUrl,createProceduralNormalTexture,createProceduralOrmTexture,createMaterialLayerStack,paintMaterialMaskAtUV,saveWorldForgeMaterial,listWorldForgeMaterials,getWorldForgeMaterial,createMaterialFromDataUrl} from './worldforge-material-authoring.mjs?v=2-material-library';
 import {searchCommonsImages,lookupCommonsImageByTitle} from './worldforge-reference-search.mjs';
 import {listWorldForgeReferences,saveWorldForgeReferences} from './worldforge-reference-store.mjs?v=2-mfg-reference-intake';
-import {evaluateModelMeshes,assertModelExportable,inspectMaterialQuality,inspectTransparentLayerIntersections,repairWorldForgeMaterials,repairWorldForgeGeometry,analyzeRenderedView} from './worldforge-quality-gate.mjs?v=9-double-sided-geometry';
+import {evaluateModelMeshes,assertModelExportable,inspectMaterialQuality,inspectTransparentLayerIntersections,repairWorldForgeMaterials,repairWorldForgeGeometry,analyzeRenderedView} from './worldforge-quality-gate.mjs?v=10-opaque-by-default-material-policy';
 import {compareReferenceFrames} from './worldforge-reference-critic.mjs?v=1';
 import {bakeStaticMeshesToAtlas,commitBakedReplacement,restoreBakedReplacement} from './worldforge-uv-baker.mjs?v=2-dynamic-texture-source';
 import {publishGeneratedAsset} from './worldforge-bridge.mjs?v=7';
