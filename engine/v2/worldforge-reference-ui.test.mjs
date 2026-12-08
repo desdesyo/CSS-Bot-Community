@@ -307,7 +307,12 @@ test('read-only shared viewer imports GLB asynchronously into the viewport witho
 
 test('picker-only view exposes only the model selector while retaining viewport gestures',()=>{
  assert.match(html,/get\('view'\)==='picker'/);
- assert.match(html,/html\.picker-only #drawerContent> :not\(\.model-picker\)/);
+ assert.match(html,/html\.picker-only #drawerContent> :not\(\.viewer-picker-row\)/);
+ assert.match(html,/class="viewer-picker-row"/);
+ assert.match(html,/id="viewerProjectSelect"/);
+ assert.match(html,/id="viewerOpenProject"/);
+ assert.match(html,/project\.id==="tec9-r4-authored-independent-v2"/);
+ assert.match(html,/openWorldForgeSharedProject\(select\.value,"latest",false\)/);
  assert.match(html,/html\.picker-only #inspectionPanel,html\.picker-only #metricsPanel/);
  assert.match(html,/id="openPen"/);
  assert.match(html,/id="modelMenu"/);
