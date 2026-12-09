@@ -1,0 +1,64 @@
+name: WorldForge Modeling Operations Smoke
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "engine/v2/worldforge-*"
+      - "tools/worldforge-modeling-operations-smoke.mjs"
+      - ".github/workflows/worldforge-modeling-ops-smoke.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: worldforge-modeling-ops-smoke-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  modeling-operations:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install Babylon.js and browser automation
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm install --no-save playwright babylonjs@7.54.3 babylonjs-loaders@7.54.3 babylonjs-serializers@7.54.3
+          mkdir -p engine/v2/vendor
+          cp node_modules/babylonjs/babylon.js engine/v2/vendor/babylon.js
+          cp node_modules/babylonjs-loaders/babylonjs.loaders.min.js engine/v2/vendor/babylonjs.loaders.min.js
+          cp node_modules/babylonjs-serializers/babylonjs.serializers.min.js engine/v2/vendor/babylonjs.serializers.min.js
+          npx playwright install --with-deps chromium
+      - name: Serve repository
+        shell: bash
+        run: |
+          set -euo pipefail
+          nohup python3 -m http.server 4173 --bind 127.0.0.1 >/tmp/worldforge-server.log 2>&1 </dev/null &
+          echo $! >/tmp/worldforge-server.pid
+          for i in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:4173/engine/v2/worldforge-reference.html >/dev/null; then
+              echo "WorldForge server ready"
+              exit 0
+            fi
+            sleep 1
+          done
+          cat /tmp/worldforge-server.log
+          exit 1
+      - name: Run seven-operation browser smoke on isolated temporary meshes
+        env:
+          SOLO_BASE_URL: http://127.0.0.1:4173
+        run: node tools/worldforge-modeling-operations-smoke.mjs
+      - name: Upload modeling operations evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: worldforge-modeling-operations-smoke
+          path: artifacts/ui-audit/worldforge-modeling-operations-smoke.json
+          if-no-files-found: warn
