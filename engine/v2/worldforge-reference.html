@@ -891,7 +891,7 @@ function mfgCreateGeometryVariantOperation(args={}){
   const count=Number(args.count??$('mfgGeometryArrayCount')?.value??3),spacing=Number(args.spacing??$('mfgGeometrySpacing')?.value??.12);
   result=createMfgArrayVariants(B,scene,source,{count,axis,spacing});meshes=result.created;
  }else if(operation==='mirror'||operation==='subdivision'||operation==='voxel-remesh'||operation==='sdf-remesh'||operation==='qem-decimate'||operation==='quad-remesh'){
-  result=createMfgGeometryVariant(B,scene,source,{operation,axis,offset:Number(args.offset??0),resolution:Number(args.resolution??$('mfgVoxelResolution')?.value??24),maxTriangles:Number(args.maxTriangles??120000),targetRatio:Number(args.targetRatio??$('mfgQemTargetRatio')?.value??.5),preserveBoundary:args.preserveBoundary!==false,preserveHardEdges:args.preserveHardEdges!==false});meshes=[result.mesh];
+  result=createMfgGeometryVariant(B,scene,source,{operation,axis,offset:Number(args.offset??0),resolution:Number(args.resolution??$('mfgVoxelResolution')?.value??24),maxTriangles:Number(args.maxTriangles??args.maxQuads??120000),targetRatio:Number(args.targetRatio??$('mfgQemTargetRatio')?.value??.5),preserveBoundary:args.preserveBoundary!==false,preserveHardEdges:args.preserveHardEdges!==false});meshes=[result.mesh];
   if(operation==='subdivision'||operation==='voxel-remesh'||operation==='sdf-remesh'||operation==='qem-decimate'||operation==='quad-remesh')source.isVisible=false;
  }else throw new Error('Поддерживаются Mirror, Loop Subdivision, Voxel Remesh, SDF Remesh, QEM Decimate, Quad Remesh и Array.');
  activeMfgGeometryVariants.push({operation,source,sourceVisible,meshes});
