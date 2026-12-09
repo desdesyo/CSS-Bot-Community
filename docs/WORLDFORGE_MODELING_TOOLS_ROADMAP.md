@@ -1,0 +1,75 @@
+# WorldForge — единый реестр инструментов моделирования
+
+**Назначение:** постоянный список обязательных операций синего универсального модельера. Этот файл объединяет требования из `WORLDFORGE_MODELING_STANDARD.md`, `WORLDFORGE_ULTIMATE_TZ.md`, `WORLDFORGE_REMASTER_TZ.md`, `WORLDFORGE_IMPLEMENTATION.md`, `MODELER_CARTOGRAPHER_UNIFIED_WORKSHOP_TZ.md` и пользовательского MFG pipeline. Повторяющиеся формулировки сведены к одной задаче. Само наличие пункта в ТЗ не считается реализацией.
+
+**Единые статусы**
+- **ГОТОВО** — реальная операция подключена, имеет профильные тесты и не маскирует отсутствующие функции.
+- **ГОТОВО С ОГРАНИЧЕНИЯМИ** — операция существует, но перечисленные ограничения остаются открытыми.
+- **В РАБОТЕ** — есть частичная реализация, однако критерии полного инструмента не выполнены.
+- **НЕ РЕАЛИЗОВАНО** — отсутствует рабочая операция в пользовательском интерфейсе/командном мосту.
+- **ТРЕБУЕТ ПРОВЕРКИ** — исходники/тесты показывают реализацию, но сквозная работа на отдельной тестовой модели или live browser не подтверждена.
+
+Статусы ниже относятся к проверенному исходному `main` SHA `a3f2a43a56d1b0675fb28934491cc1385d3009ce`, кроме помеченной первой реализации Voxel Remesh в текущей рабочей ветке.
+
+## P0 — базовые геометрические операции
+
+| Инструмент | Статус до этой ветки | Фактическое состояние / критерий |
+|---|---|---|
+| Voxel Remesh | НЕ РЕАЛИЗОВАНО | В этой ветке добавлен CPU voxelization + заполнение внутреннего объёма flood-fill + извлечение voxel boundary mesh. Это отдельная обратимая геометрическая копия; источник остаётся сохранённым. Ограничения: блочная поверхность, UV0 не переносится; это не SDF и не quad remesh. Требуется CI + browser acceptance. |
+| SDF Remesh | НЕ РЕАЛИЗОВАНО | Отдельный signed-distance field, контролируемый шаг сетки, marching tetrahedra/cubes, защита тонких деталей и отверстий, лимиты памяти/полигонов, отдельная копия, тесты. Не подменять Voxel Remesh. |
+| QEM Decimate | ГОТОВО С ОГРАНИЧЕНИЯМИ | Сейчас Low Poly использует Babylon `SimplificationType.QUADRATIC` как отдельную копию/LOD. Это реальная quadratic simplification, но не собственный контролируемый QEM edge-collapse с ограничениями границ, UV seams, hard edges, материалов и silhouette error. |
+| Quad Remesh / Retopology | НЕ РЕАЛИЗОВАНО | Нужна реальная генерация quad-dominant сетки с управлением плотностью/направлением потока и сохранением границ/отверстий. Треугольный Loop Subdivision не является Quad Remesh. |
+| Boolean CSG | НЕ РЕАЛИЗОВАНО | Реальные union / difference / intersection с обработкой coplanar, thin-wall, non-manifold, material regions и отдельным результатом. |
+| Bevel | ГОТОВО С ОГРАНИЧЕНИЯМИ | Реальная геометрическая фаска для закрытой manifold-сетки; текущий результат не переносит UV0 и имеет ограничения на топологию/материалы. |
+| Extrude / Inset | НЕ РЕАЛИЗОВАНО | Выдавливание выделенных граней/регионов и inset с контролем смещения, глубины, пересечений и отверстий. Не путать с экструзией всего 2D-контура при создании примитива. |
+| Bridge Edge Loops | НЕ РЕАЛИЗОВАНО | Соединение двух выбранных граничных контуров с выравниванием соответствий, проверкой числа вершин, winding и non-manifold результата. |
+| Weld / Merge Vertices | НЕ РЕАЛИЗОВАНО | Явное слияние выбранных/совпадающих вершин с tolerance, защита тонких деталей и пересчёт нормалей/UV seams. Внутреннее welding в Bevel не считается пользовательским инструментом. |
+| Fill Holes | НЕ РЕАЛИЗОВАНО | Выявление boundary loops и закрытие только выбранных отверстий; реальные апертуры и отрицательные пространства должны сохраняться. |
+| Split / Join Components | В РАБОТЕ | Компоненты анализируются в QA, а меши можно создавать раздельно, но нет полного пользовательского набора выделить компоненту / отделить / объединить с сохранением материала и идентичности. |
+
+## P1 — редактирование, модификаторы и топология
+
+| Инструмент | Статус | Фактическое состояние / критерий |
+|---|---|---|
+| Live Modifier Stack | ГОТОВО С ОГРАНИЧЕНИЯМИ | Есть порядок, включение, обновление исходника, apply/discard и сохранение состояния; доступны Bevel, Loop Subdivision, Mirror, Array и локальная деформация. Boolean, Solidify и Remesh пока не являются полноценными live modifiers. |
+| Undo / Redo геометрии | В РАБОТЕ | Undo существует для текстурной покраски и отдельных sculpt strokes; полноценная общая история геометрии/трансформов/команд с redo и checkpoint отсутствует. |
+| Topology Audit | ГОТОВО С ОГРАНИЧЕНИЯМИ | Есть проверка компонентов, boundary/non-manifold edges и ориентации; self-intersections и семантическая проверка отверстий не универсальны. |
+| Normals tools | В РАБОТЕ | Нормали вычисляются после ряда операций; нет полного UI для recalculate outside/inside, weighted normals, harden/split normals и нормального редактирования по группам. |
+| Sculpting | ГОТОВО С ОГРАНИЧЕНИЯМИ | Есть кисти inflate/deflate/raise/lower/smooth/flatten и отмена strokes; требуется полноценная симметрия, маски, multires и тесты качества топологии после деформаций. |
+| Solidify | ГОТОВО С ОГРАНИЧЕНИЯМИ | Реальная толщина для открытой manifold-поверхности с отдельной геометрией; требуется интеграция в общий modifier stack и расширенная работа с UV/material submeshes. |
+
+## P2 — UV, запекание, материалы и экспорт
+
+| Инструмент | Статус | Фактическое состояние / критерий |
+|---|---|---|
+| UV0 Audit / Atlas Unwrap | ГОТОВО С ОГРАНИЧЕНИЯМИ | Есть UV0-проверка и six-chart projection. Остаются ограничения на folded/self-occluding surfaces, texel density, padding и seam placement. |
+| Texture painting / layers | ГОТОВО С ОГРАНИЧЕНИЯМИ | Есть PBR material layers, visibility, opacity, masks, painting и undo последнего штриха; требуется полная history/redo и инструменты UV seam/packing. |
+| Base Color / Normal / AO / ORM Bake | ГОТОВО С ОГРАНИЧЕНИЯМИ | Atlas baker создаёт реальные Base Color, tangent Normal, ray-cast AO и ORM карты; требуется cage/projection QA, high-to-low correspondence, seam bleed/padding tests и export round-trip evidence. |
+| PBR Material Authoring | ГОТОВО С ОГРАНИЧЕНИЯМИ | Создание и редактирование Base Color, Roughness, Metallic, Normal и AO; требуется полная поддержка Height/Displacement, Opacity, Emissive и проверка прозрачности в целевом runtime. |
+| GLB Export / Round-trip | ГОТОВО С ОГРАНИЧЕНИЯМИ | Экспорт и повторный импорт с проверкой мешей/материалов уже присутствуют; нужно подтверждать сохранность всех новых операций, UV, текстур и трансформов на каждом release gate. |
+| Project / Version snapshots | ГОТОВО С ОГРАНИЧЕНИЯМИ | Есть локальные и общие проекты, сохранённые версии и MFG snapshots; требуется единая геометрическая undo/redo history и гарантированное восстановление стека на всех типах операций. |
+
+## Последовательность реализации
+
+1. **P0.1 Voxel Remesh** — отдельный инструмент с bounded voxel grid, manifold preflight, сохранением исходника, лимитами и явным предупреждением о потере UV. Текущая ветка содержит первую CPU-реализацию; закрыть после CI и live acceptance.
+2. **P0.2 SDF Remesh** — независимый SDF pipeline; не начинать, пока P0.1 не прошёл проверки.
+3. **P0.3 QEM Decimate** — заменить/дополнить текущий Babylon simplifier собственным QEM с ограничениями швов/материалов/силуэта.
+4. **P0.4 Quad Remesh** — отдельная quad-dominant retopology операция.
+5. **P0.5 Boolean CSG** — robust boolean и topology validation.
+6. **P0.6 Extrude / Inset, Bridge Edge Loops, Weld / Merge, Fill Holes** — отдельные тестируемые mesh-edit operations.
+7. **P1.1 Modifier Stack** — подключить новые операции как non-destructive modifiers там, где алгоритм допускает стабильное повторное вычисление.
+8. **P1.2 Geometry Undo / Redo** — единая транзакционная история команд и версий без изменения принятого master.
+9. **P1.3 Normals / component editing** — полный UI инструментов нормалей, split/join и selection groups.
+10. **P2.1 UV / Baking quality** — seam tools, unwrap/packing, texel density, cage QA, seam padding и round-trip.
+11. **P2.2 Materials / export** — расширить PBR channels и доказательства сохранности GLB/runtime.
+
+## Обязательный протокол каждой операции
+
+- Сначала изучить текущий `main`, MFG standard, Error Register, Error Intelligence и профильные тесты.
+- Операция должна быть реальным изменением вершин/индексов/данных, а не только UI, названием или metadata-флагом.
+- Сначала создать отдельную копию результата; исходный меш и принятый High Poly Master не перезаписывать.
+- Каждая операция получает собственные unit tests: валидная геометрия, границы/отверстия, non-manifold, degenerates, бюджеты, UV/material behavior и отказ при неподдерживаемом входе.
+- Подключить операцию к синему модельеру и типизированному command bridge; запретить вызов на запрещённой стадии MFG.
+- После unit tests запустить профильный WorldForge Pipeline, затем browser smoke на отдельной тестовой модели. Проверить реальные вершины/треугольники и отсутствие console/page errors.
+- Статус переводится в ГОТОВО только после зелёных тестов и live acceptance. TEC-9 R4 никогда не используется как тестовая модель.
+- Любое изменение геометрии инвалидирует downstream evidence (Low Poly, topology, UV, bake, PBR, export, final visual audit).

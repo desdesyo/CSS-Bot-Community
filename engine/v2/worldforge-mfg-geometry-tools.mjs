@@ -1,3 +1,5 @@
+import { buildVoxelRemeshGeometry } from "./worldforge-mfg-remesh.mjs";
+
 // Real, reversible geometry operations for the blue WorldForge MFG workbench.
 // Source meshes are never modified. Every operation creates a separate authored mesh.
 const finite=Number.isFinite;
@@ -149,12 +151,13 @@ export function buildLoopSubdivisionGeometry(positions,indices,{maxTriangles=120
  }
  return {positions:output,indices:outIndices,uvs:outputUvs,vertexCount:output.length/3,triangleCount:outIndices.length/3,subdivision:"Loop",levels:1};
 }
-export function createMfgGeometryVariant(B,scene,source,{operation="mirror",axis="x",offset=0,count=3,spacing=1,maxTriangles=120000}={}){
+export function createMfgGeometryVariant(B,scene,source,{operation="mirror",axis="x",offset=0,count=3,spacing=1,resolution=24,maxTriangles=120000}={}){
  if(!B?.Mesh||!B?.VertexData||!scene||!source?.getVerticesData||!source?.getIndices)throw new TypeError("Babylon.js scene and source mesh are required.");
  const positions=source.getVerticesData(B.VertexBuffer.PositionKind)||source.getVerticesData("position"),indices=source.getIndices(),uvs=source.getVerticesData(B.VertexBuffer.UVKind||"uv");
  let data;
  if(operation==="mirror")data=buildMirroredGeometry(positions,indices,{axis,offset,uvs});
  else if(operation==="subdivision")data=buildLoopSubdivisionGeometry(positions,indices,{maxTriangles,uvs});
+ else if(operation==="voxel-remesh")data=buildVoxelRemeshGeometry(positions,indices,{resolution,maxTriangles});
  else throw new RangeError("Use createMfgArrayVariants for the Array operation.");
  const mesh=new B.Mesh((source.name||"mesh")+" · "+operation.toUpperCase(),scene),vertexData=new B.VertexData();
  vertexData.positions=data.positions;vertexData.indices=data.indices;

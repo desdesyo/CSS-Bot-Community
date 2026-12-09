@@ -67,6 +67,14 @@ test('blue modeler exposes the shared 3D surface sculpting core with stroke undo
  assert.match(html,/modelSculptStroke\.has\(snapshot\.mesh\)/);
 });
 
+test('MFG workbench exposes a real separate Voxel Remesh operation and command-bridge route',()=>{
+ assert.match(html,/id="mfgVoxelResolution"/);
+ assert.match(html,/id="mfgVoxelRemeshSelected"/);
+ assert.match(html,/operation:'voxel-remesh'/);
+ assert.match(html,/operation==='voxel-remesh'\?mfgCreateGeometryVariantOperation/);
+ assert.match(html,/buildVoxelRemeshGeometry/);
+ assert.match(html,/UV0 после операции нужно перестроить/);
+});
 test('blue modeler exposes procedural PBR material creation, UV painting, undo and texture export',()=>{
  for(const id of ['modelMaterialPanel','modelMaterialPreset','modelMaterialColor','modelMaterialResolution','modelMaterialRoughness','modelMaterialMetallic','modelMaterialNormalStrength','createModelMaterial','modelMaterialLayerSelect','addModelMaterialLayer','toggleModelMaterialLayerVisibility','modelMaterialLayerOpacity','toggleModelMaterialMask','modelPaintTarget','modelMaskMode','modelMaterialName','saveModelMaterialToLibrary','modelMaterialLibrarySelect','refreshModelMaterialLibrary','loadModelMaterialFromLibrary','modelPaintColor','modelPaintRadius','modelPaintOpacity','toggleModelPaint','undoModelPaint','exportModelTexture','modelMaterialStatus'])assert.match(html,new RegExp('id="'+id+'"'));
  assert.match(html,/worldforge-material-authoring\.mjs\?v=2-material-library/);
