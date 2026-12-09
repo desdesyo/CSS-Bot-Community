@@ -18,7 +18,7 @@ function assertClosedResult(result){
  const key=index=>[0,1,2].map(axis=>Math.round(result.positions[index*3+axis]*1e6)).join(":");
  const edges=new Map();
  for(let i=0;i<result.indices.length;i+=3){const tri=result.indices.slice(i,i+3);for(let k=0;k<3;k++){const a=key(tri[k]),b=key(tri[(k+1)%3]),edge=a<b?a+"|"+b:b+"|"+a;edges.set(edge,(edges.get(edge)||0)+1);}}
- assert.ok([...edges.values()].every(count=>count===2),"Boolean output must be a closed two-manifold mesh.");
+ const invalid=[...edges].filter(([,count])=>count!==2);assert.ok(invalid.length===0,"Boolean output must be a closed two-manifold mesh; invalid edges="+JSON.stringify(invalid.slice(0,20))+" total="+invalid.length);
 }
 
 
