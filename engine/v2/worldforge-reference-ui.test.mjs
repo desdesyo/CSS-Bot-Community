@@ -70,6 +70,12 @@ test('blue modeler exposes the shared 3D surface sculpting core with stroke undo
 test('MFG workbench exposes a real separate Voxel Remesh operation and command-bridge route',()=>{
  assert.match(html,/id="mfgVoxelResolution"/);
  assert.match(html,/id="mfgVoxelRemeshSelected"/);
+ assert.match(html,/id="mfgSdfRemeshSelected"/);
+ assert.match(html,/id="mfgQemDecimateSelected"/);
+ assert.match(html,/id="mfgQuadRemeshSelected"/);
+ assert.match(html,/id="mfgQemTargetRatio"/);
+ assert.match(html,/id="mfgQemPreserveBoundary"/);
+ assert.match(html,/id="mfgQemPreserveHardEdges"/);
  assert.match(html,/operation:'voxel-remesh'/);
  assert.match(html,/method==='sdf'\?'sdf-remesh':'voxel-remesh'/);
  assert.match(html,/operation==='qem-decimate'/);
@@ -84,7 +90,7 @@ test('MFG workbench exposes a real separate Voxel Remesh operation and command-b
  assert.match(html,/\['voxel-remesh','sdf-remesh','qem-decimate','quad-remesh'\]\.includes\(args\.operation\)\?mfgCreateGeometryVariantOperation/);
  assert.ok(html.includes("import {createMfgGeometryVariant,createMfgArrayVariants} from './worldforge-mfg-geometry-tools.mjs?v=3-qem-decimate-20261209'"));
  assert.match(html,/worldforge-mfg-geometry-tools\.mjs\?v=3-qem-decimate-20261209/);
- assert.match(html,/Voxel Remesh разрешён только на этапе Blockout или High Poly/);
+ assert.match(html,/Geometry Remesh\/Decimate разрешён только на этапе Blockout или High Poly/);
  assert.match(html,/clearGeometryVariants\(\)\{return mfgClearGeometryVariantsOperation\(\)\}/);
  const smoke=readFileSync(new URL('../../tools/worldforge-offline-cat-smoke.mjs',import.meta.url),'utf8');
  assert.match(smoke,/worldForgeCommandCenter\.execute\(\{op:"GEOMETRY\.REMESH"/);

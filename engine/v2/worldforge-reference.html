@@ -881,11 +881,11 @@ function mfgCreateGeometryVariantOperation(args={}){
  activeModelRoot.setEnabled(true);
  const source=mfgSelectedGeometryMesh();if(!source)throw new Error('Выбери целевой mesh.');
  const operation=args.operation,axis=args.axis||$('mfgGeometryAxis')?.value||'x';
- if(operation==='voxel-remesh'||operation==='sdf-remesh'||operation==='quad-remesh'){
+ if(['voxel-remesh','sdf-remesh','qem-decimate','quad-remesh'].includes(operation)){
   const stage=window.__WORLDFORGE_MFG_AUTOPILOT__?.currentStage;
-  if(getMandatoryModelingPipeline(activeModelId).enforcement==='blocking'&&!['blockout','high-poly'].includes(stage))throw new Error('Voxel Remesh разрешён только на этапе Blockout или High Poly. Сейчас: '+(stage||'не определён'));
-  if((source.subMeshes?.length||0)>1)throw new Error('Эта версия Remesh пока требует один материал на mesh; раздели material submeshes. Исходник сохранён.');
+  if(getMandatoryModelingPipeline(activeModelId).enforcement==='blocking'&&!['blockout','high-poly'].includes(stage))throw new Error('Geometry Remesh/Decimate разрешён только на этапе Blockout или High Poly. Сейчас: '+(stage||'не определён'));
  }
+ if(['voxel-remesh','sdf-remesh','quad-remesh'].includes(operation)&&(source.subMeshes?.length||0)>1)throw new Error('Эта версия Remesh пока требует один материал на mesh; раздели material submeshes. Исходник сохранён.');
  const sourceVisible=source.isVisible!==false;let meshes=[],result;
  if(operation==='array'){
   const count=Number(args.count??$('mfgGeometryArrayCount')?.value??3),spacing=Number(args.spacing??$('mfgGeometrySpacing')?.value??.12);
