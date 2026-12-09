@@ -18,7 +18,7 @@
 
 Полный список требований, фактических статусов, ограничений и порядка разработки находится в [WORLDFORGE_MODELING_TOOLS_ROADMAP.md](WORLDFORGE_MODELING_TOOLS_ROADMAP.md). Этот реестр обязателен при выборе следующей операции: статус подтверждается кодом, профильными тестами и live acceptance, а не только наличием пункта в ТЗ.
 
-Текущая последовательность P0 в рабочей ветке: Voxel Remesh, SDF Remesh, QEM Decimate и Quad Remesh реализованы как отдельные операции; их browser acceptance ещё проверяется. Следующим добавлен Boolean CSG (Union / Difference / Intersection): BSP-ядро, отдельный результат, UI и typed Command Center; автоматический pipeline 460/460 PASS, изолированный browser smoke на двух временных mesh ожидает завершения. Исходные модели не изменяются. До browser acceptance эти операции не повышать до полностью принятых. Следующий блок после Boolean — Extrude / Inset, Bridge Edge Loops, Weld / Merge и Fill Holes.
+Текущая последовательность P0 в рабочей ветке: Voxel Remesh, SDF Remesh, QEM Decimate, Quad Remesh и Boolean CSG реализованы как отдельные операции; Boolean подключён через BSP-ядро, UI и typed Command Center. Изолированный smoke на пяти временных мешах выполнялся до последующего независимого сбоя legacy model-library QA; не объявлять его полностью принятым без сохранённого отчёта операции. Следующим реализован P0.6a Extrude / Inset: выбор граней в viewport, отдельный результат, боковые стенки, UV0, typed command `GEOMETRY.EXTRUDE_INSET`; профильные тесты проходят. Live browser smoke на отдельном временном меше ожидает проверки. Следом P0.6b Bridge Edge Loops, P0.6c Weld / Merge Vertices, P0.6d Fill Holes. Исходный TEC-9 R4 не используется; изменения остаются в feature PR, MAIN не менялся.
 
 ## `тз ремастер`
 
