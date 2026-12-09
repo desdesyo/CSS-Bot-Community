@@ -1,7 +1,7 @@
 // Persistent, typed command language for the WorldForge modeler.
 // Commands describe intent and parameters; the modeler owns the meaning and execution.
 export const WORLDFORGE_COMMAND_SCHEMA = "solo.worldforge.command/v1";
-export const WORLDFORGE_COMMAND_DB_VERSION = "1.4.0";
+export const WORLDFORGE_COMMAND_DB_VERSION = "1.5.0";
 
 const clone=value=>structuredClone(value);
 const plain=value=>!!value&&typeof value==="object"&&!Array.isArray(value);
@@ -83,6 +83,7 @@ export const WORLDFORGE_COMMAND_TEMPLATES=Object.freeze([
  {id:"transform.apply",command:"TRANSFORM.APPLY",label:"Точное положение и размер",category:"transform",template:{op:"TRANSFORM.APPLY",target:"barrel",space:"model",position:{x:0,y:0,z:0},rotationDeg:{x:0,y:0,z:0},scale:{x:1,y:1,z:1},mode:"absolute"},description:"Переместить, повернуть и масштабировать деталь в локальной или мировой системе координат."},
  {id:"geometry.boolean",command:"GEOMETRY.BOOLEAN",label:"Boolean CSG · Union / Difference / Intersection",category:"geometry",template:{op:"GEOMETRY.BOOLEAN",target:"body",operand:"cutter",operation:"difference",maxPolygons:120000},description:"Реальный BSP CSG по двум закрытым manifold-мешам. Исходные детали сохраняются; результат создаётся отдельным мешем."},
  {id:"geometry.extrudeInset",command:"GEOMETRY.EXTRUDE_INSET",label:"Extrude / Inset · выбранные грани",category:"geometry",template:{op:"GEOMETRY.EXTRUDE_INSET",target:"selected",faceIndices:[0],distance:0.2,inset:0,maxTriangles:240000},description:"Выдавливание и inset выбранной связной области граней с замкнутыми боковыми стенками, UV0 и отдельной обратимой копией."},
+ {id:"geometry.bridgeLoops",command:"GEOMETRY.BRIDGE_LOOPS",label:"Bridge Edge Loops · соединить контуры",category:"geometry",template:{op:"GEOMETRY.BRIDGE_LOOPS",target:"selected",loopA:[0,1,2],loopB:[3,4,5],maxTriangles:240000},description:"Соединяет два обнаруженных граничных контура одинакового числа вершин, автоматически выравнивает соответствие и проверяет winding."},
  {id:"geometry.bevel",command:"GEOMETRY.BEVEL",label:"Скруглить рёбра геометрией",category:"geometry",template:{op:"GEOMETRY.BEVEL",target:"receiver",width:0.02},description:"Не разрушительный Bevel в стеке. Ширина в единицах модели; ограничения топологии проверяются исполнителем."},
  {id:"geometry.remesh",command:"GEOMETRY.REMESH",label:"Перестроить сетку · Voxel / SDF",category:"geometry",template:{op:"GEOMETRY.REMESH",target:"selected",method:"voxel",resolution:24},description:"Создать отдельную voxel- или SDF-сетку с bounded resolution 8–48."},
  {id:"geometry.decimate",command:"GEOMETRY.DECIMATE",label:"QEM Decimate",category:"geometry",template:{op:"GEOMETRY.DECIMATE",target:"selected",targetRatio:0.5,preserveBoundary:true,preserveHardEdges:true},description:"Собственный bounded QEM edge-collapse с контролем целевого числа полигонов и защитой границ/жёстких рёбер."},
@@ -141,6 +142,7 @@ export const WORLDFORGE_COMMAND_CAPABILITIES=Object.freeze({
  "GEOMETRY.DEFORM":{status:"implemented",mutates:true,stage:["blockout","high-poly"]},
  "GEOMETRY.BOOLEAN":{status:"implemented",mutates:true,stage:["blockout","high-poly"]},
  "GEOMETRY.EXTRUDE_INSET":{status:"implemented",mutates:true,stage:["blockout","high-poly"]},
+ "GEOMETRY.BRIDGE_LOOPS":{status:"implemented",mutates:true,stage:["blockout","high-poly"]},
  "GEOMETRY.REMESH":{status:"implemented",mutates:true,stage:["blockout","high-poly"]},
  "GEOMETRY.DECIMATE":{status:"implemented",mutates:true,stage:["blockout","high-poly"]},
  "GEOMETRY.QUAD_REMESH":{status:"implemented",mutates:true,stage:["blockout","high-poly"]},
@@ -178,6 +180,7 @@ export function validateWorldForgeCommand(command,{allowBatch=true}={}){
   "TRANSFORM.APPLY":["target","space","position","rotationDeg","scale","mode"],
   "GEOMETRY.BOOLEAN":["target","operand","operation","maxPolygons"],
   "GEOMETRY.EXTRUDE_INSET":["target","faceIndices","distance","inset","maxTriangles"],
+  "GEOMETRY.BRIDGE_LOOPS":["target","loopA","loopB","maxTriangles"],
   "GEOMETRY.BEVEL":["target","width"],
   "GEOMETRY.REMESH":["target","method","resolution"],
   "GEOMETRY.DECIMATE":["target","targetRatio","preserveBoundary","preserveHardEdges"],
@@ -221,7 +224,8 @@ export function validateWorldForgeCommand(command,{allowBatch=true}={}){
   if(command.scale){finiteVector(command.scale,"scale");if(Object.values(command.scale).some(v=>v===0))throw new RangeError("Scale components cannot be zero.");}
   if(!["absolute","relative"].includes(command.mode||"absolute"))throw new TypeError("Transform mode must be absolute or relative.");
  }
- if(["GEOMETRY.BOOLEAN","GEOMETRY.EXTRUDE_INSET","GEOMETRY.BEVEL","GEOMETRY.REMESH","GEOMETRY.DECIMATE","GEOMETRY.QUAD_REMESH","GEOMETRY.SUBDIVIDE","GEOMETRY.MIRROR","GEOMETRY.ARRAY","GEOMETRY.DEFORM"].includes(op)&&!command.target)throw new TypeError(op+" requires target.");
+ if(["GEOMETRY.BOOLEAN","GEOMETRY.EXTRUDE_INSET","GEOMETRY.BRIDGE_LOOPS","GEOMETRY.BEVEL","GEOMETRY.REMESH","GEOMETRY.DECIMATE","GEOMETRY.QUAD_REMESH","GEOMETRY.SUBDIVIDE","GEOMETRY.MIRROR","GEOMETRY.ARRAY","GEOMETRY.DEFORM"].includes(op)&&!command.target)throw new TypeError(op+" requires target.");
+ if(op==="GEOMETRY.BRIDGE_LOOPS"){for(const key of ["loopA","loopB"]){const loop=command[key];if(!Array.isArray(loop)||loop.length<3||loop.length>100000||loop.some(id=>!Number.isInteger(id)||id<0)||new Set(loop).size!==loop.length)throw new RangeError("GEOMETRY.BRIDGE_LOOPS requires two unique boundary loops with at least three non-negative vertex indices.");}if(command.loopA.length!==command.loopB.length)throw new RangeError("Bridge Edge Loops requires matching vertex counts.");if(command.loopA.some(id=>command.loopB.includes(id)))throw new RangeError("Bridge loops must not share vertices.");if(command.maxTriangles!==undefined&&(!Number.isInteger(command.maxTriangles)||command.maxTriangles<1||command.maxTriangles>1000000))throw new RangeError("Bridge maxTriangles must be 1..1000000.");}
  if(op==="GEOMETRY.EXTRUDE_INSET"){if(!Array.isArray(command.faceIndices)||!command.faceIndices.length||command.faceIndices.length>100000||command.faceIndices.some(face=>!Number.isInteger(face)||face<0))throw new RangeError("GEOMETRY.EXTRUDE_INSET requires faceIndices[] with non-negative zero-based triangle indices.");if(command.distance!==undefined&&(!Number.isFinite(command.distance)||Math.abs(command.distance)>100))throw new RangeError("Extrude distance must be finite and within ±100.");if(command.inset!==undefined&&(!Number.isFinite(command.inset)||command.inset<0||command.inset>100))throw new RangeError("Inset distance must be between 0 and 100.");if(Math.abs(command.distance||0)<1e-10&&(command.inset||0)<1e-10)throw new RangeError("Extrude / Inset requires a non-zero distance or inset.");if(command.maxTriangles!==undefined&&(!Number.isInteger(command.maxTriangles)||command.maxTriangles<1||command.maxTriangles>1000000))throw new RangeError("Extrude / Inset maxTriangles must be 1..1000000.");}
  if(op==="GEOMETRY.BOOLEAN"){if(typeof command.operand!=="string"||!command.operand.trim()||command.operand===command.target)throw new TypeError("GEOMETRY.BOOLEAN requires a distinct operand target.");if(!["union","difference","intersection"].includes(command.operation))throw new RangeError("Boolean operation must be union, difference or intersection.");if(command.maxPolygons!==undefined&&(!Number.isInteger(command.maxPolygons)||command.maxPolygons<4||command.maxPolygons>240000))throw new RangeError("Boolean maxPolygons must be an integer from 4 to 240000.");}
  if(op==="GEOMETRY.BEVEL"&&(!Number.isFinite(command.width)||command.width<=0))throw new RangeError("Bevel width must be a positive model-space distance.");
