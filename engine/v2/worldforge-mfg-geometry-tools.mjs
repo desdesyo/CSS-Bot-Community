@@ -2,7 +2,7 @@ import { buildVoxelRemeshGeometry, buildSdfRemeshGeometry } from "./worldforge-m
 import { buildQemDecimatedGeometry } from "./worldforge-mfg-qem.mjs?v=1-qem";
 import { buildQuadRemeshGeometry } from "./worldforge-mfg-quad.mjs?v=1-quad";
 import { buildBooleanGeometry } from "./worldforge-mfg-boolean.mjs?v=2-uv0-transfer";
-import { buildExtrudeInsetGeometry, buildBridgeEdgeLoopsGeometry, buildWeldMergeGeometry, buildFillHolesGeometry, buildSplitComponentsGeometry, buildJoinMeshesGeometry } from "./worldforge-mfg-edit-ops.mjs?v=3-fill-holes";
+import { buildExtrudeInsetGeometry, buildBridgeEdgeLoopsGeometry, buildWeldMergeGeometry, buildFillHolesGeometry, buildSplitComponentsGeometry, buildJoinMeshesGeometry } from "./worldforge-mfg-edit-ops.mjs?v=4-split-join";
 
 // Real, reversible geometry operations for the blue WorldForge MFG workbench.
 // Source meshes are never modified. Every operation creates a separate authored mesh.
