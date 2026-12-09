@@ -140,7 +140,7 @@ export const WORLDFORGE_COMMAND_CAPABILITIES=Object.freeze({
  "GEOMETRY.BOOLEAN":{status:"blocked-until-csg-backend",mutates:true,reason:"CSG-движок не подключён; команда не будет подменена примитивами."},
  "GEOMETRY.REMESH":{status:"implemented",mutates:true,stage:["blockout","high-poly"]},
  "GEOMETRY.DECIMATE":{status:"implemented",mutates:true,stage:["blockout","high-poly"]},
- "GEOMETRY.QUAD_REMESH":{status:"implemented-with-limitations",mutates:true,stage:["blockout","high-poly"]},
+ "GEOMETRY.QUAD_REMESH":{status:"implemented",mutates:true,stage:["blockout","high-poly"]},
  "MATERIAL.TEXTURE":{status:"blocked-until-texture-layer-tool",mutates:true,reason:"Назначение готового PBR материала доступно; локальное рисование/маски требуют отдельного texture-layer инструмента."},
  "INSPECT.RENDER":{status:"blocked-until-render-capture-adapter",mutates:false,reason:"Для гарантированного снимка нужен отдельный capture adapter с подтверждением сохранённого кадра."}
 });
@@ -196,7 +196,7 @@ export function validateWorldForgeCommand(command,{allowBatch=true}={}){
  const unknown=Object.keys(command).filter(key=>key!=="op"&&!fields.includes(key));
  if(unknown.length)throw new TypeError(op+" does not accept field(s): "+unknown.join(", ")+".");
 
- if(!["implemented","implemented-with-limitations"].includes(cap.status))throw new Error(op+" заблокирована: "+(cap.reason||"нет доступного backend"));
+ if(cap.status!=="implemented")throw new Error(op+" заблокирована: "+cap.reason);
  if(op==="MFG.REFERENCE.IMPORT"&&!["tec9-original-left","tec9-original-right"].includes(command.viewId))throw new RangeError("MFG.REFERENCE.IMPORT accepts only the two verified TEC-9 reference views.");
  if(op==="BATCH.RUN"){
   if(!allowBatch)throw new Error("Вложенные BATCH.RUN запрещены.");
