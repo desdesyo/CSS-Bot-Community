@@ -1,5 +1,7 @@
 import test from "node:test";
 import {findBoundaryLoops} from "./worldforge-mfg-edit-ops.mjs";
+const cubePositions=[-1,-1,-1,1,-1,-1,1,1,-1,-1,1,-1,-1,-1,1,1,-1,1,1,1,1,-1,1,1];
+const cubeIndices=[0,2,1,0,3,2,4,5,6,4,6,7,0,1,5,0,5,4,3,7,6,3,6,2,0,4,7,0,7,3,1,2,6,1,6,5];
 import assert from "node:assert/strict";
 import {buildMirroredGeometry,buildArrayOffsets,buildLoopSubdivisionGeometry,buildBeveledGeometry,createMfgGeometryVariant,createMfgArrayVariants,createMfgExtrudeInsetVariant,createMfgBridgeEdgeLoopsVariant,createMfgWeldMergeVariant,createMfgFillHolesVariant,createMfgSplitComponentsVariant,createMfgJoinMeshesVariant} from "./worldforge-mfg-geometry-tools.mjs";
 
