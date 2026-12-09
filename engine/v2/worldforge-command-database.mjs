@@ -1,7 +1,7 @@
 // Persistent, typed command language for the WorldForge modeler.
 // Commands describe intent and parameters; the modeler owns the meaning and execution.
 export const WORLDFORGE_COMMAND_SCHEMA = "solo.worldforge.command/v1";
-export const WORLDFORGE_COMMAND_DB_VERSION = "1.7.0";
+export const WORLDFORGE_COMMAND_DB_VERSION = "1.8.0";
 
 const clone=value=>structuredClone(value);
 const plain=value=>!!value&&typeof value==="object"&&!Array.isArray(value);
@@ -86,6 +86,8 @@ export const WORLDFORGE_COMMAND_TEMPLATES=Object.freeze([
  {id:"geometry.bridgeLoops",command:"GEOMETRY.BRIDGE_LOOPS",label:"Bridge Edge Loops · соединить контуры",category:"geometry",template:{op:"GEOMETRY.BRIDGE_LOOPS",target:"selected",loopA:[0,1,2],loopB:[3,4,5],maxTriangles:240000},description:"Соединяет два обнаруженных граничных контура одинакового числа вершин, автоматически выравнивает соответствие и проверяет winding."},
  {id:"geometry.weldMerge",command:"GEOMETRY.WELD_MERGE",label:"Weld / Merge Vertices · слить близкие вершины",category:"geometry",template:{op:"GEOMETRY.WELD_MERGE",target:"selected",tolerance:0.0001,preserveUVSeams:true,preserveMaterialSeams:true,preserveBoundary:false,maxTriangles:240000},description:"Spatial-hash merge по tolerance с защитой UV/material seams и опцией сохранения boundary; коллапс граней и дублирующиеся faces блокируются."},
  {id:"geometry.fillHoles",command:"GEOMETRY.FILL_HOLES",label:"Fill Holes · закрыть отверстия",category:"geometry",template:{op:"GEOMETRY.FILL_HOLES",target:"selected",loops:[[0,1,2]],planarityRatio:0.15,maxTriangles:240000},description:"Закрывает только выбранные обнаруженные замкнутые boundary loops веерной триангуляцией; неплоские отверстия и вырожденные caps блокируются."},
+ {id:"geometry.splitComponents",command:"GEOMETRY.SPLIT_COMPONENTS",label:"Split Components · отделить компоненты",category:"geometry",template:{op:"GEOMETRY.SPLIT_COMPONENTS",target:"selected",maxTriangles:240000},description:"Разделяет исходный mesh на независимые connected components с сохранением UV0, material IDs и transforms."},
+ {id:"geometry.joinMeshes",command:"GEOMETRY.JOIN_MESHES",label:"Join Meshes · объединить объекты",category:"geometry",template:{op:"GEOMETRY.JOIN_MESHES",targets:["mesh-a","mesh-b"],maxTriangles:240000},description:"Объединяет два или более выбранных mesh в один общий parent-space mesh, сохраняя world transforms, UV0 и material regions."},
  {id:"geometry.bevel",command:"GEOMETRY.BEVEL",label:"Скруглить рёбра геометрией",category:"geometry",template:{op:"GEOMETRY.BEVEL",target:"receiver",width:0.02},description:"Не разрушительный Bevel в стеке. Ширина в единицах модели; ограничения топологии проверяются исполнителем."},
  {id:"geometry.remesh",command:"GEOMETRY.REMESH",label:"Перестроить сетку · Voxel / SDF",category:"geometry",template:{op:"GEOMETRY.REMESH",target:"selected",method:"voxel",resolution:24},description:"Создать отдельную voxel- или SDF-сетку с bounded resolution 8–48."},
  {id:"geometry.decimate",command:"GEOMETRY.DECIMATE",label:"QEM Decimate",category:"geometry",template:{op:"GEOMETRY.DECIMATE",target:"selected",targetRatio:0.5,preserveBoundary:true,preserveHardEdges:true},description:"Собственный bounded QEM edge-collapse с контролем целевого числа полигонов и защитой границ/жёстких рёбер."},
@@ -147,6 +149,8 @@ export const WORLDFORGE_COMMAND_CAPABILITIES=Object.freeze({
  "GEOMETRY.BRIDGE_LOOPS":{status:"implemented",mutates:true,stage:["blockout","high-poly"]},
  "GEOMETRY.WELD_MERGE":{status:"implemented",mutates:true,stage:["blockout","high-poly"]},
  "GEOMETRY.FILL_HOLES":{status:"implemented",mutates:true,stage:["blockout","high-poly"]},
+ "GEOMETRY.SPLIT_COMPONENTS":{status:"implemented",mutates:true,stage:["blockout","high-poly"]},
+ "GEOMETRY.JOIN_MESHES":{status:"implemented",mutates:true,stage:["blockout","high-poly"]},
  "GEOMETRY.REMESH":{status:"implemented",mutates:true,stage:["blockout","high-poly"]},
  "GEOMETRY.DECIMATE":{status:"implemented",mutates:true,stage:["blockout","high-poly"]},
  "GEOMETRY.QUAD_REMESH":{status:"implemented",mutates:true,stage:["blockout","high-poly"]},
@@ -187,6 +191,8 @@ export function validateWorldForgeCommand(command,{allowBatch=true}={}){
   "GEOMETRY.BRIDGE_LOOPS":["target","loopA","loopB","maxTriangles"],
   "GEOMETRY.WELD_MERGE":["target","tolerance","preserveUVSeams","preserveMaterialSeams","preserveBoundary","maxTriangles"],
   "GEOMETRY.FILL_HOLES":["target","loops","planarityRatio","maxTriangles"],
+  "GEOMETRY.SPLIT_COMPONENTS":["target","maxTriangles"],
+  "GEOMETRY.JOIN_MESHES":["targets","maxTriangles"],
   "GEOMETRY.BEVEL":["target","width"],
   "GEOMETRY.REMESH":["target","method","resolution"],
   "GEOMETRY.DECIMATE":["target","targetRatio","preserveBoundary","preserveHardEdges"],
@@ -230,7 +236,9 @@ export function validateWorldForgeCommand(command,{allowBatch=true}={}){
   if(command.scale){finiteVector(command.scale,"scale");if(Object.values(command.scale).some(v=>v===0))throw new RangeError("Scale components cannot be zero.");}
   if(!["absolute","relative"].includes(command.mode||"absolute"))throw new TypeError("Transform mode must be absolute or relative.");
  }
- if(["GEOMETRY.BOOLEAN","GEOMETRY.EXTRUDE_INSET","GEOMETRY.BRIDGE_LOOPS","GEOMETRY.WELD_MERGE","GEOMETRY.FILL_HOLES","GEOMETRY.BEVEL","GEOMETRY.REMESH","GEOMETRY.DECIMATE","GEOMETRY.QUAD_REMESH","GEOMETRY.SUBDIVIDE","GEOMETRY.MIRROR","GEOMETRY.ARRAY","GEOMETRY.DEFORM"].includes(op)&&!command.target)throw new TypeError(op+" requires target.");
+ if(["GEOMETRY.BOOLEAN","GEOMETRY.EXTRUDE_INSET","GEOMETRY.BRIDGE_LOOPS","GEOMETRY.WELD_MERGE","GEOMETRY.FILL_HOLES","GEOMETRY.SPLIT_COMPONENTS","GEOMETRY.JOIN_MESHES","GEOMETRY.BEVEL","GEOMETRY.REMESH","GEOMETRY.DECIMATE","GEOMETRY.QUAD_REMESH","GEOMETRY.SUBDIVIDE","GEOMETRY.MIRROR","GEOMETRY.ARRAY","GEOMETRY.DEFORM"].includes(op)&&!command.target)throw new TypeError(op+" requires target.");
+ if(op==="GEOMETRY.SPLIT_COMPONENTS"&&command.maxTriangles!==undefined&&(!Number.isInteger(command.maxTriangles)||command.maxTriangles<1||command.maxTriangles>1000000))throw new RangeError("Split Components maxTriangles must be 1..1000000.");
+ if(op==="GEOMETRY.JOIN_MESHES"){if(!Array.isArray(command.targets)||command.targets.length<2||command.targets.length>1000||command.targets.some(target=>typeof target!=="string"||!target.trim())||new Set(command.targets).size!==command.targets.length)throw new TypeError("GEOMETRY.JOIN_MESHES requires at least two unique target mesh IDs.");if(command.maxTriangles!==undefined&&(!Number.isInteger(command.maxTriangles)||command.maxTriangles<1||command.maxTriangles>1000000))throw new RangeError("Join Meshes maxTriangles must be 1..1000000.");}
  if(op==="GEOMETRY.FILL_HOLES"){if(!Array.isArray(command.loops)||!command.loops.length||command.loops.length>1000)throw new RangeError("GEOMETRY.FILL_HOLES requires one or more boundary loops.");const seen=new Set();for(const loop of command.loops){if(!Array.isArray(loop)||loop.length<3||loop.length>100000||loop.some(id=>!Number.isInteger(id)||id<0||seen.has(id))||new Set(loop).size!==loop.length)throw new RangeError("Fill Holes requires disjoint loops with at least three unique non-negative vertex indices.");for(const id of loop)seen.add(id);}if(command.planarityRatio!==undefined&&(!Number.isFinite(command.planarityRatio)||command.planarityRatio<=0||command.planarityRatio>.5))throw new RangeError("Fill Holes planarityRatio must be within (0, 0.5].");if(command.maxTriangles!==undefined&&(!Number.isInteger(command.maxTriangles)||command.maxTriangles<1||command.maxTriangles>1000000))throw new RangeError("Fill Holes maxTriangles must be 1..1000000.");}
  if(op==="GEOMETRY.WELD_MERGE"){if(command.tolerance!==undefined&&(!Number.isFinite(command.tolerance)||command.tolerance<=0||command.tolerance>1))throw new RangeError("Weld tolerance must be greater than 0 and no more than 1.");for(const key of ["preserveUVSeams","preserveMaterialSeams","preserveBoundary"])if(command[key]!==undefined&&typeof command[key]!=="boolean")throw new TypeError(key+" must be boolean.");if(command.maxTriangles!==undefined&&(!Number.isInteger(command.maxTriangles)||command.maxTriangles<1||command.maxTriangles>1000000))throw new RangeError("Weld maxTriangles must be 1..1000000.");}
  if(op==="GEOMETRY.BRIDGE_LOOPS"){for(const key of ["loopA","loopB"]){const loop=command[key];if(!Array.isArray(loop)||loop.length<3||loop.length>100000||loop.some(id=>!Number.isInteger(id)||id<0)||new Set(loop).size!==loop.length)throw new RangeError("GEOMETRY.BRIDGE_LOOPS requires two unique boundary loops with at least three non-negative vertex indices.");}if(command.loopA.length!==command.loopB.length)throw new RangeError("Bridge Edge Loops requires matching vertex counts.");if(command.loopA.some(id=>command.loopB.includes(id)))throw new RangeError("Bridge loops must not share vertices.");if(command.maxTriangles!==undefined&&(!Number.isInteger(command.maxTriangles)||command.maxTriangles<1||command.maxTriangles>1000000))throw new RangeError("Bridge maxTriangles must be 1..1000000.");}
