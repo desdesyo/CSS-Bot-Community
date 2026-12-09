@@ -110,7 +110,7 @@ test('MFG workbench exposes a real separate Voxel Remesh operation and command-b
  assert.match(html,/token\.toLowerCase\(\)==='selected'/);
  assert.match(html,/command\.method==='sdf'\?'sdf-remesh':'voxel-remesh'/);
  assert.match(html,/\['voxel-remesh','sdf-remesh','qem-decimate','quad-remesh'\]\.includes\(args\.operation\)\?mfgCreateGeometryVariantOperation/);
- assert.ok(html.includes("import {createMfgGeometryVariant,createMfgArrayVariants,createMfgBooleanVariant,createMfgExtrudeInsetVariant} from './worldforge-mfg-geometry-tools.mjs?v=8-extrude-inset'"));
+ assert.ok(html.includes('import {createMfgGeometryVariant,createMfgArrayVariants,createMfgBooleanVariant,createMfgExtrudeInsetVariant} from "./worldforge-mfg-geometry-tools.mjs?v=8-extrude-inset"'));
  assert.match(html,/worldforge-mfg-geometry-tools\.mjs\?v=7-boolean-csg/);
  assert.match(html,/Geometry Remesh\/Decimate разрешён только на этапе Blockout или High Poly/);
  assert.match(html,/clearGeometryVariants\(\)\{return mfgClearGeometryVariantsOperation\(\)\}/);
@@ -344,7 +344,7 @@ test('modeler exposes authored natural geometry generation for cartographer cate
 });
 
 test("typed command center is reachable through the direct browser control bridge and persists with model state",()=>{
- assert.ok(html.includes("worldforge-command-database.mjs?v=18-boolean-csg"));
+ assert.ok(html.includes("worldforge-command-database.mjs?v=19-extrude-inset"));
  assert.match(html,/window\.worldForgeCommandCenter=Object\.freeze/);
  assert.match(html,/case "run_modeler_command"/);
  assert.match(html,/commandManifest:activeModelRoot\?worldForgeCommandManifest\(\):null/);
