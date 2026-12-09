@@ -1,6 +1,7 @@
 import test from "node:test";
+import {findBoundaryLoops} from "./worldforge-mfg-edit-ops.mjs";
 import assert from "node:assert/strict";
-import {buildMirroredGeometry,buildArrayOffsets,buildLoopSubdivisionGeometry,buildBeveledGeometry,createMfgGeometryVariant,createMfgArrayVariants,createMfgExtrudeInsetVariant} from "./worldforge-mfg-geometry-tools.mjs";
+import {buildMirroredGeometry,buildArrayOffsets,buildLoopSubdivisionGeometry,buildBeveledGeometry,createMfgGeometryVariant,createMfgArrayVariants,createMfgExtrudeInsetVariant,createMfgBridgeEdgeLoopsVariant} from "./worldforge-mfg-geometry-tools.mjs";
 
 test("Mirror reflects actual vertex positions and reverses face winding",()=>{
  const result=buildMirroredGeometry([1,0,0,2,0,0,1,1,0],[0,1,2],{axis:"x",offset:0,uvs:[0,0,1,0,0,1]});
@@ -107,4 +108,20 @@ test("Babylon Extrude / Inset creates a separate reversible mesh and preserves s
  assert.notEqual(result.mesh,source);assert.equal(result.mesh.parent,parent);assert.equal(result.mesh.material,source.material);
  assert.equal(result.mesh.metadata.worldForgeMfg.reversible,true);assert.equal(result.mesh.metadata.worldForgeMfg.uv0Transferred,true);
  assert.equal(result.selectedFaces,2);assert.equal(result.boundaryEdges,4);assert.equal(result.mesh.data.uvs.length,result.vertexCount*2);
+});
+
+
+test("Babylon Bridge Edge Loops creates a separate mesh and preserves UV0 and source transforms",()=>{
+ const vector=()=>({x:0,y:0,z:0,copyFrom(value){this.x=value.x;this.y=value.y;this.z=value.z;}});
+ class Mesh {constructor(name,scene){this.name=name;this.scene=scene;this.position=vector();this.rotation=vector();this.scaling={x:1,y:1,z:1,copyFrom(value){this.x=value.x;this.y=value.y;this.z=value.z;}};}}
+ class VertexData {applyToMesh(mesh){mesh.data={positions:this.positions,indices:this.indices,normals:this.normals,uvs:this.uvs};}}
+ VertexData.ComputeNormals=(positions,indices,normals)=>{for(let i=0;i<positions.length;i++)normals[i]=0;};
+ const B={Mesh,VertexData,VertexBuffer:{PositionKind:"position",UVKind:"uv"}},scene={},parent={name:"root"};
+ const positions=[-1,-1,-1,1,-1,-1,1,1,-1,-1,1,-1,-1,-1,1,1,-1,1,1,1,1,-1,1,1],indices=[0,1,5,0,5,4,3,7,6,3,6,2,0,4,7,0,7,3,1,2,6,1,6,5],uvs=Array.from({length:8},(_,i)=>[i%2,(i>>1)%2]).flat();
+ const {loops}=findBoundaryLoops(positions,indices);
+ const source={name:"open tube",parent,material:{name:"PBR"},position:vector(),rotation:vector(),scaling:{x:1,y:1,z:1},isPickable:true,metadata:{part:"tube"},getVerticesData:kind=>kind==="position"?positions:uvs,getIndices:()=>indices};
+ const result=createMfgBridgeEdgeLoopsVariant(B,scene,source,{loopA:loops[0],loopB:loops[1]});
+ assert.notEqual(result.mesh,source);assert.equal(result.mesh.parent,parent);assert.equal(result.mesh.material,source.material);
+ assert.equal(result.mesh.metadata.worldForgeMfg.reversible,true);assert.equal(result.mesh.metadata.worldForgeMfg.uv0Transferred,true);
+ assert.equal(result.bridgedEdges,4);assert.equal(result.mesh.data.uvs.length,result.vertexCount*2);
 });
