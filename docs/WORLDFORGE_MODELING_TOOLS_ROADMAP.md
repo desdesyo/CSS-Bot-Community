@@ -15,7 +15,7 @@
 
 | Инструмент | Статус до этой ветки | Фактическое состояние / критерий |
 |---|---|---|
-| Voxel Remesh | НЕ РЕАЛИЗОВАНО | В этой ветке добавлен CPU voxelization + заполнение внутреннего объёма flood-fill + извлечение voxel boundary mesh. Это отдельная обратимая геометрическая копия; источник остаётся сохранённым. Ограничения: блочная поверхность, UV0 не переносится; это не SDF и не quad remesh. Требуется CI + browser acceptance. |
+| Voxel Remesh | НЕ РЕАЛИЗОВАНО | В этой ветке добавлен CPU voxelization + заполнение внутреннего объёма flood-fill + извлечение voxel boundary mesh. Это отдельная обратимая геометрическая копия; источник остаётся сохранённым. Ограничения: блочная поверхность; UV0 и per-face material/submesh regions не переносятся; операция блокирует multi-material mesh. Это не SDF и не quad remesh. Требуется CI + browser acceptance. |
 | SDF Remesh | НЕ РЕАЛИЗОВАНО | Отдельный signed-distance field, контролируемый шаг сетки, marching tetrahedra/cubes, защита тонких деталей и отверстий, лимиты памяти/полигонов, отдельная копия, тесты. Не подменять Voxel Remesh. |
 | QEM Decimate | ГОТОВО С ОГРАНИЧЕНИЯМИ | Сейчас Low Poly использует Babylon `SimplificationType.QUADRATIC` как отдельную копию/LOD. Это реальная quadratic simplification, но не собственный контролируемый QEM edge-collapse с ограничениями границ, UV seams, hard edges, материалов и silhouette error. |
 | Quad Remesh / Retopology | НЕ РЕАЛИЗОВАНО | Нужна реальная генерация quad-dominant сетки с управлением плотностью/направлением потока и сохранением границ/отверстий. Треугольный Loop Subdivision не является Quad Remesh. |

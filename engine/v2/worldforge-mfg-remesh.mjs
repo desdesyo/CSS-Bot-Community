@@ -134,6 +134,6 @@ export function buildVoxelRemeshGeometry(positions, indices, {
     vertexCount:outPositions.length/3,triangleCount:outIndices.length/3,
     voxelCount,interiorVoxelCount:interiorCount,voxelSize,resolution,
     operation:"voxel-remesh",sourceBounds:bounds,
-    limitations:["Blocky voxel surface; this is not smooth SDF remeshing or quad retopology.","Source UV0 is not transferred; unwrap and rebake after remeshing."]
+    limitations:["Blocky voxel surface; this is not smooth SDF remeshing or quad retopology.","Source UV0 and per-face material/submesh regions are not transferred; use a single-material mesh, then unwrap and reassign materials after remeshing."]
   };
 }

@@ -115,7 +115,7 @@ import {createWorldForgeToolRegistry,runWorldForgePlan,CAT_FIGURINE_AUTONOMOUS_P
 import {planWorldForgeProduction,getWorldForgeSpecialists} from './worldforge-production-agent.mjs?v=2-mfg-stage-executor';
 import {createWorldForgeBackendRegistry,createWorldForgeExecutionTask,WORLDFORGE_EXECUTION_SCHEMA,WORLDFORGE_CAPABILITIES} from './worldforge-execution-contract.mjs?v=1-provider-neutral';
 import {selectModelingMethod,inspectMfgTopology,inspectMfgUV,inspectMfgPBR,createMfgLowPolyVariant,unwrapMfgTriangleAtlas,captureMfgSnapshot,persistMfgSnapshot,listMfgSnapshots} from './worldforge-mfg-workflow.mjs?v=4-inplace-restore';
-import {createMfgGeometryVariant,createMfgArrayVariants} from './worldforge-mfg-geometry-tools.mjs?v=1';
+import {createMfgGeometryVariant,createMfgArrayVariants} from './worldforge-mfg-geometry-tools.mjs?v=2-voxel-remesh-20261209';
 import {createMfgLiveModifierStack} from './worldforge-mfg-live-modifiers.mjs?v=2-region-deform';
 import {createWorldForgeProject,createIndexedDbWorldForgeProjectStore} from "./worldforge-project-store.mjs?v=1";
 import {resolveSemanticComponent,semanticSurfaceFrame,scaleForSemanticDimensions,createSemanticModelIndex,createSemanticChangeRecord,validateSemanticFrame} from "./worldforge-semantic-model.mjs?v=4";
@@ -881,6 +881,11 @@ function mfgCreateGeometryVariantOperation(args={}){
  activeModelRoot.setEnabled(true);
  const source=mfgSelectedGeometryMesh();if(!source)throw new Error('Выбери целевой mesh.');
  const operation=args.operation,axis=args.axis||$('mfgGeometryAxis')?.value||'x';
+ if(operation==='voxel-remesh'){
+  const stage=window.__WORLDFORGE_MFG_AUTOPILOT__?.currentStage;
+  if(!['blockout','high-poly'].includes(stage))throw new Error('Voxel Remesh разрешён только на этапе Blockout или High Poly. Сейчас: '+(stage||'не определён'));
+  if((source.subMeshes?.length||0)>1)throw new Error('Voxel Remesh пока требует один материал на mesh; сначала раздели material submeshes. Исходник сохранён.');
+ }
  const sourceVisible=source.isVisible!==false;let meshes=[],result;
  if(operation==='array'){
   const count=Number(args.count??$('mfgGeometryArrayCount')?.value??3),spacing=Number(args.spacing??$('mfgGeometrySpacing')?.value??.12);
