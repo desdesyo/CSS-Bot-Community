@@ -1,7 +1,7 @@
 // Persistent, typed command language for the WorldForge modeler.
 // Commands describe intent and parameters; the modeler owns the meaning and execution.
 export const WORLDFORGE_COMMAND_SCHEMA = "solo.worldforge.command/v1";
-export const WORLDFORGE_COMMAND_DB_VERSION = "1.2.0";
+export const WORLDFORGE_COMMAND_DB_VERSION = "1.3.0";
 
 const clone=value=>structuredClone(value);
 const plain=value=>!!value&&typeof value==="object"&&!Array.isArray(value);
@@ -81,7 +81,7 @@ export const WORLDFORGE_COMMAND_TEMPLATES=Object.freeze([
  {id:"group.bind",command:"GROUP.BIND",label:"Создать группу деталей",category:"structure",template:{op:"GROUP.BIND",groupId:"upper-assembly",label:"Верхняя сборка",parts:["receiver","bolt","barrel"]},description:"Создать именованную группу из уже размеченных деталей."},
  {id:"group.select",command:"GROUP.SELECT",label:"Выбрать группу",category:"selection",template:{op:"GROUP.SELECT",target:"upper-assembly"},description:"Выбрать набор деталей для общей операции."},
  {id:"transform.apply",command:"TRANSFORM.APPLY",label:"Точное положение и размер",category:"transform",template:{op:"TRANSFORM.APPLY",target:"barrel",space:"model",position:{x:0,y:0,z:0},rotationDeg:{x:0,y:0,z:0},scale:{x:1,y:1,z:1},mode:"absolute"},description:"Переместить, повернуть и масштабировать деталь в локальной или мировой системе координат."},
- {id:"geometry.bevel",command:"GEOMETRY.BEVEL",label:"Скруглить рёбра геометрией",category:"geometry",template:{op:"GEOMETRY.BEVEL",target:"receiver",width:0.02},description:"Не разрушительный Bevel в стеке. Ширина в единицах модели; ограничения топологии проверяются исполнителем."},
+ {id:"geometry.boolean",command:"GEOMETRY.BOOLEAN",label:"Boolean CSG · Union / Difference / Intersection",category:"geometry",template:{op:"GEOMETRY.BOOLEAN",target:"body",operand:"cutter",operation:"difference",maxPolygons:120000},description:"Реальный BSP CSG по двум закрытым manifold-мешам. Исходные детали сохраняются; результат создаётся отдельным мешем."},\n {id:"geometry.bevel",command:"GEOMETRY.BEVEL",label:"Скруглить рёбра геометрией",category:"geometry",template:{op:"GEOMETRY.BEVEL",target:"receiver",width:0.02},description:"Не разрушительный Bevel в стеке. Ширина в единицах модели; ограничения топологии проверяются исполнителем."},
  {id:"geometry.remesh",command:"GEOMETRY.REMESH",label:"Перестроить сетку · Voxel / SDF",category:"geometry",template:{op:"GEOMETRY.REMESH",target:"selected",method:"voxel",resolution:24},description:"Создать отдельную voxel- или SDF-сетку с bounded resolution 8–48."},
  {id:"geometry.decimate",command:"GEOMETRY.DECIMATE",label:"QEM Decimate",category:"geometry",template:{op:"GEOMETRY.DECIMATE",target:"selected",targetRatio:0.5,preserveBoundary:true,preserveHardEdges:true},description:"Собственный bounded QEM edge-collapse с контролем целевого числа полигонов и защитой границ/жёстких рёбер."},
  {id:"geometry.quadRemesh",command:"GEOMETRY.QUAD_REMESH",label:"Quad Remesh · All Quad",category:"geometry",template:{op:"GEOMETRY.QUAD_REMESH",target:"selected",maxQuads:240000,resolution:24},description:"Создаёт связанную all-quad topology из треугольных патчей; это не field-aligned edge-flow retopology."},
@@ -137,7 +137,7 @@ export const WORLDFORGE_COMMAND_CAPABILITIES=Object.freeze({
  "AUDIT.TOPOLOGY":{status:"implemented",mutates:false},
  "BATCH.RUN":{status:"implemented",mutates:true},
  "GEOMETRY.DEFORM":{status:"implemented",mutates:true,stage:["blockout","high-poly"]},
- "GEOMETRY.BOOLEAN":{status:"blocked-until-csg-backend",mutates:true,reason:"CSG-движок не подключён; команда не будет подменена примитивами."},
+ "GEOMETRY.BOOLEAN":{status:"implemented",mutates:true,stage:["blockout","high-poly"]},
  "GEOMETRY.REMESH":{status:"implemented",mutates:true,stage:["blockout","high-poly"]},
  "GEOMETRY.DECIMATE":{status:"implemented",mutates:true,stage:["blockout","high-poly"]},
  "GEOMETRY.QUAD_REMESH":{status:"implemented",mutates:true,stage:["blockout","high-poly"]},
@@ -173,7 +173,7 @@ export function validateWorldForgeCommand(command,{allowBatch=true}={}){
   "GROUP.BIND":["groupId","label","parts","aliases"],
   "GROUP.SELECT":["target"],
   "TRANSFORM.APPLY":["target","space","position","rotationDeg","scale","mode"],
-  "GEOMETRY.BEVEL":["target","width"],
+  "GEOMETRY.BOOLEAN":["target","operand","operation","maxPolygons"],\n  "GEOMETRY.BEVEL":["target","width"],
   "GEOMETRY.REMESH":["target","method","resolution"],
   "GEOMETRY.DECIMATE":["target","targetRatio","preserveBoundary","preserveHardEdges"],
   "GEOMETRY.QUAD_REMESH":["target","maxQuads","resolution"],
@@ -216,8 +216,8 @@ export function validateWorldForgeCommand(command,{allowBatch=true}={}){
   if(command.scale){finiteVector(command.scale,"scale");if(Object.values(command.scale).some(v=>v===0))throw new RangeError("Scale components cannot be zero.");}
   if(!["absolute","relative"].includes(command.mode||"absolute"))throw new TypeError("Transform mode must be absolute or relative.");
  }
- if(["GEOMETRY.BEVEL","GEOMETRY.REMESH","GEOMETRY.DECIMATE","GEOMETRY.QUAD_REMESH","GEOMETRY.SUBDIVIDE","GEOMETRY.MIRROR","GEOMETRY.ARRAY","GEOMETRY.DEFORM"].includes(op)&&!command.target)throw new TypeError(op+" requires target.");
- if(op==="GEOMETRY.BEVEL"&&(!Number.isFinite(command.width)||command.width<=0))throw new RangeError("Bevel width must be a positive model-space distance.");
+ if(["GEOMETRY.BOOLEAN","GEOMETRY.BEVEL","GEOMETRY.REMESH","GEOMETRY.DECIMATE","GEOMETRY.QUAD_REMESH","GEOMETRY.SUBDIVIDE","GEOMETRY.MIRROR","GEOMETRY.ARRAY","GEOMETRY.DEFORM"].includes(op)&&!command.target)throw new TypeError(op+" requires target.");
+ if(op==="GEOMETRY.BOOLEAN"){if(typeof command.operand!=="string"||!command.operand.trim()||command.operand===command.target)throw new TypeError("GEOMETRY.BOOLEAN requires a distinct operand target.");if(!["union","difference","intersection"].includes(command.operation))throw new RangeError("Boolean operation must be union, difference or intersection.");if(command.maxPolygons!==undefined&&(!Number.isInteger(command.maxPolygons)||command.maxPolygons<4||command.maxPolygons>240000))throw new RangeError("Boolean maxPolygons must be an integer from 4 to 240000.");}\n if(op==="GEOMETRY.BEVEL"&&(!Number.isFinite(command.width)||command.width<=0))throw new RangeError("Bevel width must be a positive model-space distance.");
  if(op==="GEOMETRY.REMESH"&&!["voxel","sdf"].includes(command.method))throw new RangeError("GEOMETRY.REMESH method must be voxel or sdf; quad remesh is separate.");
  if(op==="GEOMETRY.REMESH"&&(!Number.isInteger(command.resolution)||command.resolution<8||command.resolution>48))throw new RangeError("Remesh resolution must be an integer from 8 to 48.");
  if(op==="GEOMETRY.DECIMATE"&&(!Number.isFinite(command.targetRatio)||command.targetRatio<=0||command.targetRatio>=1))throw new RangeError("QEM targetRatio must be between 0 and 1.");
