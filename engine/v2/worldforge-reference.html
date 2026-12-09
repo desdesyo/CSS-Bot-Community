@@ -1393,7 +1393,7 @@ async function executeWorldForgeCommand(command,{nested=false}={}){
   assertMfgAutopilotStage(window.__WORLDFORGE_MFG_AUTOPILOT__?.currentStage);
   $('mfgGeometryTarget').value=String(targets[0].uniqueId);
   if(op==='GEOMETRY.QUAD_REMESH'){
-   const result=mfgCreateGeometryVariantOperation({operation:'quad-remesh',maxTriangles:command.maxQuads||240000});
+   const result=mfgCreateGeometryVariantOperation({operation:'quad-remesh',maxTriangles:command.maxQuads||240000,resolution:command.resolution||24});
    return {...result,command:op,target:targets[0].name,quadCount:result.quadCount};
   }
   if(op==='GEOMETRY.DECIMATE'){
