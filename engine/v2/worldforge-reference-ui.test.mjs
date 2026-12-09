@@ -70,12 +70,9 @@ test('blue modeler exposes the shared 3D surface sculpting core with stroke undo
 test('MFG workbench exposes a real separate Voxel Remesh operation and command-bridge route',()=>{
  assert.match(html,/id="mfgVoxelResolution"/);
  assert.match(html,/id="mfgVoxelRemeshSelected"/);
- assert.match(html,/id="mfgSdfRemeshSelected"/);
- assert.match(html,/id="mfgQemDecimateSelected"/);
- assert.match(html,/id="mfgQuadRemeshSelected"/);
- assert.match(html,/id="mfgSdfRemeshSelected"/);
- assert.match(html,/id="mfgQemDecimateSelected"/);
- assert.match(html,/id="mfgQuadRemeshSelected"/);
+ assert.equal((html.match(/id="mfgSdfRemeshSelected"/g)||[]).length,1);
+ assert.equal((html.match(/id="mfgQemDecimateSelected"/g)||[]).length,1);
+ assert.equal((html.match(/id="mfgQuadRemeshSelected"/g)||[]).length,1);
  assert.match(html,/id="mfgQemTargetRatio"/);
  assert.match(html,/id="mfgQemPreserveBoundary"/);
  assert.match(html,/id="mfgQemPreserveHardEdges"/);

@@ -46,7 +46,7 @@ const RULES = [
   [/worldforge-performance-director/, ['performance','editor']],
   [/worldforge-(?:quality-gate|learning-system)/, ['quality','editor']],
   [/worldforge-offline-agent|worldforge-cat-figurine/, ['offline']],
-  [/worldforge-(?:mfg-geometry-tools|mfg-live-modifiers|mfg-remesh|mfg-workflow|command-database|p90|production-agent|tec9|pen-model|diamond-fork|tarrhun-bottle|mp5a3-r4|ak74|car-wheel|visual-hull|gaming-monitor)/, ['models']],
+  [/worldforge-(?:mfg-geometry-tools|mfg-live-modifiers|mfg-remesh|mfg-qem|mfg-quad|mfg-workflow|command-database|p90|production-agent|tec9|pen-model|diamond-fork|tarrhun-bottle|mp5a3-r4|ak74|car-wheel|visual-hull|gaming-monitor)/, ['models']],
   [/worldforge\.html$/, ['editor','cartography','reference','assets','materials','unified','performance','quality']],
   [/worldforge-pipeline\.mjs$/, ['cartography','editor']]
 ];
