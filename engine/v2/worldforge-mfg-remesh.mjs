@@ -137,3 +137,64 @@ export function buildVoxelRemeshGeometry(positions, indices, {
     limitations:["Blocky voxel surface; this is not smooth SDF remeshing or quad retopology.","Source UV0 and per-face material/submesh regions are not transferred; use a single-material mesh, then unwrap and reassign materials after remeshing."]
   };
 }
+
+function sdfClosest(p,a,b,c){
+ const dot=(u,v)=>u[0]*v[0]+u[1]*v[1]+u[2]*v[2],sub=(u,v)=>u.map((x,i)=>x-v[i]);
+ const ab=sub(b,a),ac=sub(c,a),ap=sub(p,a),d1=dot(ab,ap),d2=dot(ac,ap);
+ if(d1<=0&&d2<=0)return a;
+ const bp=sub(p,b),d3=dot(ab,bp),d4=dot(ac,bp);
+ if(d3>=0&&d4<=d3)return b;
+ const vc=d1*d4-d3*d2;
+ if(vc<=0&&d1>=0&&d3<=0){const v=d1/(d1-d3);return a.map((x,i)=>x+v*ab[i]);}
+ const cp=sub(p,c),d5=dot(ab,cp),d6=dot(ac,cp);
+ if(d6>=0&&d5<=d6)return c;
+ const vb=d5*d2-d1*d6;
+ if(vb<=0&&d2>=0&&d6<=0){const w=d2/(d2-d6);return a.map((x,i)=>x+w*ac[i]);}
+ const va=d3*d6-d5*d4;
+ if(va<=0&&d4-d3>=0&&d5-d6>=0){const w=(d4-d3)/((d4-d3)+(d5-d6));return b.map((x,i)=>x+w*(c[i]-b[i]));}
+ const inv=1/(va+vb+vc),v=vb*inv,w=vc*inv;
+ return a.map((x,i)=>x+ab[i]*v+ac[i]*w);
+}
+function sdfRayHit(p,a,b,c){
+ const dir=[1,1e-10,2e-10],sub=(u,v)=>u.map((x,i)=>x-v[i]),cross=(u,v)=>[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]],dot=(u,v)=>u[0]*v[0]+u[1]*v[1]+u[2]*v[2];
+ const e1=sub(b,a),e2=sub(c,a),h=cross(dir,e2),det=dot(e1,h);
+ if(Math.abs(det)<1e-12)return false;
+ const inv=1/det,s=sub(p,a),u=inv*dot(s,h);if(u<0||u>1)return false;
+ const q=cross(s,e1),v=inv*dot(dir,q);if(v<0||u+v>1)return false;
+ return inv*dot(e2,q)>1e-10;
+}
+export function buildSdfRemeshGeometry(positions,indices,{resolution=24,maxTriangles=120000,maxSamples=180000,maxWork=30000000}={}){
+ validate(positions,indices);
+ if(!Number.isInteger(resolution)||resolution<8||resolution>48)throw new RangeError("SDF Remesh resolution must be an integer from 8 to 48.");
+ const src=Array.from(positions,Number),ix=Array.from(indices,Number),bounds={min:[Infinity,Infinity,Infinity],max:[-Infinity,-Infinity,-Infinity]};
+ for(let i=0;i<src.length;i+=3)for(let k=0;k<3;k++){bounds.min[k]=Math.min(bounds.min[k],src[i+k]);bounds.max[k]=Math.max(bounds.max[k],src[i+k]);}
+ const span=bounds.max.map((v,k)=>v-bounds.min[k]),longest=Math.max(...span),diag=Math.hypot(...span);
+ if(!(longest>1e-9)||!finite(diag))throw new RangeError("SDF Remesh source bounds are degenerate.");
+ assertClosedSurface(src,ix,diag);
+ const step=longest/resolution,origin=bounds.min.map(v=>v-step*1.5),dims=span.map(v=>Math.ceil(v/step)+4),[nx,ny,nz]=dims;
+ const count=nx*ny*nz,faceCount=ix.length/3;
+ if(count>maxSamples||count*faceCount>maxWork)throw new RangeError("SDF Remesh exceeds the configured sample/work budget.");
+ const node=(x,y,z)=>(z*ny+y)*nx+x,field=new Float32Array(count),coords=new Array(count),tris=[];
+ for(let f=0;f<ix.length;f+=3)tris.push([0,1,2].map(k=>[src[ix[f+k]*3],src[ix[f+k]*3+1],src[ix[f+k]*3+2]]));
+ for(let z=0;z<nz;z++)for(let y=0;y<ny;y++)for(let x=0;x<nx;x++){
+  const p=[origin[0]+x*step,origin[1]+y*step,origin[2]+z*step];coords[node(x,y,z)]=p;
+  let d2=Infinity,hits=0;
+  for(const t of tris){const q=sdfClosest(p,t[0],t[1],t[2]),dx=p[0]-q[0],dy=p[1]-q[1],dz=p[2]-q[2];d2=Math.min(d2,dx*dx+dy*dy+dz*dz);if(sdfRayHit(p,t[0],t[1],t[2]))hits++;}
+  field[node(x,y,z)]=(hits&1)?-Math.sqrt(d2):Math.sqrt(d2);
+ }
+ const corners=[[0,0,0],[1,0,0],[1,1,0],[0,1,0],[0,0,1],[1,0,1],[1,1,1],[0,1,1]],tets=[[0,5,1,6],[0,1,2,6],[0,2,3,6],[0,3,7,6],[0,7,4,6],[0,4,5,6]];
+ const outP=[],outI=[],emap=new Map();
+ const vertex=(a,b)=>{const lo=Math.min(a,b),hi=Math.max(a,b),key=lo+":"+hi;if(emap.has(key))return emap.get(key);const va=field[a],vb=field[b],t=va/(va-vb),pa=coords[a],pb=coords[b],id=outP.length/3;outP.push(pa[0]+(pb[0]-pa[0])*t,pa[1]+(pb[1]-pa[1])*t,pa[2]+(pb[2]-pa[2])*t);emap.set(key,id);return id;};
+ const orient=(ids,inside,outside)=>{const a=ids[0]*3,b=ids[1]*3,c=ids[2]*3,ab=[outP[b]-outP[a],outP[b+1]-outP[a+1],outP[b+2]-outP[a+2]],ac=[outP[c]-outP[a],outP[c+1]-outP[a+1],outP[c+2]-outP[a+2]],n=[ab[1]*ac[2]-ab[2]*ac[1],ab[2]*ac[0]-ab[0]*ac[2],ab[0]*ac[1]-ab[1]*ac[0]],d=outside.map((v,i)=>v-inside[i]);if(n[0]*d[0]+n[1]*d[1]+n[2]*d[2]<0)[ids[1],ids[2]]=[ids[2],ids[1]];};
+ for(let z=0;z<nz-1;z++)for(let y=0;y<ny-1;y++)for(let x=0;x<nx-1;x++){
+  const ids=corners.map(([dx,dy,dz])=>node(x+dx,y+dy,z+dz));if(ids.every(i=>field[i]>=0)||ids.every(i=>field[i]<0))continue;
+  for(const tet of tets){const inside=tet.filter(k=>field[ids[k]]<0),outside=tet.filter(k=>field[ids[k]]>=0);if(!inside.length||!outside.length)continue;
+   const ip=[0,0,0],op=[0,0,0];for(const k of inside)for(let q=0;q<3;q++)ip[q]+=coords[ids[k]][q]/inside.length;for(const k of outside)for(let q=0;q<3;q++)op[q]+=coords[ids[k]][q]/outside.length;
+   const cut=[];for(const a of inside)for(const b of outside)cut.push(vertex(ids[a],ids[b]));
+   if(cut.length===3){orient(cut,ip,op);outI.push(...cut);}else if(cut.length===4){const a=[cut[0],cut[1],cut[2]],b=[cut[0],cut[2],cut[3]];orient(a,ip,op);orient(b,ip,op);outI.push(...a,...b);}
+   if(outI.length/3>maxTriangles)throw new RangeError("SDF Remesh output exceeds the configured triangle budget.");
+  }
+ }
+ if(!outI.length)throw new Error("SDF Remesh found no zero-isosurface.");
+ return {positions:outP,indices:outI,uvs:null,vertexCount:outP.length/3,triangleCount:outI.length/3,resolution,voxelSize:step,operation:"sdf-remesh",sourceBounds:bounds,limitations:["Smooth signed-distance surface sampled on a bounded grid; details thinner than one cell can be lost.","UV0 and source material regions are not transferred yet."]};
+}
