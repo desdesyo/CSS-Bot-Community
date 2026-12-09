@@ -20,7 +20,7 @@ function validate(positions, indices) {
   for (const value of positions) if (!finite(Number(value))) throw new TypeError("Voxel Remesh positions must be finite.");
   for (const index of indices) if (!Number.isInteger(Number(index)) || index<0 || index>=count) throw new RangeError("Voxel Remesh found an invalid triangle index.");
 }
-function assertClosedSurface(positions, indices, diagonal) {
+export function assertClosedSurface(positions, indices, diagonal) {
   const tolerance=Math.max(1e-9,diagonal*1e-7), remap=new Array(positions.length/3), welded=new Map();
   for(let i=0;i<positions.length;i+=3){
     const key=[0,1,2].map(k=>Math.round(Number(positions[i+k])/tolerance)).join(":");
