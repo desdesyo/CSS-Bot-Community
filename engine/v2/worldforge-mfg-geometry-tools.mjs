@@ -278,7 +278,8 @@ export function createMfgBooleanVariant(B,scene,source,operand,{operation="union
  };
  const sourceIndices=source.getIndices(),operandIndices=operand.getIndices();
  if(!sourceIndices?.length||!operandIndices?.length)throw new Error("Boolean operands must be indexed triangle meshes.");
- const data=buildBooleanGeometry(toParentPositions(source),sourceIndices,toParentPositions(operand),operandIndices,{operation,maxPolygons});
+ const sourceUvs=source.getVerticesData(B.VertexBuffer.UVKind||"uv"),operandUvs=operand.getVerticesData(B.VertexBuffer.UVKind||"uv");
+ const data=buildBooleanGeometry(toParentPositions(source),sourceIndices,toParentPositions(operand),operandIndices,{operation,maxPolygons,sourceUvs,operandUvs});
  const mesh=new B.Mesh((source.name||"mesh")+" · BOOLEAN "+operation.toUpperCase(),scene);
  const materials=[];for(const material of [source.material,operand.material])if(material&&!materials.includes(material))materials.push(material);
  let materialRanges=[];
@@ -295,7 +296,7 @@ export function createMfgBooleanVariant(B,scene,source,operand,{operation="union
   }
   data.indices=ordered;data.faceMaterialIds=orderedMaterials;
  }
- const vertexData=new B.VertexData();vertexData.positions=data.positions;vertexData.indices=data.indices;
+ const vertexData=new B.VertexData();vertexData.positions=data.positions;vertexData.indices=data.indices;if(data.uvs)vertexData.uvs=Array.from(data.uvs);
  const normals=[];B.VertexData.ComputeNormals(data.positions,data.indices,normals);vertexData.normals=normals;vertexData.applyToMesh(mesh,true);
  mesh.parent=parent;mesh.material=source.material||null;
  if(materials.length>1&&B.MultiMaterial){
@@ -303,7 +304,7 @@ export function createMfgBooleanVariant(B,scene,source,operand,{operation="union
   mesh.subMeshes.length=0;for(const range of materialRanges)B.SubMesh.AddToMesh(range.materialIndex,0,data.vertexCount,range.indexStart,range.indexCount,mesh);
  }
  mesh.isVisible=true;mesh.isPickable=source.isPickable;
- mesh.metadata={...(source.metadata||{}),worldForgeMfg:{operation:data.operation,sourceMesh:source.name||"unnamed",operandMesh:operand.name||"unnamed",reversible:true,triangleCount:data.triangleCount,polygonCount:data.polygonCount,limitations:data.limitations,uvTransferred:false}};
+ mesh.metadata={...(source.metadata||{}),worldForgeMfg:{operation:data.operation,sourceMesh:source.name||"unnamed",operandMesh:operand.name||"unnamed",reversible:true,triangleCount:data.triangleCount,polygonCount:data.polygonCount,limitations:data.limitations,uvTransferred:data.uv0Transferred,uv0Mode:data.uv0Mode}};
  return {mesh,...data};
 }
 export function createMfgArrayVariants(B,scene,source,options={}){
