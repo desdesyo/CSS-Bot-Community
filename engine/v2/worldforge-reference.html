@@ -1204,6 +1204,32 @@ async function runMfgExtrudeInset(distance,inset){
 }
 $('mfgExtrudeSelected').addEventListener('click',()=>runMfgExtrudeInset(Number($('mfgExtrudeDistance').value),0));
 $('mfgInsetSelected').addEventListener('click',()=>runMfgExtrudeInset(0,Number($('mfgInsetDistance').value)));
+let mfgBoundaryLoopSelection={mesh:null,loops:[]};
+function scanMfgBoundaryLoops(){
+ try{
+  const mesh=mfgSelectedGeometryMesh();if(!mesh)throw new Error('Сначала выбери целевой mesh.');
+  const positions=mesh.getVerticesData(B.VertexBuffer.PositionKind)||mesh.getVerticesData('position'),indices=mesh.getIndices();
+  const result=findBoundaryLoops(positions,indices),fill=(id,placeholder)=>{const select=$(id);select.replaceChildren();if(!result.loops.length){const option=document.createElement('option');option.value='';option.textContent=placeholder;select.append(option);return;}for(let i=0;i<result.loops.length;i++){const option=document.createElement('option');option.value=String(i);option.textContent='Контур '+(i+1)+' · '+result.loops[i].length+' вершин';select.append(option);}};
+  mfgBoundaryLoopSelection={mesh,loops:result.loops};fill('mfgBridgeLoopA','Нет контуров');fill('mfgBridgeLoopB','Нет контуров');
+  if(result.loops.length>1)$('mfgBridgeLoopB').selectedIndex=1;
+  $('mfgBridgeStatus').textContent='Найдено контуров: '+result.loops.length+' · граничных рёбер: '+result.boundaryEdges+'. Выбери два контура с одинаковым числом вершин.';
+  if(result.loops.length<2)throw new Error('Для Bridge нужны минимум два замкнутых граничных контура.');
+ }catch(error){mfgBoundaryLoopSelection={mesh:null,loops:[]};$('mfgBridgeStatus').textContent='Поиск контуров не выполнен: '+error.message;}
+}
+async function runMfgBridgeLoops(){
+ try{
+  const mesh=mfgSelectedGeometryMesh(),a=Number($('mfgBridgeLoopA').value),b=Number($('mfgBridgeLoopB').value);
+  if(!mesh||mfgBoundaryLoopSelection.mesh!==mesh)throw new Error('Сначала найди контуры на текущем целевом mesh.');
+  if(!Number.isInteger(a)||!Number.isInteger(b)||!mfgBoundaryLoopSelection.loops[a]||!mfgBoundaryLoopSelection.loops[b])throw new Error('Выбери два найденных контура.');
+  const result=await executeWorldForgeCommand({op:'GEOMETRY.BRIDGE_LOOPS',target:'selected',loopA:mfgBoundaryLoopSelection.loops[a],loopB:mfgBoundaryLoopSelection.loops[b],maxTriangles:240000});
+  mfgBoundaryLoopSelection={mesh:null,loops:[]};
+  $('mfgBridgeStatus').textContent='Bridge готов: '+result.bridgedEdges+' рёбер соединено · '+result.triangles+' треугольников. Исходный mesh сохранён скрытым; результат отдельный.';
+  mfgStatus($('mfgBridgeStatus').textContent);
+ }catch(error){$('mfgBridgeStatus').textContent='Bridge Edge Loops не выполнен: '+error.message;}
+}
+$('mfgScanBoundaryLoops').addEventListener('click',scanMfgBoundaryLoops);
+$('mfgBridgeLoopsSelected').addEventListener('click',runMfgBridgeLoops);
+
 
 for(const id of ['mfgLiveModifierType','mfgGeometryAxis','mfgLiveLevels','mfgLiveWidth','mfgLiveOffset','mfgGeometrySpacing','mfgGeometryArrayCount'])$(id).addEventListener('input',mfgUpdateSelectedLiveModifier);
 $('mfgLiveModifierStack').addEventListener('change',mfgUpdateSelectedLiveModifier);
