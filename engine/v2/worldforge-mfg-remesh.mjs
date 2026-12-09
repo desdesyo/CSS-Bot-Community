@@ -41,7 +41,7 @@ function assertClosedSurface(positions, indices, diagonal) {
 }
 function distance(a,b){return Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]);}
 export function buildVoxelRemeshGeometry(positions, indices, {
-  resolution=24, maxTriangles=120000, maxCells=400000, maxSamples=2000000
+  resolution=24, maxTriangles=120000, maxCells=400000, maxSamples=2000000, uvs=null, faceMaterialIds=null, maxProjectionWork=30000000
 }={}) {
   validate(positions,indices);
   if(!Number.isInteger(resolution)||resolution<8||resolution>48)throw new RangeError("Voxel resolution must be an integer from 8 to 48.");
@@ -129,12 +129,12 @@ export function buildVoxelRemeshGeometry(positions, indices, {
     }
   }
   if(!outIndices.length)throw new Error("Voxel Remesh produced no surface faces.");
+  const attributes=transferRemeshAttributes(outPositions,outIndices,source,faces,uvs,faceMaterialIds,maxProjectionWork);
   return {
-    positions:outPositions,indices:outIndices,uvs:null,
-    vertexCount:outPositions.length/3,triangleCount:outIndices.length/3,
+    ...attributes,vertexCount:attributes.positions.length/3,triangleCount:attributes.indices.length/3,
     voxelCount,interiorVoxelCount:interiorCount,voxelSize,resolution,
     operation:"voxel-remesh",sourceBounds:bounds,
-    limitations:["Blocky voxel surface; this is not smooth SDF remeshing or quad retopology.","Source UV0 and per-face material/submesh regions are not transferred; use a single-material mesh, then unwrap and reassign materials after remeshing."]
+    limitations:["Blocky voxel surface; this is not smooth SDF remeshing or quad retopology.",...(uvs?[]:["UV0 was not supplied; unwrap the generated surface before baking."])]
   };
 }
 
@@ -163,7 +163,7 @@ function sdfRayHit(p,a,b,c){
  const q=cross(s,e1),v=inv*dot(dir,q);if(v<0||u+v>1)return false;
  return inv*dot(e2,q)>1e-10;
 }
-export function buildSdfRemeshGeometry(positions,indices,{resolution=24,maxTriangles=120000,maxSamples=180000,maxWork=30000000}={}){
+export function buildSdfRemeshGeometry(positions,indices,{resolution=24,maxTriangles=120000,maxSamples=180000,maxWork=30000000,uvs=null,faceMaterialIds=null,maxProjectionWork=30000000}={}){
  validate(positions,indices);
  if(!Number.isInteger(resolution)||resolution<8||resolution>48)throw new RangeError("SDF Remesh resolution must be an integer from 8 to 48.");
  const src=Array.from(positions,Number),ix=Array.from(indices,Number),bounds={min:[Infinity,Infinity,Infinity],max:[-Infinity,-Infinity,-Infinity]};
@@ -196,5 +196,34 @@ export function buildSdfRemeshGeometry(positions,indices,{resolution=24,maxTrian
   }
  }
  if(!outI.length)throw new Error("SDF Remesh found no zero-isosurface.");
- return {positions:outP,indices:outI,uvs:null,vertexCount:outP.length/3,triangleCount:outI.length/3,resolution,voxelSize:step,operation:"sdf-remesh",sourceBounds:bounds,limitations:["Smooth signed-distance surface sampled on a bounded grid; details thinner than one cell can be lost.","UV0 and source material regions are not transferred yet."]};
+ const attributes=transferRemeshAttributes(outP,outI,src,ix,uvs,faceMaterialIds,maxProjectionWork);
+ return {...attributes,vertexCount:attributes.positions.length/3,triangleCount:attributes.indices.length/3,resolution,voxelSize:step,operation:"sdf-remesh",sourceBounds:bounds,limitations:["Smooth signed-distance surface sampled on a bounded grid; details thinner than one cell can be lost.",...(uvs?[]:["UV0 was not supplied; unwrap the generated surface before baking."])]};
+}
+
+function transferRemeshAttributes(outPositions,outIndices,sourcePositions,sourceIndices,sourceUvs,sourceMaterialIds,maxProjectionWork){
+ if(sourceUvs&&sourceUvs.length!==sourcePositions.length/3*2)throw new RangeError("Remesh UV0 must contain two values per source vertex.");
+ if(sourceMaterialIds&&sourceMaterialIds.length!==sourceIndices.length/3)throw new RangeError("Remesh material IDs must contain one value per source triangle.");
+ if(!sourceUvs&&!sourceMaterialIds)return {positions:outPositions,indices:outIndices,uvs:null,faceMaterialIds:null};
+ const outputFaces=outIndices.length/3,sourceFaces=sourceIndices.length/3;
+ if(outputFaces*sourceFaces>maxProjectionWork)throw new RangeError("Remesh UV/material projection exceeds the configured work budget.");
+ const p=Array.from(sourcePositions,Number),ix=Array.from(sourceIndices,Number),uv=sourceUvs?Array.from(sourceUvs,Number):null;
+ const triangles=[];for(let f=0;f<ix.length;f+=3)triangles.push([0,1,2].map(k=>[p[ix[f+k]*3],p[ix[f+k]*3+1],p[ix[f+k]*3+2]]));
+ const outP=[],outI=[],outUv=uv?[]:null,outMaterials=[],map=new Map();
+ const project=(point,tri)=>{const a=tri[0],b=tri[1],c=tri[2],v0=b.map((x,i)=>x-a[i]),v1=c.map((x,i)=>x-a[i]),q=point.map((x,i)=>x-a[i]),dot=(x,y)=>x[0]*y[0]+x[1]*y[1]+x[2]*y[2],d00=dot(v0,v0),d01=dot(v0,v1),d11=dot(v1,v1),d20=dot(q,v0),d21=dot(q,v1),den=d00*d11-d01*d01;
+  if(Math.abs(den)<1e-14)return [1,0,0];const v=(d11*d20-d01*d21)/den,w=(d00*d21-d01*d20)/den;return [1-v-w,v,w];};
+ for(let f=0;f<outputFaces;f++){
+  const ids=outIndices.slice(f*3,f*3+3),center=[0,1,2].map(k=>(outPositions[ids[0]*3+k]+outPositions[ids[1]*3+k]+outPositions[ids[2]*3+k])/3);
+  let nearest=0,best=Infinity,closest=null;
+  for(let t=0;t<triangles.length;t++){const q=sdfClosest(center,triangles[t][0],triangles[t][1],triangles[t][2]),d=q.reduce((sum,v,k)=>sum+(v-center[k])**2,0);if(d<best){best=d;nearest=t;closest=triangles[t];}}
+  const material=sourceMaterialIds?.[nearest]??0;
+  for(const oldId of ids){
+   const point=outPositions.slice(oldId*3,oldId*3+3),bary=project(sdfClosest(point,closest[0],closest[1],closest[2]),closest);
+   const tex=uv?[0,1].map(k=>bary[0]*uv[ix[nearest*3]*2+k]+bary[1]*uv[ix[nearest*3+1]*2+k]+bary[2]*uv[ix[nearest*3+2]*2+k]):null;
+   const key=oldId+":"+material+":"+(tex?tex.map(v=>Math.round(v*1e7)).join(":"):"");
+   let id=map.get(key);if(id===undefined){id=outP.length/3;map.set(key,id);outP.push(...point);if(outUv)outUv.push(...tex);}
+   outI.push(id);
+  }
+  outMaterials.push(material);
+ }
+ return {positions:outP,indices:outI,uvs:outUv,faceMaterialIds:sourceMaterialIds?outMaterials:null};
 }
