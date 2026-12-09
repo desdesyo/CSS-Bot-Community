@@ -174,7 +174,8 @@ export function validateWorldForgeCommand(command,{allowBatch=true}={}){
   "GROUP.BIND":["groupId","label","parts","aliases"],
   "GROUP.SELECT":["target"],
   "TRANSFORM.APPLY":["target","space","position","rotationDeg","scale","mode"],
-  "GEOMETRY.BOOLEAN":["target","operand","operation","maxPolygons"],\n  "GEOMETRY.BEVEL":["target","width"],
+  "GEOMETRY.BOOLEAN":["target","operand","operation","maxPolygons"],
+  "GEOMETRY.BEVEL":["target","width"],
   "GEOMETRY.REMESH":["target","method","resolution"],
   "GEOMETRY.DECIMATE":["target","targetRatio","preserveBoundary","preserveHardEdges"],
   "GEOMETRY.QUAD_REMESH":["target","maxQuads","resolution"],
@@ -218,7 +219,8 @@ export function validateWorldForgeCommand(command,{allowBatch=true}={}){
   if(!["absolute","relative"].includes(command.mode||"absolute"))throw new TypeError("Transform mode must be absolute or relative.");
  }
  if(["GEOMETRY.BOOLEAN","GEOMETRY.BEVEL","GEOMETRY.REMESH","GEOMETRY.DECIMATE","GEOMETRY.QUAD_REMESH","GEOMETRY.SUBDIVIDE","GEOMETRY.MIRROR","GEOMETRY.ARRAY","GEOMETRY.DEFORM"].includes(op)&&!command.target)throw new TypeError(op+" requires target.");
- if(op==="GEOMETRY.BOOLEAN"){if(typeof command.operand!=="string"||!command.operand.trim()||command.operand===command.target)throw new TypeError("GEOMETRY.BOOLEAN requires a distinct operand target.");if(!["union","difference","intersection"].includes(command.operation))throw new RangeError("Boolean operation must be union, difference or intersection.");if(command.maxPolygons!==undefined&&(!Number.isInteger(command.maxPolygons)||command.maxPolygons<4||command.maxPolygons>240000))throw new RangeError("Boolean maxPolygons must be an integer from 4 to 240000.");}\n if(op==="GEOMETRY.BEVEL"&&(!Number.isFinite(command.width)||command.width<=0))throw new RangeError("Bevel width must be a positive model-space distance.");
+ if(op==="GEOMETRY.BOOLEAN"){if(typeof command.operand!=="string"||!command.operand.trim()||command.operand===command.target)throw new TypeError("GEOMETRY.BOOLEAN requires a distinct operand target.");if(!["union","difference","intersection"].includes(command.operation))throw new RangeError("Boolean operation must be union, difference or intersection.");if(command.maxPolygons!==undefined&&(!Number.isInteger(command.maxPolygons)||command.maxPolygons<4||command.maxPolygons>240000))throw new RangeError("Boolean maxPolygons must be an integer from 4 to 240000.");}
+ if(op==="GEOMETRY.BEVEL"&&(!Number.isFinite(command.width)||command.width<=0))throw new RangeError("Bevel width must be a positive model-space distance.");
  if(op==="GEOMETRY.REMESH"&&!["voxel","sdf"].includes(command.method))throw new RangeError("GEOMETRY.REMESH method must be voxel or sdf; quad remesh is separate.");
  if(op==="GEOMETRY.REMESH"&&(!Number.isInteger(command.resolution)||command.resolution<8||command.resolution>48))throw new RangeError("Remesh resolution must be an integer from 8 to 48.");
  if(op==="GEOMETRY.DECIMATE"&&(!Number.isFinite(command.targetRatio)||command.targetRatio<=0||command.targetRatio>=1))throw new RangeError("QEM targetRatio must be between 0 and 1.");
