@@ -1,7 +1,7 @@
 import test from "node:test";
 import {findBoundaryLoops} from "./worldforge-mfg-edit-ops.mjs";
 import assert from "node:assert/strict";
-import {buildMirroredGeometry,buildArrayOffsets,buildLoopSubdivisionGeometry,buildBeveledGeometry,createMfgGeometryVariant,createMfgArrayVariants,createMfgExtrudeInsetVariant,createMfgBridgeEdgeLoopsVariant,createMfgWeldMergeVariant,createMfgFillHolesVariant} from "./worldforge-mfg-geometry-tools.mjs";
+import {buildMirroredGeometry,buildArrayOffsets,buildLoopSubdivisionGeometry,buildBeveledGeometry,createMfgGeometryVariant,createMfgArrayVariants,createMfgExtrudeInsetVariant,createMfgBridgeEdgeLoopsVariant,createMfgWeldMergeVariant,createMfgFillHolesVariant,createMfgSplitComponentsVariant,createMfgJoinMeshesVariant} from "./worldforge-mfg-geometry-tools.mjs";
 
 test("Mirror reflects actual vertex positions and reverses face winding",()=>{
  const result=buildMirroredGeometry([1,0,0,2,0,0,1,1,0],[0,1,2],{axis:"x",offset:0,uvs:[0,0,1,0,0,1]});
@@ -154,4 +154,31 @@ test("Babylon Fill Holes creates a separate mesh and transfers UV0",()=>{
  assert.notEqual(result.mesh,source);assert.equal(result.mesh.parent,parent);assert.equal(result.mesh.material,source.material);
  assert.equal(result.filledLoops,2);assert.equal(result.addedFaces,8);assert.equal(result.mesh.metadata.worldForgeMfg.reversible,true);
  assert.equal(result.mesh.data.uvs.length,result.vertexCount*2);
+});
+
+
+test("Babylon Split Components creates independent component meshes with shared material identity",()=>{
+ const vector=()=>({x:0,y:0,z:0,copyFrom(value){this.x=value.x;this.y=value.y;this.z=value.z;}});
+ class Mesh {constructor(name,scene){this.name=name;this.scene=scene;this.subMeshes=[];this.position=vector();this.rotation=vector();this.scaling={x:1,y:1,z:1,copyFrom(value){this.x=value.x;this.y=value.y;this.z=value.z;}};}}
+ class VertexData {applyToMesh(mesh){mesh.data={positions:this.positions,indices:this.indices,normals:this.normals,uvs:this.uvs};}}
+ VertexData.ComputeNormals=(positions,indices,normals)=>{for(let i=0;i<positions.length;i++)normals[i]=0;};
+ const B={Mesh,VertexData,VertexBuffer:{PositionKind:"position",UVKind:"uv"},SubMesh:{AddToMesh:(materialIndex,verticesStart,verticesCount,indexStart,indexCount,mesh)=>mesh.subMeshes.push({materialIndex,indexStart,indexCount})}},scene={},material={subMaterials:[{name:"A"},{name:"B"}]};
+ const second=cubePositions.map((value,index)=>value+(index%3===0?4:0)),positions=[...cubePositions,...second],indices=[...cubeIndices,...cubeIndices.map(id=>id+8)],uvs=Array.from({length:16},(_,id)=>[id%2,(id>>1)%2]).flat();
+ const source={name:"two parts",parent:null,material,position:vector(),rotation:vector(),scaling:{x:1,y:1,z:1},isPickable:true,metadata:{assembly:"test"},subMeshes:[{indexStart:0,indexCount:36,materialIndex:0},{indexStart:36,indexCount:36,materialIndex:1}],getVerticesData:kind=>kind==="position"?positions:kind==="uv"?uvs:null,getIndices:()=>indices};
+ const result=createMfgSplitComponentsVariant(B,scene,source);
+ assert.equal(result.meshes.length,2);assert.ok(result.meshes.every(mesh=>mesh.material===material&&mesh.metadata.worldForgeMfg.reversible));
+ assert.ok(result.meshes.every(mesh=>mesh.data.uvs.length===mesh.data.positions.length/3*2));
+});
+test("Babylon Join Meshes preserves transforms, UV0 and distinct source materials",()=>{
+ const vector=()=>({x:0,y:0,z:0,copyFrom(value){this.x=value.x;this.y=value.y;this.z=value.z;}});
+ class Mesh {constructor(name,scene){this.name=name;this.scene=scene;this.subMeshes=[];this.position=vector();this.rotation=vector();this.scaling={x:1,y:1,z:1,copyFrom(value){this.x=value.x;this.y=value.y;this.z=value.z;}};}}
+ class VertexData {applyToMesh(mesh){mesh.data={positions:this.positions,indices:this.indices,normals:this.normals,uvs:this.uvs};}}
+ VertexData.ComputeNormals=(positions,indices,normals)=>{for(let i=0;i<positions.length;i++)normals[i]=0;};
+ class MultiMaterial {constructor(name,scene){this.name=name;this.scene=scene;this.subMaterials=[];}}
+ const B={Mesh,VertexData,MultiMaterial,Vector3:class{constructor(x,y,z){this.x=x;this.y=y;this.z=z;}static TransformCoordinates(v){return v;}},Matrix:{Identity:()=>({}),Invert:()=>({})},VertexBuffer:{PositionKind:"position",UVKind:"uv"},SubMesh:{AddToMesh:(materialIndex,verticesStart,verticesCount,indexStart,indexCount,mesh)=>mesh.subMeshes.push({materialIndex,indexStart,indexCount})}},scene={},parent={name:"root"},matA={name:"steel"},matB={name:"rubber"},uvs=Array.from({length:8},(_,id)=>[id%2,(id>>1)%2]).flat();
+ const make=(name,positions,material)=>({name,parent,material,subMeshes:[{indexStart:0,indexCount:36,materialIndex:0}],isPickable:true,getVerticesData:kind=>kind==="position"?positions:kind==="uv"?uvs:null,getIndices:()=>cubeIndices,getWorldMatrix:()=>({}),computeWorldMatrix:()=>{}});
+ const sourceA=make("A",cubePositions,matA),sourceB=make("B",cubePositions.map((value,index)=>value+(index%3===0?4:0)),matB);
+ const result=createMfgJoinMeshesVariant(B,scene,[sourceA,sourceB]);
+ assert.equal(result.sourceCount,2);assert.equal(result.mesh.parent,parent);assert.equal(result.mesh.material.subMaterials.length,2);
+ assert.equal(result.mesh.subMeshes.length,2);assert.equal(result.mesh.data.uvs.length,result.vertexCount*2);
 });
