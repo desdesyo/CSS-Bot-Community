@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildBooleanGeometry } from "./worldforge-mfg-boolean.mjs";
+import { buildBooleanGeometry } from "./worldforge-mfg-boolean.mjs";\nimport { createMfgBooleanVariant } from "./worldforge-mfg-geometry-tools.mjs";
 
 const cubePositions=[
  -1,-1,-1, 1,-1,-1, 1,1,-1, -1,1,-1,
@@ -39,4 +39,22 @@ test("Boolean does not mutate either operand",()=>{
  buildBooleanGeometry(a,ai,b,bi,{operation:"intersection"});
  assert.deepEqual(a,cubePositions);assert.deepEqual(ai,cubeIndices);
  assert.deepEqual(b,shifted);assert.deepEqual(bi,cubeIndices);
+});
+
+test("Boolean creates a separate Babylon mesh and keeps both operands intact",()=>{
+ class Vector3{constructor(x,y,z){this.x=x;this.y=y;this.z=z;}static TransformCoordinates(v){return v;}}
+ class Mesh{constructor(name,scene){this.name=name;this.scene=scene;this.subMeshes=[];this.isPickable=true;}}
+ class VertexData{applyToMesh(mesh){mesh.data={positions:this.positions,indices:this.indices,normals:this.normals};}}
+ VertexData.ComputeNormals=(positions,indices,normals)=>{for(let i=0;i<positions.length;i++)normals.push(0);};
+ class MultiMaterial{constructor(name){this.name=name;this.subMaterials=[];}}
+ const B={Mesh,VertexData,Vector3,Matrix:{Identity:()=>({}),Invert:()=>({})},VertexBuffer:{PositionKind:"position"},MultiMaterial,SubMesh:{AddToMesh:(materialIndex,verticesStart,verticesCount,indexStart,indexCount,mesh)=>mesh.subMeshes.push({materialIndex,indexStart,indexCount})}};
+ const scene={},matA={name:"steel"},matB={name:"rubber"};
+ const source={name:"source",parent:null,material:matA,getVerticesData:()=>cubePositions,getIndices:()=>cubeIndices,getWorldMatrix:()=>({}),computeWorldMatrix:()=>{}};
+ const operand={name:"operand",parent:null,material:matB,getVerticesData:()=>shifted,getIndices:()=>cubeIndices,getWorldMatrix:()=>({}),computeWorldMatrix:()=>{}};
+ const beforeA=[...cubePositions],beforeB=[...shifted];
+ const result=createMfgBooleanVariant(B,scene,source,operand,{operation:"difference"});
+ assert.notEqual(result.mesh,source);assert.notEqual(result.mesh,operand);
+ assert.equal(result.mesh.parent,null);assert.equal(result.mesh.material.subMaterials.length,2);
+ assert.ok(result.mesh.data.indices.length>0);assert.ok(result.mesh.subMeshes.length>0);
+ assert.deepEqual(cubePositions,beforeA);assert.deepEqual(shifted,beforeB);
 });
