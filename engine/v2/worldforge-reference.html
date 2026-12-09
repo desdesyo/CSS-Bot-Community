@@ -1229,6 +1229,15 @@ async function runMfgBridgeLoops(){
 }
 $('mfgScanBoundaryLoops').addEventListener('click',scanMfgBoundaryLoops);
 $('mfgBridgeLoopsSelected').addEventListener('click',runMfgBridgeLoops);
+async function runMfgWeldMerge(){
+ try{
+  const result=await executeWorldForgeCommand({op:'GEOMETRY.WELD_MERGE',target:'selected',tolerance:Number($('mfgWeldTolerance').value),preserveUVSeams:$('mfgWeldPreserveUV').checked,preserveMaterialSeams:$('mfgWeldPreserveMaterials').checked,preserveBoundary:$('mfgWeldPreserveBoundary').checked,maxTriangles:240000});
+  $('mfgWeldStatus').textContent='Weld / Merge готов: объединено вершин '+result.mergedVertices+' · групп '+result.weldedGroups+' · осталось вершин '+result.vertices+'. Исходный mesh сохранён скрытым; результат отдельный.';
+  mfgStatus($('mfgWeldStatus').textContent);
+ }catch(error){$('mfgWeldStatus').textContent='Weld / Merge не выполнен: '+error.message;}
+}
+$('mfgWeldMergeSelected').addEventListener('click',runMfgWeldMerge);
+
 
 
 for(const id of ['mfgLiveModifierType','mfgGeometryAxis','mfgLiveLevels','mfgLiveWidth','mfgLiveOffset','mfgGeometrySpacing','mfgGeometryArrayCount'])$(id).addEventListener('input',mfgUpdateSelectedLiveModifier);
