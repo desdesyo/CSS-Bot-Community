@@ -101,37 +101,41 @@ export function buildBooleanGeometry(sourcePositions,sourceIndices,operandPositi
  const tolerance=epsilon??Math.max(a.epsilon,b.epsilon);
  if(!finite(tolerance)||tolerance<=0||tolerance>Math.max(a.diagonal,b.diagonal)*.01)throw new RangeError("Boolean epsilon is outside the safe model-space range.");
  const polygons=csg(toPolygons(a,0,tolerance,sourceUvs),toPolygons(b,1,tolerance,operandUvs),operation,tolerance,maxPolygons);
- const positions=[],indices=[],faceMaterialIds=[],weldStep=Math.max(tolerance*2,1e-8),globalVertices=[],globalKeys=new Set();
+ const positions=[],indices=[],faceMaterialIds=[],uvs=[],weldStep=Math.max(tolerance*2,1e-8),globalVertices=[],globalKeys=new Set();
  const vertexKey=p=>[p.x,p.y,p.z].map(value=>Math.round(value/weldStep)).join(":");
  for(const polygon of polygons)for(const vertex of polygon.vertices){const key=vertexKey(vertex.p);if(!globalKeys.has(key)){globalKeys.add(key);globalVertices.push(vertex.p);}}
  for(const polygon of polygons){
   const boundary=[];
   for(let edge=0;edge<polygon.vertices.length;edge++){
-   const a=polygon.vertices[edge].p,b=polygon.vertices[(edge+1)%polygon.vertices.length].p,d=sub(b,a),lengthSquared=dot(d,d);
-   boundary.push(a);
+   const va=polygon.vertices[edge],vb=polygon.vertices[(edge+1)%polygon.vertices.length],a=va.p,b=vb.p,d=sub(b,a),lengthSquared=dot(d,d);
+   boundary.push(cloneVertex(va));
    if(lengthSquared<=tolerance*tolerance)continue;
    const candidates=[];
    for(const point of globalVertices){
     const t=dot(sub(point,a),d)/lengthSquared;
     if(t<=1e-8||t>=1-1e-8)continue;
     const projected=add(a,mul(d,t));
-    if(length(sub(point,projected))<=weldStep*1.5)candidates.push({t,p:point});
+    if(length(sub(point,projected))<=weldStep*1.5){
+     const uv=va.uv&&vb.uv?[va.uv[0]+(vb.uv[0]-va.uv[0])*t,va.uv[1]+(vb.uv[1]-va.uv[1])*t]:null;
+     candidates.push({t,v:{p:point,uv}});
+    }
    }
    candidates.sort((left,right)=>left.t-right.t);
-   for(const candidate of candidates)if(length(sub(candidate.p,boundary[boundary.length-1]))>weldStep*.25)boundary.push(candidate.p);
+   for(const candidate of candidates)if(length(sub(candidate.v.p,boundary[boundary.length-1].p))>weldStep*.25)boundary.push(candidate.v);
   }
   const clean=[];
-  for(const point of boundary)if(!clean.length||length(sub(point,clean[clean.length-1]))>weldStep*.25)clean.push(point);
-  if(clean.length>2&&length(sub(clean[0],clean[clean.length-1]))<=weldStep*.25)clean.pop();
+  for(const vertex of boundary)if(!clean.length||length(sub(vertex.p,clean[clean.length-1].p))>weldStep*.25)clean.push(vertex);
+  if(clean.length>2&&length(sub(clean[0].p,clean[clean.length-1].p))<=weldStep*.25)clean.pop();
   if(clean.length<3)continue;
-  const center=clean.reduce((sum,point)=>add(sum,point),v3(0,0,0));
-  const centroid=mul(center,1/clean.length),centerIndex=positions.length/3;
-  positions.push(centroid.x,centroid.y,centroid.z);
-  const ring=clean.map(point=>{const index=positions.length/3;positions.push(point.x,point.y,point.z);return index;});
+  const center=clean.reduce((sum,vertex)=>add(sum,vertex.p),v3(0,0,0)),centroid=mul(center,1/clean.length),centerIndex=positions.length/3;
+  const centerUv=clean.reduce((sum,vertex)=>[sum[0]+(vertex.uv?.[0]??0),sum[1]+(vertex.uv?.[1]??0)],[0,0]).map(value=>value/clean.length);
+  positions.push(centroid.x,centroid.y,centroid.z);uvs.push(...centerUv);
+  const ring=clean.map(vertex=>{const index=positions.length/3;positions.push(vertex.p.x,vertex.p.y,vertex.p.z);uvs.push(...(vertex.uv||[0,0]));return index;});
   for(let i=0;i<ring.length;i++){indices.push(centerIndex,ring[i],ring[(i+1)%ring.length]);faceMaterialIds.push(polygon.material);}
  }
  if(!indices.length)throw new Error("Boolean result is empty; operands may not overlap for this operation.");
  if(indices.length/3>maxPolygons)throw new RangeError("Boolean triangulation exceeds the polygon budget.");
- if(!positions.every(finite)||indices.some(i=>!Number.isInteger(i)||i<0||i>=positions.length/3))throw new Error("Boolean generated invalid output geometry.");
- return {positions,indices,faceMaterialIds,vertexCount:positions.length/3,triangleCount:indices.length/3,polygonCount:polygons.length,operation:"boolean-"+operation,epsilon:tolerance,limitations:["BSP CSG requires closed two-manifold input meshes.","Self-intersecting, open, non-manifold and degenerate input meshes are rejected.","Output vertices are split per polygon; UV0 is not transferred by this operation.","Coplanar overlaps within the configured epsilon are classified as coincident."]};
+ if(!positions.every(finite)||indices.some(i=>!Number.isInteger(i)||i<0||i>=positions.length/3)||!uvs.every(finite))throw new Error("Boolean generated invalid output geometry.");
+ const uv0Mode=sourceUvs&&operandUvs?"preserved":sourceUvs?"source-preserved+operand-planar":operandUvs?"operand-preserved+source-planar":"planar-generated";
+ return {positions,indices,uvs,faceMaterialIds,vertexCount:positions.length/3,triangleCount:indices.length/3,polygonCount:polygons.length,operation:"boolean-"+operation,epsilon:tolerance,uv0Mode,uv0Transferred:!!(sourceUvs||operandUvs),limitations:["BSP CSG requires closed two-manifold input meshes.","Self-intersecting, open, non-manifold and degenerate input meshes are rejected.","UV0 is preserved for inputs that provide it; missing UV0 is generated by per-triangle planar projection.","Coplanar overlaps within the configured epsilon are classified as coincident."]};
 }
