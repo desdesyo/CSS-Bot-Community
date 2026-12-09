@@ -297,7 +297,7 @@ export function createMfgSplitComponentsVariant(B,scene,source,{maxTriangles=240
 }
 export function createMfgJoinMeshesVariant(B,scene,sources,{maxTriangles=240000}={}){
  if(!B?.Mesh||!B?.VertexData||!B?.Vector3||!scene||!Array.isArray(sources)||sources.length<2)throw new TypeError("Babylon.js scene and at least two source meshes are required.");
- const parent=sources[0].parent||null,materials=[],meshData=[];parent?.computeWorldMatrix?.(true);const parentInverse=parent?B.Matrix.Invert(parent.getWorldMatrix()):B.Matrix.Identity();
+ const parent=sources[0].parent||null,materials=[],meshData=[];parent?.computeWorldMatrix?.(true);const parentWorld=parent?.getWorldMatrix?.(),parentInverse=parentWorld?B.Matrix.Invert(parentWorld):B.Matrix.Identity();
  const addMaterial=material=>{let index=materials.indexOf(material);if(index<0){materials.push(material);index=materials.length-1;}return index;};
  for(const source of sources){
   if(!source?.getVerticesData||!source?.getIndices)throw new TypeError("Join source must be a Babylon indexed mesh.");
