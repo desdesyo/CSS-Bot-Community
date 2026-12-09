@@ -10,8 +10,8 @@ const dot=(a,b)=>a.x*b.x+a.y*b.y+a.z*b.z;
 const cross=(a,b)=>v3(a.y*b.z-a.z*b.y,a.z*b.x-a.x*b.z,a.x*b.y-a.y*b.x);
 const length=a=>Math.hypot(a.x,a.y,a.z);
 const normalize=a=>{const n=length(a);if(n<1e-12)throw new Error("CSG encountered a degenerate polygon.");return mul(a,1/n);};
-const cloneVertex=v=>({p:{...v.p}});
-const interpolate=(a,b,t)=>({p:add(a.p,mul(sub(b.p,a.p),t))});
+const cloneVertex=v=>({p:{...v.p},uv:v.uv?[...v.uv]:null});
+const interpolate=(a,b,t)=>({p:add(a.p,mul(sub(b.p,a.p),t)),uv:a.uv&&b.uv?[a.uv[0]+(b.uv[0]-a.uv[0])*t,a.uv[1]+(b.uv[1]-a.uv[1])*t]:null});
 const quant=(p,e)=>[p.x,p.y,p.z].map(x=>Math.round(x/e)).join(":");
 
 function validateClosedMesh(positions,indices,label){
@@ -72,8 +72,16 @@ class Node{
  allPolygons(){let out=this.polygons.slice();if(this.front)out=out.concat(this.front.allPolygons());if(this.back)out=out.concat(this.back.allPolygons());return out;}
  build(polygons){if(!polygons.length)return;if(!this.plane)this.plane=polygons[0].plane.clone();const front=[],back=[];for(const p of polygons)this.plane.splitPolygon(p,this.polygons,this.polygons,front,back);if(front.length){if(!this.front)this.front=new Node([],this.epsilon);this.front.build(front);}if(back.length){if(!this.back)this.back=new Node([],this.epsilon);this.back.build(back);}}
 }
-function toPolygons(mesh,material,epsilon){
- const out=[];for(let i=0;i<mesh.indices.length;i+=3){const vertices=[0,1,2].map(k=>{const id=mesh.indices[i+k];return {p:v3(mesh.positions[id*3],mesh.positions[id*3+1],mesh.positions[id*3+2])};});out.push(new Polygon(vertices,material,epsilon));}return out;
+function toPolygons(mesh,material,epsilon,uvs=null){
+ const out=[],diagonal=Math.max(mesh.diagonal,1e-9);
+ for(let i=0;i<mesh.indices.length;i+=3){
+  const ids=[0,1,2].map(k=>mesh.indices[i+k]),points=ids.map(id=>v3(mesh.positions[id*3],mesh.positions[id*3+1],mesh.positions[id*3+2]));
+  const faceNormal=normalize(cross(sub(points[1],points[0]),sub(points[2],points[0]))),dropAxis=faceNormal?faceNormal.x>=Math.abs(faceNormal.y)&&faceNormal.x>=Math.abs(faceNormal.z)?0:Math.abs(faceNormal.y)>=Math.abs(faceNormal.z)?1:2:2;
+  const project=p=>dropAxis===0?[p.y/diagonal,p.z/diagonal]:dropAxis===1?[p.x/diagonal,p.z/diagonal]:[p.x/diagonal,p.y/diagonal];
+  const vertices=ids.map((id,k)=>({p:points[k],uv:uvs?[Number(uvs[id*2]),Number(uvs[id*2+1])]:project(points[k])}));
+  out.push(new Polygon(vertices,material,epsilon));
+ }
+ return out;
 }
 function csg(a,b,operation,epsilon,maxPolygons){
  let A=new Node(a,epsilon),B=new Node(b,epsilon);
@@ -84,13 +92,15 @@ function csg(a,b,operation,epsilon,maxPolygons){
  const polygons=A.allPolygons();if(polygons.length>maxPolygons)throw new RangeError("Boolean exceeds the polygon budget.");
  return polygons;
 }
-export function buildBooleanGeometry(sourcePositions,sourceIndices,operandPositions,operandIndices,{operation="union",maxPolygons=120000,epsilon=null}={}){
+export function buildBooleanGeometry(sourcePositions,sourceIndices,operandPositions,operandIndices,{operation="union",maxPolygons=120000,epsilon=null,sourceUvs=null,operandUvs=null}={}){
  if(!["union","difference","intersection"].includes(operation))throw new RangeError("Boolean operation must be union, difference or intersection.");
  if(!Number.isInteger(maxPolygons)||maxPolygons<4||maxPolygons>240000)throw new RangeError("Boolean maxPolygons must be an integer from 4 to 240000.");
  const a=validateClosedMesh(sourcePositions,sourceIndices,"Boolean source"),b=validateClosedMesh(operandPositions,operandIndices,"Boolean operand");
+ if(sourceUvs&&sourceUvs.length!==a.positions.length/3*2)throw new RangeError("Boolean source UV0 count must match source vertices.");
+ if(operandUvs&&operandUvs.length!==b.positions.length/3*2)throw new RangeError("Boolean operand UV0 count must match operand vertices.");
  const tolerance=epsilon??Math.max(a.epsilon,b.epsilon);
  if(!finite(tolerance)||tolerance<=0||tolerance>Math.max(a.diagonal,b.diagonal)*.01)throw new RangeError("Boolean epsilon is outside the safe model-space range.");
- const polygons=csg(toPolygons(a,0,tolerance),toPolygons(b,1,tolerance),operation,tolerance,maxPolygons);
+ const polygons=csg(toPolygons(a,0,tolerance,sourceUvs),toPolygons(b,1,tolerance,operandUvs),operation,tolerance,maxPolygons);
  const positions=[],indices=[],faceMaterialIds=[],weldStep=Math.max(tolerance*2,1e-8),globalVertices=[],globalKeys=new Set();
  const vertexKey=p=>[p.x,p.y,p.z].map(value=>Math.round(value/weldStep)).join(":");
  for(const polygon of polygons)for(const vertex of polygon.vertices){const key=vertexKey(vertex.p);if(!globalKeys.has(key)){globalKeys.add(key);globalVertices.push(vertex.p);}}
