@@ -97,7 +97,7 @@ test('MFG workbench exposes a real separate Voxel Remesh operation and command-b
  assert.match(html,/command\.method==='sdf'\?'sdf-remesh':'voxel-remesh'/);
  assert.match(html,/\['voxel-remesh','sdf-remesh','qem-decimate','quad-remesh'\]\.includes\(args\.operation\)\?mfgCreateGeometryVariantOperation/);
  assert.ok(html.includes("import {createMfgGeometryVariant,createMfgArrayVariants,createMfgBooleanVariant} from './worldforge-mfg-geometry-tools.mjs?v=7-boolean-csg'"));
- assert.match(html,/worldforge-mfg-geometry-tools\.mjs\?v=6-roadmap-discoverable/);
+ assert.match(html,/worldforge-mfg-geometry-tools\.mjs\?v=7-boolean-csg/);
  assert.match(html,/Geometry Remesh\/Decimate разрешён только на этапе Blockout или High Poly/);
  assert.match(html,/clearGeometryVariants\(\)\{return mfgClearGeometryVariantsOperation\(\)\}/);
  const smoke=readFileSync(new URL('../../tools/worldforge-offline-cat-smoke.mjs',import.meta.url),'utf8');
