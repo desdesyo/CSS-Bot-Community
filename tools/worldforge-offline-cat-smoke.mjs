@@ -38,23 +38,26 @@ try {
       {name:"voxel",source:"WF_TEMP_VOXEL_CUBE",command:{op:"GEOMETRY.REMESH",target:"WF_TEMP_VOXEL_CUBE",method:"voxel",resolution:12},expectedMesh:"WF_TEMP_VOXEL_CUBE · VOXEL-REMESH"},
       {name:"sdf",source:"WF_TEMP_SDF_CUBE",command:{op:"GEOMETRY.REMESH",target:"WF_TEMP_SDF_CUBE",method:"sdf",resolution:12},expectedMesh:"WF_TEMP_SDF_CUBE · SDF-REMESH"},
       {name:"qem",source:"WF_TEMP_QEM_CUBE",command:{op:"GEOMETRY.DECIMATE",target:"WF_TEMP_QEM_CUBE",targetRatio:.8,preserveBoundary:true,preserveHardEdges:false},expectedMesh:"WF_TEMP_QEM_CUBE · QEM-DECIMATE"},
-      {name:"quad",source:"WF_TEMP_QUAD_CUBE",command:{op:"GEOMETRY.QUAD_REMESH",target:"WF_TEMP_QUAD_CUBE",maxQuads:240000},expectedMesh:"WF_TEMP_QUAD_CUBE · QUAD-REMESH"}
+      {name:"quad",source:"WF_TEMP_QUAD_CUBE",command:{op:"GEOMETRY.QUAD_REMESH",target:"WF_TEMP_QUAD_CUBE",maxQuads:240000},expectedMesh:"WF_TEMP_QUAD_CUBE · QUAD-REMESH"},
+      {name:"boolean",source:"WF_TEMP_BOOLEAN_SOURCE",operand:"WF_TEMP_BOOLEAN_OPERAND",operandPositions:positions.map((value,index)=>value+(index%3===0?.5:0)),command:{op:"GEOMETRY.BOOLEAN",target:"WF_TEMP_BOOLEAN_SOURCE",operand:"WF_TEMP_BOOLEAN_OPERAND",operation:"difference"},expectedMesh:"WF_TEMP_BOOLEAN_SOURCE · BOOLEAN DIFFERENCE"}
     ];
     const results=[];
     try{
       for(const item of cases){
-        let source=null;
+        let source=null,operand=null;
         try{
           source=workspace.createMeshFromGeometry({name:item.source,positions,indices,groupId});
+          if(item.operand)operand=workspace.createMeshFromGeometry({name:item.operand,positions:item.operandPositions||positions,indices,groupId});
           const result=await window.worldForgeCommandCenter.execute(item.command);
-          const meshes=workspace.inspect().meshes,sourceState=meshes.find(mesh=>mesh.id===source.id),outputState=meshes.find(mesh=>mesh.name===item.expectedMesh);
-          if(result.command!==item.command.op||!(result.triangles>0)||!sourceState||sourceState.visible!==false||!outputState||outputState.visible!==true)throw new Error(item.name+" browser acceptance incomplete: "+JSON.stringify({result,sourceState,outputState}));
+          const meshes=workspace.inspect().meshes,sourceState=meshes.find(mesh=>mesh.id===source.id),operandState=operand?meshes.find(mesh=>mesh.id===operand.id):null,outputState=meshes.find(mesh=>mesh.name===item.expectedMesh);
+          if(result.command!==item.command.op||!(result.triangles>0)||!sourceState||sourceState.visible!==false||(operand&&(!operandState||operandState.visible!==false))||!outputState||outputState.visible!==true)throw new Error(item.name+" browser acceptance incomplete: "+JSON.stringify({result,sourceState,operandState,outputState}));
           if(item.name==="qem"&&!(result.collapsedEdges>0))throw new Error("QEM did not report an actual edge collapse: "+JSON.stringify(result));
           if(item.name==="quad"&&!(result.quadCount>0))throw new Error("Quad Remesh did not report quad faces: "+JSON.stringify(result));
           results.push({name:item.name,ok:true,command:result.command,operation:result.operation,method:result.method||null,vertices:result.vertices,triangles:result.triangles,quadCount:result.quadCount??null,collapsedEdges:result.collapsedEdges??null,sourcePreservedHidden:sourceState.visible===false,separateOutputVisible:outputState.visible===true});
         }finally{
           workspace.clearGeometryVariants();
           if(source)workspace.removeMesh(source.id);
+          if(operand)workspace.removeMesh(operand.id);
         }
       }
       return {ok:true,sourceModel:"isolated temporary cube only",operations:results};
