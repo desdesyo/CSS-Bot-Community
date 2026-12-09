@@ -71,8 +71,8 @@ test('MFG workbench exposes Boolean CSG controls and a typed two-mesh command ro
  assert.match(html,/id="mfgBooleanOperand"/);
  assert.match(html,/id="mfgBooleanOperation"/);
  assert.match(html,/id="mfgBooleanSelected"/);
- assert.match(html,/createMfgBooleanVariant\\(B,scene,source,operand/);
- assert.match(html,/GEOMETRY\\.BOOLEAN/);
+ assert.match(html,/createMfgBooleanVariant\(B,scene,source,operand/);
+ assert.match(html,/GEOMETRY\.BOOLEAN/);
 });
 
 test('MFG workbench exposes a real separate Voxel Remesh operation and command-bridge route',()=>{
