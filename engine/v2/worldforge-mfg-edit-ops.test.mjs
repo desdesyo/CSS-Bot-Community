@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {buildExtrudeInsetGeometry,findBoundaryLoops,buildBridgeEdgeLoopsGeometry,buildWeldMergeGeometry,buildFillHolesGeometry} from "./worldforge-mfg-edit-ops.mjs";
+import {buildExtrudeInsetGeometry,findBoundaryLoops,buildBridgeEdgeLoopsGeometry,buildWeldMergeGeometry,buildFillHolesGeometry,buildSplitComponentsGeometry,buildJoinMeshesGeometry} from "./worldforge-mfg-edit-ops.mjs";
 
 const positions=[-1,-1,-1,1,-1,-1,1,1,-1,-1,1,-1,-1,-1,1,1,-1,1,1,1,1,-1,1,1];
 const indices=[0,2,1,0,3,2,4,5,6,4,6,7,0,1,5,0,5,4,3,7,6,3,6,2,0,4,7,0,7,3,1,2,6,1,6,5];
@@ -135,4 +135,25 @@ test("Fill Holes preserves UV0 and rejects incomplete, duplicate, non-planar and
  assert.throws(()=>buildFillHolesGeometry(positions,openTubeIndices,{loops,maxTriangles:10}),/budget/i);
  const concave2D=[[0,0],[2,0],[2,2],[1,1],[0,2]],concavePositions=[...concave2D.map(([x,y])=>[x,y,-1]).flat(),...concave2D.map(([x,y])=>[x,y,1]).flat()],concaveIndices=[];for(let i=0;i<5;i++){const j=(i+1)%5;concaveIndices.push(i,j,5+j,i,5+j,5+i);}const concaveLoops=findBoundaryLoops(concavePositions,concaveIndices).loops;
  assert.throws(()=>buildFillHolesGeometry(concavePositions,concaveIndices,{loops:concaveLoops}),/convex planar/i);
+});
+
+
+test("Split Components separates disconnected mesh islands and preserves UV0 and material IDs",()=>{
+ const second=cubePositions.map((value,index)=>value+(index%3===0?4:0)),joinedPositions=[...cubePositions,...second],joinedIndices=[...cubeIndices,...cubeIndices.map(id=>id+8)],uvs=Array.from({length:16},(_,id)=>[id%2,(id>>1)%2]).flat(),materials=Array.from({length:24},(_,face)=>face<12?0:1);
+ const result=buildSplitComponentsGeometry(joinedPositions,joinedIndices,{uvs,faceMaterialIds:materials});
+ assert.equal(result.componentCount,2);
+ assert.ok(result.components.every(component=>component.vertexCount===8&&component.triangleCount===12));
+ assert.ok(result.components.every(component=>component.uvs.length===component.vertexCount*2&&component.faceMaterialIds.length===12));
+ assert.throws(()=>buildSplitComponentsGeometry(cubePositions,cubeIndices),/only one connected component/i);
+});
+test("Join Meshes combines independent transformed-ready buffers and preserves UV and material regions",()=>{
+ const shiftedSecond=cubePositions.map((value,index)=>value+(index%3===0?4:0)),uvs=Array.from({length:8},(_,id)=>[id%2,(id>>1)%2]).flat();
+ const result=buildJoinMeshesGeometry([{positions:cubePositions,indices:cubeIndices,uvs,faceMaterialIds:Array(12).fill(0)},{positions:shiftedSecond,indices:cubeIndices,uvs,faceMaterialIds:Array(12).fill(1)}]);
+ assert.equal(result.sourceCount,2);assert.equal(result.vertexCount,16);assert.equal(result.triangleCount,24);
+ assert.equal(result.uv0Mode,"preserved");assert.equal(result.uvs.length,32);assert.equal(result.faceMaterialIds.filter(id=>id===1).length,12);
+ assert.ok(edgeCounts(result).every(count=>count===2));
+ const fallback=buildJoinMeshesGeometry([{positions:cubePositions,indices:cubeIndices,uvs},{positions:shiftedSecond,indices:cubeIndices}]);
+ assert.equal(fallback.uv0Mode,"mixed-planar-fallback");assert.equal(fallback.uvs.length,fallback.vertexCount*2);
+ assert.throws(()=>buildJoinMeshesGeometry([{positions:cubePositions,indices:cubeIndices}]),/at least two/i);
+ assert.throws(()=>buildJoinMeshesGeometry([{positions:cubePositions,indices:cubeIndices},{positions:shiftedSecond,indices:cubeIndices}],{maxTriangles:10}),/budget/i);
 });
