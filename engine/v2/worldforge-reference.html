@@ -1264,6 +1264,33 @@ async function runMfgFillHoles(){
 }
 $('mfgScanHoleLoops').addEventListener('click',scanMfgHoleLoops);
 $('mfgFillHolesSelected').addEventListener('click',runMfgFillHoles);
+async function runMfgSplitComponents(){
+ try{
+  const result=await executeWorldForgeCommand({op:'GEOMETRY.SPLIT_COMPONENTS',target:'selected',maxTriangles:240000});
+  $('mfgSplitComponentsStatus').textContent='Split готов: создано компонентов '+result.componentCount+' · треугольников '+result.triangles+'. Исходный mesh сохранён скрытым; каждая компонента — отдельный объект.';
+  mfgStatus($('mfgSplitComponentsStatus').textContent);
+ }catch(error){$('mfgSplitComponentsStatus').textContent='Split Components не выполнен: '+error.message;}
+}
+function refreshMfgJoinTargets(){
+ const select=$('mfgJoinTargets'),previous=new Set([...select.selectedOptions].map(option=>option.value)),meshes=mfgMeshes(activeModelRoot).filter(mesh=>mesh.isVisible!==false&&mesh.isPickable!==false&&mesh.getIndices?.()?.length);
+ select.replaceChildren();
+ for(const mesh of meshes){const option=document.createElement('option');option.value=String(mesh.uniqueId);option.textContent=(mesh.name||'mesh')+' · '+Math.floor(mesh.getIndices().length/3)+' треугольников';option.selected=previous.has(option.value);select.append(option);}
+ $('mfgJoinMeshesStatus').textContent='Доступно объектов: '+meshes.length+'. Выбери минимум два объекта.';
+}
+async function runMfgJoinMeshes(){
+ try{
+  const targets=[...$('mfgJoinTargets').selectedOptions].map(option=>option.value);
+  if(targets.length<2)throw new Error('Выбери минимум два объекта в списке.');
+  const result=await executeWorldForgeCommand({op:'GEOMETRY.JOIN_MESHES',targets,maxTriangles:240000});
+  $('mfgJoinMeshesStatus').textContent='Join готов: объединено объектов '+result.sourceCount+' · вершин '+result.vertices+' · треугольников '+result.triangles+' · материалов '+result.materialCount+'. Исходники сохранены скрытыми; результат отдельный.';
+  mfgStatus($('mfgJoinMeshesStatus').textContent);refreshMfgJoinTargets();
+ }catch(error){$('mfgJoinMeshesStatus').textContent='Join Meshes не выполнен: '+error.message;}
+}
+$('mfgSplitComponentsSelected').addEventListener('click',runMfgSplitComponents);
+$('mfgRefreshJoinTargets').addEventListener('click',refreshMfgJoinTargets);
+$('mfgJoinMeshesSelected').addEventListener('click',runMfgJoinMeshes);
+$('mfgJoinTargets').addEventListener('focus',refreshMfgJoinTargets);
+
 
 
 
