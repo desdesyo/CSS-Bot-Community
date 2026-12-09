@@ -1454,6 +1454,17 @@ async function executeWorldForgeCommand(command,{nested=false}={}){
   invalidateMfgDerivedEvidence('command transform');refreshMfgMethodPanel();
   return {ok:true,transformed:targets.map(mesh=>mesh.name),mode,space,coordinateFrame:frame,transforms:inspectWorldForgeCommandMeshes(targets)};
  }
+ if(op==='GEOMETRY.EXTRUDE_INSET'){
+  assertWorldForgeCommandGeometryStage();
+  const targets=resolveWorldForgeCommandTargets(command.target);
+  if(targets.length!==1)throw new Error('GEOMETRY.EXTRUDE_INSET requires exactly one source mesh.');
+  const source=targets[0],sourceVisible=source.isVisible!==false;
+  const result=createMfgExtrudeInsetVariant(B,scene,source,{faceIndices:command.faceIndices,distance:command.distance??0,inset:command.inset??0,maxTriangles:command.maxTriangles||240000});
+  source.isVisible=false;
+  activeMfgGeometryVariants.push({operation:'extrude-inset',source,sourceVisible,meshes:[result.mesh]});
+  invalidateMfgDerivedEvidence('extrude-inset');refreshMfgMethodPanel();
+  return {ok:true,command:op,operation:'extrude-inset',source:source.name,createdMesh:result.mesh.name,vertices:result.vertexCount,triangles:result.triangleCount,selectedFaces:result.selectedFaces,boundaryEdges:result.boundaryEdges,extrudeDistance:result.extrudeDistance,insetDistance:result.insetDistance,uv0Transferred:!!result.uvs,reversible:true};
+ }
  if(op==='GEOMETRY.BOOLEAN'){
   assertWorldForgeCommandGeometryStage();
   const sources=resolveWorldForgeCommandTargets(command.target),operands=resolveWorldForgeCommandTargets(command.operand);
