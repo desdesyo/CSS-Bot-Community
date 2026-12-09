@@ -75,6 +75,18 @@ test('MFG workbench exposes Boolean CSG controls and a typed two-mesh command ro
  assert.match(html,/GEOMETRY\.BOOLEAN/);
 });
 
+test("MFG workbench exposes Weld Merge tolerance and seam-preservation controls",()=>{
+ assert.match(html,/id="mfgWeldTolerance"/);
+ assert.match(html,/id="mfgWeldPreserveUV"/);
+ assert.match(html,/id="mfgWeldPreserveMaterials"/);
+ assert.match(html,/id="mfgWeldPreserveBoundary"/);
+ assert.match(html,/id="mfgWeldMergeSelected"/);
+ assert.match(html,/createMfgWeldMergeVariant\(B,scene,source/);
+ assert.match(html,/GEOMETRY\.WELD_MERGE/);
+ const smoke=readFileSync(new URL("../../tools/worldforge-modeling-operations-smoke.mjs",import.meta.url),"utf8");
+ assert.match(smoke,/GEOMETRY\.WELD_MERGE/);
+ assert.match(smoke,/WF_TEMP_WELD_CUBE/);
+});
 test("MFG workbench exposes boundary loop detection and Bridge Edge Loops command route",()=>{
  assert.match(html,/id="mfgScanBoundaryLoops"/);
  assert.match(html,/id="mfgBridgeLoopA"/);
@@ -122,8 +134,8 @@ test('MFG workbench exposes a real separate Voxel Remesh operation and command-b
  assert.match(html,/token\.toLowerCase\(\)==='selected'/);
  assert.match(html,/command\.method==='sdf'\?'sdf-remesh':'voxel-remesh'/);
  assert.match(html,/\['voxel-remesh','sdf-remesh','qem-decimate','quad-remesh'\]\.includes\(args\.operation\)\?mfgCreateGeometryVariantOperation/);
- assert.ok(html.includes("import {createMfgGeometryVariant,createMfgArrayVariants,createMfgBooleanVariant,createMfgExtrudeInsetVariant,createMfgBridgeEdgeLoopsVariant} from './worldforge-mfg-geometry-tools.mjs?v=9-bridge-loops'"));
- assert.match(html,/worldforge-mfg-geometry-tools\.mjs\?v=9-bridge-loops/);
+ assert.ok(html.includes("import {createMfgGeometryVariant,createMfgArrayVariants,createMfgBooleanVariant,createMfgExtrudeInsetVariant,createMfgBridgeEdgeLoopsVariant,createMfgWeldMergeVariant} from './worldforge-mfg-geometry-tools.mjs?v=10-weld-merge'"));
+ assert.match(html,/worldforge-mfg-geometry-tools\.mjs\?v=10-weld-merge/);
  assert.match(html,/Geometry Remesh\/Decimate разрешён только на этапе Blockout или High Poly/);
  assert.match(html,/clearGeometryVariants\(\)\{return mfgClearGeometryVariantsOperation\(\)\}/);
  const smoke=readFileSync(new URL('../../tools/worldforge-offline-cat-smoke.mjs',import.meta.url),'utf8');
@@ -356,7 +368,7 @@ test('modeler exposes authored natural geometry generation for cartographer cate
 });
 
 test("typed command center is reachable through the direct browser control bridge and persists with model state",()=>{
- assert.ok(html.includes("worldforge-command-database.mjs?v=20-bridge-loops"));
+ assert.ok(html.includes("worldforge-command-database.mjs?v=21-weld-merge"));
  assert.match(html,/window\.worldForgeCommandCenter=Object\.freeze/);
  assert.match(html,/case "run_modeler_command"/);
  assert.match(html,/commandManifest:activeModelRoot\?worldForgeCommandManifest\(\):null/);
