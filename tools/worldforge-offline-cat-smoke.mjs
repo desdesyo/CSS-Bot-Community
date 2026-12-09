@@ -24,11 +24,7 @@ try {
   if (!pickerOnly) throw new Error("Canonical WorldForge picker-only mode was not retained.");
   const canvas = await page.locator("#view").evaluate(element => ({ width: element.width, height: element.height, rect: element.getBoundingClientRect().toJSON() }));
   if (canvas.width < 320 || canvas.height < 240 || canvas.rect.width < 320 || canvas.rect.height < 240) throw new Error("WorldForge canvas did not initialize at a usable size: " + JSON.stringify(canvas));
-  const autonomousButton = page.locator("#runAutonomousCat");
-  const autonomousState = await autonomousButton.evaluate(element => ({ exists: !!element, disabled: !!element?.disabled }));
-  if (!autonomousState.exists || autonomousState.disabled) throw new Error("Autonomous cat production control is unavailable: " + JSON.stringify(autonomousState));
-  await page.evaluate(() => document.querySelector("#runAutonomousCat").click());
-  await page.waitForFunction(() => document.querySelector("#status")?.textContent.includes("АВТОНОМНЫЙ ЦИКЛ КОШКИ ЗАВЕРШЁН"), null, { timeout: 90000 });
+  await page.waitForFunction(() => window.__WORLDFORGE_WORKSPACE__ && window.worldForgeCommandCenter?.execute, null, { timeout: 30000 });
   const modelingOperationsSmoke = await page.evaluate(async () => {
     const workspace=window.__WORLDFORGE_WORKSPACE__;
     if(!workspace||!window.worldForgeCommandCenter?.execute)throw new Error("WorldForge workspace or typed command center is unavailable.");
@@ -65,6 +61,11 @@ try {
     }finally{workspace.clearGeometryVariants();testRoot.dispose(false,true);}
   });
   await writeFile(output+"/worldforge-modeling-operations-smoke.json",JSON.stringify(modelingOperationsSmoke,null,2));
+  const autonomousButton = page.locator("#runAutonomousCat");
+  const autonomousState = await autonomousButton.evaluate(element => ({ exists: !!element, disabled: !!element?.disabled }));
+  if (!autonomousState.exists || autonomousState.disabled) throw new Error("Autonomous cat production control is unavailable: " + JSON.stringify(autonomousState));
+  await page.evaluate(() => document.querySelector("#runAutonomousCat").click());
+  await page.waitForFunction(() => document.querySelector("#status")?.textContent.includes("АВТОНОМНЫЙ ЦИКЛ КОШКИ ЗАВЕРШЁН"), null, { timeout: 90000 });
   const report = await page.locator("#status").evaluate(element => element.textContent || "");
   const buttonLabel = await autonomousButton.evaluate(element => element.textContent || "");
   if (!buttonLabel.includes("КОШКА СОЗДАНА И ПЕРЕДАНА")) throw new Error("Autonomous pipeline did not reach its final accepted state: " + buttonLabel);
