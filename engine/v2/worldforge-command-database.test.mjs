@@ -96,6 +96,8 @@ test("typed transform, geometry, material and batch commands validate",()=>{
  assert.equal(validateWorldForgeCommand({op:"TRANSFORM.APPLY",target:"barrel",space:"local",position:{x:0,y:0,z:1},rotationDeg:{x:0,y:0,z:0},scale:{x:1,y:1,z:1}}).ok,true);
  assert.equal(validateWorldForgeCommand({op:"GEOMETRY.BEVEL",target:"receiver",width:.02}).ok,true);
  assert.equal(validateWorldForgeCommand({op:"GEOMETRY.BOOLEAN",target:"body",operand:"cutter",operation:"difference"}).ok,true);
+ assert.equal(validateWorldForgeCommand({op:"GEOMETRY.EXTRUDE_INSET",target:"receiver",faceIndices:[0,1],distance:.2,inset:.05}).ok,true);
+ assert.equal(WORLDFORGE_COMMAND_CAPABILITIES["GEOMETRY.EXTRUDE_INSET"].status,"implemented");
  assert.equal(WORLDFORGE_COMMAND_CAPABILITIES["GEOMETRY.BOOLEAN"].status,"implemented");
  assert.equal(validateWorldForgeCommand({op:"GEOMETRY.REMESH",target:"test-cube",method:"voxel",resolution:24}).ok,true);
  assert.equal(WORLDFORGE_COMMAND_CAPABILITIES["GEOMETRY.REMESH"].status,"implemented");
@@ -121,6 +123,9 @@ test("unsafe, ambiguous and unsupported commands fail closed",()=>{
  assert.throws(()=>validateWorldForgeCommand({op:"BATCH.RUN",commands:[{op:"BATCH.RUN",commands:[{op:"PART.LIST"}]}]}),/Nested|Вложенные/);
  assert.throws(()=>validateWorldForgeCommand({op:"DELETE.EVERYTHING"}),/Неизвестная команда/);
  assert.throws(()=>validateWorldForgeCommand({op:"GEOMETRY.BEVEL",target:"receiver",width:.02,typo:4}),/does not accept field/);
+ assert.throws(()=>validateWorldForgeCommand({op:"GEOMETRY.EXTRUDE_INSET",target:"receiver",faceIndices:[],distance:.2}),/faceIndices/);
+ assert.throws(()=>validateWorldForgeCommand({op:"GEOMETRY.EXTRUDE_INSET",target:"receiver",faceIndices:[-1],distance:.2}),/faceIndices/);
+ assert.throws(()=>validateWorldForgeCommand({op:"GEOMETRY.EXTRUDE_INSET",target:"receiver",faceIndices:[0],distance:0,inset:0}),/non-zero/);
 });
 
 test("per-model manifest keeps stable schema, coordinate frame and semantic identities",()=>{
