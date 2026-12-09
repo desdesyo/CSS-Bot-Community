@@ -106,6 +106,7 @@ jobs:
         run: node tools/worldforge-offline-cottage-smoke.mjs
 
       - name: Check out a clean main worktree for the accepted model
+        if: github.event_name == 'push' || github.event_name == 'workflow_run'
         uses: actions/checkout@v4
         with:
           ref: main
@@ -114,6 +115,7 @@ jobs:
           token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Commit the accepted cottage GLB to the model library
+        if: github.event_name == 'push' || github.event_name == 'workflow_run'
         shell: bash
         run: |
           set -euo pipefail
