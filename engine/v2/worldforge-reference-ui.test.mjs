@@ -75,6 +75,19 @@ test('MFG workbench exposes Boolean CSG controls and a typed two-mesh command ro
  assert.match(html,/GEOMETRY\.BOOLEAN/);
 });
 
+test("MFG workbench exposes Split Components and multi-select Join Meshes controls",()=>{
+ assert.match(html,/id="mfgSplitComponentsSelected"/);
+ assert.match(html,/id="mfgJoinTargets"/);
+ assert.match(html,/id="mfgRefreshJoinTargets"/);
+ assert.match(html,/id="mfgJoinMeshesSelected"/);
+ assert.match(html,/createMfgSplitComponentsVariant\(B,scene,source/);
+ assert.match(html,/createMfgJoinMeshesVariant\(B,scene,sources/);
+ assert.match(html,/GEOMETRY\.SPLIT_COMPONENTS/);
+ assert.match(html,/GEOMETRY\.JOIN_MESHES/);
+ const smoke=readFileSync(new URL("../../tools/worldforge-modeling-operations-smoke.mjs",import.meta.url),"utf8");
+ assert.match(smoke,/GEOMETRY\.SPLIT_COMPONENTS/);
+ assert.match(smoke,/GEOMETRY\.JOIN_MESHES/);
+});
 test("MFG workbench exposes boundary hole selection and Fill Holes command route",()=>{
  assert.match(html,/id="mfgScanHoleLoops"/);
  assert.match(html,/id="mfgHoleLoops"/);
@@ -144,8 +157,8 @@ test('MFG workbench exposes a real separate Voxel Remesh operation and command-b
  assert.match(html,/token\.toLowerCase\(\)==='selected'/);
  assert.match(html,/command\.method==='sdf'\?'sdf-remesh':'voxel-remesh'/);
  assert.match(html,/\['voxel-remesh','sdf-remesh','qem-decimate','quad-remesh'\]\.includes\(args\.operation\)\?mfgCreateGeometryVariantOperation/);
- assert.ok(html.includes("import {createMfgGeometryVariant,createMfgArrayVariants,createMfgBooleanVariant,createMfgExtrudeInsetVariant,createMfgBridgeEdgeLoopsVariant,createMfgWeldMergeVariant,createMfgFillHolesVariant} from './worldforge-mfg-geometry-tools.mjs?v=12-boolean-uv0'"));
- assert.match(html,/worldforge-mfg-geometry-tools\.mjs\?v=12-boolean-uv0/);
+ assert.ok(html.includes("import {createMfgGeometryVariant,createMfgArrayVariants,createMfgBooleanVariant,createMfgExtrudeInsetVariant,createMfgBridgeEdgeLoopsVariant,createMfgWeldMergeVariant,createMfgFillHolesVariant,createMfgSplitComponentsVariant,createMfgJoinMeshesVariant} from './worldforge-mfg-geometry-tools.mjs?v=13-split-join'"));
+ assert.match(html,/worldforge-mfg-geometry-tools\.mjs\?v=13-split-join/);
  assert.match(html,/Geometry Remesh\/Decimate разрешён только на этапе Blockout или High Poly/);
  assert.match(html,/clearGeometryVariants\(\)\{return mfgClearGeometryVariantsOperation\(\)\}/);
  const smoke=readFileSync(new URL('../../tools/worldforge-offline-cat-smoke.mjs',import.meta.url),'utf8');
@@ -378,7 +391,7 @@ test('modeler exposes authored natural geometry generation for cartographer cate
 });
 
 test("typed command center is reachable through the direct browser control bridge and persists with model state",()=>{
- assert.ok(html.includes("worldforge-command-database.mjs?v=22-fill-holes"));
+ assert.ok(html.includes("worldforge-command-database.mjs?v=23-split-join"));
  assert.match(html,/window\.worldForgeCommandCenter=Object\.freeze/);
  assert.match(html,/case "run_modeler_command"/);
  assert.match(html,/commandManifest:activeModelRoot\?worldForgeCommandManifest\(\):null/);
