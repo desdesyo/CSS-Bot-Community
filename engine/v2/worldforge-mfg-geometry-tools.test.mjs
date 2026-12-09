@@ -1,7 +1,7 @@
 import test from "node:test";
 import {findBoundaryLoops} from "./worldforge-mfg-edit-ops.mjs";
 import assert from "node:assert/strict";
-import {buildMirroredGeometry,buildArrayOffsets,buildLoopSubdivisionGeometry,buildBeveledGeometry,createMfgGeometryVariant,createMfgArrayVariants,createMfgExtrudeInsetVariant,createMfgBridgeEdgeLoopsVariant,createMfgWeldMergeVariant} from "./worldforge-mfg-geometry-tools.mjs";
+import {buildMirroredGeometry,buildArrayOffsets,buildLoopSubdivisionGeometry,buildBeveledGeometry,createMfgGeometryVariant,createMfgArrayVariants,createMfgExtrudeInsetVariant,createMfgBridgeEdgeLoopsVariant,createMfgWeldMergeVariant,createMfgFillHolesVariant} from "./worldforge-mfg-geometry-tools.mjs";
 
 test("Mirror reflects actual vertex positions and reverses face winding",()=>{
  const result=buildMirroredGeometry([1,0,0,2,0,0,1,1,0],[0,1,2],{axis:"x",offset:0,uvs:[0,0,1,0,0,1]});
@@ -139,4 +139,19 @@ test("Babylon Weld Merge creates a separate compacted mesh and preserves source 
  const result=createMfgWeldMergeVariant(B,scene,source,{tolerance:1e-5});
  assert.notEqual(result.mesh,source);assert.equal(result.mesh.parent,parent);assert.equal(result.mesh.material,source.material);
  assert.equal(result.vertexCount,8);assert.equal(result.mergedVertices,28);assert.equal(result.mesh.metadata.worldForgeMfg.reversible,true);
+});
+
+
+test("Babylon Fill Holes creates a separate mesh and transfers UV0",()=>{
+ const vector=()=>({x:0,y:0,z:0,copyFrom(value){this.x=value.x;this.y=value.y;this.z=value.z;}});
+ class Mesh {constructor(name,scene){this.name=name;this.scene=scene;this.position=vector();this.rotation=vector();this.scaling={x:1,y:1,z:1,copyFrom(value){this.x=value.x;this.y=value.y;this.z=value.z;}};}}
+ class VertexData {applyToMesh(mesh){mesh.data={positions:this.positions,indices:this.indices,normals:this.normals,uvs:this.uvs};}}
+ VertexData.ComputeNormals=(positions,indices,normals)=>{for(let i=0;i<positions.length;i++)normals[i]=0;};
+ const B={Mesh,VertexData,VertexBuffer:{PositionKind:"position",UVKind:"uv"}},scene={},parent={name:"root"};
+ const positions=[-1,-1,-1,1,-1,-1,1,1,-1,-1,1,-1,-1,-1,1,1,-1,1,1,1,1,-1,1,1],indices=[0,1,5,0,5,4,3,7,6,3,6,2,0,4,7,0,7,3,1,2,6,1,6,5],uvs=Array.from({length:8},(_,id)=>[id%2,(id>>1)%2]).flat(),loops=findBoundaryLoops(positions,indices).loops;
+ const source={name:"open tube",parent,material:{name:"PBR"},position:vector(),rotation:vector(),scaling:{x:1,y:1,z:1},isPickable:true,metadata:{part:"tube"},getVerticesData:kind=>kind==="position"?positions:uvs,getIndices:()=>indices};
+ const result=createMfgFillHolesVariant(B,scene,source,{loops});
+ assert.notEqual(result.mesh,source);assert.equal(result.mesh.parent,parent);assert.equal(result.mesh.material,source.material);
+ assert.equal(result.filledLoops,2);assert.equal(result.addedFaces,8);assert.equal(result.mesh.metadata.worldForgeMfg.reversible,true);
+ assert.equal(result.mesh.data.uvs.length,result.vertexCount*2);
 });
