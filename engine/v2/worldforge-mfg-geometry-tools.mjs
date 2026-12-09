@@ -1,7 +1,7 @@
 import { buildVoxelRemeshGeometry, buildSdfRemeshGeometry } from "./worldforge-mfg-remesh.mjs?v=3-sdf-shared";
 import { buildQemDecimatedGeometry } from "./worldforge-mfg-qem.mjs?v=1-qem";
 import { buildQuadRemeshGeometry } from "./worldforge-mfg-quad.mjs?v=1-quad";
-import { buildBooleanGeometry } from "./worldforge-mfg-boolean.mjs?v=1-bsp-csg";
+import { buildBooleanGeometry } from "./worldforge-mfg-boolean.mjs?v=2-uv0-transfer";
 import { buildExtrudeInsetGeometry, buildBridgeEdgeLoopsGeometry, buildWeldMergeGeometry, buildFillHolesGeometry } from "./worldforge-mfg-edit-ops.mjs?v=3-fill-holes";
 
 // Real, reversible geometry operations for the blue WorldForge MFG workbench.
