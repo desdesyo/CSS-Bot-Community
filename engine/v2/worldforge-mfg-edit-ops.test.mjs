@@ -61,7 +61,7 @@ test("Bridge Edge Loops closes an open cube with aligned, consistently wound fac
  const result=buildBridgeEdgeLoopsGeometry(positions,openCubeIndices,{loopA:loops[0],loopB:loops[1]});
  assert.equal(result.loopVertexCount,4);
  assert.equal(result.bridgedEdges,4);
- assert.equal(result.triangleCount,16);
+ assert.equal(result.triangleCount,12);
  assert.ok(edgeCounts(result).every(count=>count===2),"bridged cube must be closed manifold");
  const directed=new Map();
  for(let i=0;i<result.indices.length;i+=3)for(let k=0;k<3;k++){
