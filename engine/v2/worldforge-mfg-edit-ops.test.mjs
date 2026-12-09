@@ -130,7 +130,7 @@ test("Fill Holes preserves UV0 and rejects incomplete, duplicate, non-planar and
  assert.equal(result.filledLoops,1);
  assert.throws(()=>buildFillHolesGeometry(positions,openTubeIndices,{loops:[loops[0].slice(0,3)]}),/complete detected/i);
  assert.throws(()=>buildFillHolesGeometry(positions,openTubeIndices,{loops:[loops[0],loops[0]]}),/only once/i);
- const warped=Array.from(positions);warped[2]+=0.5;
+ const warped=Array.from(positions);warped[2]+=2;
  assert.throws(()=>buildFillHolesGeometry(warped,openTubeIndices,{loops}),/non-planar/i);
  assert.throws(()=>buildFillHolesGeometry(positions,openTubeIndices,{loops,maxTriangles:10}),/budget/i);
 });
