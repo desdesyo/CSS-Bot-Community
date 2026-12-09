@@ -39,7 +39,8 @@ try {
       {name:"sdf",source:"WF_TEMP_SDF_CUBE",command:{op:"GEOMETRY.REMESH",target:"WF_TEMP_SDF_CUBE",method:"sdf",resolution:12},expectedMesh:"WF_TEMP_SDF_CUBE · SDF-REMESH"},
       {name:"qem",source:"WF_TEMP_QEM_CUBE",command:{op:"GEOMETRY.DECIMATE",target:"WF_TEMP_QEM_CUBE",targetRatio:.8,preserveBoundary:true,preserveHardEdges:false},expectedMesh:"WF_TEMP_QEM_CUBE · QEM-DECIMATE"},
       {name:"quad",source:"WF_TEMP_QUAD_CUBE",command:{op:"GEOMETRY.QUAD_REMESH",target:"WF_TEMP_QUAD_CUBE",maxQuads:240000},expectedMesh:"WF_TEMP_QUAD_CUBE · QUAD-REMESH"},
-      {name:"boolean",source:"WF_TEMP_BOOLEAN_SOURCE",operand:"WF_TEMP_BOOLEAN_OPERAND",operandPositions:positions.map((value,index)=>value+(index%3===0?.5:0)),command:{op:"GEOMETRY.BOOLEAN",target:"WF_TEMP_BOOLEAN_SOURCE",operand:"WF_TEMP_BOOLEAN_OPERAND",operation:"difference"},expectedMesh:"WF_TEMP_BOOLEAN_SOURCE · BOOLEAN DIFFERENCE"}
+      {name:"boolean",source:"WF_TEMP_BOOLEAN_SOURCE",operand:"WF_TEMP_BOOLEAN_OPERAND",operandPositions:positions.map((value,index)=>value+(index%3===0?.5:0)),command:{op:"GEOMETRY.BOOLEAN",target:"WF_TEMP_BOOLEAN_SOURCE",operand:"WF_TEMP_BOOLEAN_OPERAND",operation:"difference"},expectedMesh:"WF_TEMP_BOOLEAN_SOURCE · BOOLEAN DIFFERENCE"},
+      {name:"extrude",source:"WF_TEMP_EXTRUDE_CUBE",command:{op:"GEOMETRY.EXTRUDE_INSET",target:"WF_TEMP_EXTRUDE_CUBE",faceIndices:[2,3],distance:.5,inset:.05},expectedMesh:"WF_TEMP_EXTRUDE_CUBE · EXTRUDE/INSET"}
     ];
     const results=[];
     try{
@@ -53,6 +54,7 @@ try {
           if(result.command!==item.command.op||!(result.triangles>0)||!sourceState||sourceState.visible!==false||(operand&&(!operandState||operandState.visible!==false))||!outputState||outputState.visible!==true)throw new Error(item.name+" browser acceptance incomplete: "+JSON.stringify({result,sourceState,operandState,outputState}));
           if(item.name==="qem"&&!(result.collapsedEdges>0))throw new Error("QEM did not report an actual edge collapse: "+JSON.stringify(result));
           if(item.name==="quad"&&!(result.quadCount>0))throw new Error("Quad Remesh did not report quad faces: "+JSON.stringify(result));
+          if(item.name==="extrude"&&(!(result.selectedFaces===2)||!(result.boundaryEdges===4)))throw new Error("Extrude / Inset did not process the selected face region: "+JSON.stringify(result));
           results.push({name:item.name,ok:true,command:result.command,operation:result.operation,method:result.method||null,vertices:result.vertices,triangles:result.triangles,quadCount:result.quadCount??null,collapsedEdges:result.collapsedEdges??null,sourcePreservedHidden:sourceState.visible===false,separateOutputVisible:outputState.visible===true});
         }finally{
           workspace.clearGeometryVariants();
