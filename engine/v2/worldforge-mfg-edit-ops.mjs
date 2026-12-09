@@ -234,6 +234,11 @@ export function buildFillHolesGeometry(positions,indices,{loops,uvs=null,maxTria
   normal=normalize(normal);
   const averageEdge=perimeter/pts.length,maxDeviation=Math.max(...pts.map(p=>Math.abs(dot(sub(p,center),normal))));
   if(maxDeviation>averageEdge*planarityRatio)throw new Error("Selected boundary loop is too non-planar for a safe fan cap; use a remesh or a planar boundary first.");
+  const dropAxis=normal.map(Math.abs).indexOf(Math.max(...normal.map(Math.abs))),project=p=>dropAxis===0?[p[1],p[2]]:dropAxis===1?[p[0],p[2]]:[p[0],p[1]],flat=pts.map(project);
+  let signedArea=0;for(let i=0;i<flat.length;i++){const p=flat[i],q=flat[(i+1)%flat.length];signedArea+=p[0]*q[1]-q[0]*p[1];}
+  if(Math.abs(signedArea)<1e-10)throw new Error("Selected boundary loop has zero projected area.");
+  const orientation=Math.sign(signedArea);
+  for(let i=0;i<flat.length;i++){const a=flat[i],b=flat[(i+1)%flat.length],d=flat[(i+2)%flat.length],turn=(b[0]-a[0])*(d[1]-b[1])-(b[1]-a[1])*(d[0]-b[0]);if(orientation*turn<=1e-10)throw new Error("Fill Holes fan caps currently require convex planar boundary loops; concave or collinear contours are rejected to prevent overlapping triangles.");}
   const centerIndex=outPositions.length/3;outPositions.push(...center);
   if(outUvs)outUvs.push(pts.reduce((sum,_,i)=>sum+Number(uvs[loop[i]*2]),0)/pts.length,pts.reduce((sum,_,i)=>sum+Number(uvs[loop[i]*2+1]),0)/pts.length);
   for(let i=0;i<loop.length;i++){
