@@ -326,3 +326,8 @@ The Workbench must behave as a stage-controlled production environment, not an u
 - A stage advances only after its operation returns verifiable evidence and the evidence is bound to the active model identity/revision. Text labels, planned operations, and optimistic status messages are not evidence.
 - Unsupported operations are explicit hard blockers. The current atlas baker supports Base Color + ORM only; Normal and AO are not considered complete until real maps are generated, validated, and included in the evidence.
 - The current stage and its blocker must be visible in the Workbench. Completion requires every required stage, a GLB round-trip, and user visual review of the exported model.
+
+
+## 14. Canonical modeling-tools inventory and acceptance contract
+
+`docs/WORLDFORGE_MODELING_TOOLS_ROADMAP.md` is the mandatory source of truth for the implementation status and remaining work of every WorldForge modeling operation. The Workbench must keep its tool inventory discoverable from the UI and typed command bridge. Every new or changed operation must update the roadmap in the same change, have a real geometry/data implementation, enforce the active MFG stage in both UI and command execution, preserve the source master, and pass isolated unit plus browser acceptance tests. Planned or partially implemented operations must remain clearly marked as such.

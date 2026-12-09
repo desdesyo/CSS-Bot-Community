@@ -67,6 +67,115 @@ test('blue modeler exposes the shared 3D surface sculpting core with stroke undo
  assert.match(html,/modelSculptStroke\.has\(snapshot\.mesh\)/);
 });
 
+test('MFG workbench exposes Boolean CSG controls and a typed two-mesh command route',()=>{
+ assert.match(html,/id="mfgBooleanOperand"/);
+ assert.match(html,/id="mfgBooleanOperation"/);
+ assert.match(html,/id="mfgBooleanSelected"/);
+ assert.match(html,/createMfgBooleanVariant\(B,scene,source,operand/);
+ assert.match(html,/GEOMETRY\.BOOLEAN/);
+});
+
+test("MFG workbench exposes Split Components and multi-select Join Meshes controls",()=>{
+ assert.match(html,/id="mfgSplitComponentsSelected"/);
+ assert.match(html,/id="mfgJoinTargets"/);
+ assert.match(html,/id="mfgRefreshJoinTargets"/);
+ assert.match(html,/id="mfgJoinMeshesSelected"/);
+ assert.match(html,/createMfgSplitComponentsVariant\(B,scene,source/);
+ assert.match(html,/createMfgJoinMeshesVariant\(B,scene,sources/);
+ assert.match(html,/GEOMETRY\.SPLIT_COMPONENTS/);
+ assert.match(html,/GEOMETRY\.JOIN_MESHES/);
+ const smoke=readFileSync(new URL("../../tools/worldforge-modeling-operations-smoke.mjs",import.meta.url),"utf8");
+ assert.match(smoke,/GEOMETRY\.SPLIT_COMPONENTS/);
+ assert.match(smoke,/GEOMETRY\.JOIN_MESHES/);
+});
+test("MFG workbench exposes boundary hole selection and Fill Holes command route",()=>{
+ assert.match(html,/id="mfgScanHoleLoops"/);
+ assert.match(html,/id="mfgHoleLoops"/);
+ assert.match(html,/id="mfgFillHolesSelected"/);
+ assert.match(html,/createMfgFillHolesVariant\(B,scene,source/);
+ assert.match(html,/GEOMETRY\.FILL_HOLES/);
+ const smoke=readFileSync(new URL("../../tools/worldforge-modeling-operations-smoke.mjs",import.meta.url),"utf8");
+ assert.match(smoke,/GEOMETRY\.FILL_HOLES/);
+ assert.match(smoke,/WF_TEMP_FILL_CUBE/);
+});
+test("MFG workbench exposes Weld Merge tolerance and seam-preservation controls",()=>{
+ assert.match(html,/id="mfgWeldTolerance"/);
+ assert.match(html,/id="mfgWeldPreserveUV"/);
+ assert.match(html,/id="mfgWeldPreserveMaterials"/);
+ assert.match(html,/id="mfgWeldPreserveBoundary"/);
+ assert.match(html,/id="mfgWeldMergeSelected"/);
+ assert.match(html,/createMfgWeldMergeVariant\(B,scene,source/);
+ assert.match(html,/GEOMETRY\.WELD_MERGE/);
+ const smoke=readFileSync(new URL("../../tools/worldforge-modeling-operations-smoke.mjs",import.meta.url),"utf8");
+ assert.match(smoke,/GEOMETRY\.WELD_MERGE/);
+ assert.match(smoke,/WF_TEMP_WELD_CUBE/);
+});
+test("MFG workbench exposes boundary loop detection and Bridge Edge Loops command route",()=>{
+ assert.match(html,/id="mfgScanBoundaryLoops"/);
+ assert.match(html,/id="mfgBridgeLoopA"/);
+ assert.match(html,/id="mfgBridgeLoopB"/);
+ assert.match(html,/id="mfgBridgeLoopsSelected"/);
+ assert.match(html,/findBoundaryLoops\(positions,indices\)/);
+ assert.match(html,/createMfgBridgeEdgeLoopsVariant\(B,scene,source/);
+ assert.match(html,/GEOMETRY\.BRIDGE_LOOPS/);
+ const smoke=readFileSync(new URL('../../tools/worldforge-offline-cat-smoke.mjs',import.meta.url),'utf8');
+ assert.match(smoke,/GEOMETRY\.BRIDGE_LOOPS/);
+ assert.match(smoke,/WF_TEMP_BRIDGE_CUBE/);
+});
+test("MFG workbench exposes interactive face selection and real Extrude / Inset geometry",()=>{
+ assert.match(html,/id="mfgToggleFaceSelection"/);
+ assert.match(html,/id="mfgClearFaceSelection"/);
+ assert.match(html,/id="mfgExtrudeDistance"/);
+ assert.match(html,/id="mfgInsetDistance"/);
+ assert.match(html,/id="mfgExtrudeSelected"/);
+ assert.match(html,/id="mfgInsetSelected"/);
+ assert.match(html,/createMfgExtrudeInsetVariant\(B,scene,source/);
+ assert.match(html,/GEOMETRY\.EXTRUDE_INSET/);
+ assert.match(html,/faceIndices:\[\.\.\.mfgFaceSelection\]/);
+ const smoke=readFileSync(new URL('../../tools/worldforge-offline-cat-smoke.mjs',import.meta.url),'utf8');
+ assert.match(smoke,/GEOMETRY\.EXTRUDE_INSET/);
+ assert.match(smoke,/WF_TEMP_EXTRUDE_CUBE/);
+});
+test('MFG workbench exposes a real separate Voxel Remesh operation and command-bridge route',()=>{
+ assert.match(html,/id="mfgVoxelResolution"/);
+ assert.match(html,/id="mfgVoxelRemeshSelected"/);
+ assert.equal((html.match(/id="mfgSdfRemeshSelected"/g)||[]).length,1);
+ assert.equal((html.match(/id="mfgQemDecimateSelected"/g)||[]).length,1);
+ assert.equal((html.match(/id="mfgQuadRemeshSelected"/g)||[]).length,1);
+ assert.match(html,/id="mfgQemTargetRatio"/);
+ assert.match(html,/id="mfgQemPreserveBoundary"/);
+ assert.match(html,/id="mfgQemPreserveHardEdges"/);
+ assert.match(html,/operation:'voxel-remesh'/);
+ assert.match(html,/method==='sdf'\?'sdf-remesh':'voxel-remesh'/);
+ assert.match(html,/operation==='qem-decimate'/);
+ assert.match(html,/GEOMETRY\.DECIMATE/);
+ assert.match(html,/GEOMETRY\.QUAD_REMESH/);
+ assert.match(html,/operation==='quad-remesh'/);
+ assert.match(html,/targetRatio:command\.targetRatio/);
+ assert.match(html,/method==='sdf'\?'sdf-remesh':'voxel-remesh'/);
+ assert.match(html,/GEOMETRY\.REMESH/);
+ assert.match(html,/token\.toLowerCase\(\)==='selected'/);
+ assert.match(html,/command\.method==='sdf'\?'sdf-remesh':'voxel-remesh'/);
+ assert.match(html,/\['voxel-remesh','sdf-remesh','qem-decimate','quad-remesh'\]\.includes\(args\.operation\)\?mfgCreateGeometryVariantOperation/);
+ assert.ok(html.includes("import {createMfgGeometryVariant,createMfgArrayVariants,createMfgBooleanVariant,createMfgExtrudeInsetVariant,createMfgBridgeEdgeLoopsVariant,createMfgWeldMergeVariant,createMfgFillHolesVariant,createMfgSplitComponentsVariant,createMfgJoinMeshesVariant} from './worldforge-mfg-geometry-tools.mjs?v=13-split-join'"));
+ assert.match(html,/worldforge-mfg-geometry-tools\.mjs\?v=13-split-join/);
+ assert.match(html,/Geometry Remesh\/Decimate разрешён только на этапе Blockout или High Poly/);
+ assert.match(html,/clearGeometryVariants\(\)\{return mfgClearGeometryVariantsOperation\(\)\}/);
+ const smoke=readFileSync(new URL('../../tools/worldforge-offline-cat-smoke.mjs',import.meta.url),'utf8');
+ assert.match(smoke,/worldForgeCommandCenter\.execute\(item\.command\)/);
+ assert.match(smoke,/worldforge-modeling-operations-smoke\.json/);
+ assert.match(smoke,/GEOMETRY\.DECIMATE/);
+ assert.match(smoke,/GEOMETRY\.QUAD_REMESH/);
+ assert.match(smoke,/GEOMETRY\.BOOLEAN/);
+ assert.match(smoke,/WF_TEMP_BOOLEAN_SOURCE/);
+ assert.match(smoke,/WF_TEMP_BOOLEAN_OPERAND/);
+ assert.match(smoke,/method:"sdf"/);
+ assert.match(smoke,/WF_TEMP_VOXEL_CUBE/);
+ assert.match(smoke,/WF_TEMP_SDF_CUBE/);
+ assert.match(smoke,/WF_TEMP_QEM_CUBE/);
+ assert.match(smoke,/WF_TEMP_QUAD_CUBE/);
+
+});
 test('blue modeler exposes procedural PBR material creation, UV painting, undo and texture export',()=>{
  for(const id of ['modelMaterialPanel','modelMaterialPreset','modelMaterialColor','modelMaterialResolution','modelMaterialRoughness','modelMaterialMetallic','modelMaterialNormalStrength','createModelMaterial','modelMaterialLayerSelect','addModelMaterialLayer','toggleModelMaterialLayerVisibility','modelMaterialLayerOpacity','toggleModelMaterialMask','modelPaintTarget','modelMaskMode','modelMaterialName','saveModelMaterialToLibrary','modelMaterialLibrarySelect','refreshModelMaterialLibrary','loadModelMaterialFromLibrary','modelPaintColor','modelPaintRadius','modelPaintOpacity','toggleModelPaint','undoModelPaint','exportModelTexture','modelMaterialStatus'])assert.match(html,new RegExp('id="'+id+'"'));
  assert.match(html,/worldforge-material-authoring\.mjs\?v=2-material-library/);
@@ -282,7 +391,7 @@ test('modeler exposes authored natural geometry generation for cartographer cate
 });
 
 test("typed command center is reachable through the direct browser control bridge and persists with model state",()=>{
- assert.ok(html.includes("worldforge-command-database.mjs?v=14-mfg-lowpoly-uv"));
+ assert.ok(html.includes("worldforge-command-database.mjs?v=23-split-join"));
  assert.match(html,/window\.worldForgeCommandCenter=Object\.freeze/);
  assert.match(html,/case "run_modeler_command"/);
  assert.match(html,/commandManifest:activeModelRoot\?worldForgeCommandManifest\(\):null/);

@@ -1,3 +1,9 @@
+import { buildVoxelRemeshGeometry, buildSdfRemeshGeometry } from "./worldforge-mfg-remesh.mjs?v=3-sdf-shared";
+import { buildQemDecimatedGeometry } from "./worldforge-mfg-qem.mjs?v=1-qem";
+import { buildQuadRemeshGeometry } from "./worldforge-mfg-quad.mjs?v=1-quad";
+import { buildBooleanGeometry } from "./worldforge-mfg-boolean.mjs?v=2-uv0-transfer";
+import { buildExtrudeInsetGeometry, buildBridgeEdgeLoopsGeometry, buildWeldMergeGeometry, buildFillHolesGeometry, buildSplitComponentsGeometry, buildJoinMeshesGeometry } from "./worldforge-mfg-edit-ops.mjs?v=4-split-join";
+
 // Real, reversible geometry operations for the blue WorldForge MFG workbench.
 // Source meshes are never modified. Every operation creates a separate authored mesh.
 const finite=Number.isFinite;
@@ -149,22 +155,220 @@ export function buildLoopSubdivisionGeometry(positions,indices,{maxTriangles=120
  }
  return {positions:output,indices:outIndices,uvs:outputUvs,vertexCount:output.length/3,triangleCount:outIndices.length/3,subdivision:"Loop",levels:1};
 }
-export function createMfgGeometryVariant(B,scene,source,{operation="mirror",axis="x",offset=0,count=3,spacing=1,maxTriangles=120000}={}){
+export function createMfgGeometryVariant(B,scene,source,{operation="mirror",axis="x",offset=0,count=3,spacing=1,resolution=24,maxTriangles=120000,targetRatio=.5,preserveBoundary=true,preserveHardEdges=true}={}){
  if(!B?.Mesh||!B?.VertexData||!scene||!source?.getVerticesData||!source?.getIndices)throw new TypeError("Babylon.js scene and source mesh are required.");
  const positions=source.getVerticesData(B.VertexBuffer.PositionKind)||source.getVerticesData("position"),indices=source.getIndices(),uvs=source.getVerticesData(B.VertexBuffer.UVKind||"uv");
+ const faceMaterialIds=["qem-decimate","voxel-remesh","sdf-remesh","quad-remesh"].includes(operation)&&source.subMeshes?.length?Array.from({length:indices.length/3},(_,face)=>{const sub=source.subMeshes.find(s=>face*3>=s.indexStart&&face*3<s.indexStart+s.indexCount);return sub?.materialIndex??0;}):null;
  let data;
  if(operation==="mirror")data=buildMirroredGeometry(positions,indices,{axis,offset,uvs});
  else if(operation==="subdivision")data=buildLoopSubdivisionGeometry(positions,indices,{maxTriangles,uvs});
+ else if(operation==="voxel-remesh")data=buildVoxelRemeshGeometry(positions,indices,{resolution,maxTriangles,uvs,faceMaterialIds});
+ else if(operation==="sdf-remesh")data=buildSdfRemeshGeometry(positions,indices,{resolution,maxTriangles,uvs,faceMaterialIds});
+ else if(operation==="qem-decimate")data=buildQemDecimatedGeometry(positions,indices,{targetRatio,preserveBoundary,preserveHardEdges,uvs,faceMaterialIds,maxTriangles});
+ else if(operation==="quad-remesh")data=buildQuadRemeshGeometry(positions,indices,{resolution,uvs,faceMaterialIds,maxQuads:maxTriangles});
  else throw new RangeError("Use createMfgArrayVariants for the Array operation.");
  const mesh=new B.Mesh((source.name||"mesh")+" · "+operation.toUpperCase(),scene),vertexData=new B.VertexData();
+ let materialRanges=[];
+ if(data.faceMaterialIds?.length){
+  const grouped=new Map();for(let face=0;face<data.faceMaterialIds.length;face++){const materialIndex=data.faceMaterialIds[face],list=grouped.get(materialIndex)||[];list.push(...data.indices.slice(face*3,face*3+3));grouped.set(materialIndex,list);}
+  data.indices=[...grouped].sort((a,b)=>a[0]-b[0]).flatMap(([materialIndex,groupIndices])=>{const start=materialRanges.reduce((sum,r)=>sum+r.indexCount,0);materialRanges.push({materialIndex,indexStart:start,indexCount:groupIndices.length});return groupIndices;});
+ }
+ vertexData.positions=data.positions;vertexData.indices=data.indices;
+ const normals=[];B.VertexData.ComputeNormals(data.positions,data.indices,normals);vertexData.normals=normals;
+ if(data.uvs)vertexData.uvs=Array.from(data.uvs);
+ vertexData.applyToMesh(mesh,true);mesh.material=source.material||null;mesh.parent=source.parent||null;
+ if(materialRanges.length&&B.SubMesh?.AddToMesh){mesh.subMeshes.length=0;for(const range of materialRanges)B.SubMesh.AddToMesh(range.materialIndex,0,data.vertexCount,range.indexStart,range.indexCount,mesh);}
+ for(const key of ["position","rotation","scaling"])if(mesh[key]?.copyFrom&&source[key])mesh[key].copyFrom(source[key]);
+ mesh.isVisible=true;mesh.isPickable=source.isPickable;
+ const {positions:_positions,indices:_indices,uvs:_uvs,faceMaterialIds:_faceMaterialIds,quads:_quads,...geometrySummary}=data;
+ mesh.metadata={...(source.metadata||{}),worldForgeMfg:{operation,sourceMesh:source.name||"unnamed",reversible:true,...geometrySummary,uvCount:data.uvs?.length??0}};
+ return {mesh,...data};
+}
+
+
+export function createMfgExtrudeInsetVariant(B,scene,source,{faceIndices,distance=0,inset=0,maxTriangles=240000}={}){
+ if(!B?.Mesh||!B?.VertexData||!scene||!source?.getVerticesData||!source?.getIndices)throw new TypeError("Babylon.js scene and source mesh are required.");
+ const positions=source.getVerticesData(B.VertexBuffer.PositionKind)||source.getVerticesData("position"),indices=source.getIndices(),uvs=source.getVerticesData(B.VertexBuffer.UVKind||"uv");
+ const data=buildExtrudeInsetGeometry(positions,indices,{faceIndices,distance,inset,uvs,maxTriangles});
+ const mesh=new B.Mesh((source.name||"mesh")+" · EXTRUDE/INSET",scene),vertexData=new B.VertexData();
  vertexData.positions=data.positions;vertexData.indices=data.indices;
  const normals=[];B.VertexData.ComputeNormals(data.positions,data.indices,normals);vertexData.normals=normals;
  if(data.uvs)vertexData.uvs=Array.from(data.uvs);
  vertexData.applyToMesh(mesh,true);mesh.material=source.material||null;mesh.parent=source.parent||null;
  for(const key of ["position","rotation","scaling"])if(mesh[key]?.copyFrom&&source[key])mesh[key].copyFrom(source[key]);
  mesh.isVisible=true;mesh.isPickable=source.isPickable;
- const {positions:_positions,indices:_indices,uvs:_uvs,...geometrySummary}=data;
- mesh.metadata={...(source.metadata||{}),worldForgeMfg:{operation,sourceMesh:source.name||"unnamed",reversible:true,...geometrySummary,uvCount:data.uvs?.length??0}};
+ mesh.metadata={...(source.metadata||{}),worldForgeMfg:{operation:"extrude-inset",sourceMesh:source.name||"unnamed",reversible:true,selectedFaces:data.selectedFaces,boundaryEdges:data.boundaryEdges,extrudeDistance:data.extrudeDistance,insetDistance:data.insetDistance,uv0Transferred:!!data.uvs}};
+ return {mesh,...data};
+}
+
+
+export function createMfgBridgeEdgeLoopsVariant(B,scene,source,{loopA,loopB,maxTriangles=240000}={}){
+ if(!B?.Mesh||!B?.VertexData||!scene||!source?.getVerticesData||!source?.getIndices)throw new TypeError("Babylon.js scene and source mesh are required.");
+ const positions=source.getVerticesData(B.VertexBuffer.PositionKind)||source.getVerticesData("position"),indices=source.getIndices(),uvs=source.getVerticesData(B.VertexBuffer.UVKind||"uv");
+ const data=buildBridgeEdgeLoopsGeometry(positions,indices,{loopA,loopB,uvs,maxTriangles});
+ const mesh=new B.Mesh((source.name||"mesh")+" · BRIDGE EDGE LOOPS",scene),vertexData=new B.VertexData();
+ vertexData.positions=data.positions;vertexData.indices=data.indices;
+ const normals=[];B.VertexData.ComputeNormals(data.positions,data.indices,normals);vertexData.normals=normals;
+ if(data.uvs)vertexData.uvs=Array.from(data.uvs);
+ vertexData.applyToMesh(mesh,true);mesh.material=source.material||null;mesh.parent=source.parent||null;
+ for(const key of ["position","rotation","scaling"])if(mesh[key]?.copyFrom&&source[key])mesh[key].copyFrom(source[key]);
+ mesh.isVisible=true;mesh.isPickable=source.isPickable;
+ mesh.metadata={...(source.metadata||{}),worldForgeMfg:{operation:"bridge-edge-loops",sourceMesh:source.name||"unnamed",reversible:true,loopVertexCount:data.loopVertexCount,bridgedEdges:data.bridgedEdges,alignmentShift:data.alignmentShift,uv0Transferred:!!data.uvs}};
+ return {mesh,...data};
+}
+
+
+export function createMfgWeldMergeVariant(B,scene,source,{tolerance=1e-4,preserveUVSeams=true,preserveMaterialSeams=true,preserveBoundary=false,maxTriangles=240000}={}){
+ if(!B?.Mesh||!B?.VertexData||!scene||!source?.getVerticesData||!source?.getIndices)throw new TypeError("Babylon.js scene and source mesh are required.");
+ const positions=source.getVerticesData(B.VertexBuffer.PositionKind)||source.getVerticesData("position"),indices=source.getIndices(),uvs=source.getVerticesData(B.VertexBuffer.UVKind||"uv");
+ const faceCount=indices.length/3,faceMaterialIds=Array(faceCount).fill(0);
+ for(const sub of source.subMeshes||[]){const start=Math.floor(sub.indexStart/3),end=Math.min(faceCount,Math.ceil((sub.indexStart+sub.indexCount)/3));for(let face=start;face<end;face++)faceMaterialIds[face]=Number(sub.materialIndex)||0;}
+ const data=buildWeldMergeGeometry(positions,indices,{tolerance,uvs,faceMaterialIds,preserveUVSeams,preserveMaterialSeams,preserveBoundary,maxTriangles});
+ const mesh=new B.Mesh((source.name||"mesh")+" · WELD/MERGE",scene),vertexData=new B.VertexData();
+ vertexData.positions=data.positions;vertexData.indices=data.indices;
+ const normals=[];B.VertexData.ComputeNormals(data.positions,data.indices,normals);vertexData.normals=normals;
+ if(data.uvs)vertexData.uvs=Array.from(data.uvs);
+ vertexData.applyToMesh(mesh,true);mesh.material=source.material||null;mesh.parent=source.parent||null;
+ for(const key of ["position","rotation","scaling"])if(mesh[key]?.copyFrom&&source[key])mesh[key].copyFrom(source[key]);
+ if(B.SubMesh&&source.subMeshes?.length){
+  const groups=new Map();
+  for(let face=0;face<data.triangleCount;face++){const material=data.faceMaterialIds?.[face]??0,group=groups.get(material)||[];group.push(...data.indices.slice(face*3,face*3+3));groups.set(material,group);}
+  const ordered=[...groups.entries()].sort((a,b)=>a[0]-b[0]),flat=[];mesh.subMeshes=[];
+  for(const [material,triangles] of ordered){const start=flat.length;flat.push(...triangles);new B.SubMesh(material,0,data.vertexCount,start,triangles.length,mesh);}
+  mesh.setIndices(flat);
+ }
+ mesh.isVisible=true;mesh.isPickable=source.isPickable;
+ mesh.metadata={...(source.metadata||{}),worldForgeMfg:{operation:"weld-merge",sourceMesh:source.name||"unnamed",reversible:true,mergedVertices:data.mergedVertices,weldedGroups:data.weldedGroups,tolerance:data.tolerance,preserveUVSeams:data.preserveUVSeams,preserveMaterialSeams:data.preserveMaterialSeams,preserveBoundary:data.preserveBoundary,uv0Transferred:!!data.uvs,materialRegionsTransferred:!!data.faceMaterialIds}};
+ return {mesh,...data};
+}
+
+
+export function createMfgFillHolesVariant(B,scene,source,{loops,maxTriangles=240000,planarityRatio=.15}={}){
+ if(!B?.Mesh||!B?.VertexData||!scene||!source?.getVerticesData||!source?.getIndices)throw new TypeError("Babylon.js scene and source mesh are required.");
+ const positions=source.getVerticesData(B.VertexBuffer.PositionKind)||source.getVerticesData("position"),indices=source.getIndices(),uvs=source.getVerticesData(B.VertexBuffer.UVKind||"uv");
+ const data=buildFillHolesGeometry(positions,indices,{loops,uvs,maxTriangles,planarityRatio});
+ const mesh=new B.Mesh((source.name||"mesh")+" · FILL HOLES",scene),vertexData=new B.VertexData();
+ vertexData.positions=data.positions;vertexData.indices=data.indices;
+ const normals=[];B.VertexData.ComputeNormals(data.positions,data.indices,normals);vertexData.normals=normals;
+ if(data.uvs)vertexData.uvs=Array.from(data.uvs);
+ vertexData.applyToMesh(mesh,true);mesh.material=source.material||null;mesh.parent=source.parent||null;
+ for(const key of ["position","rotation","scaling"])if(mesh[key]?.copyFrom&&source[key])mesh[key].copyFrom(source[key]);
+ mesh.isVisible=true;mesh.isPickable=source.isPickable;
+ mesh.metadata={...(source.metadata||{}),worldForgeMfg:{operation:"fill-holes",sourceMesh:source.name||"unnamed",reversible:true,filledLoops:data.filledLoops,addedFaces:data.addedFaces,planarityRatio,uv0Transferred:!!data.uvs}};
+ return {mesh,...data};
+}
+
+
+
+function groupIndicesByMaterial(indices,faceMaterialIds){
+ const groups=new Map();
+ for(let face=0;face<indices.length/3;face++){const materialIndex=Number(faceMaterialIds?.[face]??0),list=groups.get(materialIndex)||[];list.push(...indices.slice(face*3,face*3+3));groups.set(materialIndex,list);}
+ const ordered=[],ranges=[];
+ for(const [materialIndex,triangles] of [...groups.entries()].sort((a,b)=>a[0]-b[0])){const start=ordered.length;ordered.push(...triangles);ranges.push({materialIndex,indexStart:start,indexCount:triangles.length});}
+ return {indices:ordered,ranges};
+}
+function attachMaterialRanges(B,mesh,ranges,vertexCount){
+ if(!B.SubMesh||!ranges.length)return;
+ mesh.subMeshes.length=0;
+ for(const range of ranges){if(B.SubMesh.AddToMesh)B.SubMesh.AddToMesh(range.materialIndex,0,vertexCount,range.indexStart,range.indexCount,mesh);else new B.SubMesh(range.materialIndex,0,vertexCount,range.indexStart,range.indexCount,mesh);}
+}
+function sourceFaceMaterialIds(source,faceCount){
+ const ids=Array(faceCount).fill(0);
+ for(const sub of source.subMeshes||[]){const start=Math.floor(sub.indexStart/3),end=Math.min(faceCount,Math.ceil((sub.indexStart+sub.indexCount)/3));for(let face=start;face<end;face++)ids[face]=Number(sub.materialIndex)||0;}
+ return ids;
+}
+export function createMfgSplitComponentsVariant(B,scene,source,{maxTriangles=240000}={}){
+ if(!B?.Mesh||!B?.VertexData||!scene||!source?.getVerticesData||!source?.getIndices)throw new TypeError("Babylon.js scene and source mesh are required.");
+ const positions=source.getVerticesData(B.VertexBuffer.PositionKind)||source.getVerticesData("position"),indices=source.getIndices(),uvs=source.getVerticesData(B.VertexBuffer.UVKind||"uv"),faceMaterialIds=sourceFaceMaterialIds(source,indices.length/3);
+ const data=buildSplitComponentsGeometry(positions,indices,{uvs,faceMaterialIds,maxTriangles}),meshes=[];
+ for(let index=0;index<data.components.length;index++){
+  const component=data.components[index],grouped=groupIndicesByMaterial(component.indices,component.faceMaterialIds),mesh=new B.Mesh((source.name||"mesh")+" · COMPONENT "+(index+1),scene),vertexData=new B.VertexData();
+  vertexData.positions=component.positions;vertexData.indices=grouped.indices;
+  const normals=[];B.VertexData.ComputeNormals(component.positions,grouped.indices,normals);vertexData.normals=normals;
+  if(component.uvs)vertexData.uvs=Array.from(component.uvs);
+  vertexData.applyToMesh(mesh,true);mesh.material=source.material||null;mesh.parent=source.parent||null;
+  for(const key of ["position","rotation","scaling"])if(mesh[key]?.copyFrom&&source[key])mesh[key].copyFrom(source[key]);
+  attachMaterialRanges(B,mesh,grouped.ranges,component.vertexCount);
+  mesh.isVisible=true;mesh.isPickable=source.isPickable;
+  mesh.metadata={...(source.metadata||{}),worldForgeMfg:{operation:"split-components",sourceMesh:source.name||"unnamed",componentIndex:index,componentCount:data.componentCount,sourceFaceIndices:component.sourceFaceIndices,reversible:true,uv0Transferred:!!component.uvs,materialRegionsTransferred:!!component.faceMaterialIds}};
+  meshes.push(mesh);
+ }
+ return {meshes,...data};
+}
+export function createMfgJoinMeshesVariant(B,scene,sources,{maxTriangles=240000}={}){
+ if(!B?.Mesh||!B?.VertexData||!B?.Vector3||!scene||!Array.isArray(sources)||sources.length<2)throw new TypeError("Babylon.js scene and at least two source meshes are required.");
+ const parent=sources[0].parent||null,materials=[],meshData=[];parent?.computeWorldMatrix?.(true);const parentWorld=parent?.getWorldMatrix?.(),parentInverse=parentWorld?B.Matrix.Invert(parentWorld):B.Matrix.Identity();
+ const addMaterial=material=>{let index=materials.indexOf(material);if(index<0){materials.push(material);index=materials.length-1;}return index;};
+ for(const source of sources){
+  if(!source?.getVerticesData||!source?.getIndices)throw new TypeError("Join source must be a Babylon indexed mesh.");
+  const sourcePositions=source.getVerticesData(B.VertexBuffer.PositionKind)||source.getVerticesData("position"),sourceIndices=source.getIndices(),sourceUvs=source.getVerticesData(B.VertexBuffer.UVKind||"uv");
+  if(!sourcePositions?.length||!sourceIndices?.length)throw new Error("Join source "+(source.name||"mesh")+" has no indexed geometry.");
+  source.computeWorldMatrix?.(true);parent?.computeWorldMatrix?.(true);
+  const world=source.getWorldMatrix(),localPositions=[];
+  for(let i=0;i<sourcePositions.length;i+=3){const worldPoint=B.Vector3.TransformCoordinates(new B.Vector3(sourcePositions[i],sourcePositions[i+1],sourcePositions[i+2]),world),localPoint=parent?B.Vector3.TransformCoordinates(worldPoint,parentInverse):worldPoint;localPositions.push(localPoint.x,localPoint.y,localPoint.z);}
+  const localMaterials=B.MultiMaterial&&source.material instanceof B.MultiMaterial?source.material.subMaterials:[source.material||null],materialMap=localMaterials.map(addMaterial),faceMaterialIds=Array(sourceIndices.length/3).fill(materialMap[0]??0);
+  for(const sub of source.subMeshes||[]){const localIndex=Math.max(0,Number(sub.materialIndex)||0),globalIndex=materialMap[localIndex]??materialMap[0]??0,start=Math.floor(sub.indexStart/3),end=Math.min(faceMaterialIds.length,Math.ceil((sub.indexStart+sub.indexCount)/3));for(let face=start;face<end;face++)faceMaterialIds[face]=globalIndex;}
+  meshData.push({positions:localPositions,indices:sourceIndices,uvs:sourceUvs,faceMaterialIds});
+ }
+ if(materials.length>1&&!B.MultiMaterial)throw new Error("Joining meshes with different materials requires Babylon MultiMaterial.");
+ const data=buildJoinMeshesGeometry(meshData,{maxTriangles}),grouped=groupIndicesByMaterial(data.indices,data.faceMaterialIds),mesh=new B.Mesh("JOINED · "+sources.length+" MESHES",scene),vertexData=new B.VertexData();
+ vertexData.positions=data.positions;vertexData.indices=grouped.indices;
+ const normals=[];B.VertexData.ComputeNormals(data.positions,grouped.indices,normals);vertexData.normals=normals;
+ if(data.uvs)vertexData.uvs=Array.from(data.uvs);
+ vertexData.applyToMesh(mesh,true);mesh.parent=parent;
+ if(materials.length>1){const multi=new B.MultiMaterial(mesh.name+" · materials",scene);multi.subMaterials=materials;mesh.material=multi;}else mesh.material=materials[0]||null;
+ attachMaterialRanges(B,mesh,grouped.ranges,data.vertexCount);
+ mesh.isVisible=true;mesh.isPickable=sources.some(source=>source.isPickable);
+ mesh.metadata={worldForgeMfg:{operation:"join-meshes",sourceMeshes:sources.map(source=>source.name||"unnamed"),sourceCount:sources.length,reversible:true,uv0Mode:data.uv0Mode,materialCount:materials.length,materialRegionsTransferred:true}};
+ return {mesh,...data,sourceMeshes:sources};
+}
+
+export function createMfgBooleanVariant(B,scene,source,operand,{operation="union",maxPolygons=120000}={}){
+ if(!B?.Mesh||!B?.VertexData||!B?.Vector3||!scene||!source?.getVerticesData||!operand?.getVerticesData)throw new TypeError("Babylon.js scene and two source meshes are required.");
+ if(source===operand)throw new Error("Boolean requires two different mesh operands.");
+ const parent=source.parent||null;
+ const toParentPositions=mesh=>{
+  mesh.computeWorldMatrix?.(true);parent?.computeWorldMatrix?.(true);
+  const world=mesh.getWorldMatrix(),inverse=parent?B.Matrix.Invert(parent.getWorldMatrix()):B.Matrix.Identity();
+  const values=mesh.getVerticesData(B.VertexBuffer.PositionKind)||mesh.getVerticesData("position");
+  if(!values?.length)throw new Error("Boolean operand has no position data.");
+  const output=[];
+  for(let i=0;i<values.length;i+=3){
+   const worldPoint=B.Vector3.TransformCoordinates(new B.Vector3(values[i],values[i+1],values[i+2]),world);
+   const localPoint=parent?B.Vector3.TransformCoordinates(worldPoint,inverse):worldPoint;
+   output.push(localPoint.x,localPoint.y,localPoint.z);
+  }
+  return output;
+ };
+ const sourceIndices=source.getIndices(),operandIndices=operand.getIndices();
+ if(!sourceIndices?.length||!operandIndices?.length)throw new Error("Boolean operands must be indexed triangle meshes.");
+ const sourceUvs=source.getVerticesData(B.VertexBuffer.UVKind||"uv"),operandUvs=operand.getVerticesData(B.VertexBuffer.UVKind||"uv");
+ const data=buildBooleanGeometry(toParentPositions(source),sourceIndices,toParentPositions(operand),operandIndices,{operation,maxPolygons,sourceUvs,operandUvs});
+ const mesh=new B.Mesh((source.name||"mesh")+" · BOOLEAN "+operation.toUpperCase(),scene);
+ const materials=[];for(const material of [source.material,operand.material])if(material&&!materials.includes(material))materials.push(material);
+ let materialRanges=[];
+ if(materials.length>1){
+  const grouped=new Map();
+  for(let face=0;face<data.faceMaterialIds.length;face++){
+   const original=data.faceMaterialIds[face]===0?source.material:operand.material,index=Math.max(0,materials.indexOf(original));
+   const list=grouped.get(index)||[];list.push(...data.indices.slice(face*3,face*3+3));grouped.set(index,list);
+  }
+  const ordered=[],orderedMaterials=[];
+  for(const [materialIndex,groupIndices] of [...grouped].sort((a,b)=>a[0]-b[0])){
+   const start=ordered.length;ordered.push(...groupIndices);orderedMaterials.push(...Array(groupIndices.length/3).fill(materialIndex));
+   materialRanges.push({materialIndex,indexStart:start,indexCount:groupIndices.length});
+  }
+  data.indices=ordered;data.faceMaterialIds=orderedMaterials;
+ }
+ const vertexData=new B.VertexData();vertexData.positions=data.positions;vertexData.indices=data.indices;if(data.uvs)vertexData.uvs=Array.from(data.uvs);
+ const normals=[];B.VertexData.ComputeNormals(data.positions,data.indices,normals);vertexData.normals=normals;vertexData.applyToMesh(mesh,true);
+ mesh.parent=parent;mesh.material=source.material||null;
+ if(materials.length>1&&B.MultiMaterial){
+  const multi=new B.MultiMaterial(mesh.name+" · materials",scene);multi.subMaterials=materials;mesh.material=multi;
+  mesh.subMeshes.length=0;for(const range of materialRanges)B.SubMesh.AddToMesh(range.materialIndex,0,data.vertexCount,range.indexStart,range.indexCount,mesh);
+ }
+ mesh.isVisible=true;mesh.isPickable=source.isPickable;
+ mesh.metadata={...(source.metadata||{}),worldForgeMfg:{operation:data.operation,sourceMesh:source.name||"unnamed",operandMesh:operand.name||"unnamed",reversible:true,triangleCount:data.triangleCount,polygonCount:data.polygonCount,limitations:data.limitations,uvTransferred:data.uv0Transferred,uv0Mode:data.uv0Mode}};
  return {mesh,...data};
 }
 export function createMfgArrayVariants(B,scene,source,options={}){

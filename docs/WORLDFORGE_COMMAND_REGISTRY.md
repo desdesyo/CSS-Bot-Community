@@ -14,6 +14,12 @@
 
 При использовании команды Ultimate имеет приоритет как единый объединённый план. Старые команды `тз ремастер` и `тз интеграция` и их документы сохраняются для истории и точечной работы, но не запускаются дополнительно автоматически.
 
+## Постоянный реестр операций модельера
+
+Полный список требований, фактических статусов, ограничений и порядка разработки находится в [WORLDFORGE_MODELING_TOOLS_ROADMAP.md](WORLDFORGE_MODELING_TOOLS_ROADMAP.md). Этот реестр обязателен при выборе следующей операции: статус подтверждается кодом, профильными тестами и live acceptance, а не только наличием пункта в ТЗ.
+
+Текущая последовательность P0 в рабочей ветке: Voxel Remesh, SDF Remesh, QEM Decimate и Quad Remesh прошли dedicated browser smoke на временных моделях; остаются quality limits на сложных production meshes (thin features, silhouette budget, edge-flow guides). Boolean CSG (Union / Difference / Intersection) реализован через BSP, но остаётся в работе из-за UV0 transfer и self-intersection/coplanar edge cases. P0.6a Extrude / Inset, P0.6b Bridge Edge Loops, P0.6c Weld / Merge Vertices и P0.6d Fill Holes реализованы, подключены к UI и typed Command Center и приняты с документированными ограничениями. Все девять операций прошли dedicated browser smoke на временных mesh без page errors; профильный pipeline — 480/480 PASS. Следующие незавершённые P0: завершить Boolean CSG и полноценные Split / Join Components. Исходный TEC-9 R4 не используется; изменения остаются в feature PR, MAIN не менялся.
+
 ## `тз ремастер`
 
 Запускает реализацию [WORLDFORGE_REMASTER_TZ.md](WORLDFORGE_REMASTER_TZ.md).

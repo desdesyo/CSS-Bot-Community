@@ -1,7 +1,7 @@
 // Persistent, typed command language for the WorldForge modeler.
 // Commands describe intent and parameters; the modeler owns the meaning and execution.
 export const WORLDFORGE_COMMAND_SCHEMA = "solo.worldforge.command/v1";
-export const WORLDFORGE_COMMAND_DB_VERSION = "1.2.0";
+export const WORLDFORGE_COMMAND_DB_VERSION = "1.9.0";
 
 const clone=value=>structuredClone(value);
 const plain=value=>!!value&&typeof value==="object"&&!Array.isArray(value);
@@ -81,7 +81,17 @@ export const WORLDFORGE_COMMAND_TEMPLATES=Object.freeze([
  {id:"group.bind",command:"GROUP.BIND",label:"Создать группу деталей",category:"structure",template:{op:"GROUP.BIND",groupId:"upper-assembly",label:"Верхняя сборка",parts:["receiver","bolt","barrel"]},description:"Создать именованную группу из уже размеченных деталей."},
  {id:"group.select",command:"GROUP.SELECT",label:"Выбрать группу",category:"selection",template:{op:"GROUP.SELECT",target:"upper-assembly"},description:"Выбрать набор деталей для общей операции."},
  {id:"transform.apply",command:"TRANSFORM.APPLY",label:"Точное положение и размер",category:"transform",template:{op:"TRANSFORM.APPLY",target:"barrel",space:"model",position:{x:0,y:0,z:0},rotationDeg:{x:0,y:0,z:0},scale:{x:1,y:1,z:1},mode:"absolute"},description:"Переместить, повернуть и масштабировать деталь в локальной или мировой системе координат."},
+ {id:"geometry.boolean",command:"GEOMETRY.BOOLEAN",label:"Boolean CSG · Union / Difference / Intersection",category:"geometry",template:{op:"GEOMETRY.BOOLEAN",target:"body",operand:"cutter",operation:"difference",maxPolygons:120000},description:"Реальный BSP CSG по двум закрытым manifold-мешам. Исходные детали сохраняются; результат создаётся отдельным мешем."},
+ {id:"geometry.extrudeInset",command:"GEOMETRY.EXTRUDE_INSET",label:"Extrude / Inset · выбранные грани",category:"geometry",template:{op:"GEOMETRY.EXTRUDE_INSET",target:"selected",faceIndices:[0],distance:0.2,inset:0,maxTriangles:240000},description:"Выдавливание и inset выбранной связной области граней с замкнутыми боковыми стенками, UV0 и отдельной обратимой копией."},
+ {id:"geometry.bridgeLoops",command:"GEOMETRY.BRIDGE_LOOPS",label:"Bridge Edge Loops · соединить контуры",category:"geometry",template:{op:"GEOMETRY.BRIDGE_LOOPS",target:"selected",loopA:[0,1,2],loopB:[3,4,5],maxTriangles:240000},description:"Соединяет два обнаруженных граничных контура одинакового числа вершин, автоматически выравнивает соответствие и проверяет winding."},
+ {id:"geometry.weldMerge",command:"GEOMETRY.WELD_MERGE",label:"Weld / Merge Vertices · слить близкие вершины",category:"geometry",template:{op:"GEOMETRY.WELD_MERGE",target:"selected",tolerance:0.0001,preserveUVSeams:true,preserveMaterialSeams:true,preserveBoundary:false,maxTriangles:240000},description:"Spatial-hash merge по tolerance с защитой UV/material seams и опцией сохранения boundary; коллапс граней и дублирующиеся faces блокируются."},
+ {id:"geometry.fillHoles",command:"GEOMETRY.FILL_HOLES",label:"Fill Holes · закрыть отверстия",category:"geometry",template:{op:"GEOMETRY.FILL_HOLES",target:"selected",loops:[[0,1,2]],planarityRatio:0.15,maxTriangles:240000},description:"Закрывает только выбранные обнаруженные замкнутые boundary loops веерной триангуляцией; неплоские отверстия и вырожденные caps блокируются."},
+ {id:"geometry.splitComponents",command:"GEOMETRY.SPLIT_COMPONENTS",label:"Split Components · отделить компоненты",category:"geometry",template:{op:"GEOMETRY.SPLIT_COMPONENTS",target:"selected",maxTriangles:240000},description:"Разделяет исходный mesh на независимые connected components с сохранением UV0, material IDs и transforms."},
+ {id:"geometry.joinMeshes",command:"GEOMETRY.JOIN_MESHES",label:"Join Meshes · объединить объекты",category:"geometry",template:{op:"GEOMETRY.JOIN_MESHES",targets:["mesh-a","mesh-b"],maxTriangles:240000},description:"Объединяет два или более выбранных mesh в один общий parent-space mesh, сохраняя world transforms, UV0 и material regions."},
  {id:"geometry.bevel",command:"GEOMETRY.BEVEL",label:"Скруглить рёбра геометрией",category:"geometry",template:{op:"GEOMETRY.BEVEL",target:"receiver",width:0.02},description:"Не разрушительный Bevel в стеке. Ширина в единицах модели; ограничения топологии проверяются исполнителем."},
+ {id:"geometry.remesh",command:"GEOMETRY.REMESH",label:"Перестроить сетку · Voxel / SDF",category:"geometry",template:{op:"GEOMETRY.REMESH",target:"selected",method:"voxel",resolution:24},description:"Создать отдельную voxel- или SDF-сетку с bounded resolution 8–48."},
+ {id:"geometry.decimate",command:"GEOMETRY.DECIMATE",label:"QEM Decimate",category:"geometry",template:{op:"GEOMETRY.DECIMATE",target:"selected",targetRatio:0.5,preserveBoundary:true,preserveHardEdges:true},description:"Собственный bounded QEM edge-collapse с контролем целевого числа полигонов и защитой границ/жёстких рёбер."},
+ {id:"geometry.quadRemesh",command:"GEOMETRY.QUAD_REMESH",label:"Quad Remesh · All Quad",category:"geometry",template:{op:"GEOMETRY.QUAD_REMESH",target:"selected",maxQuads:240000,resolution:24},description:"Создаёт связанную all-quad topology из треугольных патчей; это не field-aligned edge-flow retopology."},
  {id:"geometry.deform",command:"GEOMETRY.DEFORM",label:"Точная локальная деформация",category:"geometry",template:{op:"GEOMETRY.DEFORM",target:"receiver",space:"model",deformMode:"translate",region:{shape:"box",min:{x:-0.2,y:0,z:-0.1},max:{x:0.2,y:0.4,z:0.1}},vector:{x:0,y:0.02,z:0},falloff:0.03},description:"Деформация только вершин внутри заданного box/sphere региона, с точным вектором и плавным falloff."},
  {id:"geometry.subdivide",command:"GEOMETRY.SUBDIVIDE",label:"Увеличить плотность сетки",category:"geometry",template:{op:"GEOMETRY.SUBDIVIDE",target:"grip",levels:1},description:"Loop subdivision, 1–3 уровня; не заменяет контролируемую деформацию формы."},
  {id:"geometry.mirror",command:"GEOMETRY.MIRROR",label:"Отразить деталь",category:"geometry",template:{op:"GEOMETRY.MIRROR",target:"receiver",axis:"x",offset:0},description:"Отражение относительно указанной локальной оси и координаты."},
@@ -134,8 +144,16 @@ export const WORLDFORGE_COMMAND_CAPABILITIES=Object.freeze({
  "AUDIT.TOPOLOGY":{status:"implemented",mutates:false},
  "BATCH.RUN":{status:"implemented",mutates:true},
  "GEOMETRY.DEFORM":{status:"implemented",mutates:true,stage:["blockout","high-poly"]},
- "GEOMETRY.BOOLEAN":{status:"blocked-until-csg-backend",mutates:true,reason:"CSG-движок не подключён; команда не будет подменена примитивами."},
- "GEOMETRY.REMESH":{status:"blocked-until-remesh-backend",mutates:true,reason:"Нет валидированного remesh backend."},
+ "GEOMETRY.BOOLEAN":{status:"implemented",mutates:true,stage:["blockout","high-poly"]},
+ "GEOMETRY.EXTRUDE_INSET":{status:"implemented",mutates:true,stage:["blockout","high-poly"]},
+ "GEOMETRY.BRIDGE_LOOPS":{status:"implemented",mutates:true,stage:["blockout","high-poly"]},
+ "GEOMETRY.WELD_MERGE":{status:"implemented",mutates:true,stage:["blockout","high-poly"]},
+ "GEOMETRY.FILL_HOLES":{status:"implemented",mutates:true,stage:["blockout","high-poly"]},
+ "GEOMETRY.SPLIT_COMPONENTS":{status:"implemented",mutates:true,stage:["blockout","high-poly"]},
+ "GEOMETRY.JOIN_MESHES":{status:"implemented",mutates:true,stage:["blockout","high-poly"]},
+ "GEOMETRY.REMESH":{status:"implemented",mutates:true,stage:["blockout","high-poly"]},
+ "GEOMETRY.DECIMATE":{status:"implemented",mutates:true,stage:["blockout","high-poly"]},
+ "GEOMETRY.QUAD_REMESH":{status:"implemented",mutates:true,stage:["blockout","high-poly"]},
  "MATERIAL.TEXTURE":{status:"blocked-until-texture-layer-tool",mutates:true,reason:"Назначение готового PBR материала доступно; локальное рисование/маски требуют отдельного texture-layer инструмента."},
  "INSPECT.RENDER":{status:"blocked-until-render-capture-adapter",mutates:false,reason:"Для гарантированного снимка нужен отдельный capture adapter с подтверждением сохранённого кадра."}
 });
@@ -168,7 +186,17 @@ export function validateWorldForgeCommand(command,{allowBatch=true}={}){
   "GROUP.BIND":["groupId","label","parts","aliases"],
   "GROUP.SELECT":["target"],
   "TRANSFORM.APPLY":["target","space","position","rotationDeg","scale","mode"],
+  "GEOMETRY.BOOLEAN":["target","operand","operation","maxPolygons"],
+  "GEOMETRY.EXTRUDE_INSET":["target","faceIndices","distance","inset","maxTriangles"],
+  "GEOMETRY.BRIDGE_LOOPS":["target","loopA","loopB","maxTriangles"],
+  "GEOMETRY.WELD_MERGE":["target","tolerance","preserveUVSeams","preserveMaterialSeams","preserveBoundary","maxTriangles"],
+  "GEOMETRY.FILL_HOLES":["target","loops","planarityRatio","maxTriangles"],
+  "GEOMETRY.SPLIT_COMPONENTS":["target","maxTriangles"],
+  "GEOMETRY.JOIN_MESHES":["targets","maxTriangles"],
   "GEOMETRY.BEVEL":["target","width"],
+  "GEOMETRY.REMESH":["target","method","resolution"],
+  "GEOMETRY.DECIMATE":["target","targetRatio","preserveBoundary","preserveHardEdges"],
+  "GEOMETRY.QUAD_REMESH":["target","maxQuads","resolution"],
   "GEOMETRY.SUBDIVIDE":["target","levels"],
   "GEOMETRY.MIRROR":["target","axis","offset"],
   "GEOMETRY.ARRAY":["target","axis","count","spacing"],
@@ -208,8 +236,20 @@ export function validateWorldForgeCommand(command,{allowBatch=true}={}){
   if(command.scale){finiteVector(command.scale,"scale");if(Object.values(command.scale).some(v=>v===0))throw new RangeError("Scale components cannot be zero.");}
   if(!["absolute","relative"].includes(command.mode||"absolute"))throw new TypeError("Transform mode must be absolute or relative.");
  }
- if(["GEOMETRY.BEVEL","GEOMETRY.SUBDIVIDE","GEOMETRY.MIRROR","GEOMETRY.ARRAY","GEOMETRY.DEFORM"].includes(op)&&!command.target)throw new TypeError(op+" requires target.");
+ if(["GEOMETRY.BOOLEAN","GEOMETRY.EXTRUDE_INSET","GEOMETRY.BRIDGE_LOOPS","GEOMETRY.WELD_MERGE","GEOMETRY.FILL_HOLES","GEOMETRY.SPLIT_COMPONENTS","GEOMETRY.JOIN_MESHES","GEOMETRY.BEVEL","GEOMETRY.REMESH","GEOMETRY.DECIMATE","GEOMETRY.QUAD_REMESH","GEOMETRY.SUBDIVIDE","GEOMETRY.MIRROR","GEOMETRY.ARRAY","GEOMETRY.DEFORM"].includes(op)&&op!=="GEOMETRY.JOIN_MESHES"&&!command.target)throw new TypeError(op+" requires target.");
+ if(op==="GEOMETRY.SPLIT_COMPONENTS"&&command.maxTriangles!==undefined&&(!Number.isInteger(command.maxTriangles)||command.maxTriangles<1||command.maxTriangles>1000000))throw new RangeError("Split Components maxTriangles must be 1..1000000.");
+ if(op==="GEOMETRY.JOIN_MESHES"){if(!Array.isArray(command.targets)||command.targets.length<2||command.targets.length>1000||command.targets.some(target=>typeof target!=="string"||!target.trim())||new Set(command.targets).size!==command.targets.length)throw new TypeError("GEOMETRY.JOIN_MESHES requires at least two unique target mesh IDs.");if(command.maxTriangles!==undefined&&(!Number.isInteger(command.maxTriangles)||command.maxTriangles<1||command.maxTriangles>1000000))throw new RangeError("Join Meshes maxTriangles must be 1..1000000.");}
+ if(op==="GEOMETRY.FILL_HOLES"){if(!Array.isArray(command.loops)||!command.loops.length||command.loops.length>1000)throw new RangeError("GEOMETRY.FILL_HOLES requires one or more boundary loops.");const seen=new Set();for(const loop of command.loops){if(!Array.isArray(loop)||loop.length<3||loop.length>100000||loop.some(id=>!Number.isInteger(id)||id<0||seen.has(id))||new Set(loop).size!==loop.length)throw new RangeError("Fill Holes requires disjoint loops with at least three unique non-negative vertex indices.");for(const id of loop)seen.add(id);}if(command.planarityRatio!==undefined&&(!Number.isFinite(command.planarityRatio)||command.planarityRatio<=0||command.planarityRatio>.5))throw new RangeError("Fill Holes planarityRatio must be within (0, 0.5].");if(command.maxTriangles!==undefined&&(!Number.isInteger(command.maxTriangles)||command.maxTriangles<1||command.maxTriangles>1000000))throw new RangeError("Fill Holes maxTriangles must be 1..1000000.");}
+ if(op==="GEOMETRY.WELD_MERGE"){if(command.tolerance!==undefined&&(!Number.isFinite(command.tolerance)||command.tolerance<=0||command.tolerance>1))throw new RangeError("Weld tolerance must be greater than 0 and no more than 1.");for(const key of ["preserveUVSeams","preserveMaterialSeams","preserveBoundary"])if(command[key]!==undefined&&typeof command[key]!=="boolean")throw new TypeError(key+" must be boolean.");if(command.maxTriangles!==undefined&&(!Number.isInteger(command.maxTriangles)||command.maxTriangles<1||command.maxTriangles>1000000))throw new RangeError("Weld maxTriangles must be 1..1000000.");}
+ if(op==="GEOMETRY.BRIDGE_LOOPS"){for(const key of ["loopA","loopB"]){const loop=command[key];if(!Array.isArray(loop)||loop.length<3||loop.length>100000||loop.some(id=>!Number.isInteger(id)||id<0)||new Set(loop).size!==loop.length)throw new RangeError("GEOMETRY.BRIDGE_LOOPS requires two unique boundary loops with at least three non-negative vertex indices.");}if(command.loopA.length!==command.loopB.length)throw new RangeError("Bridge Edge Loops requires matching vertex counts.");if(command.loopA.some(id=>command.loopB.includes(id)))throw new RangeError("Bridge loops must not share vertices.");if(command.maxTriangles!==undefined&&(!Number.isInteger(command.maxTriangles)||command.maxTriangles<1||command.maxTriangles>1000000))throw new RangeError("Bridge maxTriangles must be 1..1000000.");}
+ if(op==="GEOMETRY.EXTRUDE_INSET"){if(!Array.isArray(command.faceIndices)||!command.faceIndices.length||command.faceIndices.length>100000||command.faceIndices.some(face=>!Number.isInteger(face)||face<0))throw new RangeError("GEOMETRY.EXTRUDE_INSET requires faceIndices[] with non-negative zero-based triangle indices.");if(command.distance!==undefined&&(!Number.isFinite(command.distance)||Math.abs(command.distance)>100))throw new RangeError("Extrude distance must be finite and within ±100.");if(command.inset!==undefined&&(!Number.isFinite(command.inset)||command.inset<0||command.inset>100))throw new RangeError("Inset distance must be between 0 and 100.");if(Math.abs(command.distance||0)<1e-10&&(command.inset||0)<1e-10)throw new RangeError("Extrude / Inset requires a non-zero distance or inset.");if(command.maxTriangles!==undefined&&(!Number.isInteger(command.maxTriangles)||command.maxTriangles<1||command.maxTriangles>1000000))throw new RangeError("Extrude / Inset maxTriangles must be 1..1000000.");}
+ if(op==="GEOMETRY.BOOLEAN"){if(typeof command.operand!=="string"||!command.operand.trim()||command.operand===command.target)throw new TypeError("GEOMETRY.BOOLEAN requires a distinct operand target.");if(!["union","difference","intersection"].includes(command.operation))throw new RangeError("Boolean operation must be union, difference or intersection.");if(command.maxPolygons!==undefined&&(!Number.isInteger(command.maxPolygons)||command.maxPolygons<4||command.maxPolygons>240000))throw new RangeError("Boolean maxPolygons must be an integer from 4 to 240000.");}
  if(op==="GEOMETRY.BEVEL"&&(!Number.isFinite(command.width)||command.width<=0))throw new RangeError("Bevel width must be a positive model-space distance.");
+ if(op==="GEOMETRY.REMESH"&&!["voxel","sdf"].includes(command.method))throw new RangeError("GEOMETRY.REMESH method must be voxel or sdf; quad remesh is separate.");
+ if(op==="GEOMETRY.REMESH"&&(!Number.isInteger(command.resolution)||command.resolution<8||command.resolution>48))throw new RangeError("Remesh resolution must be an integer from 8 to 48.");
+ if(op==="GEOMETRY.DECIMATE"&&(!Number.isFinite(command.targetRatio)||command.targetRatio<=0||command.targetRatio>=1))throw new RangeError("QEM targetRatio must be between 0 and 1.");
+ if(op==="GEOMETRY.QUAD_REMESH"&&command.maxQuads!==undefined&&(!Number.isInteger(command.maxQuads)||command.maxQuads<3||command.maxQuads>240000))throw new RangeError("Quad Remesh maxQuads must be an integer from 3 to 240000.");
+ if(op==="GEOMETRY.QUAD_REMESH"&&command.resolution!==undefined&&(!Number.isInteger(command.resolution)||command.resolution<8||command.resolution>48))throw new RangeError("Quad Remesh resolution must be an integer from 8 to 48.");
  if(op==="GEOMETRY.SUBDIVIDE"&&(!Number.isInteger(command.levels)||command.levels<1||command.levels>3))throw new RangeError("Subdivision levels must be 1..3.");
  if(op==="GEOMETRY.DEFORM"){
   if(command.space!==undefined&&!["local","model"].includes(command.space))throw new TypeError("GEOMETRY.DEFORM space must be local|model.");

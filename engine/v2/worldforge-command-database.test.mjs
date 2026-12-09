@@ -89,11 +89,35 @@ test("command lookup returns detached templates",()=>{
  a.template.width=99;
  assert.notEqual(getWorldForgeCommandTemplate("geometry.bevel").template.width,99);
  assert.equal(getWorldForgeCommandTemplate("GEOMETRY.BEVEL").id,"geometry.bevel");
+ assert.equal(getWorldForgeCommandTemplate("geometry.remesh").template.target,"selected");
 });
 
 test("typed transform, geometry, material and batch commands validate",()=>{
  assert.equal(validateWorldForgeCommand({op:"TRANSFORM.APPLY",target:"barrel",space:"local",position:{x:0,y:0,z:1},rotationDeg:{x:0,y:0,z:0},scale:{x:1,y:1,z:1}}).ok,true);
  assert.equal(validateWorldForgeCommand({op:"GEOMETRY.BEVEL",target:"receiver",width:.02}).ok,true);
+ assert.equal(validateWorldForgeCommand({op:"GEOMETRY.BOOLEAN",target:"body",operand:"cutter",operation:"difference"}).ok,true);
+ assert.equal(validateWorldForgeCommand({op:"GEOMETRY.EXTRUDE_INSET",target:"receiver",faceIndices:[0,1],distance:.2,inset:.05}).ok,true);
+ assert.equal(validateWorldForgeCommand({op:"GEOMETRY.BRIDGE_LOOPS",target:"receiver",loopA:[0,1,2],loopB:[3,4,5]}).ok,true);
+ assert.equal(validateWorldForgeCommand({op:"GEOMETRY.WELD_MERGE",target:"receiver",tolerance:.0001,preserveUVSeams:true,preserveMaterialSeams:true}).ok,true);
+ assert.equal(validateWorldForgeCommand({op:"GEOMETRY.FILL_HOLES",target:"receiver",loops:[[0,1,2],[3,4,5]]}).ok,true);
+ assert.equal(validateWorldForgeCommand({op:"GEOMETRY.SPLIT_COMPONENTS",target:"receiver",maxTriangles:240000}).ok,true);
+ assert.equal(validateWorldForgeCommand({op:"GEOMETRY.JOIN_MESHES",targets:["mesh-a","mesh-b"],maxTriangles:240000}).ok,true);
+ assert.equal(WORLDFORGE_COMMAND_DB_VERSION,"1.9.0");
+ assert.equal(WORLDFORGE_COMMAND_CAPABILITIES["GEOMETRY.SPLIT_COMPONENTS"].status,"implemented");
+ assert.equal(WORLDFORGE_COMMAND_CAPABILITIES["GEOMETRY.JOIN_MESHES"].status,"implemented");
+ assert.equal(WORLDFORGE_COMMAND_CAPABILITIES["GEOMETRY.FILL_HOLES"].status,"implemented");
+ assert.equal(WORLDFORGE_COMMAND_CAPABILITIES["GEOMETRY.WELD_MERGE"].status,"implemented");
+ assert.equal(WORLDFORGE_COMMAND_CAPABILITIES["GEOMETRY.BRIDGE_LOOPS"].status,"implemented");
+ assert.equal(WORLDFORGE_COMMAND_CAPABILITIES["GEOMETRY.EXTRUDE_INSET"].status,"implemented");
+ assert.equal(WORLDFORGE_COMMAND_CAPABILITIES["GEOMETRY.BOOLEAN"].status,"implemented");
+ assert.equal(validateWorldForgeCommand({op:"GEOMETRY.REMESH",target:"test-cube",method:"voxel",resolution:24}).ok,true);
+ assert.equal(WORLDFORGE_COMMAND_CAPABILITIES["GEOMETRY.REMESH"].status,"implemented");
+ assert.equal(validateWorldForgeCommand({op:"GEOMETRY.REMESH",target:"test-cube",method:"sdf",resolution:24}).ok,true);
+ assert.equal(validateWorldForgeCommand({op:"GEOMETRY.DECIMATE",target:"test-cube",targetRatio:.5}).ok,true);
+ assert.throws(()=>validateWorldForgeCommand({op:"GEOMETRY.DECIMATE",target:"test-cube",targetRatio:1}),/targetRatio/i);
+ assert.equal(validateWorldForgeCommand({op:"GEOMETRY.QUAD_REMESH",target:"test-cube",maxQuads:240000,resolution:24}).ok,true);
+ assert.equal(WORLDFORGE_COMMAND_CAPABILITIES["GEOMETRY.QUAD_REMESH"].status,"implemented");
+ assert.throws(()=>validateWorldForgeCommand({op:"GEOMETRY.REMESH",target:"test-cube",method:"voxel",resolution:7}),/resolution/i);
  assert.equal(validateWorldForgeCommand({op:"GEOMETRY.SUBDIVIDE",target:"receiver",levels:2}).ok,true);
  assert.equal(validateWorldForgeCommand({op:"MATERIAL.ASSIGN",target:"receiver",name:"steel",baseColor:"#777777",roughness:.4,metallic:.8}).ok,true);
  assert.equal(validateWorldForgeCommand({op:"BATCH.RUN",commands:[{op:"PART.SELECT",target:"receiver"},{op:"INSPECT.COMPONENT",target:"receiver"}]}).ok,true);
@@ -103,11 +127,26 @@ test("unsafe, ambiguous and unsupported commands fail closed",()=>{
  assert.equal(validateWorldForgeCommand({op:"GEOMETRY.DEFORM",target:"receiver",deformMode:"translate",region:{shape:"box",min:{x:-1,y:-1,z:-1},max:{x:1,y:1,z:1}},vector:{x:0,y:.1,z:0},falloff:.05}).ok,true);
  assert.throws(()=>validateWorldForgeCommand({op:"GEOMETRY.DEFORM",target:"receiver",deformMode:"translate",region:{shape:"box",min:{x:1,y:1,z:1},max:{x:0,y:0,z:0}},vector:{x:0,y:.1,z:0},falloff:.05}),/min must be below max/);
  assert.throws(()=>validateWorldForgeCommand({op:"GEOMETRY.BEVEL",target:"receiver",width:-1}),/positive/);
+ assert.throws(()=>validateWorldForgeCommand({op:"GEOMETRY.BOOLEAN",target:"body",operand:"body",operation:"union"}),/distinct operand/);
+ assert.throws(()=>validateWorldForgeCommand({op:"GEOMETRY.BOOLEAN",target:"body",operand:"cutter",operation:"xor"}),/union, difference or intersection/);
  assert.throws(()=>validateWorldForgeCommand({op:"TRANSFORM.APPLY",target:"receiver",space:"local",position:{x:0,y:NaN,z:0}}),/finite/);
  assert.throws(()=>validateWorldForgeCommand({op:"MATERIAL.ASSIGN",target:"receiver",name:"steel",baseColor:"red",roughness:2,metallic:0}),/#RRGGBB/);
  assert.throws(()=>validateWorldForgeCommand({op:"BATCH.RUN",commands:[{op:"BATCH.RUN",commands:[{op:"PART.LIST"}]}]}),/Nested|Вложенные/);
  assert.throws(()=>validateWorldForgeCommand({op:"DELETE.EVERYTHING"}),/Неизвестная команда/);
  assert.throws(()=>validateWorldForgeCommand({op:"GEOMETRY.BEVEL",target:"receiver",width:.02,typo:4}),/does not accept field/);
+ assert.throws(()=>validateWorldForgeCommand({op:"GEOMETRY.EXTRUDE_INSET",target:"receiver",faceIndices:[],distance:.2}),/faceIndices/);
+ assert.throws(()=>validateWorldForgeCommand({op:"GEOMETRY.EXTRUDE_INSET",target:"receiver",faceIndices:[-1],distance:.2}),/faceIndices/);
+ assert.throws(()=>validateWorldForgeCommand({op:"GEOMETRY.EXTRUDE_INSET",target:"receiver",faceIndices:[0],distance:0,inset:0}),/non-zero/);
+ assert.throws(()=>validateWorldForgeCommand({op:"GEOMETRY.BRIDGE_LOOPS",target:"receiver",loopA:[0,1,2],loopB:[2,3,4]}),/share vertices/);
+ assert.throws(()=>validateWorldForgeCommand({op:"GEOMETRY.BRIDGE_LOOPS",target:"receiver",loopA:[0,1],loopB:[3,4]}),/at least three/);
+ assert.throws(()=>validateWorldForgeCommand({op:"GEOMETRY.WELD_MERGE",target:"receiver",tolerance:0}),/tolerance/);
+ assert.throws(()=>validateWorldForgeCommand({op:"GEOMETRY.WELD_MERGE",target:"receiver",tolerance:.01,preserveUVSeams:"yes"}),/must be boolean/);
+ assert.throws(()=>validateWorldForgeCommand({op:"GEOMETRY.FILL_HOLES",target:"receiver",loops:[[0,1]]}),/at least three/);
+ assert.throws(()=>validateWorldForgeCommand({op:"GEOMETRY.FILL_HOLES",target:"receiver",loops:[[0,1,2],[2,3,4]]}),/disjoint loops/);
+ assert.throws(()=>validateWorldForgeCommand({op:"GEOMETRY.FILL_HOLES",target:"receiver",loops:[[0,1,2]],planarityRatio:0}),/planarityRatio/);
+ assert.throws(()=>validateWorldForgeCommand({op:"GEOMETRY.JOIN_MESHES",targets:["mesh-a","mesh-a"]}),/unique target mesh IDs/);
+ assert.throws(()=>validateWorldForgeCommand({op:"GEOMETRY.JOIN_MESHES",targets:["mesh-a"]}),/at least two/);
+ assert.throws(()=>validateWorldForgeCommand({op:"GEOMETRY.SPLIT_COMPONENTS",target:"receiver",maxTriangles:0}),/maxTriangles/);
 });
 
 test("per-model manifest keeps stable schema, coordinate frame and semantic identities",()=>{
