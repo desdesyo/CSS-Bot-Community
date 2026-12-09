@@ -45,7 +45,7 @@ try{
      if(item.name==="bridge"&&(result.bridgedEdges!==4||result.loopVertexCount!==4))throw new Error("Bridge loop mismatch: "+JSON.stringify(result));
      if(item.name==="weld"&&(result.mergedVertices!==28||result.vertices!==8))throw new Error("Weld Merge did not weld duplicate vertices: "+JSON.stringify(result));
      if(item.name==="fill"&&(result.filledLoops!==2||result.addedFaces!==8||result.vertices!==10))throw new Error("Fill Holes did not cap both temporary boundaries: "+JSON.stringify(result));
-     results.push({name:item.name,ok:true,command:result.command,operation:result.operation,vertices:result.vertices,triangles:result.triangles,quadCount:result.quadCount??null,collapsedEdges:result.collapsedEdges??null,bridgedEdges:result.bridgedEdges??null,sourcePreservedHidden:sourceState.visible===false,separateOutputVisible:outputState.visible===true});
+     results.push({name:item.name,ok:true,command:result.command,operation:result.operation,vertices:result.vertices,triangles:result.triangles,quadCount:result.quadCount??null,collapsedEdges:result.collapsedEdges??null,bridgedEdges:result.bridgedEdges??null,mergedVertices:result.mergedVertices??null,filledLoops:result.filledLoops??null,addedFaces:result.addedFaces??null,sourcePreservedHidden:sourceState.visible===false,separateOutputVisible:outputState.visible===true});
     }finally{
      workspace.clearGeometryVariants();
      if(source)workspace.removeMesh(source.id);
