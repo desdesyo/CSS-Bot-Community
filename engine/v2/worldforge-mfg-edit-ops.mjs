@@ -114,8 +114,9 @@ export function findBoundaryLoops(positions,indices){
  return {loops,boundaryEdges:boundary.length};
 }
 
-export function buildBridgeEdgeLoopsGeometry(positions,indices,{loopA,loopB,maxTriangles=240000}={}){
+export function buildBridgeEdgeLoopsGeometry(positions,indices,{loopA,loopB,uvs=null,maxTriangles=240000}={}){
  validateMesh(positions,indices);
+ if(uvs&&uvs.length!==positions.length/3*2)throw new RangeError("UV0 count must match the source vertex count.");
  const found=findBoundaryLoops(positions,indices);
  const normalizeLoop=loop=>{
   if(!Array.isArray(loop)||loop.length<3||loop.some(id=>!Number.isInteger(id)||id<0||id>=positions.length/3)||new Set(loop).size!==loop.length)throw new TypeError("Bridge requires two ordered boundary loops with at least three unique vertex indices.");
@@ -145,5 +146,5 @@ export function buildBridgeEdgeLoopsGeometry(positions,indices,{loopA,loopB,maxT
   const p=[0,1,2].map(k=>point(outIndices[i+k])),area=length(cross(sub(p[1],p[0]),sub(p[2],p[0])));
   if(area<1e-10)throw new Error("Bridge would create a degenerate triangle; check loop alignment and spacing.");
  }
- return {positions:Array.from(positions,Number),indices:outIndices,uvs:null,vertexCount:positions.length/3,triangleCount,loopVertexCount:a.length,bridgedEdges:a.length,alignmentShift:bestShift,operation:"bridge-edge-loops"};
+ return {positions:Array.from(positions,Number),indices:outIndices,uvs:uvs?Array.from(uvs,Number):null,vertexCount:positions.length/3,triangleCount,loopVertexCount:a.length,bridgedEdges:a.length,alignmentShift:bestShift,operation:"bridge-edge-loops"};
 }
