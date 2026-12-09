@@ -78,6 +78,11 @@ test('MFG workbench exposes a real separate Voxel Remesh operation and command-b
  assert.ok(html.includes("import {createMfgGeometryVariant,createMfgArrayVariants} from './worldforge-mfg-geometry-tools.mjs?v=2-voxel-remesh-20261209'"));
  assert.match(html,/worldforge-mfg-geometry-tools\.mjs\?v=2-voxel-remesh-20261209/);
  assert.match(html,/Voxel Remesh разрешён только на этапе Blockout или High Poly/);
+ assert.match(html,/clearGeometryVariants\(\)\{return mfgClearGeometryVariantsOperation\(\)\}/);
+ const smoke=readFileSync(new URL('../../tools/worldforge-offline-cat-smoke.mjs',import.meta.url),'utf8');
+ assert.match(smoke,/worldForgeCommandCenter\.execute\(\{op:"GEOMETRY\.REMESH"/);
+ assert.match(smoke,/worldforge-voxel-remesh-smoke\.json/);
+ assert.match(smoke,/WF_TEMP_VOXEL_CUBE/);
  assert.match(html,/UV0 после операции нужно перестроить/);
 });
 test('blue modeler exposes procedural PBR material creation, UV painting, undo and texture export',()=>{
