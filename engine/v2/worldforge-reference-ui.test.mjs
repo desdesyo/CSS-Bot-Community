@@ -104,7 +104,7 @@ test('MFG workbench exposes a real separate Voxel Remesh operation and command-b
  assert.match(smoke,/worldForgeCommandCenter\.execute\(item\.command\)/);
  assert.match(smoke,/worldforge-modeling-operations-smoke\.json/);
  assert.match(smoke,/GEOMETRY\.DECIMATE/);
- assert.match(smoke,/GEOMETRY\.QUAD_REMESH/);
+ assert.match(smoke,/GEOMETRY\.QUAD_REMESH/);\n assert.match(smoke,/GEOMETRY\.BOOLEAN/);\n assert.match(smoke,/WF_TEMP_BOOLEAN_SOURCE/);\n assert.match(smoke,/WF_TEMP_BOOLEAN_OPERAND/);
  assert.match(smoke,/method:"sdf"/);
  assert.match(smoke,/WF_TEMP_VOXEL_CUBE/);
  assert.match(smoke,/WF_TEMP_SDF_CUBE/);
