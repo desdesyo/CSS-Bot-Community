@@ -259,21 +259,6 @@ export function createMfgFillHolesVariant(B,scene,source,{loops,maxTriangles=240
 }
 
 
-export function createMfgFillHolesVariant(B,scene,source,{loops,maxTriangles=240000,planarityRatio=.15}={}){
- if(!B?.Mesh||!B?.VertexData||!scene||!source?.getVerticesData||!source?.getIndices)throw new TypeError("Babylon.js scene and source mesh are required.");
- const positions=source.getVerticesData(B.VertexBuffer.PositionKind)||source.getVerticesData("position"),indices=source.getIndices(),uvs=source.getVerticesData(B.VertexBuffer.UVKind||"uv");
- const data=buildFillHolesGeometry(positions,indices,{loops,uvs,maxTriangles,planarityRatio});
- const mesh=new B.Mesh((source.name||"mesh")+" · FILL HOLES",scene),vertexData=new B.VertexData();
- vertexData.positions=data.positions;vertexData.indices=data.indices;
- const normals=[];B.VertexData.ComputeNormals(data.positions,data.indices,normals);vertexData.normals=normals;
- if(data.uvs)vertexData.uvs=Array.from(data.uvs);
- vertexData.applyToMesh(mesh,true);mesh.material=source.material||null;mesh.parent=source.parent||null;
- for(const key of ["position","rotation","scaling"])if(mesh[key]?.copyFrom&&source[key])mesh[key].copyFrom(source[key]);
- mesh.isVisible=true;mesh.isPickable=source.isPickable;
- mesh.metadata={...(source.metadata||{}),worldForgeMfg:{operation:"fill-holes",sourceMesh:source.name||"unnamed",reversible:true,filledLoops:data.filledLoops,addedFaces:data.addedFaces,planarityRatio,uv0Transferred:!!data.uvs}};
- return {mesh,...data};
-}
-
 export function createMfgBooleanVariant(B,scene,source,operand,{operation="union",maxPolygons=120000}={}){
  if(!B?.Mesh||!B?.VertexData||!B?.Vector3||!scene||!source?.getVerticesData||!operand?.getVerticesData)throw new TypeError("Babylon.js scene and two source meshes are required.");
  if(source===operand)throw new Error("Boolean requires two different mesh operands.");
