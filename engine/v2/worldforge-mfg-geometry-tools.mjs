@@ -2,7 +2,7 @@ import { buildVoxelRemeshGeometry, buildSdfRemeshGeometry } from "./worldforge-m
 import { buildQemDecimatedGeometry } from "./worldforge-mfg-qem.mjs?v=1-qem";
 import { buildQuadRemeshGeometry } from "./worldforge-mfg-quad.mjs?v=1-quad";
 import { buildBooleanGeometry } from "./worldforge-mfg-boolean.mjs?v=1-bsp-csg";
-import { buildExtrudeInsetGeometry, buildBridgeEdgeLoopsGeometry, buildWeldMergeGeometry, buildFillHolesGeometry } from "./worldforge-mfg-edit-ops.mjs?v=2-bridge-loops";
+import { buildExtrudeInsetGeometry, buildBridgeEdgeLoopsGeometry, buildWeldMergeGeometry, buildFillHolesGeometry } from "./worldforge-mfg-edit-ops.mjs?v=3-fill-holes";
 
 // Real, reversible geometry operations for the blue WorldForge MFG workbench.
 // Source meshes are never modified. Every operation creates a separate authored mesh.
@@ -239,6 +239,22 @@ export function createMfgWeldMergeVariant(B,scene,source,{tolerance=1e-4,preserv
  }
  mesh.isVisible=true;mesh.isPickable=source.isPickable;
  mesh.metadata={...(source.metadata||{}),worldForgeMfg:{operation:"weld-merge",sourceMesh:source.name||"unnamed",reversible:true,mergedVertices:data.mergedVertices,weldedGroups:data.weldedGroups,tolerance:data.tolerance,preserveUVSeams:data.preserveUVSeams,preserveMaterialSeams:data.preserveMaterialSeams,preserveBoundary:data.preserveBoundary,uv0Transferred:!!data.uvs,materialRegionsTransferred:!!data.faceMaterialIds}};
+ return {mesh,...data};
+}
+
+
+export function createMfgFillHolesVariant(B,scene,source,{loops,maxTriangles=240000,planarityRatio=.15}={}){
+ if(!B?.Mesh||!B?.VertexData||!scene||!source?.getVerticesData||!source?.getIndices)throw new TypeError("Babylon.js scene and source mesh are required.");
+ const positions=source.getVerticesData(B.VertexBuffer.PositionKind)||source.getVerticesData("position"),indices=source.getIndices(),uvs=source.getVerticesData(B.VertexBuffer.UVKind||"uv");
+ const data=buildFillHolesGeometry(positions,indices,{loops,uvs,maxTriangles,planarityRatio});
+ const mesh=new B.Mesh((source.name||"mesh")+" · FILL HOLES",scene),vertexData=new B.VertexData();
+ vertexData.positions=data.positions;vertexData.indices=data.indices;
+ const normals=[];B.VertexData.ComputeNormals(data.positions,data.indices,normals);vertexData.normals=normals;
+ if(data.uvs)vertexData.uvs=Array.from(data.uvs);
+ vertexData.applyToMesh(mesh,true);mesh.material=source.material||null;mesh.parent=source.parent||null;
+ for(const key of ["position","rotation","scaling"])if(mesh[key]?.copyFrom&&source[key])mesh[key].copyFrom(source[key]);
+ mesh.isVisible=true;mesh.isPickable=source.isPickable;
+ mesh.metadata={...(source.metadata||{}),worldForgeMfg:{operation:"fill-holes",sourceMesh:source.name||"unnamed",reversible:true,filledLoops:data.filledLoops,addedFaces:data.addedFaces,planarityRatio,uv0Transferred:!!data.uvs}};
  return {mesh,...data};
 }
 
