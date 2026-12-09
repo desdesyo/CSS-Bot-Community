@@ -205,3 +205,44 @@ export function buildWeldMergeGeometry(positions,indices,{tolerance=1e-4,uvs=nul
  if(outIndices.length/3>maxTriangles)throw new RangeError("Weld exceeds the triangle budget.");
  return {positions:outPositions,indices:outIndices,uvs:outUvs,faceMaterialIds:faceMaterialIds?Array.from(faceMaterialIds,Number):null,vertexCount:outPositions.length/3,triangleCount:outIndices.length/3,mergedVertices,weldedGroups:[...groups.values()].filter(group=>group.length>1).length,tolerance,preserveUVSeams:!!preserveUVSeams,preserveMaterialSeams:!!preserveMaterialSeams,preserveBoundary:!!preserveBoundary,operation:"weld-merge"};
 }
+
+
+export function buildFillHolesGeometry(positions,indices,{loops,uvs=null,maxTriangles=240000,planarityRatio=.15}={}){
+ validateMesh(positions,indices);
+ if(uvs&&uvs.length!==positions.length/3*2)throw new RangeError("UV0 count must match the source vertex count.");
+ if(!Array.isArray(loops)||!loops.length)throw new TypeError("Select one or more detected boundary loops to fill.");
+ if(!finite(planarityRatio)||planarityRatio<=0||planarityRatio>.5)throw new RangeError("Planarity ratio must be within (0, 0.5].");
+ if(!Number.isInteger(maxTriangles)||maxTriangles<1||maxTriangles>1000000)throw new RangeError("Fill Holes triangle budget must be an integer from 1 to 1000000.");
+ const found=findBoundaryLoops(positions,indices),selected=[];
+ for(const loop of loops){
+  if(!Array.isArray(loop)||loop.length<3||new Set(loop).size!==loop.length||loop.some(id=>!Number.isInteger(id)||id<0||id>=positions.length/3))throw new TypeError("Each hole must be a complete boundary loop with at least three unique vertices.");
+  const match=found.loops.find(candidate=>candidate.length===loop.length&&candidate.every(id=>loop.includes(id)));
+  if(!match)throw new Error("Fill Holes accepts only complete detected boundary loops from this mesh.");
+  if(selected.some(existing=>existing===match||existing.some(id=>match.includes(id))))throw new Error("A boundary loop can be filled only once per operation.");
+  selected.push(match);
+ }
+ const point=id=>[Number(positions[id*3]),Number(positions[id*3+1]),Number(positions[id*3+2])],outPositions=Array.from(positions,Number),outIndices=Array.from(indices,Number),outUvs=uvs?Array.from(uvs,Number):null;
+ let addedFaces=0;
+ for(const loop of selected){
+  const pts=loop.map(point),center=pts.reduce((sum,p)=>add(sum,p),[0,0,0]).map(value=>value/pts.length);
+  let normal=[0,0,0],perimeter=0;
+  for(let i=0;i<pts.length;i++){
+   const p=pts[i],q=pts[(i+1)%pts.length];
+   normal[0]+=(p[1]-q[1])*(p[2]+q[2]);normal[1]+=(p[2]-q[2])*(p[0]+q[0]);normal[2]+=(p[0]-q[0])*(p[1]+q[1]);
+   perimeter+=length(sub(p,q));
+  }
+  normal=normalize(normal);
+  const averageEdge=perimeter/pts.length,maxDeviation=Math.max(...pts.map(p=>Math.abs(dot(sub(p,center),normal))));
+  if(maxDeviation>averageEdge*planarityRatio)throw new Error("Selected boundary loop is too non-planar for a safe fan cap; use a remesh or a planar boundary first.");
+  const centerIndex=outPositions.length/3;outPositions.push(...center);
+  if(outUvs)outUvs.push(pts.reduce((sum,_,i)=>sum+Number(uvs[loop[i]*2]),0)/pts.length,pts.reduce((sum,_,i)=>sum+Number(uvs[loop[i]*2+1]),0)/pts.length);
+  for(let i=0;i<loop.length;i++){
+   const a=loop[i],b=loop[(i+1)%loop.length],pa=point(a),pb=point(b);
+   if(length(cross(sub(pa,pb),sub(center,pa)))<1e-10)throw new Error("Fill Holes would create a degenerate cap triangle.");
+   outIndices.push(b,a,centerIndex);addedFaces++;
+  }
+ }
+ const triangleCount=outIndices.length/3;
+ if(triangleCount>maxTriangles)throw new RangeError("Fill Holes exceeds the triangle budget.");
+ return {positions:outPositions,indices:outIndices,uvs:outUvs,vertexCount:outPositions.length/3,triangleCount,filledLoops:selected.length,filledHoles:selected.length,addedFaces,operation:"fill-holes"};
+}
