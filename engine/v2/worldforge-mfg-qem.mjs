@@ -21,12 +21,15 @@ function solve3(q){
  return [a[0][3],a[1][3],a[2][3]];
 }
 export function buildQemDecimatedGeometry(positions,indices,{targetRatio=.5,preserveBoundary=true,preserveHardEdges=true,faceMaterialIds=null,uvs=null,maxTriangles=120000,maxCandidates=300000}={}){
- if(!positions||positions.length%3||!indices||indices.length%3)throw new TypeError("QEM requires indexed triangle geometry.");
+ if(!positions||!positions.length||positions.length%3||!indices||!indices.length||indices.length%3)throw new TypeError("QEM requires non-empty indexed triangle geometry.");
  const p=Array.from(positions,Number),ix=Array.from(indices,Number),uv=uvs?Array.from(uvs,Number):null,n=p.length/3,faceCount=ix.length/3;
  if(!p.every(finite)||!ix.every(i=>Number.isInteger(i)&&i>=0&&i<n))throw new TypeError("QEM input contains invalid vertices or indices.");
  if(!Number.isFinite(targetRatio)||targetRatio<=0||targetRatio>=1)throw new RangeError("QEM targetRatio must be between 0 and 1.");
  if(uv&&uv.length!==n*2)throw new RangeError("QEM UV0 must contain two values per source vertex.");
+ if(uv&&!uv.every(finite))throw new TypeError("QEM UV0 must contain finite values.");
  if(faceMaterialIds&&faceMaterialIds.length!==faceCount)throw new RangeError("QEM faceMaterialIds must contain one material id per triangle.");
+ if(faceMaterialIds&&!Array.from(faceMaterialIds).every(id=>Number.isInteger(id)&&id>=0))throw new TypeError("QEM material IDs must be non-negative integers.");
+ if(!Number.isInteger(maxCandidates)||maxCandidates<1)throw new RangeError("QEM maxCandidates must be a positive integer.");
  if(faceCount>maxTriangles)throw new RangeError("QEM source exceeds the configured triangle budget.");
  const quadrics=Array.from({length:n},()=>new Float64Array(10)),edgeMap=new Map(),boundary=new Set(),locked=new Set(),faceNormals=[];
  for(let f=0;f<faceCount;f++){
@@ -57,25 +60,46 @@ export function buildQemDecimatedGeometry(positions,indices,{targetRatio=.5,pres
  if(candidates.length>maxCandidates)throw new RangeError("QEM candidate budget exceeded.");
  candidates.sort((a,b)=>a.cost-b.cost);
  const alive=new Uint8Array(n);alive.fill(1);const uvOut=uv?uv.slice():null,materials=faceMaterialIds?Array.from(faceMaterialIds):null;
- let faces=Array.from({length:faceCount},(_,f)=>ix.slice(f*3,f*3+3)),collapsed=0,target=Math.max(4,Math.floor(faceCount*targetRatio));
- const validCollapse=(a,b,point)=>{
-  for(let f=0;f<faces.length;f++){const tri=faces[f];if(!tri||(!tri.includes(a)&&!tri.includes(b)))continue;const next=tri.map(id=>id===b?a:id);if(new Set(next).size<3)continue;
+ let faces=Array.from({length:faceCount},(_,f)=>ix.slice(f*3,f*3+3)),collapsed=0,target=Math.max(4,Math.floor(faceCount*targetRatio)),activeFaceCount=faceCount;
+ const vertexFaces=Array.from({length:n},()=>new Set()),vertexNeighbors=Array.from({length:n},()=>new Set());
+ for(let f=0;f<faces.length;f++){
+  const tri=faces[f];for(const id of tri)vertexFaces[id].add(f);
+  for(let k=0;k<3;k++){const a=tri[k],b=tri[(k+1)%3];vertexNeighbors[a].add(b);vertexNeighbors[b].add(a);}
+ }
+ const validCollapse=(a,b,point,affected)=>{
+  for(const f of affected){const tri=faces[f];if(!tri)continue;const next=tri.map(id=>id===b?a:id);if(new Set(next).size<3)continue;
    const old=tri.map(id=>p.slice(id*3,id*3+3)),neu=next.map(id=>id===a?point:p.slice(id*3,id*3+3)),oldN=planeFor(...old),newN=planeFor(...neu);if(!newN||dot(oldN.slice(0,3),newN.slice(0,3))<.05)return false;
   }return true;
  };
  for(const candidate of candidates){
-  if(faces.filter(Boolean).length<=target)break;
+  if(activeFaceCount<=target)break;
   const {a,b,point}=candidate;if(!alive[a]||!alive[b]||locked.has(a)||locked.has(b))continue;
-  if(!faces.some(tri=>tri&&tri.includes(a)&&tri.includes(b)))continue;
-  if(!validCollapse(a,b,point))continue;
+  const edgeFaces=candidate.faces.filter(f=>faces[f]&&faces[f].includes(a)&&faces[f].includes(b));
+  if(!edgeFaces.length)continue;
+  const opposite=new Set(edgeFaces.map(f=>faces[f].find(id=>id!==a&&id!==b)));
+  const common=new Set([...vertexNeighbors[a]].filter(id=>vertexNeighbors[b].has(id)));
+  if(common.size!==opposite.size||[...common].some(id=>!opposite.has(id)))continue;
+  const affected=new Set([...vertexFaces[a],...vertexFaces[b]]);
+  if(!validCollapse(a,b,point,affected))continue;
   if(uvOut){const pa=p.slice(a*3,a*3+3),pb=p.slice(b*3,b*3+3),axis=sub(pb,pa),den=dot(axis,axis),t=den?Math.max(0,Math.min(1,dot(sub(point,pa),axis)/den)):.5;uvOut[a*2]=uvOut[a*2]*(1-t)+uvOut[b*2]*t;uvOut[a*2+1]=uvOut[a*2+1]*(1-t)+uvOut[b*2+1]*t;}
   for(let k=0;k<3;k++)p[a*3+k]=point[k];
   for(let k=0;k<10;k++)quadrics[a][k]+=quadrics[b][k];
   alive[b]=0;collapsed++;
-  for(let f=0;f<faces.length;f++)if(faces[f]){const next=faces[f].map(id=>id===b?a:id);faces[f]=new Set(next).size<3?null:next;}
+  for(const f of affected){
+   const tri=faces[f];if(!tri)continue;
+   for(const id of tri)vertexFaces[id].delete(f);
+   for(let k=0;k<3;k++){const u=tri[k],v=tri[(k+1)%3];vertexNeighbors[u].delete(v);vertexNeighbors[v].delete(u);}
+   const next=tri.map(id=>id===b?a:id);
+   if(new Set(next).size<3){faces[f]=null;activeFaceCount--;continue;}
+   faces[f]=next;for(const id of next)vertexFaces[id].add(f);
+   for(let k=0;k<3;k++){const u=next[k],v=next[(k+1)%3];vertexNeighbors[u].add(v);vertexNeighbors[v].add(u);}
+  }
+  vertexFaces[b].clear();vertexNeighbors[b].clear();
  }
  const outP=[],outUv=uv?[]:null,remap=new Int32Array(n);remap.fill(-1);
  for(let f=0;f<faces.length;f++)if(faces[f])for(const id of faces[f])if(remap[id]<0){remap[id]=outP.length/3;outP.push(p[id*3],p[id*3+1],p[id*3+2]);if(outUv)outUv.push(uvOut[id*2],uvOut[id*2+1]);}
- const outI=[],outM=[];for(let f=0;f<faces.length;f++)if(faces[f]){const tri=faces[f].map(id=>remap[id]);if(new Set(tri).size===3){outI.push(...tri);if(materials)outM.push(materials[f]);}}
- return {positions:outP,indices:outI,uvs:outUv,faceMaterialIds:outM.length?outM:null,vertexCount:outP.length/3,triangleCount:outI.length/3,operation:"qem-decimate",collapsedEdges:collapsed,targetRatio,limitations:["QEM uses a bounded greedy edge-collapse candidate pass; UV seam and sharp/material boundaries are locked rather than collapsed."]};
+ const outI=[],outM=[],outEdges=new Map();for(let f=0;f<faces.length;f++)if(faces[f]){const tri=faces[f].map(id=>remap[id]);if(new Set(tri).size===3){outI.push(...tri);if(materials)outM.push(materials[f]);for(let k=0;k<3;k++){const a=tri[k],b=tri[(k+1)%3],key=edgeKey(a,b);outEdges.set(key,(outEdges.get(key)||0)+1);}}}
+ if([...outEdges.values()].some(count=>count>2))throw new Error("QEM blocked: collapse would create non-manifold output edges.");
+ if(boundary.size===0&&[...outEdges.values()].some(count=>count!==2))throw new Error("QEM blocked: closed source did not remain closed after edge collapse.");
+ return {positions:outP,indices:outI,uvs:outUv,faceMaterialIds:outM.length?outM:null,vertexCount:outP.length/3,triangleCount:outI.length/3,operation:"qem-decimate",collapsedEdges:collapsed,targetRatio,limitations:["QEM uses a bounded greedy edge-collapse candidate pass with a manifold link condition; UV seams and sharp/material boundaries are protected rather than collapsed."]};
 }
