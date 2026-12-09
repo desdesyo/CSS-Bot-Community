@@ -35,13 +35,12 @@ export function buildExtrudeInsetGeometry(positions,indices,{faceIndices,distanc
   faceNormals.push(normal);selectedVertices.add(a);selectedVertices.add(b);selectedVertices.add(c);
   for(const [u,v] of [[a,b],[b,c],[c,a]]){
    const key=edgeKey(u,v),entry=edgeUse.get(key)||{a:u,b:v,count:0};
-   entry.count++;if(entry.count>2)throw new Error("Selected region contains a non-manifold edge.");
-   if(entry.count===1)edgeUse.set(key,entry);else edgeUse.delete(key);
+   entry.count++;edgeUse.set(key,entry);
   }
  }
  const normal=normalize(faceNormals.reduce((sum,n)=>add(sum,n),[0,0,0]));
  if(faceNormals.some(n=>dot(n,normal)<.65))throw new Error("Extrude / Inset currently requires a coherent face region; split strongly curved selections into smaller regions.");
- for(const edge of edgeUse.values())boundary.push(edge);
+ for(const edge of edgeUse.values()){if(edge.count>2)throw new Error("Selected region contains a non-manifold edge.");if(edge.count===1)boundary.push(edge);}
  if(!boundary.length)throw new Error("Selected region has no boundary loop. Select a face region with an open perimeter.");
  const adjacency=new Map();
  for(const face of selected){
