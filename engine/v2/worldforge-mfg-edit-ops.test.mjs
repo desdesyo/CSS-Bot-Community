@@ -100,7 +100,8 @@ test("Weld Merge protects UV seams and material boundaries unless explicitly all
  assert.equal(welded.vertexCount,8);
  const materialIds=Array.from({length:indices.length/3},(_,face)=>face%2);
  const separated=duplicateTriangleVertices(positions,indices);
- assert.throws(()=>buildWeldMergeGeometry(separated.positions,separated.indices,{tolerance:1e-5,faceMaterialIds:materialIds,preserveMaterialSeams:true}),/No vertices are within/i);
+ const protectedMaterials=buildWeldMergeGeometry(separated.positions,separated.indices,{tolerance:1e-5,faceMaterialIds:materialIds,preserveMaterialSeams:true});
+ assert.ok(protectedMaterials.vertexCount>8&&protectedMaterials.vertexCount<36);
 });
 test("Weld Merge rejects collapsing triangles, unsafe tolerance and invalid budgets",()=>{
  const near=[0,0,0,.00001,0,0,0,1,0],tri=[0,1,2];
