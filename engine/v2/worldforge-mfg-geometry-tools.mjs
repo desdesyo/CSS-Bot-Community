@@ -297,7 +297,7 @@ export function createMfgSplitComponentsVariant(B,scene,source,{maxTriangles=240
 }
 export function createMfgJoinMeshesVariant(B,scene,sources,{maxTriangles=240000}={}){
  if(!B?.Mesh||!B?.VertexData||!B?.Vector3||!scene||!Array.isArray(sources)||sources.length<2)throw new TypeError("Babylon.js scene and at least two source meshes are required.");
- const parent=sources[0].parent||null,parentInverse=parent?B.Matrix.Invert(parent.getWorldMatrix()):B.Matrix.Identity(),materials=[],meshData=[];
+ const parent=sources[0].parent||null,materials=[],meshData=[];parent?.computeWorldMatrix?.(true);const parentInverse=parent?B.Matrix.Invert(parent.getWorldMatrix()):B.Matrix.Identity();
  const addMaterial=material=>{let index=materials.indexOf(material);if(index<0){materials.push(material);index=materials.length-1;}return index;};
  for(const source of sources){
   if(!source?.getVerticesData||!source?.getIndices)throw new TypeError("Join source must be a Babylon indexed mesh.");
@@ -306,7 +306,7 @@ export function createMfgJoinMeshesVariant(B,scene,sources,{maxTriangles=240000}
   source.computeWorldMatrix?.(true);parent?.computeWorldMatrix?.(true);
   const world=source.getWorldMatrix(),localPositions=[];
   for(let i=0;i<sourcePositions.length;i+=3){const worldPoint=B.Vector3.TransformCoordinates(new B.Vector3(sourcePositions[i],sourcePositions[i+1],sourcePositions[i+2]),world),localPoint=parent?B.Vector3.TransformCoordinates(worldPoint,parentInverse):worldPoint;localPositions.push(localPoint.x,localPoint.y,localPoint.z);}
-  const localMaterials=source.material instanceof B.MultiMaterial?source.material.subMaterials:[source.material||null],materialMap=localMaterials.map(addMaterial),faceMaterialIds=Array(sourceIndices.length/3).fill(materialMap[0]??0);
+  const localMaterials=B.MultiMaterial&&source.material instanceof B.MultiMaterial?source.material.subMaterials:[source.material||null],materialMap=localMaterials.map(addMaterial),faceMaterialIds=Array(sourceIndices.length/3).fill(materialMap[0]??0);
   for(const sub of source.subMeshes||[]){const localIndex=Math.max(0,Number(sub.materialIndex)||0),globalIndex=materialMap[localIndex]??materialMap[0]??0,start=Math.floor(sub.indexStart/3),end=Math.min(faceMaterialIds.length,Math.ceil((sub.indexStart+sub.indexCount)/3));for(let face=start;face<end;face++)faceMaterialIds[face]=globalIndex;}
   meshData.push({positions:localPositions,indices:sourceIndices,uvs:sourceUvs,faceMaterialIds});
  }
