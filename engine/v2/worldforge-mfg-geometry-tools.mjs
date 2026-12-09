@@ -1,6 +1,7 @@
 import { buildVoxelRemeshGeometry, buildSdfRemeshGeometry } from "./worldforge-mfg-remesh.mjs?v=3-sdf-shared";
 import { buildQemDecimatedGeometry } from "./worldforge-mfg-qem.mjs?v=1-qem";
 import { buildQuadRemeshGeometry } from "./worldforge-mfg-quad.mjs?v=1-quad";
+import { buildBooleanGeometry } from "./worldforge-mfg-boolean.mjs?v=1-bsp-csg";
 
 // Real, reversible geometry operations for the blue WorldForge MFG workbench.
 // Source meshes are never modified. Every operation creates a separate authored mesh.
@@ -182,6 +183,51 @@ export function createMfgGeometryVariant(B,scene,source,{operation="mirror",axis
  mesh.metadata={...(source.metadata||{}),worldForgeMfg:{operation,sourceMesh:source.name||"unnamed",reversible:true,...geometrySummary,uvCount:data.uvs?.length??0}};
  return {mesh,...data};
 }
+
+export function createMfgBooleanVariant(B,scene,source,operand,{operation="union",maxPolygons=120000}={}){
+ if(!B?.Mesh||!B?.VertexData||!B?.Vector3||!scene||!source?.getVerticesData||!operand?.getVerticesData)throw new TypeError("Babylon.js scene and two source meshes are required.");
+ if(source===operand)throw new Error("Boolean requires two different mesh operands.");
+ const parent=source.parent||null;
+ const toParentPositions=mesh=>{
+  mesh.computeWorldMatrix?.(true);parent?.computeWorldMatrix?.(true);
+  const world=mesh.getWorldMatrix(),inverse=parent?B.Matrix.Invert(parent.getWorldMatrix()):B.Matrix.Identity();
+  const values=mesh.getVerticesData(B.VertexBuffer.PositionKind)||mesh.getVerticesData("position");
+  if(!values?.length)throw new Error("Boolean operand has no position data.");
+  const output=[];
+  for(let i=0;i<values.length;i+=3){
+   const worldPoint=B.Vector3.TransformCoordinates(new B.Vector3(values[i],values[i+1],values[i+2]),world);
+   const localPoint=parent?B.Vector3.TransformCoordinates(worldPoint,inverse):worldPoint;
+   output.push(localPoint.x,localPoint.y,localPoint.z);
+  }
+  return output;
+ };
+ const sourceIndices=source.getIndices(),operandIndices=operand.getIndices();
+ if(!sourceIndices?.length||!operandIndices?.length)throw new Error("Boolean operands must be indexed triangle meshes.");
+ const data=buildBooleanGeometry(toParentPositions(source),sourceIndices,toParentPositions(operand),operandIndices,{operation,maxPolygons});
+ const mesh=new B.Mesh((source.name||"mesh")+" · BOOLEAN "+operation.toUpperCase(),scene),vertexData=new B.VertexData();
+ vertexData.positions=data.positions;vertexData.indices=data.indices;
+ const normals=[];B.VertexData.ComputeNormals(data.positions,data.indices,normals);vertexData.normals=normals;
+ vertexData.applyToMesh(mesh,true);mesh.parent=parent;mesh.material=source.material||null;
+ const materials=[];
+ for(const material of [source.material,operand.material])if(material&&!materials.includes(material))materials.push(material);
+ if(materials.length>1&&B.MultiMaterial){
+  const multi=new B.MultiMaterial(mesh.name+" · materials",scene);multi.subMaterials=materials;mesh.material=multi;
+  const grouped=new Map();
+  for(let face=0;face<data.faceMaterialIds.length;face++){
+   const original=data.faceMaterialIds[face]===0?source.material:operand.material,index=Math.max(0,materials.indexOf(original));
+   const list=grouped.get(index)||[];list.push(...data.indices.slice(face*3,face*3+3));grouped.set(index,list);
+  }
+  mesh.subMeshes.length=0;let start=0;
+  for(const [materialIndex,indices] of [...grouped].sort((a,b)=>a[0]-b[0])){
+   B.SubMesh.AddToMesh(materialIndex,0,data.vertexCount,start,indices.length,mesh);
+   start+=indices.length;
+  }
+ }
+ mesh.isVisible=true;mesh.isPickable=source.isPickable;
+ mesh.metadata={...(source.metadata||{}),worldForgeMfg:{operation:data.operation,sourceMesh:source.name||"unnamed",operandMesh:operand.name||"unnamed",reversible:true,triangleCount:data.triangleCount,polygonCount:data.polygonCount,limitations:data.limitations,uvTransferred:false}};
+ return {mesh,...data};
+}
+
 export function createMfgArrayVariants(B,scene,source,options={}){
  if(!source?.clone)throw new TypeError("A clonable source mesh is required.");
  const offsets=buildArrayOffsets(options),created=[];
