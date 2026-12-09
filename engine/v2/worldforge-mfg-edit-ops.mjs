@@ -290,7 +290,7 @@ export function buildJoinMeshesGeometry(meshes,{maxTriangles=240000}={}){
   positions.push(...Array.from(mesh.positions,Number));
   indices.push(...Array.from(mesh.indices,id=>Number(id)+offset));
   if(mesh.uvs)uvs.push(...Array.from(mesh.uvs,Number));
-  else{uv0Mode="mixed-planar-fallback";const pts=Array.from({length:vertexCount},(_,id)=>[Number(mesh.positions[id*3]),Number(mesh.positions[id*3+1]),Number(mesh.positions[id*3+2])]);const min=[0,1,2].map(axis=>Math.min(...pts.map(p=>p[axis]))),max=[0,1,2].map(axis=>Math.max(...pts.map(p=>p[axis]))),span=[0,1,2].map(axis=>Math.max(1e-9,max[axis]-min[axis]));for(const p of pts)uvs.push((p[0]-min[0])/span[0],(p[1]-min[1])/span[1]);}
+  else{uv0Mode="mixed-planar-fallback";const min=[Infinity,Infinity,Infinity],max=[-Infinity,-Infinity,-Infinity];for(let id=0;id<vertexCount;id++)for(let axis=0;axis<3;axis++){const value=Number(mesh.positions[id*3+axis]);min[axis]=Math.min(min[axis],value);max[axis]=Math.max(max[axis],value);}const span=[0,1,2].map(axis=>Math.max(1e-9,max[axis]-min[axis]));for(let id=0;id<vertexCount;id++)uvs.push((Number(mesh.positions[id*3])-min[0])/span[0],(Number(mesh.positions[id*3+1])-min[1])/span[1]);}
   if(mesh.faceMaterialIds)faceMaterialIds.push(...Array.from(mesh.faceMaterialIds,Number));else faceMaterialIds.push(...Array(faceCount).fill(0));
   sourceTriangles+=faceCount;
  }
