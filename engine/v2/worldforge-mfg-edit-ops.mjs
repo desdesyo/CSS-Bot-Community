@@ -251,3 +251,49 @@ export function buildFillHolesGeometry(positions,indices,{loops,uvs=null,maxTria
  if(triangleCount>maxTriangles)throw new RangeError("Fill Holes exceeds the triangle budget.");
  return {positions:outPositions,indices:outIndices,uvs:outUvs,vertexCount:outPositions.length/3,triangleCount,filledLoops:selected.length,filledHoles:selected.length,addedFaces,operation:"fill-holes"};
 }
+
+
+export function buildSplitComponentsGeometry(positions,indices,{uvs=null,faceMaterialIds=null,maxTriangles=240000}={}){
+ validateMesh(positions,indices);
+ const vertexCount=positions.length/3,faceCount=indices.length/3;
+ if(uvs&&uvs.length!==vertexCount*2)throw new RangeError("Split UV0 count must match the source vertex count.");
+ if(faceMaterialIds&&faceMaterialIds.length!==faceCount)throw new RangeError("Split face material IDs must match source triangles.");
+ if(!Number.isInteger(maxTriangles)||maxTriangles<1||maxTriangles>1000000)throw new RangeError("Split triangle budget must be 1..1000000.");
+ const vertexFaces=Array.from({length:vertexCount},()=>[]);
+ for(let face=0;face<faceCount;face++)for(let k=0;k<3;k++)vertexFaces[Number(indices[face*3+k])].push(face);
+ const visited=new Uint8Array(faceCount),components=[];
+ for(let seed=0;seed<faceCount;seed++){
+  if(visited[seed])continue;
+  const faces=[],queue=[seed];visited[seed]=1;
+  while(queue.length){const face=queue.pop();faces.push(face);for(let k=0;k<3;k++){const id=Number(indices[face*3+k]);for(const adjacent of vertexFaces[id])if(!visited[adjacent]){visited[adjacent]=1;queue.push(adjacent);}}}
+  const vertices=[...new Set(faces.flatMap(face=>[Number(indices[face*3]),Number(indices[face*3+1]),Number(indices[face*3+2])]))],remap=new Map(vertices.map((id,index)=>[id,index]));
+  const componentPositions=[],componentUvs=uvs?[]:null,componentIndices=[],componentMaterials=faceMaterialIds?[]:null;
+  for(const id of vertices){componentPositions.push(Number(positions[id*3]),Number(positions[id*3+1]),Number(positions[id*3+2]));if(componentUvs)componentUvs.push(Number(uvs[id*2]),Number(uvs[id*2+1]));}
+  for(const face of faces){componentIndices.push(remap.get(Number(indices[face*3])),remap.get(Number(indices[face*3+1])),remap.get(Number(indices[face*3+2])));if(componentMaterials)componentMaterials.push(Number(faceMaterialIds[face]));}
+  components.push({positions:componentPositions,indices:componentIndices,uvs:componentUvs,faceMaterialIds:componentMaterials,vertexCount:vertices.length,triangleCount:faces.length,sourceFaceIndices:faces});
+ }
+ if(components.length<2)throw new Error("Mesh contains only one connected component; nothing to split.");
+ if(components.reduce((sum,item)=>sum+item.triangleCount,0)>maxTriangles)throw new RangeError("Split Components exceeds the triangle budget.");
+ components.sort((a,b)=>b.triangleCount-a.triangleCount);
+ return {components,componentCount:components.length,totalVertices:components.reduce((sum,item)=>sum+item.vertexCount,0),totalTriangles:faceCount,operation:"split-components"};
+}
+
+export function buildJoinMeshesGeometry(meshes,{maxTriangles=240000}={}){
+ if(!Array.isArray(meshes)||meshes.length<2)throw new TypeError("Join requires at least two source meshes.");
+ if(!Number.isInteger(maxTriangles)||maxTriangles<1||maxTriangles>1000000)throw new RangeError("Join triangle budget must be 1..1000000.");
+ let positions=[],indices=[],uvs=[],faceMaterialIds=[],uv0Mode="preserved",sourceTriangles=0;
+ for(let meshIndex=0;meshIndex<meshes.length;meshIndex++){
+  const mesh=meshes[meshIndex];validateMesh(mesh?.positions,mesh?.indices);
+  const vertexCount=mesh.positions.length/3,faceCount=mesh.indices.length/3,offset=positions.length/3;
+  if(mesh.uvs&&mesh.uvs.length!==vertexCount*2)throw new RangeError("Join source "+meshIndex+" UV0 count does not match vertices.");
+  if(mesh.faceMaterialIds&&mesh.faceMaterialIds.length!==faceCount)throw new RangeError("Join source "+meshIndex+" material IDs do not match triangles.");
+  positions.push(...Array.from(mesh.positions,Number));
+  indices.push(...Array.from(mesh.indices,id=>Number(id)+offset));
+  if(mesh.uvs)uvs.push(...Array.from(mesh.uvs,Number));
+  else{uv0Mode="mixed-planar-fallback";const pts=Array.from({length:vertexCount},(_,id)=>[Number(mesh.positions[id*3]),Number(mesh.positions[id*3+1]),Number(mesh.positions[id*3+2])]);const min=[0,1,2].map(axis=>Math.min(...pts.map(p=>p[axis]))),max=[0,1,2].map(axis=>Math.max(...pts.map(p=>p[axis]))),span=[0,1,2].map(axis=>Math.max(1e-9,max[axis]-min[axis]));for(const p of pts)uvs.push((p[0]-min[0])/span[0],(p[1]-min[1])/span[1]);}
+  if(mesh.faceMaterialIds)faceMaterialIds.push(...Array.from(mesh.faceMaterialIds,Number));else faceMaterialIds.push(...Array(faceCount).fill(0));
+  sourceTriangles+=faceCount;
+ }
+ if(sourceTriangles>maxTriangles)throw new RangeError("Join exceeds the triangle budget.");
+ return {positions,indices,uvs,faceMaterialIds,vertexCount:positions.length/3,triangleCount:sourceTriangles,sourceCount:meshes.length,uv0Mode,operation:"join-meshes"};
+}
