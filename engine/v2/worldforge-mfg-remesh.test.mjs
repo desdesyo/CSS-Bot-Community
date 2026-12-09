@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { buildVoxelRemeshGeometry, buildSdfRemeshGeometry } from "./worldforge-mfg-remesh.mjs";
 import { buildQemDecimatedGeometry } from "./worldforge-mfg-qem.mjs";
+import { buildQuadRemeshGeometry } from "./worldforge-mfg-quad.mjs";
 import { createMfgGeometryVariant } from "./worldforge-mfg-geometry-tools.mjs";
 
 const cubePositions=[
@@ -85,4 +86,18 @@ test("QEM preserves hard edges and rejects malformed inputs",()=>{
  const result=buildQemDecimatedGeometry(cubePositions,cubeIndices,{targetRatio:.5,preserveHardEdges:true});
  assert.equal(result.collapsedEdges,0);
  assert.throws(()=>buildQemDecimatedGeometry(cubePositions,cubeIndices,{targetRatio:1}),/between 0 and 1/i);
+});
+
+test("Quad Remesh converts a closed triangle mesh into connected all-quad patches and keeps UV0",()=>{
+ const uv=[0,0,1,0,1,1,0,1,0,0,1,0,1,1,0,1];
+ const result=buildQuadRemeshGeometry(cubePositions,cubeIndices,{uvs:uv});
+ assert.equal(result.operation,"quad-remesh");
+ assert.equal(result.quadCount,cubeIndices.length/3*3);
+ assert.equal(result.quads.length,result.quadCount*4);
+ assert.equal(result.indices.length,result.quadCount*6);
+ assert.equal(result.uvs.length,result.vertexCount*2);
+ assert.ok(result.quads.every(i=>Number.isInteger(i)&&i>=0&&i<result.vertexCount));
+});
+test("Quad Remesh enforces a bounded quad budget",()=>{
+ assert.throws(()=>buildQuadRemeshGeometry(cubePositions,cubeIndices,{maxQuads:1}),/quad budget/i);
 });

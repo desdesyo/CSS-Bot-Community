@@ -74,6 +74,8 @@ test('MFG workbench exposes a real separate Voxel Remesh operation and command-b
  assert.match(html,/method==='sdf'\?'sdf-remesh':'voxel-remesh'/);
  assert.match(html,/operation==='qem-decimate'/);
  assert.match(html,/GEOMETRY\.DECIMATE/);
+ assert.match(html,/GEOMETRY\.QUAD_REMESH/);
+ assert.match(html,/operation==='quad-remesh'/);
  assert.match(html,/targetRatio:command\.targetRatio/);
  assert.match(html,/method==='sdf'\?'sdf-remesh':'voxel-remesh'/);
  assert.match(html,/GEOMETRY\.REMESH/);

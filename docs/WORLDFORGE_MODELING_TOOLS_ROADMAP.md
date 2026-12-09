@@ -18,7 +18,7 @@
 | Voxel Remesh | НЕ РЕАЛИЗОВАНО | В этой ветке добавлен CPU voxelization + заполнение внутреннего объёма flood-fill + извлечение voxel boundary mesh. Это отдельная обратимая геометрическая копия; источник остаётся сохранённым. Ограничения: блочная поверхность; UV0 и per-face material/submesh regions не переносятся; операция блокирует multi-material mesh. Это не SDF и не quad remesh. Требуется CI + browser acceptance. |
 | SDF Remesh | В РАБОТЕ | Добавлен bounded signed-distance field, parity sign test и marching tetrahedra; создаётся отдельная гладкая треугольная поверхность. Есть лимиты sample/work/triangle budgets и closed-manifold preflight. UV0/material regions пока не переносятся; тонкие детали уже одного шага могут теряться. Требуется browser acceptance и topology-quality tests. |
 | QEM Decimate | В РАБОТЕ | Добавлен собственный bounded greedy QEM edge-collapse, target ratio, UV interpolation и защита boundary/hard edges; результат создаётся отдельной копией. UV seams/material boundaries пока не имеют полного per-corner transfer/lock path; silhouette error не является отдельным бюджетом. Требуются browser acceptance и manifold/quality regression. |
-| Quad Remesh / Retopology | НЕ РЕАЛИЗОВАНО | Нужна реальная генерация quad-dominant сетки с управлением плотностью/направлением потока и сохранением границ/отверстий. Треугольный Loop Subdivision не является Quad Remesh. |
+| Quad Remesh / Retopology | ГОТОВО С ОГРАНИЧЕНИЯМИ | Добавлен отдельный all-quad conversion: каждый треугольный патч разбивается на три связанных quad faces, общие рёбра используют общие midpoint vertices, UV0 интерполируется. Это честная quad topology conversion, но пока не field-aligned edge-flow retopology и не оптимизирует глобальную плотность/направление потока. |
 | Boolean CSG | НЕ РЕАЛИЗОВАНО | Реальные union / difference / intersection с обработкой coplanar, thin-wall, non-manifold, material regions и отдельным результатом. |
 | Bevel | ГОТОВО С ОГРАНИЧЕНИЯМИ | Реальная геометрическая фаска для закрытой manifold-сетки; текущий результат не переносит UV0 и имеет ограничения на топологию/материалы. |
 | Extrude / Inset | НЕ РЕАЛИЗОВАНО | Выдавливание выделенных граней/регионов и inset с контролем смещения, глубины, пересечений и отверстий. Не путать с экструзией всего 2D-контура при создании примитива. |
@@ -54,7 +54,7 @@
 1. **P0.1 Voxel Remesh** — отдельный инструмент с bounded voxel grid, manifold preflight, сохранением исходника, лимитами и явным предупреждением о потере UV. Текущая ветка содержит первую CPU-реализацию; закрыть после CI и live acceptance.
 2. **P0.2 SDF Remesh** — отдельный bounded SDF + marching tetrahedra уже добавлен в рабочую ветку; закрыть после topology/browser acceptance и UV/material transfer.
 3. **P0.3 QEM Decimate** — собственный edge-collapse добавлен в рабочую ветку; закрыть после material/UV seam protection и browser/topology acceptance.
-4. **P0.4 Quad Remesh** — отдельная quad-dominant retopology операция.
+4. **P0.4 Quad Remesh** — all-quad conversion подключён; следующий уровень — field-aligned edge-flow retopology с целевой плотностью и сохранением семантических границ.
 5. **P0.5 Boolean CSG** — robust boolean и topology validation.
 6. **P0.6 Extrude / Inset, Bridge Edge Loops, Weld / Merge, Fill Holes** — отдельные тестируемые mesh-edit operations.
 7. **P1.1 Modifier Stack** — подключить новые операции как non-destructive modifiers там, где алгоритм допускает стабильное повторное вычисление.

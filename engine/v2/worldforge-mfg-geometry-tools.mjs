@@ -1,5 +1,6 @@
 import { buildVoxelRemeshGeometry, buildSdfRemeshGeometry } from "./worldforge-mfg-remesh.mjs?v=2-sdf";
 import { buildQemDecimatedGeometry } from "./worldforge-mfg-qem.mjs?v=1-qem";
+import { buildQuadRemeshGeometry } from "./worldforge-mfg-quad.mjs?v=1-quad";
 
 // Real, reversible geometry operations for the blue WorldForge MFG workbench.
 // Source meshes are never modified. Every operation creates a separate authored mesh.
@@ -161,6 +162,7 @@ export function createMfgGeometryVariant(B,scene,source,{operation="mirror",axis
  else if(operation==="voxel-remesh")data=buildVoxelRemeshGeometry(positions,indices,{resolution,maxTriangles});
  else if(operation==="sdf-remesh")data=buildSdfRemeshGeometry(positions,indices,{resolution,maxTriangles});
  else if(operation==="qem-decimate")data=buildQemDecimatedGeometry(positions,indices,{targetRatio,preserveBoundary,preserveHardEdges,uvs,maxTriangles});
+ else if(operation==="quad-remesh")data=buildQuadRemeshGeometry(positions,indices,{uvs,maxQuads:maxTriangles});
  else throw new RangeError("Use createMfgArrayVariants for the Array operation.");
  const mesh=new B.Mesh((source.name||"mesh")+" · "+operation.toUpperCase(),scene),vertexData=new B.VertexData();
  vertexData.positions=data.positions;vertexData.indices=data.indices;
