@@ -16,7 +16,7 @@ try{
   const root=new window.BABYLON.TransformNode("WF_GROUP:"+groupId,workspace.scene);root.parent=workspace.ensureRoot();root.position.set(8,8,8);
   const positions=[-1,-1,-1,1,-1,-1,1,1,-1,-1,1,-1,-1,-1,1,1,-1,1,1,1,1,-1,1,1];
   const indices=[0,2,1,0,3,2,4,5,6,4,6,7,0,1,5,0,5,4,3,7,6,3,6,2,0,4,7,0,7,3,1,2,6,1,6,5];
-  const bridgeIndices=indices.slice(0,12),editOps=await import(new URL("./worldforge-mfg-edit-ops.mjs?v=2-bridge-loops",location.href).href),bridgeLoops=editOps.findBoundaryLoops(positions,bridgeIndices).loops;
+  const bridgeIndices=indices.slice(0,12),openTubeIndices=indices.slice(12),editOps=await import(new URL("./worldforge-mfg-edit-ops.mjs?v=3-fill-holes",location.href).href),bridgeLoops=editOps.findBoundaryLoops(positions,bridgeIndices).loops,holeLoops=editOps.findBoundaryLoops(positions,openTubeIndices).loops;
   const duplicatedPositions=[];for(const id of indices)duplicatedPositions.push(...positions.slice(id*3,id*3+3));const duplicatedIndices=Array.from({length:indices.length},(_,id)=>id);
   const cases=[
    {name:"voxel",source:"WF_TEMP_VOXEL_CUBE",command:{op:"GEOMETRY.REMESH",target:"WF_TEMP_VOXEL_CUBE",method:"voxel",resolution:12},expected:"WF_TEMP_VOXEL_CUBE · VOXEL-REMESH"},
@@ -26,7 +26,8 @@ try{
    {name:"boolean",source:"WF_TEMP_BOOLEAN_SOURCE",operand:"WF_TEMP_BOOLEAN_OPERAND",operandPositions:positions.map((value,index)=>value+(index%3===0?.5:0)),command:{op:"GEOMETRY.BOOLEAN",target:"WF_TEMP_BOOLEAN_SOURCE",operand:"WF_TEMP_BOOLEAN_OPERAND",operation:"difference"},expected:"WF_TEMP_BOOLEAN_SOURCE · BOOLEAN DIFFERENCE"},
    {name:"extrude",source:"WF_TEMP_EXTRUDE_CUBE",command:{op:"GEOMETRY.EXTRUDE_INSET",target:"WF_TEMP_EXTRUDE_CUBE",faceIndices:[2,3],distance:.5,inset:.05},expected:"WF_TEMP_EXTRUDE_CUBE · EXTRUDE/INSET"},
    {name:"bridge",source:"WF_TEMP_BRIDGE_CUBE",indices:bridgeIndices,command:{op:"GEOMETRY.BRIDGE_LOOPS",target:"WF_TEMP_BRIDGE_CUBE",loopA:bridgeLoops[0],loopB:bridgeLoops[1]},expected:"WF_TEMP_BRIDGE_CUBE · BRIDGE EDGE LOOPS"},
-   {name:"weld",source:"WF_TEMP_WELD_CUBE",positions:duplicatedPositions,indices:duplicatedIndices,command:{op:"GEOMETRY.WELD_MERGE",target:"WF_TEMP_WELD_CUBE",tolerance:.0001,preserveUVSeams:true,preserveMaterialSeams:true,preserveBoundary:false},expected:"WF_TEMP_WELD_CUBE · WELD/MERGE"}
+   {name:"weld",source:"WF_TEMP_WELD_CUBE",positions:duplicatedPositions,indices:duplicatedIndices,command:{op:"GEOMETRY.WELD_MERGE",target:"WF_TEMP_WELD_CUBE",tolerance:.0001,preserveUVSeams:true,preserveMaterialSeams:true,preserveBoundary:false},expected:"WF_TEMP_WELD_CUBE · WELD/MERGE"},
+   {name:"fill",source:"WF_TEMP_FILL_CUBE",indices:openTubeIndices,command:{op:"GEOMETRY.FILL_HOLES",target:"WF_TEMP_FILL_CUBE",loops:holeLoops,planarityRatio:.15},expected:"WF_TEMP_FILL_CUBE · FILL HOLES"}
   ];
   const results=[];
   try{
@@ -43,6 +44,7 @@ try{
      if(item.name==="extrude"&&(result.selectedFaces!==2||result.boundaryEdges!==4))throw new Error("Extrude Inset selection mismatch: "+JSON.stringify(result));
      if(item.name==="bridge"&&(result.bridgedEdges!==4||result.loopVertexCount!==4))throw new Error("Bridge loop mismatch: "+JSON.stringify(result));
      if(item.name==="weld"&&(result.mergedVertices!==28||result.vertices!==8))throw new Error("Weld Merge did not weld duplicate vertices: "+JSON.stringify(result));
+     if(item.name==="fill"&&(result.filledLoops!==2||result.addedFaces!==8||result.vertices!==10))throw new Error("Fill Holes did not cap both temporary boundaries: "+JSON.stringify(result));
      results.push({name:item.name,ok:true,command:result.command,operation:result.operation,vertices:result.vertices,triangles:result.triangles,quadCount:result.quadCount??null,collapsedEdges:result.collapsedEdges??null,bridgedEdges:result.bridgedEdges??null,sourcePreservedHidden:sourceState.visible===false,separateOutputVisible:outputState.visible===true});
     }finally{
      workspace.clearGeometryVariants();
@@ -53,7 +55,7 @@ try{
    return {ok:true,sourceModel:"temporary test meshes only",operations:results};
   }finally{workspace.clearGeometryVariants();root.dispose(false,true);}
  });
- if(!report.ok||report.operations.length!==8)throw new Error("Modeling operations smoke incomplete: "+JSON.stringify(report));
+ if(!report.ok||report.operations.length!==9)throw new Error("Modeling operations smoke incomplete: "+JSON.stringify(report));
  if(pageErrors.length)throw new Error("Browser page errors: "+pageErrors.join("; "));
  await writeFile(output+"/worldforge-modeling-operations-smoke.json",JSON.stringify({...report,pageErrors},null,2));
  console.log(JSON.stringify({...report,pageErrors},null,2));
