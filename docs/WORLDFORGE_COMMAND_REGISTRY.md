@@ -18,7 +18,7 @@
 
 Полный список требований, фактических статусов, ограничений и порядка разработки находится в [WORLDFORGE_MODELING_TOOLS_ROADMAP.md](WORLDFORGE_MODELING_TOOLS_ROADMAP.md). Этот реестр обязателен при выборе следующей операции: статус подтверждается кодом, профильными тестами и live acceptance, а не только наличием пункта в ТЗ.
 
-Текущая первая операция P0 — `voxel-remesh`: она подключена к MFG geometry operation и инструменту Command Center. SDF, QEM edge-collapse и Quad Remesh остаются отдельными задачами и не считаются выполненными этой операцией.
+Текущая последовательность P0 в рабочей ветке: Voxel Remesh, SDF Remesh, QEM Decimate и Quad Remesh реализованы как отдельные операции; их browser acceptance ещё проверяется. Следующим добавлен Boolean CSG (Union / Difference / Intersection): BSP-ядро, отдельный результат, UI и typed Command Center; автоматический pipeline 460/460 PASS, изолированный browser smoke на двух временных mesh ожидает завершения. Исходные модели не изменяются. До browser acceptance эти операции не повышать до полностью принятых. Следующий блок после Boolean — Extrude / Inset, Bridge Edge Loops, Weld / Merge и Fill Holes.
 
 ## `тз ремастер`
 
