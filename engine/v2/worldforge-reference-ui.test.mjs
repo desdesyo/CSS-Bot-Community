@@ -67,6 +67,14 @@ test('blue modeler exposes the shared 3D surface sculpting core with stroke undo
  assert.match(html,/modelSculptStroke\.has\(snapshot\.mesh\)/);
 });
 
+test('MFG workbench exposes Boolean CSG controls and a typed two-mesh command route',()=>{
+ assert.match(html,/id="mfgBooleanOperand"/);
+ assert.match(html,/id="mfgBooleanOperation"/);
+ assert.match(html,/id="mfgBooleanSelected"/);
+ assert.match(html,/createMfgBooleanVariant\\(B,scene,source,operand/);
+ assert.match(html,/GEOMETRY\\.BOOLEAN/);
+});
+
 test('MFG workbench exposes a real separate Voxel Remesh operation and command-bridge route',()=>{
  assert.match(html,/id="mfgVoxelResolution"/);
  assert.match(html,/id="mfgVoxelRemeshSelected"/);
@@ -88,7 +96,7 @@ test('MFG workbench exposes a real separate Voxel Remesh operation and command-b
  assert.match(html,/token\.toLowerCase\(\)==='selected'/);
  assert.match(html,/command\.method==='sdf'\?'sdf-remesh':'voxel-remesh'/);
  assert.match(html,/\['voxel-remesh','sdf-remesh','qem-decimate','quad-remesh'\]\.includes\(args\.operation\)\?mfgCreateGeometryVariantOperation/);
- assert.ok(html.includes("import {createMfgGeometryVariant,createMfgArrayVariants} from './worldforge-mfg-geometry-tools.mjs?v=6-roadmap-discoverable'"));
+ assert.ok(html.includes("import {createMfgGeometryVariant,createMfgArrayVariants,createMfgBooleanVariant} from './worldforge-mfg-geometry-tools.mjs?v=7-boolean-csg'"));
  assert.match(html,/worldforge-mfg-geometry-tools\.mjs\?v=6-roadmap-discoverable/);
  assert.match(html,/Geometry Remesh\/Decimate разрешён только на этапе Blockout или High Poly/);
  assert.match(html,/clearGeometryVariants\(\)\{return mfgClearGeometryVariantsOperation\(\)\}/);
