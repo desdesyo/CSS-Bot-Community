@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {buildExtrudeInsetGeometry,findBoundaryLoops,buildBridgeEdgeLoopsGeometry} from "./worldforge-mfg-edit-ops.mjs";
+import {buildExtrudeInsetGeometry,findBoundaryLoops,buildBridgeEdgeLoopsGeometry,buildWeldMergeGeometry} from "./worldforge-mfg-edit-ops.mjs";
 
 const positions=[-1,-1,-1,1,-1,-1,1,1,-1,-1,1,-1,-1,-1,1,1,-1,1,1,1,1,-1,1,1];
 const indices=[0,2,1,0,3,2,4,5,6,4,6,7,0,1,5,0,5,4,3,7,6,3,6,2,0,4,7,0,7,3,1,2,6,1,6,5];
@@ -75,4 +75,37 @@ test("Bridge Edge Loops rejects invalid loops, mismatched loop topology and unsa
  assert.throws(()=>buildBridgeEdgeLoopsGeometry(positions,openCubeIndices,{loopA:loops[0],loopB:loops[1].slice(0,3)}),/complete detected boundary loop/i);
  assert.throws(()=>buildBridgeEdgeLoopsGeometry(positions,openCubeIndices,{loopA:loops[0],loopB:loops[0]}),/distinct/i);
  assert.throws(()=>buildBridgeEdgeLoopsGeometry(positions,openCubeIndices,{loopA:loops[0],loopB:loops[1],maxTriangles:10}),/budget/i);
+});
+
+
+function duplicateTriangleVertices(sourcePositions,sourceIndices){
+ const outPositions=[],outIndices=[];
+ for(const id of sourceIndices){outPositions.push(...sourcePositions.slice(id*3,id*3+3));outIndices.push(outIndices.length);}
+ return {positions:outPositions,indices:outIndices};
+}
+test("Weld Merge collapses coincident vertices with spatial hashing and keeps a closed manifold",()=>{
+ const duplicated=duplicateTriangleVertices(positions,indices);
+ const result=buildWeldMergeGeometry(duplicated.positions,duplicated.indices,{tolerance:1e-5});
+ assert.equal(duplicated.positions.length/3,36);
+ assert.equal(result.vertexCount,8);
+ assert.equal(result.mergedVertices,28);
+ assert.equal(result.triangleCount,12);
+ assert.ok(edgeCounts(result).every(count=>count===2));
+});
+test("Weld Merge protects UV seams and material boundaries unless explicitly allowed",()=>{
+ const duplicated=duplicateTriangleVertices(positions,indices);
+ const uniqueUvs=Array.from({length:duplicated.positions.length/3},(_,id)=>[id*.1,id*.2]).flat();
+ assert.throws(()=>buildWeldMergeGeometry(duplicated.positions,duplicated.indices,{tolerance:1e-5,uvs:uniqueUvs,preserveUVSeams:true}),/No vertices are within/i);
+ const welded=buildWeldMergeGeometry(duplicated.positions,duplicated.indices,{tolerance:1e-5,uvs:uniqueUvs,preserveUVSeams:false});
+ assert.equal(welded.vertexCount,8);
+ const materialIds=Array.from({length:indices.length/3},(_,face)=>face%2);
+ const separated=duplicateTriangleVertices(positions,indices);
+ assert.throws(()=>buildWeldMergeGeometry(separated.positions,separated.indices,{tolerance:1e-5,faceMaterialIds:materialIds,preserveMaterialSeams:true}),/No vertices are within/i);
+});
+test("Weld Merge rejects collapsing triangles, unsafe tolerance and invalid budgets",()=>{
+ const near=[0,0,0,.00001,0,0,0,1,0],tri=[0,1,2];
+ assert.throws(()=>buildWeldMergeGeometry(near,tri,{tolerance:.001}),/collapse a triangle/i);
+ const duplicated=duplicateTriangleVertices(positions,indices);
+ assert.throws(()=>buildWeldMergeGeometry(duplicated.positions,duplicated.indices,{tolerance:0}),/tolerance/i);
+ assert.throws(()=>buildWeldMergeGeometry(duplicated.positions,duplicated.indices,{tolerance:1e-5,maxTriangles:1}),/budget/i);
 });
