@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {buildExtrudeInsetGeometry} from "./worldforge-mfg-edit-ops.mjs";
+import {buildExtrudeInsetGeometry,findBoundaryLoops,buildBridgeEdgeLoopsGeometry} from "./worldforge-mfg-edit-ops.mjs";
 
 const positions=[-1,-1,-1,1,-1,-1,1,1,-1,-1,1,-1,-1,-1,1,1,-1,1,1,1,1,-1,1,1];
 const indices=[0,2,1,0,3,2,4,5,6,4,6,7,0,1,5,0,5,4,3,7,6,3,6,2,0,4,7,0,7,3,1,2,6,1,6,5];
@@ -47,4 +47,32 @@ test("Extrude and Inset reject invalid, disconnected, incoherent and empty selec
  assert.throws(()=>buildExtrudeInsetGeometry(positions,indices,{faceIndices:[2,3],distance:0,inset:0}),/non-zero/i);
  assert.throws(()=>buildExtrudeInsetGeometry(positions,indices,{faceIndices:[2,3],distance:1,maxTriangles:2}),/budget/i);
  assert.throws(()=>buildExtrudeInsetGeometry(positions,indices,{faceIndices:[2,3],distance:1,uvs:[0,0]}),/UV0 count/i);
+});
+
+const openCubeIndices=indices.slice(12);
+test("Boundary scan finds two directed loops on an open cube",()=>{
+ const result=findBoundaryLoops(positions,openCubeIndices);
+ assert.equal(result.loops.length,2);
+ assert.ok(result.loops.every(loop=>loop.length===4));
+ assert.equal(result.boundaryEdges,8);
+});
+test("Bridge Edge Loops closes an open cube with aligned, consistently wound faces",()=>{
+ const loops=findBoundaryLoops(positions,openCubeIndices).loops;
+ const result=buildBridgeEdgeLoopsGeometry(positions,openCubeIndices,{loopA:loops[0],loopB:loops[1]});
+ assert.equal(result.loopVertexCount,4);
+ assert.equal(result.bridgedEdges,4);
+ assert.equal(result.triangleCount,16);
+ assert.ok(edgeCounts(result).every(count=>count===2),"bridged cube must be closed manifold");
+ const directed=new Map();
+ for(let i=0;i<result.indices.length;i+=3)for(let k=0;k<3;k++){
+  const a=result.indices[i+k],b=result.indices[i+(k+1)%3],key=a<b?a+":"+b:b+":"+a;
+  const entry=directed.get(key)||{forward:0,reverse:0};if(a<b)entry.forward++;else entry.reverse++;directed.set(key,entry);
+ }
+ assert.ok([...directed.values()].every(edge=>edge.forward===1&&edge.reverse===1),"each closed edge must have opposite face winding");
+});
+test("Bridge Edge Loops rejects invalid loops, mismatched loop topology and unsafe budgets",()=>{
+ const loops=findBoundaryLoops(positions,openCubeIndices).loops;
+ assert.throws(()=>buildBridgeEdgeLoopsGeometry(positions,openCubeIndices,{loopA:loops[0],loopB:loops[1].slice(0,3)}),/complete detected boundary loop/i);
+ assert.throws(()=>buildBridgeEdgeLoopsGeometry(positions,openCubeIndices,{loopA:loops[0],loopB:loops[0]}),/distinct/i);
+ assert.throws(()=>buildBridgeEdgeLoopsGeometry(positions,openCubeIndices,{loopA:loops[0],loopB:loops[1],maxTriangles:10}),/budget/i);
 });
