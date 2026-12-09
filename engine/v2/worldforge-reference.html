@@ -897,7 +897,7 @@ function mfgCreateGeometryVariantOperation(args={}){
  activeMfgGeometryVariants.push({operation,source,sourceVisible,meshes});
  invalidateMfgDerivedEvidence(operation);
  refreshMfgMethodPanel();
- const summary={ok:true,operation,source:source.name||'unnamed',createdMeshes:meshes.length,vertices:result.vertexCount??result.mesh?.getTotalVertices?.()??null,triangles:result.triangleCount??result.mesh?.getTotalIndices?.()/3??null,uv0:result.uvs?.length??result.mesh?.getVerticesData?.('uv')?.length??null,reversible:true,offsets:result.offsets||null};
+ const summary={ok:true,operation,source:source.name||'unnamed',createdMeshes:meshes.length,vertices:result.vertexCount??result.mesh?.getTotalVertices?.()??null,triangles:result.triangleCount??result.mesh?.getTotalIndices?.()/3??null,uv0:result.uvs?.length??result.mesh?.getVerticesData?.('uv')?.length??null,quadCount:result.quadCount??null,collapsedEdges:result.collapsedEdges??null,reversible:true,offsets:result.offsets||null};
  mfgStatus(operation.toUpperCase()+' создан как отдельная обратимая геометрия: '+meshes.length+' mesh(es). Исходник сохранён; High Poly Master требуется пересохранить.');
  return summary;
 }
