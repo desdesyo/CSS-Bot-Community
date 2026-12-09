@@ -173,7 +173,7 @@ export function validateWorldForgeCommand(command,{allowBatch=true}={}){
   "TRANSFORM.APPLY":["target","space","position","rotationDeg","scale","mode"],
   "GEOMETRY.BEVEL":["target","width"],
   "GEOMETRY.REMESH":["target","method","resolution"],
-  "GEOMETRY.DECIMATE":["target","targetRatio"],
+  "GEOMETRY.DECIMATE":["target","targetRatio","preserveBoundary","preserveHardEdges"],
   "GEOMETRY.SUBDIVIDE":["target","levels"],
   "GEOMETRY.MIRROR":["target","axis","offset"],
   "GEOMETRY.ARRAY":["target","axis","count","spacing"],
