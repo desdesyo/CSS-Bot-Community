@@ -1182,7 +1182,7 @@ $('mfgToggleFaceSelection').addEventListener('click',()=>setMfgFaceSelectionEnab
 $('mfgClearFaceSelection').addEventListener('click',clearMfgFaceSelection);
 $('view').addEventListener('pointerdown',event=>{
  if(!mfgFaceSelectionEnabled||event.button!==0)return;
- event.preventDefault();const target=resolveWorldForgeCommandTargets($('mfgGeometryTarget').value)[0];
+ event.preventDefault();const target=mfgSelectedGeometryMesh();
  if(!target){mfgStatus('Сначала выбери целевой mesh.');return;}
  const rect=$('view').getBoundingClientRect(),sx=engine.getRenderWidth()/Math.max(1,rect.width),sy=engine.getRenderHeight()/Math.max(1,rect.height);
  const pick=scene.pick((event.clientX-rect.left)*sx,(event.clientY-rect.top)*sy,mesh=>mesh===target);
@@ -1195,8 +1195,8 @@ $('view').addEventListener('pointerdown',event=>{
 async function runMfgExtrudeInset(distance,inset){
  try{
   if(!mfgFaceSelectionMesh||!mfgFaceSelection.size)throw new Error('Сначала выбери одну или несколько граней на модели.');
-  if(mfgFaceSelectionMesh!==resolveWorldForgeCommandTargets($('mfgGeometryTarget').value)[0])throw new Error('Выбранные грани относятся к другому mesh.');
-  const result=await executeWorldForgeCommand({op:'GEOMETRY.EXTRUDE_INSET',target:String(mfgFaceSelectionMesh.uniqueId),faceIndices:[...mfgFaceSelection].sort((a,b)=>a-b),distance,inset,maxTriangles:240000});
+  if(mfgFaceSelectionMesh!==mfgSelectedGeometryMesh())throw new Error('Выбранные грани относятся к другому mesh.');
+  const result=await executeWorldForgeCommand({op:'GEOMETRY.EXTRUDE_INSET',target:'selected',faceIndices:[...mfgFaceSelection].sort((a,b)=>a-b),distance,inset,maxTriangles:240000});
   setMfgFaceSelectionEnabled(false);clearMfgFaceSelection();
   mfgStatus((inset>0?'Inset':'Extrude')+' создан: '+result.selectedFaces+' граней · '+result.boundaryEdges+' рёбер периметра · '+result.triangles+' треугольников. Исходный mesh сохранён скрытым; результат отдельный.');
  }catch(error){mfgStatus('Extrude / Inset не выполнен: '+error.message);}
