@@ -204,30 +204,33 @@ export function createMfgBooleanVariant(B,scene,source,operand,{operation="union
  const sourceIndices=source.getIndices(),operandIndices=operand.getIndices();
  if(!sourceIndices?.length||!operandIndices?.length)throw new Error("Boolean operands must be indexed triangle meshes.");
  const data=buildBooleanGeometry(toParentPositions(source),sourceIndices,toParentPositions(operand),operandIndices,{operation,maxPolygons});
- const mesh=new B.Mesh((source.name||"mesh")+" · BOOLEAN "+operation.toUpperCase(),scene),vertexData=new B.VertexData();
- vertexData.positions=data.positions;vertexData.indices=data.indices;
- const normals=[];B.VertexData.ComputeNormals(data.positions,data.indices,normals);vertexData.normals=normals;
- vertexData.applyToMesh(mesh,true);mesh.parent=parent;mesh.material=source.material||null;
- const materials=[];
- for(const material of [source.material,operand.material])if(material&&!materials.includes(material))materials.push(material);
- if(materials.length>1&&B.MultiMaterial){
-  const multi=new B.MultiMaterial(mesh.name+" · materials",scene);multi.subMaterials=materials;mesh.material=multi;
+ const mesh=new B.Mesh((source.name||"mesh")+" · BOOLEAN "+operation.toUpperCase(),scene);
+ const materials=[];for(const material of [source.material,operand.material])if(material&&!materials.includes(material))materials.push(material);
+ let materialRanges=[];
+ if(materials.length>1){
   const grouped=new Map();
   for(let face=0;face<data.faceMaterialIds.length;face++){
    const original=data.faceMaterialIds[face]===0?source.material:operand.material,index=Math.max(0,materials.indexOf(original));
    const list=grouped.get(index)||[];list.push(...data.indices.slice(face*3,face*3+3));grouped.set(index,list);
   }
-  mesh.subMeshes.length=0;let start=0;
-  for(const [materialIndex,indices] of [...grouped].sort((a,b)=>a[0]-b[0])){
-   B.SubMesh.AddToMesh(materialIndex,0,data.vertexCount,start,indices.length,mesh);
-   start+=indices.length;
+  const ordered=[],orderedMaterials=[];
+  for(const [materialIndex,groupIndices] of [...grouped].sort((a,b)=>a[0]-b[0])){
+   const start=ordered.length;ordered.push(...groupIndices);orderedMaterials.push(...Array(groupIndices.length/3).fill(materialIndex));
+   materialRanges.push({materialIndex,indexStart:start,indexCount:groupIndices.length});
   }
+  data.indices=ordered;data.faceMaterialIds=orderedMaterials;
+ }
+ const vertexData=new B.VertexData();vertexData.positions=data.positions;vertexData.indices=data.indices;
+ const normals=[];B.VertexData.ComputeNormals(data.positions,data.indices,normals);vertexData.normals=normals;vertexData.applyToMesh(mesh,true);
+ mesh.parent=parent;mesh.material=source.material||null;
+ if(materials.length>1&&B.MultiMaterial){
+  const multi=new B.MultiMaterial(mesh.name+" · materials",scene);multi.subMaterials=materials;mesh.material=multi;
+  mesh.subMeshes.length=0;for(const range of materialRanges)B.SubMesh.AddToMesh(range.materialIndex,0,data.vertexCount,range.indexStart,range.indexCount,mesh);
  }
  mesh.isVisible=true;mesh.isPickable=source.isPickable;
  mesh.metadata={...(source.metadata||{}),worldForgeMfg:{operation:data.operation,sourceMesh:source.name||"unnamed",operandMesh:operand.name||"unnamed",reversible:true,triangleCount:data.triangleCount,polygonCount:data.polygonCount,limitations:data.limitations,uvTransferred:false}};
  return {mesh,...data};
 }
-
 export function createMfgArrayVariants(B,scene,source,options={}){
  if(!source?.clone)throw new TypeError("A clonable source mesh is required.");
  const offsets=buildArrayOffsets(options),created=[];
