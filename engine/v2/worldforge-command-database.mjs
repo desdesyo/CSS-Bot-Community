@@ -84,7 +84,7 @@ export const WORLDFORGE_COMMAND_TEMPLATES=Object.freeze([
  {id:"geometry.bevel",command:"GEOMETRY.BEVEL",label:"Скруглить рёбра геометрией",category:"geometry",template:{op:"GEOMETRY.BEVEL",target:"receiver",width:0.02},description:"Не разрушительный Bevel в стеке. Ширина в единицах модели; ограничения топологии проверяются исполнителем."},
  {id:"geometry.remesh",command:"GEOMETRY.REMESH",label:"Перестроить сетку · Voxel / SDF",category:"geometry",template:{op:"GEOMETRY.REMESH",target:"selected",method:"voxel",resolution:24},description:"Создать отдельную voxel- или SDF-сетку с bounded resolution 8–48."},
  {id:"geometry.decimate",command:"GEOMETRY.DECIMATE",label:"QEM Decimate",category:"geometry",template:{op:"GEOMETRY.DECIMATE",target:"selected",targetRatio:0.5,preserveBoundary:true,preserveHardEdges:true},description:"Собственный bounded QEM edge-collapse с контролем целевого числа полигонов и защитой границ/жёстких рёбер."},
- {id:"geometry.quadRemesh",command:"GEOMETRY.QUAD_REMESH",label:"Quad Remesh · All Quad",category:"geometry",template:{op:"GEOMETRY.QUAD_REMESH",target:"selected",maxQuads:240000},description:"Создаёт связанную all-quad topology из треугольных патчей; это не field-aligned edge-flow retopology."},
+ {id:"geometry.quadRemesh",command:"GEOMETRY.QUAD_REMESH",label:"Quad Remesh · All Quad",category:"geometry",template:{op:"GEOMETRY.QUAD_REMESH",target:"selected",maxQuads:240000,resolution:24},description:"Создаёт связанную all-quad topology из треугольных патчей; это не field-aligned edge-flow retopology."},
  {id:"geometry.deform",command:"GEOMETRY.DEFORM",label:"Точная локальная деформация",category:"geometry",template:{op:"GEOMETRY.DEFORM",target:"receiver",space:"model",deformMode:"translate",region:{shape:"box",min:{x:-0.2,y:0,z:-0.1},max:{x:0.2,y:0.4,z:0.1}},vector:{x:0,y:0.02,z:0},falloff:0.03},description:"Деформация только вершин внутри заданного box/sphere региона, с точным вектором и плавным falloff."},
  {id:"geometry.subdivide",command:"GEOMETRY.SUBDIVIDE",label:"Увеличить плотность сетки",category:"geometry",template:{op:"GEOMETRY.SUBDIVIDE",target:"grip",levels:1},description:"Loop subdivision, 1–3 уровня; не заменяет контролируемую деформацию формы."},
  {id:"geometry.mirror",command:"GEOMETRY.MIRROR",label:"Отразить деталь",category:"geometry",template:{op:"GEOMETRY.MIRROR",target:"receiver",axis:"x",offset:0},description:"Отражение относительно указанной локальной оси и координаты."},
@@ -176,7 +176,7 @@ export function validateWorldForgeCommand(command,{allowBatch=true}={}){
   "GEOMETRY.BEVEL":["target","width"],
   "GEOMETRY.REMESH":["target","method","resolution"],
   "GEOMETRY.DECIMATE":["target","targetRatio","preserveBoundary","preserveHardEdges"],
-  "GEOMETRY.QUAD_REMESH":["target","maxQuads"],
+  "GEOMETRY.QUAD_REMESH":["target","maxQuads","resolution"],
   "GEOMETRY.SUBDIVIDE":["target","levels"],
   "GEOMETRY.MIRROR":["target","axis","offset"],
   "GEOMETRY.ARRAY":["target","axis","count","spacing"],
@@ -222,6 +222,7 @@ export function validateWorldForgeCommand(command,{allowBatch=true}={}){
  if(op==="GEOMETRY.REMESH"&&(!Number.isInteger(command.resolution)||command.resolution<8||command.resolution>48))throw new RangeError("Remesh resolution must be an integer from 8 to 48.");
  if(op==="GEOMETRY.DECIMATE"&&(!Number.isFinite(command.targetRatio)||command.targetRatio<=0||command.targetRatio>=1))throw new RangeError("QEM targetRatio must be between 0 and 1.");
  if(op==="GEOMETRY.QUAD_REMESH"&&command.maxQuads!==undefined&&(!Number.isInteger(command.maxQuads)||command.maxQuads<3||command.maxQuads>240000))throw new RangeError("Quad Remesh maxQuads must be an integer from 3 to 240000.");
+ if(op==="GEOMETRY.QUAD_REMESH"&&command.resolution!==undefined&&(!Number.isInteger(command.resolution)||command.resolution<8||command.resolution>48))throw new RangeError("Quad Remesh resolution must be an integer from 8 to 48.");
  if(op==="GEOMETRY.SUBDIVIDE"&&(!Number.isInteger(command.levels)||command.levels<1||command.levels>3))throw new RangeError("Subdivision levels must be 1..3.");
  if(op==="GEOMETRY.DEFORM"){
   if(command.space!==undefined&&!["local","model"].includes(command.space))throw new TypeError("GEOMETRY.DEFORM space must be local|model.");

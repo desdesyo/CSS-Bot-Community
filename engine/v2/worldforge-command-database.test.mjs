@@ -100,7 +100,7 @@ test("typed transform, geometry, material and batch commands validate",()=>{
  assert.equal(validateWorldForgeCommand({op:"GEOMETRY.REMESH",target:"test-cube",method:"sdf",resolution:24}).ok,true);
  assert.equal(validateWorldForgeCommand({op:"GEOMETRY.DECIMATE",target:"test-cube",targetRatio:.5}).ok,true);
  assert.throws(()=>validateWorldForgeCommand({op:"GEOMETRY.DECIMATE",target:"test-cube",targetRatio:1}),/targetRatio/i);
- assert.equal(validateWorldForgeCommand({op:"GEOMETRY.QUAD_REMESH",target:"test-cube",maxQuads:240000}).ok,true);
+ assert.equal(validateWorldForgeCommand({op:"GEOMETRY.QUAD_REMESH",target:"test-cube",maxQuads:240000,resolution:24}).ok,true);
  assert.equal(WORLDFORGE_COMMAND_CAPABILITIES["GEOMETRY.QUAD_REMESH"].status,"implemented");
  assert.throws(()=>validateWorldForgeCommand({op:"GEOMETRY.REMESH",target:"test-cube",method:"voxel",resolution:7}),/resolution/i);
  assert.equal(validateWorldForgeCommand({op:"GEOMETRY.SUBDIVIDE",target:"receiver",levels:2}).ok,true);

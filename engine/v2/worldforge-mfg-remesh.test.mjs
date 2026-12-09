@@ -92,11 +92,17 @@ test("Quad Remesh converts a closed triangle mesh into connected all-quad patche
  const uv=[0,0,1,0,1,1,0,1,0,0,1,0,1,1,0,1];
  const result=buildQuadRemeshGeometry(cubePositions,cubeIndices,{uvs:uv});
  assert.equal(result.operation,"quad-remesh");
- assert.equal(result.quadCount,cubeIndices.length/3*3);
+ assert.ok(result.quadCount>0);
  assert.equal(result.quads.length,result.quadCount*4);
  assert.equal(result.indices.length,result.quadCount*6);
  assert.equal(result.uvs.length,result.vertexCount*2);
  assert.ok(result.quads.every(i=>Number.isInteger(i)&&i>=0&&i<result.vertexCount));
+});
+test("Quad Remesh output has only quad faces and a closed edge manifold",()=>{
+ const result=buildQuadRemeshGeometry(cubePositions,cubeIndices,{resolution:12});
+ const edges=new Map();
+ for(let q=0;q<result.quads.length;q+=4)for(let k=0;k<4;k++){const a=result.quads[q+k],b=result.quads[q+(k+1)%4],key=a<b?a+":"+b:b+":"+a;edges.set(key,(edges.get(key)||0)+1);}
+ assert.ok([...edges.values()].every(count=>count===2));
 });
 test("Quad Remesh enforces a bounded quad budget",()=>{
  assert.throws(()=>buildQuadRemeshGeometry(cubePositions,cubeIndices,{maxQuads:1}),/quad budget/i);
@@ -104,7 +110,7 @@ test("Quad Remesh enforces a bounded quad budget",()=>{
 
 test("Voxel and SDF Remesh transfer UV0 and source material regions onto split output vertices",()=>{
  const uv=[0,0,1,0,1,1,0,1,0,0,1,0,1,1,0,1],materials=Array.from({length:cubeIndices.length/3},(_,i)=>i<6?0:1);
- for(const build of [buildVoxelRemeshGeometry,buildSdfRemeshGeometry]){
+ for(const build of [buildVoxelRemeshGeometry,buildSdfRemeshGeometry,buildQuadRemeshGeometry]){
   const result=build(cubePositions,cubeIndices,{resolution:12,uvs:uv,faceMaterialIds:materials,maxProjectionWork:30000000});
   assert.equal(result.uvs.length,result.vertexCount*2);
   assert.equal(result.faceMaterialIds.length,result.triangleCount);
