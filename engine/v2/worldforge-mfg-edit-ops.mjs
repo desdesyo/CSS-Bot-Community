@@ -39,7 +39,7 @@ export function buildExtrudeInsetGeometry(positions,indices,{faceIndices,distanc
   }
  }
  const normal=normalize(faceNormals.reduce((sum,n)=>add(sum,n),[0,0,0]));
- if(faceNormals.some(n=>dot(n,normal)<.65))throw new Error("Extrude / Inset currently requires a coherent face region; split strongly curved selections into smaller regions.");
+ if(faceNormals.some(n=>dot(n,normal)<.9))throw new Error("Extrude / Inset currently requires a coherent face region; split strongly curved selections into smaller regions.");
  for(const edge of edgeUse.values()){if(edge.count>2)throw new Error("Selected region contains a non-manifold edge.");if(edge.count===1)boundary.push(edge);}
  if(!boundary.length)throw new Error("Selected region has no boundary loop. Select a face region with an open perimeter.");
  const adjacency=new Map();
