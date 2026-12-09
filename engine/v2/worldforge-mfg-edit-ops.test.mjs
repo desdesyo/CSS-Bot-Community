@@ -49,7 +49,7 @@ test("Extrude and Inset reject invalid, disconnected, incoherent and empty selec
  assert.throws(()=>buildExtrudeInsetGeometry(positions,indices,{faceIndices:[2,3],distance:1,uvs:[0,0]}),/UV0 count/i);
 });
 
-const openCubeIndices=indices.slice(12);
+const openCubeIndices=indices.slice(0,12);
 test("Boundary scan finds two directed loops on an open cube",()=>{
  const result=findBoundaryLoops(positions,openCubeIndices);
  assert.equal(result.loops.length,2);
