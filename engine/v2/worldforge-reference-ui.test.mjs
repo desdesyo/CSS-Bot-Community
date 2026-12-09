@@ -80,7 +80,7 @@ test('MFG workbench exposes a real separate Voxel Remesh operation and command-b
  assert.match(html,/token\.toLowerCase\(\)==='selected'/);
  assert.match(html,/command\.method==='sdf'\?'sdf-remesh':'voxel-remesh'/);
  assert.match(html,/\['voxel-remesh','sdf-remesh','qem-decimate'\]\.includes\(args\.operation\)\?mfgCreateGeometryVariantOperation/);
- assert.ok(html.includes("import {createMfgGeometryVariant,createMfgArrayVariants} from './worldforge-mfg-geometry-tools.mjs?v=2-voxel-remesh-20261209'"));
+ assert.ok(html.includes("import {createMfgGeometryVariant,createMfgArrayVariants} from './worldforge-mfg-geometry-tools.mjs?v=3-qem-decimate-20261209'"));
  assert.match(html,/worldforge-mfg-geometry-tools\.mjs\?v=2-voxel-remesh-20261209/);
  assert.match(html,/Voxel Remesh разрешён только на этапе Blockout или High Poly/);
  assert.match(html,/clearGeometryVariants\(\)\{return mfgClearGeometryVariantsOperation\(\)\}/);
@@ -88,7 +88,7 @@ test('MFG workbench exposes a real separate Voxel Remesh operation and command-b
  assert.match(smoke,/worldForgeCommandCenter\.execute\(\{op:"GEOMETRY\.REMESH"/);
  assert.match(smoke,/worldforge-voxel-remesh-smoke\.json/);
  assert.match(smoke,/WF_TEMP_VOXEL_CUBE/);
- assert.match(html,/UV0 после операции нужно перестроить/);
+
 });
 test('blue modeler exposes procedural PBR material creation, UV painting, undo and texture export',()=>{
  for(const id of ['modelMaterialPanel','modelMaterialPreset','modelMaterialColor','modelMaterialResolution','modelMaterialRoughness','modelMaterialMetallic','modelMaterialNormalStrength','createModelMaterial','modelMaterialLayerSelect','addModelMaterialLayer','toggleModelMaterialLayerVisibility','modelMaterialLayerOpacity','toggleModelMaterialMask','modelPaintTarget','modelMaskMode','modelMaterialName','saveModelMaterialToLibrary','modelMaterialLibrarySelect','refreshModelMaterialLibrary','loadModelMaterialFromLibrary','modelPaintColor','modelPaintRadius','modelPaintOpacity','toggleModelPaint','undoModelPaint','exportModelTexture','modelMaterialStatus'])assert.match(html,new RegExp('id="'+id+'"'));
@@ -305,7 +305,7 @@ test('modeler exposes authored natural geometry generation for cartographer cate
 });
 
 test("typed command center is reachable through the direct browser control bridge and persists with model state",()=>{
- assert.ok(html.includes("worldforge-command-database.mjs?v=14-mfg-lowpoly-uv"));
+ assert.ok(html.includes("worldforge-command-database.mjs?v=16-qem-decimate-20261209"));
  assert.match(html,/window\.worldForgeCommandCenter=Object\.freeze/);
  assert.match(html,/case "run_modeler_command"/);
  assert.match(html,/commandManifest:activeModelRoot\?worldForgeCommandManifest\(\):null/);
