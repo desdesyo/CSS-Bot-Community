@@ -881,19 +881,19 @@ function mfgCreateGeometryVariantOperation(args={}){
  activeModelRoot.setEnabled(true);
  const source=mfgSelectedGeometryMesh();if(!source)throw new Error('Выбери целевой mesh.');
  const operation=args.operation,axis=args.axis||$('mfgGeometryAxis')?.value||'x';
- if(operation==='voxel-remesh'||operation==='sdf-remesh'){
+ if(operation==='voxel-remesh'||operation==='sdf-remesh'||operation==='qem-decimate'){
   const stage=window.__WORLDFORGE_MFG_AUTOPILOT__?.currentStage;
   if(getMandatoryModelingPipeline(activeModelId).enforcement==='blocking'&&!['blockout','high-poly'].includes(stage))throw new Error('Voxel Remesh разрешён только на этапе Blockout или High Poly. Сейчас: '+(stage||'не определён'));
-  if((source.subMeshes?.length||0)>1)throw new Error('Remesh пока требует один материал на mesh; сначала раздели material submeshes. Исходник сохранён.');
+  if((source.subMeshes?.length||0)>1)throw new Error('Эта версия геометрического преобразования пока требует один материал на mesh; раздели material submeshes. Исходник сохранён.');
  }
  const sourceVisible=source.isVisible!==false;let meshes=[],result;
  if(operation==='array'){
   const count=Number(args.count??$('mfgGeometryArrayCount')?.value??3),spacing=Number(args.spacing??$('mfgGeometrySpacing')?.value??.12);
   result=createMfgArrayVariants(B,scene,source,{count,axis,spacing});meshes=result.created;
- }else if(operation==='mirror'||operation==='subdivision'||operation==='voxel-remesh'||operation==='sdf-remesh'){
-  result=createMfgGeometryVariant(B,scene,source,{operation,axis,offset:Number(args.offset??0),resolution:Number(args.resolution??$('mfgVoxelResolution')?.value??24),maxTriangles:Number(args.maxTriangles??120000)});meshes=[result.mesh];
-  if(operation==='subdivision'||operation==='voxel-remesh'||operation==='sdf-remesh')source.isVisible=false;
- }else throw new Error('Поддерживаются Mirror, Loop Subdivision, Voxel Remesh, SDF Remesh и Array.');
+ }else if(operation==='mirror'||operation==='subdivision'||operation==='voxel-remesh'||operation==='sdf-remesh'||operation==='qem-decimate'){
+  result=createMfgGeometryVariant(B,scene,source,{operation,axis,offset:Number(args.offset??0),resolution:Number(args.resolution??$('mfgVoxelResolution')?.value??24),maxTriangles:Number(args.maxTriangles??120000),targetRatio:Number(args.targetRatio??.5),preserveBoundary:args.preserveBoundary!==false,preserveHardEdges:args.preserveHardEdges!==false});meshes=[result.mesh];
+  if(operation==='subdivision'||operation==='voxel-remesh'||operation==='sdf-remesh'||operation==='qem-decimate')source.isVisible=false;
+ }else throw new Error('Поддерживаются Mirror, Loop Subdivision, Voxel Remesh, SDF Remesh, QEM Decimate и Array.');
  activeMfgGeometryVariants.push({operation,source,sourceVisible,meshes});
  invalidateMfgDerivedEvidence(operation);
  refreshMfgMethodPanel();
