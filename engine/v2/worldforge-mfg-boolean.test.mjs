@@ -32,7 +32,8 @@ for(const operation of ["union","difference","intersection"]){
   assert.equal(result.faceMaterialIds.length,result.triangleCount);
   assert.ok(result.positions.every(Number.isFinite));
   assert.ok(result.indices.every(index=>Number.isInteger(index)&&index>=0&&index<result.vertexCount));
-  assert.ok(result.faceMaterialIds.every(id=>id===0||id===1));\n  assertClosedResult(result);
+  assert.ok(result.faceMaterialIds.every(id=>id===0||id===1));
+  assertClosedResult(result);
  });
 }
 
