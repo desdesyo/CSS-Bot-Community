@@ -101,3 +101,15 @@ test("Quad Remesh converts a closed triangle mesh into connected all-quad patche
 test("Quad Remesh enforces a bounded quad budget",()=>{
  assert.throws(()=>buildQuadRemeshGeometry(cubePositions,cubeIndices,{maxQuads:1}),/quad budget/i);
 });
+
+test("Voxel and SDF Remesh transfer UV0 and source material regions onto split output vertices",()=>{
+ const uv=[0,0,1,0,1,1,0,1,0,0,1,0,1,1,0,1],materials=Array.from({length:cubeIndices.length/3},(_,i)=>i<6?0:1);
+ for(const build of [buildVoxelRemeshGeometry,buildSdfRemeshGeometry]){
+  const result=build(cubePositions,cubeIndices,{resolution:12,uvs:uv,faceMaterialIds:materials,maxProjectionWork:30000000});
+  assert.equal(result.uvs.length,result.vertexCount*2);
+  assert.equal(result.faceMaterialIds.length,result.triangleCount);
+  assert.ok(result.faceMaterialIds.includes(0));
+  assert.ok(result.faceMaterialIds.includes(1));
+  assert.ok(result.uvs.every(Number.isFinite));
+ });
+});

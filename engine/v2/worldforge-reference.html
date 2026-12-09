@@ -115,7 +115,7 @@ import {createWorldForgeToolRegistry,runWorldForgePlan,CAT_FIGURINE_AUTONOMOUS_P
 import {planWorldForgeProduction,getWorldForgeSpecialists} from './worldforge-production-agent.mjs?v=2-mfg-stage-executor';
 import {createWorldForgeBackendRegistry,createWorldForgeExecutionTask,WORLDFORGE_EXECUTION_SCHEMA,WORLDFORGE_CAPABILITIES} from './worldforge-execution-contract.mjs?v=1-provider-neutral';
 import {selectModelingMethod,inspectMfgTopology,inspectMfgUV,inspectMfgPBR,createMfgLowPolyVariant,unwrapMfgTriangleAtlas,captureMfgSnapshot,persistMfgSnapshot,listMfgSnapshots} from './worldforge-mfg-workflow.mjs?v=4-inplace-restore';
-import {createMfgGeometryVariant,createMfgArrayVariants} from './worldforge-mfg-geometry-tools.mjs?v=3-qem-decimate-20261209';
+import {createMfgGeometryVariant,createMfgArrayVariants} from './worldforge-mfg-geometry-tools.mjs?v=4-remesh-uv-material-20261209';
 import {createMfgLiveModifierStack} from './worldforge-mfg-live-modifiers.mjs?v=2-region-deform';
 import {createWorldForgeProject,createIndexedDbWorldForgeProjectStore} from "./worldforge-project-store.mjs?v=1";
 import {resolveSemanticComponent,semanticSurfaceFrame,scaleForSemanticDimensions,createSemanticModelIndex,createSemanticChangeRecord,validateSemanticFrame} from "./worldforge-semantic-model.mjs?v=4";
@@ -885,7 +885,7 @@ function mfgCreateGeometryVariantOperation(args={}){
   const stage=window.__WORLDFORGE_MFG_AUTOPILOT__?.currentStage;
   if(getMandatoryModelingPipeline(activeModelId).enforcement==='blocking'&&!['blockout','high-poly'].includes(stage))throw new Error('Geometry Remesh/Decimate разрешён только на этапе Blockout или High Poly. Сейчас: '+(stage||'не определён'));
  }
- if(['voxel-remesh','sdf-remesh','quad-remesh'].includes(operation)&&(source.subMeshes?.length||0)>1)throw new Error('Эта версия Remesh пока требует один материал на mesh; раздели material submeshes. Исходник сохранён.');
+ if(operation==='quad-remesh'&&(source.subMeshes?.length||0)>1)throw new Error('Quad Remesh пока требует один материал на mesh; раздели material submeshes. Исходник сохранён.');
  const sourceVisible=source.isVisible!==false;let meshes=[],result;
  if(operation==='array'){
   const count=Number(args.count??$('mfgGeometryArrayCount')?.value??3),spacing=Number(args.spacing??$('mfgGeometrySpacing')?.value??.12);

@@ -156,12 +156,12 @@ export function buildLoopSubdivisionGeometry(positions,indices,{maxTriangles=120
 export function createMfgGeometryVariant(B,scene,source,{operation="mirror",axis="x",offset=0,count=3,spacing=1,resolution=24,maxTriangles=120000,targetRatio=.5,preserveBoundary=true,preserveHardEdges=true}={}){
  if(!B?.Mesh||!B?.VertexData||!scene||!source?.getVerticesData||!source?.getIndices)throw new TypeError("Babylon.js scene and source mesh are required.");
  const positions=source.getVerticesData(B.VertexBuffer.PositionKind)||source.getVerticesData("position"),indices=source.getIndices(),uvs=source.getVerticesData(B.VertexBuffer.UVKind||"uv");
- const faceMaterialIds=operation==="qem-decimate"&&source.subMeshes?.length?Array.from({length:indices.length/3},(_,face)=>{const sub=source.subMeshes.find(s=>face*3>=s.indexStart&&face*3<s.indexStart+s.indexCount);return sub?.materialIndex??0;}):null;
+ const faceMaterialIds=["qem-decimate","voxel-remesh","sdf-remesh"].includes(operation)&&source.subMeshes?.length?Array.from({length:indices.length/3},(_,face)=>{const sub=source.subMeshes.find(s=>face*3>=s.indexStart&&face*3<s.indexStart+s.indexCount);return sub?.materialIndex??0;}):null;
  let data;
  if(operation==="mirror")data=buildMirroredGeometry(positions,indices,{axis,offset,uvs});
  else if(operation==="subdivision")data=buildLoopSubdivisionGeometry(positions,indices,{maxTriangles,uvs});
- else if(operation==="voxel-remesh")data=buildVoxelRemeshGeometry(positions,indices,{resolution,maxTriangles});
- else if(operation==="sdf-remesh")data=buildSdfRemeshGeometry(positions,indices,{resolution,maxTriangles});
+ else if(operation==="voxel-remesh")data=buildVoxelRemeshGeometry(positions,indices,{resolution,maxTriangles,uvs,faceMaterialIds});
+ else if(operation==="sdf-remesh")data=buildSdfRemeshGeometry(positions,indices,{resolution,maxTriangles,uvs,faceMaterialIds});
  else if(operation==="qem-decimate")data=buildQemDecimatedGeometry(positions,indices,{targetRatio,preserveBoundary,preserveHardEdges,uvs,faceMaterialIds,maxTriangles});
  else if(operation==="quad-remesh")data=buildQuadRemeshGeometry(positions,indices,{uvs,maxQuads:maxTriangles});
  else throw new RangeError("Use createMfgArrayVariants for the Array operation.");
