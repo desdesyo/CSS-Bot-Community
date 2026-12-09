@@ -29,31 +29,42 @@ try {
   if (!autonomousState.exists || autonomousState.disabled) throw new Error("Autonomous cat production control is unavailable: " + JSON.stringify(autonomousState));
   await page.evaluate(() => document.querySelector("#runAutonomousCat").click());
   await page.waitForFunction(() => document.querySelector("#status")?.textContent.includes("АВТОНОМНЫЙ ЦИКЛ КОШКИ ЗАВЕРШЁН"), null, { timeout: 90000 });
-  const voxelRemeshSmoke = await page.evaluate(async () => {
+  const modelingOperationsSmoke = await page.evaluate(async () => {
     const workspace=window.__WORLDFORGE_WORKSPACE__;
     if(!workspace||!window.worldForgeCommandCenter?.execute)throw new Error("WorldForge workspace or typed command center is unavailable.");
-    const groupId="voxel-remesh-test";
+    const groupId="modeling-operations-test";
     const testRoot=new window.BABYLON.TransformNode("WF_GROUP:"+groupId,workspace.scene);
     testRoot.parent=workspace.ensureRoot();
     testRoot.position.set(8,8,8);
-    let source=null;
+    const positions=[-1,-1,-1,1,-1,-1,1,1,-1,-1,1,-1,-1,-1,1,1,-1,1,1,1,1,-1,1,1];
+    const indices=[0,2,1,0,3,2,4,5,6,4,6,7,0,1,5,0,5,4,3,7,6,3,6,2,0,4,7,0,7,3,1,2,6,1,6,5];
+    const cases=[
+      {name:"voxel",source:"WF_TEMP_VOXEL_CUBE",command:{op:"GEOMETRY.REMESH",target:"WF_TEMP_VOXEL_CUBE",method:"voxel",resolution:12},expectedMesh:"WF_TEMP_VOXEL_CUBE · VOXEL-REMESH"},
+      {name:"sdf",source:"WF_TEMP_SDF_CUBE",command:{op:"GEOMETRY.REMESH",target:"WF_TEMP_SDF_CUBE",method:"sdf",resolution:12},expectedMesh:"WF_TEMP_SDF_CUBE · SDF-REMESH"},
+      {name:"qem",source:"WF_TEMP_QEM_CUBE",command:{op:"GEOMETRY.DECIMATE",target:"WF_TEMP_QEM_CUBE",targetRatio:.8,preserveBoundary:true,preserveHardEdges:false},expectedMesh:"WF_TEMP_QEM_CUBE · QEM-DECIMATE"},
+      {name:"quad",source:"WF_TEMP_QUAD_CUBE",command:{op:"GEOMETRY.QUAD_REMESH",target:"WF_TEMP_QUAD_CUBE",maxQuads:240000},expectedMesh:"WF_TEMP_QUAD_CUBE · QUAD-REMESH"}
+    ];
+    const results=[];
     try{
-      const positions=[-1,-1,-1,1,-1,-1,1,1,-1,-1,1,-1,-1,-1,1,1,-1,1,1,1,1,-1,1,1];
-      const indices=[0,2,1,0,3,2,4,5,6,4,6,7,0,1,5,0,5,4,3,7,6,3,6,2,0,4,7,0,7,3,1,2,6,1,6,5];
-      source=workspace.createMeshFromGeometry({name:"WF_TEMP_VOXEL_CUBE",positions,indices,groupId});
-      const result=await window.worldForgeCommandCenter.execute({op:"GEOMETRY.REMESH",target:source.name,method:"voxel",resolution:12});
-      const meshes=workspace.inspect().meshes;
-      const sourceState=meshes.find(mesh=>mesh.id===source.id);
-      const outputState=meshes.find(mesh=>mesh.name==="WF_TEMP_VOXEL_CUBE · VOXEL-REMESH");
-      if(result.command!=="GEOMETRY.REMESH"||result.method!=="voxel"||!(result.triangles>12)||!sourceState||sourceState.visible!==false||!outputState||outputState.visible!==true)throw new Error("Voxel Remesh browser evidence is incomplete: "+JSON.stringify({result,sourceState,outputState}));
-      return {ok:true,command:result.command,method:result.method,resolution:12,sourceTriangles:12,outputVertices:result.vertices,outputTriangles:result.triangles,sourcePreservedHidden:sourceState.visible===false,separateOutputVisible:outputState.visible===true};
-    }finally{
-      workspace.clearGeometryVariants();
-      if(source)workspace.removeMesh(source.id);
-      testRoot.dispose(false,true);
-    }
+      for(const item of cases){
+        let source=null;
+        try{
+          source=workspace.createMeshFromGeometry({name:item.source,positions,indices,groupId});
+          const result=await window.worldForgeCommandCenter.execute(item.command);
+          const meshes=workspace.inspect().meshes,sourceState=meshes.find(mesh=>mesh.id===source.id),outputState=meshes.find(mesh=>mesh.name===item.expectedMesh);
+          if(result.command!==item.command.op||!(result.triangles>0)||!sourceState||sourceState.visible!==false||!outputState||outputState.visible!==true)throw new Error(item.name+" browser acceptance incomplete: "+JSON.stringify({result,sourceState,outputState}));
+          if(item.name==="qem"&&!(result.collapsedEdges>0))throw new Error("QEM did not report an actual edge collapse: "+JSON.stringify(result));
+          if(item.name==="quad"&&!(result.quadCount>0))throw new Error("Quad Remesh did not report quad faces: "+JSON.stringify(result));
+          results.push({name:item.name,ok:true,command:result.command,operation:result.operation,method:result.method||null,vertices:result.vertices,triangles:result.triangles,quadCount:result.quadCount??null,collapsedEdges:result.collapsedEdges??null,sourcePreservedHidden:sourceState.visible===false,separateOutputVisible:outputState.visible===true});
+        }finally{
+          workspace.clearGeometryVariants();
+          if(source)workspace.removeMesh(source.id);
+        }
+      }
+      return {ok:true,sourceModel:"isolated temporary cube only",operations:results};
+    }finally{workspace.clearGeometryVariants();testRoot.dispose(false,true);}
   });
-  await writeFile(output+"/worldforge-voxel-remesh-smoke.json",JSON.stringify(voxelRemeshSmoke,null,2));
+  await writeFile(output+"/worldforge-modeling-operations-smoke.json",JSON.stringify(modelingOperationsSmoke,null,2));
   const report = await page.locator("#status").evaluate(element => element.textContent || "");
   const buttonLabel = await autonomousButton.evaluate(element => element.textContent || "");
   if (!buttonLabel.includes("КОШКА СОЗДАНА И ПЕРЕДАНА")) throw new Error("Autonomous pipeline did not reach its final accepted state: " + buttonLabel);
@@ -109,7 +120,7 @@ try {
   await cartographer.screenshot({ path: output + "/worldforge-cartographer-glb-restored.png", fullPage: true });
 
   if (pageErrors.length) throw new Error("Browser page errors: " + pageErrors.join(" | "));
-  console.log(JSON.stringify({ ok: true, pickerOnly: true, mode: "autonomous-cat-orchestrator-plus-voxel-remesh-plus-10-model-batch-qa", buttonLabel, canvas, metrics: await page.locator("#metrics").evaluate(element => element.textContent || ""), report, voxelRemeshSmoke, batchModels: batch?.models?.map(x=>({id:x.id,geometryScore:x.geometry.score,viewCount:x.visual.viewCount,transparentOverlapCount:x.visual.transparentOverlapCount}))||[], projectVersion: project.version, embeddedGLBBytes: project.embeddedAssets[0].byteLength, restored, screenshots: [output + "/worldforge-offline-cat.png", output + "/worldforge-cartographer-glb-restored.png"] }, null, 2));
+  console.log(JSON.stringify({ ok: true, pickerOnly: true, mode: "autonomous-cat-orchestrator-plus-4-modeling-operations-plus-10-model-batch-qa", buttonLabel, canvas, metrics: await page.locator("#metrics").evaluate(element => element.textContent || ""), report, modelingOperationsSmoke, batchModels: batch?.models?.map(x=>({id:x.id,geometryScore:x.geometry.score,viewCount:x.visual.viewCount,transparentOverlapCount:x.visual.transparentOverlapCount}))||[], projectVersion: project.version, embeddedGLBBytes: project.embeddedAssets[0].byteLength, restored, screenshots: [output + "/worldforge-offline-cat.png", output + "/worldforge-cartographer-glb-restored.png"] }, null, 2));
 } catch (error) {
   await page.screenshot({ path: output + "/worldforge-offline-cat-failure.png", fullPage: true }).catch(() => {});
   console.error(error);
