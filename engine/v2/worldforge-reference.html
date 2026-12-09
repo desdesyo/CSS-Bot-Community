@@ -1155,6 +1155,55 @@ $('mfgVoxelRemeshSelected').addEventListener('click',()=>{try{const result=mfgCr
 $('mfgSdfRemeshSelected').addEventListener('click',()=>{try{const result=mfgCreateGeometryVariantOperation({operation:'sdf-remesh',resolution:Number($('mfgVoxelResolution').value)});mfgStatus('SDF Remesh готов: '+result.vertices+' вершин · '+result.triangles+' треугольников. Исходник сохранён; UV0 требуется перестроить.');}catch(error){mfgStatus('SDF Remesh не выполнен: '+error.message)}});
 $('mfgQemDecimateSelected').addEventListener('click',()=>{try{const result=mfgCreateGeometryVariantOperation({operation:'qem-decimate',targetRatio:Number($('mfgQemTargetRatio').value),preserveBoundary:$('mfgQemPreserveBoundary').checked,preserveHardEdges:$('mfgQemPreserveHardEdges').checked});mfgStatus('QEM Decimate готов: '+result.vertices+' вершин · '+result.triangles+' треугольников. Исходник сохранён.');}catch(error){mfgStatus('QEM Decimate не выполнен: '+error.message)}});
 $('mfgQuadRemeshSelected').addEventListener('click',()=>{try{const result=mfgCreateGeometryVariantOperation({operation:'quad-remesh',resolution:Number($('mfgVoxelResolution').value)});mfgStatus('Quad Remesh · SDF surface-nets готов: '+result.quadCount+' quads · '+result.triangles+' runtime triangles. UV0/material regions перенесены; edge-flow guides пока нет.');}catch(error){mfgStatus('Quad Remesh не выполнен: '+error.message)}});
+let mfgFaceSelectionEnabled=false,mfgFaceSelectionMesh=null,mfgFaceSelection=new Set(),mfgFaceSelectionOverlay=null;
+function clearMfgFaceSelection(){
+ mfgFaceSelection.clear();mfgFaceSelectionMesh=null;
+ if(mfgFaceSelectionOverlay){mfgFaceSelectionOverlay.dispose();mfgFaceSelectionOverlay=null;}
+ $('mfgFaceSelectionStatus').textContent='Грани не выбраны. Включи выбор и нажимай по граням модели.';
+}
+function renderMfgFaceSelection(){
+ if(mfgFaceSelectionOverlay){mfgFaceSelectionOverlay.dispose();mfgFaceSelectionOverlay=null;}
+ const mesh=mfgFaceSelectionMesh;if(!mesh||!mfgFaceSelection.size)return;
+ const indices=mesh.getIndices(),positions=mesh.getVerticesData(B.VertexBuffer.PositionKind)||mesh.getVerticesData('position');if(!indices||!positions)return;
+ mesh.computeWorldMatrix(true);const world=mesh.getWorldMatrix(),lines=[];
+ for(const face of mfgFaceSelection){const offset=face*3;if(offset+2>=indices.length)continue;const points=[0,1,2].map(k=>{const id=indices[offset+k],p=new B.Vector3(positions[id*3],positions[id*3+1],positions[id*3+2]);return B.Vector3.TransformCoordinates(p,world);});lines.push([points[0],points[1],points[2],points[0]]);}
+ if(lines.length){mfgFaceSelectionOverlay=B.MeshBuilder.CreateLineSystem('WorldForge selected face overlay',{lines,updatable:false},scene);mfgFaceSelectionOverlay.color=new B.Color3(1,.48,.08);mfgFaceSelectionOverlay.alpha=.98;mfgFaceSelectionOverlay.isPickable=false;mfgFaceSelectionOverlay.renderingGroupId=2;}
+ $('mfgFaceSelectionStatus').textContent='Выбрано граней: '+mfgFaceSelection.size+' · '+(mesh.name||'mesh')+' · индексы: '+[...mfgFaceSelection].sort((a,b)=>a-b).join(', ');
+}
+function setMfgFaceSelectionEnabled(enabled){
+ if(enabled&&(modelSculptEnabled||modelPaintEnabled)){mfgStatus('Сначала выключи скульптинг и рисование материала.');return;}
+ mfgFaceSelectionEnabled=!!enabled;
+ if(mfgFaceSelectionEnabled){stopInspectionTour();modelSpinEnabled=false;$('spinModelBtn').classList.remove('active');$('spinModelBtn').textContent='ВРАЩАТЬ';camera.detachControl($('view'));$('view').style.cursor='crosshair';}
+ else{camera.attachControl($('view'),true);$('view').style.cursor='';}
+ $('mfgToggleFaceSelection').textContent=mfgFaceSelectionEnabled?'ЗАВЕРШИТЬ ВЫБОР ГРАНЕЙ':'ВЫБРАТЬ ГРАНИ';
+ $('mfgToggleFaceSelection').setAttribute('aria-pressed',String(mfgFaceSelectionEnabled));
+}
+$('mfgToggleFaceSelection').addEventListener('click',()=>setMfgFaceSelectionEnabled(!mfgFaceSelectionEnabled));
+$('mfgClearFaceSelection').addEventListener('click',clearMfgFaceSelection);
+$('view').addEventListener('pointerdown',event=>{
+ if(!mfgFaceSelectionEnabled||event.button!==0)return;
+ event.preventDefault();const target=resolveWorldForgeCommandTargets($('mfgGeometryTarget').value)[0];
+ if(!target){mfgStatus('Сначала выбери целевой mesh.');return;}
+ const rect=$('view').getBoundingClientRect(),sx=engine.getRenderWidth()/Math.max(1,rect.width),sy=engine.getRenderHeight()/Math.max(1,rect.height);
+ const pick=scene.pick((event.clientX-rect.left)*sx,(event.clientY-rect.top)*sy,mesh=>mesh===target);
+ if(!pick?.hit||!Number.isInteger(pick.faceId)||pick.faceId<0){mfgStatus('Нажми непосредственно на грань выбранного mesh.');return;}
+ if(mfgFaceSelectionMesh&&mfgFaceSelectionMesh!==target)clearMfgFaceSelection();
+ mfgFaceSelectionMesh=target;
+ if(mfgFaceSelection.has(pick.faceId))mfgFaceSelection.delete(pick.faceId);else mfgFaceSelection.add(pick.faceId);
+ renderMfgFaceSelection();
+},{passive:false});
+async function runMfgExtrudeInset(distance,inset){
+ try{
+  if(!mfgFaceSelectionMesh||!mfgFaceSelection.size)throw new Error('Сначала выбери одну или несколько граней на модели.');
+  if(mfgFaceSelectionMesh!==resolveWorldForgeCommandTargets($('mfgGeometryTarget').value)[0])throw new Error('Выбранные грани относятся к другому mesh.');
+  const result=await executeWorldForgeCommand({op:'GEOMETRY.EXTRUDE_INSET',target:String(mfgFaceSelectionMesh.uniqueId),faceIndices:[...mfgFaceSelection].sort((a,b)=>a-b),distance,inset,maxTriangles:240000});
+  setMfgFaceSelectionEnabled(false);clearMfgFaceSelection();
+  mfgStatus((inset>0?'Inset':'Extrude')+' создан: '+result.selectedFaces+' граней · '+result.boundaryEdges+' рёбер периметра · '+result.triangles+' треугольников. Исходный mesh сохранён скрытым; результат отдельный.');
+ }catch(error){mfgStatus('Extrude / Inset не выполнен: '+error.message);}
+}
+$('mfgExtrudeSelected').addEventListener('click',()=>runMfgExtrudeInset(Number($('mfgExtrudeDistance').value),0));
+$('mfgInsetSelected').addEventListener('click',()=>runMfgExtrudeInset(0,Number($('mfgInsetDistance').value)));
+
 for(const id of ['mfgLiveModifierType','mfgGeometryAxis','mfgLiveLevels','mfgLiveWidth','mfgLiveOffset','mfgGeometrySpacing','mfgGeometryArrayCount'])$(id).addEventListener('input',mfgUpdateSelectedLiveModifier);
 $('mfgLiveModifierStack').addEventListener('change',mfgUpdateSelectedLiveModifier);
 $('mfgApplyLiveModifierStack').addEventListener('click',()=>{try{mfgApplyLiveModifierStack()}catch(error){mfgStatus('Применение стека остановлено: '+error.message)}});
