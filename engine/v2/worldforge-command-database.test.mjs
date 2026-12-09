@@ -102,6 +102,7 @@ test("typed transform, geometry, material and batch commands validate",()=>{
  assert.equal(validateWorldForgeCommand({op:"GEOMETRY.FILL_HOLES",target:"receiver",loops:[[0,1,2],[3,4,5]]}).ok,true);
  assert.equal(validateWorldForgeCommand({op:"GEOMETRY.SPLIT_COMPONENTS",target:"receiver",maxTriangles:240000}).ok,true);
  assert.equal(validateWorldForgeCommand({op:"GEOMETRY.JOIN_MESHES",targets:["mesh-a","mesh-b"],maxTriangles:240000}).ok,true);
+ assert.equal(WORLDFORGE_COMMAND_DB_VERSION,"1.9.0");
  assert.equal(WORLDFORGE_COMMAND_CAPABILITIES["GEOMETRY.SPLIT_COMPONENTS"].status,"implemented");
  assert.equal(WORLDFORGE_COMMAND_CAPABILITIES["GEOMETRY.JOIN_MESHES"].status,"implemented");
  assert.equal(WORLDFORGE_COMMAND_CAPABILITIES["GEOMETRY.FILL_HOLES"].status,"implemented");
@@ -145,6 +146,7 @@ test("unsafe, ambiguous and unsupported commands fail closed",()=>{
  assert.throws(()=>validateWorldForgeCommand({op:"GEOMETRY.FILL_HOLES",target:"receiver",loops:[[0,1,2]],planarityRatio:0}),/planarityRatio/);
  assert.throws(()=>validateWorldForgeCommand({op:"GEOMETRY.JOIN_MESHES",targets:["mesh-a","mesh-a"]}),/unique target mesh IDs/);
  assert.throws(()=>validateWorldForgeCommand({op:"GEOMETRY.JOIN_MESHES",targets:["mesh-a"]}),/at least two/);
+ assert.throws(()=>validateWorldForgeCommand({op:"GEOMETRY.SPLIT_COMPONENTS",target:"receiver",maxTriangles:0}),/maxTriangles/);
 });
 
 test("per-model manifest keeps stable schema, coordinate frame and semantic identities",()=>{
