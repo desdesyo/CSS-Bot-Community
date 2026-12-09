@@ -20,7 +20,7 @@ function solve3(q){
  for(let i=0;i<3;i++){let pivot=i;for(let j=i+1;j<3;j++)if(Math.abs(a[j][i])>Math.abs(a[pivot][i]))pivot=j;if(Math.abs(a[pivot][i])<1e-12)return null;[a[i],a[pivot]]=[a[pivot],a[i]];const d=a[i][i];for(let k=i;k<4;k++)a[i][k]/=d;for(let j=0;j<3;j++)if(j!==i){const f=a[j][i];for(let k=i;k<4;k++)a[j][k]-=f*a[i][k];}}
  return [a[0][3],a[1][3],a[2][3]];
 }
-export function buildQemDecimatedGeometry(positions,indices,{targetRatio=.5,preserveBoundary=true,faceMaterialIds=null,uvs=null,maxTriangles=120000,maxCandidates=300000}={}){
+export function buildQemDecimatedGeometry(positions,indices,{targetRatio=.5,preserveBoundary=true,preserveHardEdges=true,faceMaterialIds=null,uvs=null,maxTriangles=120000,maxCandidates=300000}={}){
  if(!positions||positions.length%3||!indices||indices.length%3)throw new TypeError("QEM requires indexed triangle geometry.");
  const p=Array.from(positions,Number),ix=Array.from(indices,Number),uv=uvs?Array.from(uvs,Number):null,n=p.length/3,faceCount=ix.length/3;
  if(!p.every(finite)||!ix.every(i=>Number.isInteger(i)&&i>=0&&i<n))throw new TypeError("QEM input contains invalid vertices or indices.");
@@ -39,7 +39,7 @@ export function buildQemDecimatedGeometry(positions,indices,{targetRatio=.5,pres
   if(edge.faces.length===1){boundary.add(edge.a);boundary.add(edge.b);}
   if(edge.faces.length>2)throw new Error("QEM blocked: source has non-manifold edges.");
   if(faceMaterialIds&&edge.faces.length===2&&faceMaterialIds[edge.faces[0]]!==faceMaterialIds[edge.faces[1]]){locked.add(edge.a);locked.add(edge.b);}
-  if(edge.faces.length===2){const n0=faceNormals[edge.faces[0]],n1=faceNormals[edge.faces[1]];if(dot(n0,n1)<.35){locked.add(edge.a);locked.add(edge.b);}}
+  if(preserveHardEdges&&edge.faces.length===2){const n0=faceNormals[edge.faces[0]],n1=faceNormals[edge.faces[1]];if(dot(n0,n1)<.35){locked.add(edge.a);locked.add(edge.b);}}
  }
  if(preserveBoundary)for(const id of boundary)locked.add(id);
  const candidates=[];

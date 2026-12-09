@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { buildVoxelRemeshGeometry, buildSdfRemeshGeometry } from "./worldforge-mfg-remesh.mjs";
+import { buildQemDecimatedGeometry } from "./worldforge-mfg-qem.mjs";
 import { createMfgGeometryVariant } from "./worldforge-mfg-geometry-tools.mjs";
 
 const cubePositions=[
@@ -68,4 +69,20 @@ test("SDF Remesh creates a smooth bounded isosurface from a closed cube",()=>{
 test("SDF Remesh rejects open meshes and bounded-work overflow",()=>{
  assert.throws(()=>buildSdfRemeshGeometry([0,0,0,1,0,0,0,1,0],[0,1,2]),/closed two-manifold/i);
  assert.throws(()=>buildSdfRemeshGeometry(cubePositions,cubeIndices,{resolution:48,maxWork:10}),/work budget/i);
+});
+
+test("QEM performs real edge collapses and preserves UV0 on a closed mesh",()=>{
+ const uv=[0,0,1,0,1,1,0,1,0,0,1,0,1,1,0,1];
+ const result=buildQemDecimatedGeometry(cubePositions,cubeIndices,{targetRatio:.8,preserveHardEdges:false,uvs:uv});
+ assert.equal(result.operation,"qem-decimate");
+ assert.ok(result.collapsedEdges>0);
+ assert.ok(result.triangleCount<cubeIndices.length/3);
+ assert.equal(result.uvs.length,result.vertexCount*2);
+ assert.ok(result.positions.every(Number.isFinite));
+ assert.ok(result.indices.every(i=>Number.isInteger(i)&&i>=0&&i<result.vertexCount));
+});
+test("QEM preserves hard edges and rejects malformed inputs",()=>{
+ const result=buildQemDecimatedGeometry(cubePositions,cubeIndices,{targetRatio:.5,preserveHardEdges:true});
+ assert.equal(result.collapsedEdges,0);
+ assert.throws(()=>buildQemDecimatedGeometry(cubePositions,cubeIndices,{targetRatio:1}),/between 0 and 1/i);
 });

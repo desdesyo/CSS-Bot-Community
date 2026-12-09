@@ -98,6 +98,8 @@ test("typed transform, geometry, material and batch commands validate",()=>{
  assert.equal(validateWorldForgeCommand({op:"GEOMETRY.REMESH",target:"test-cube",method:"voxel",resolution:24}).ok,true);
  assert.equal(WORLDFORGE_COMMAND_CAPABILITIES["GEOMETRY.REMESH"].status,"implemented");
  assert.equal(validateWorldForgeCommand({op:"GEOMETRY.REMESH",target:"test-cube",method:"sdf",resolution:24}).ok,true);
+ assert.equal(validateWorldForgeCommand({op:"GEOMETRY.DECIMATE",target:"test-cube",targetRatio:.5}).ok,true);
+ assert.throws(()=>validateWorldForgeCommand({op:"GEOMETRY.DECIMATE",target:"test-cube",targetRatio:1}),/targetRatio/i);
  assert.throws(()=>validateWorldForgeCommand({op:"GEOMETRY.REMESH",target:"test-cube",method:"voxel",resolution:7}),/resolution/i);
  assert.equal(validateWorldForgeCommand({op:"GEOMETRY.SUBDIVIDE",target:"receiver",levels:2}).ok,true);
  assert.equal(validateWorldForgeCommand({op:"MATERIAL.ASSIGN",target:"receiver",name:"steel",baseColor:"#777777",roughness:.4,metallic:.8}).ok,true);
