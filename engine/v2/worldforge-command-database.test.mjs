@@ -89,6 +89,7 @@ test("command lookup returns detached templates",()=>{
  a.template.width=99;
  assert.notEqual(getWorldForgeCommandTemplate("geometry.bevel").template.width,99);
  assert.equal(getWorldForgeCommandTemplate("GEOMETRY.BEVEL").id,"geometry.bevel");
+ assert.equal(getWorldForgeCommandTemplate("geometry.remesh").template.target,"selected");
 });
 
 test("typed transform, geometry, material and batch commands validate",()=>{

@@ -25,7 +25,7 @@ const GROUPS = {
   performance: ['worldforge-performance-director.test.mjs'],
   quality: ['worldforge-quality-gate.test.mjs','worldforge-learning-system.test.mjs'],
   offline: ['worldforge-offline-agent.test.mjs','worldforge-cat-figurine.test.mjs'],
-  models: ['worldforge-p90.test.mjs','worldforge-mfg-workflow.test.mjs','worldforge-mfg-geometry-tools.test.mjs','worldforge-mfg-live-modifiers.test.mjs','worldforge-mfg-remesh.test.mjs','worldforge-production-agent.test.mjs','worldforge-tec9.test.mjs','worldforge-visual-hull.test.mjs','worldforge-pen-model.test.mjs','worldforge-diamond-fork.test.mjs','worldforge-tarrhun-bottle.test.mjs','worldforge-mp5a3-r4.test.mjs','worldforge-ak74.test.mjs','worldforge-car-wheel.test.mjs','worldforge-gaming-monitor.test.mjs']
+  models: ['worldforge-p90.test.mjs','worldforge-mfg-workflow.test.mjs','worldforge-mfg-geometry-tools.test.mjs','worldforge-mfg-live-modifiers.test.mjs','worldforge-mfg-remesh.test.mjs','worldforge-command-database.test.mjs','worldforge-production-agent.test.mjs','worldforge-tec9.test.mjs','worldforge-visual-hull.test.mjs','worldforge-pen-model.test.mjs','worldforge-diamond-fork.test.mjs','worldforge-tarrhun-bottle.test.mjs','worldforge-mp5a3-r4.test.mjs','worldforge-ak74.test.mjs','worldforge-car-wheel.test.mjs','worldforge-gaming-monitor.test.mjs']
 };
 const RULES = [
   [/worldforge-blueprint(?:-drawing|-sources|-adapters)?(?:\.test)?\.mjs$/, ['blueprint','editor']],
