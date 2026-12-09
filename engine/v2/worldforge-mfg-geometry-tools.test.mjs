@@ -117,7 +117,7 @@ test("Babylon Bridge Edge Loops creates a separate mesh and preserves UV0 and so
  class VertexData {applyToMesh(mesh){mesh.data={positions:this.positions,indices:this.indices,normals:this.normals,uvs:this.uvs};}}
  VertexData.ComputeNormals=(positions,indices,normals)=>{for(let i=0;i<positions.length;i++)normals[i]=0;};
  const B={Mesh,VertexData,VertexBuffer:{PositionKind:"position",UVKind:"uv"}},scene={},parent={name:"root"};
- const positions=[-1,-1,-1,1,-1,-1,1,1,-1,-1,1,-1,-1,-1,1,1,-1,1,1,1,1,-1,1,1],indices=[0,1,5,0,5,4,3,7,6,3,6,2,0,4,7,0,7,3,1,2,6,1,6,5],uvs=Array.from({length:8},(_,i)=>[i%2,(i>>1)%2]).flat();
+ const positions=[-1,-1,-1,1,-1,-1,1,1,-1,-1,1,-1,-1,-1,1,1,-1,1,1,1,1,-1,1,1],indices=[0,2,1,0,3,2,4,5,6,4,6,7],uvs=Array.from({length:8},(_,i)=>[i%2,(i>>1)%2]).flat();
  const {loops}=findBoundaryLoops(positions,indices);
  const source={name:"open tube",parent,material:{name:"PBR"},position:vector(),rotation:vector(),scaling:{x:1,y:1,z:1},isPickable:true,metadata:{part:"tube"},getVerticesData:kind=>kind==="position"?positions:uvs,getIndices:()=>indices};
  const result=createMfgBridgeEdgeLoopsVariant(B,scene,source,{loopA:loops[0],loopB:loops[1]});
