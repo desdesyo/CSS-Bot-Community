@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {buildExtrudeInsetGeometry,findBoundaryLoops,buildBridgeEdgeLoopsGeometry,buildWeldMergeGeometry} from "./worldforge-mfg-edit-ops.mjs";
+import {buildExtrudeInsetGeometry,findBoundaryLoops,buildBridgeEdgeLoopsGeometry,buildWeldMergeGeometry,buildFillHolesGeometry} from "./worldforge-mfg-edit-ops.mjs";
 
 const positions=[-1,-1,-1,1,-1,-1,1,1,-1,-1,1,-1,-1,-1,1,1,-1,1,1,1,1,-1,1,1];
 const indices=[0,2,1,0,3,2,4,5,6,4,6,7,0,1,5,0,5,4,3,7,6,3,6,2,0,4,7,0,7,3,1,2,6,1,6,5];
@@ -109,4 +109,28 @@ test("Weld Merge rejects collapsing triangles, unsafe tolerance and invalid budg
  const duplicated=duplicateTriangleVertices(positions,indices);
  assert.throws(()=>buildWeldMergeGeometry(duplicated.positions,duplicated.indices,{tolerance:0}),/tolerance/i);
  assert.throws(()=>buildWeldMergeGeometry(duplicated.positions,duplicated.indices,{tolerance:1e-5,maxTriangles:1}),/budget/i);
+});
+
+
+const openTubeIndices=indices.slice(12);
+test("Fill Holes caps selected planar boundary loops with manifold triangles",()=>{
+ const loops=findBoundaryLoops(positions,openTubeIndices).loops;
+ const result=buildFillHolesGeometry(positions,openTubeIndices,{loops});
+ assert.equal(result.filledLoops,2);
+ assert.equal(result.addedFaces,8);
+ assert.equal(result.triangleCount,16);
+ assert.equal(result.vertexCount,10);
+ assert.ok(edgeCounts(result).every(count=>count===2),"filled tube must be closed manifold");
+});
+test("Fill Holes preserves UV0 and rejects incomplete, duplicate, non-planar and unsafe caps",()=>{
+ const loops=findBoundaryLoops(positions,openTubeIndices).loops;
+ const uvs=Array.from({length:8},(_,id)=>[id%2,(id>>1)%2]).flat();
+ const result=buildFillHolesGeometry(positions,openTubeIndices,{loops:[loops[0]],uvs});
+ assert.equal(result.uvs.length,result.vertexCount*2);
+ assert.equal(result.filledLoops,1);
+ assert.throws(()=>buildFillHolesGeometry(positions,openTubeIndices,{loops:[loops[0].slice(0,3)]}),/complete detected/i);
+ assert.throws(()=>buildFillHolesGeometry(positions,openTubeIndices,{loops:[loops[0],loops[0]]}),/only once/i);
+ const warped=Array.from(positions);warped[2]+=0.5;
+ assert.throws(()=>buildFillHolesGeometry(warped,openTubeIndices,{loops}),/non-planar/i);
+ assert.throws(()=>buildFillHolesGeometry(positions,openTubeIndices,{loops,maxTriangles:10}),/budget/i);
 });
