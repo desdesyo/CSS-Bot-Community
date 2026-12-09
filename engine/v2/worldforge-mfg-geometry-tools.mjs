@@ -1,4 +1,4 @@
-import { buildVoxelRemeshGeometry } from "./worldforge-mfg-remesh.mjs";
+import { buildVoxelRemeshGeometry } from "./worldforge-mfg-remesh.mjs?v=1-voxel";
 
 // Real, reversible geometry operations for the blue WorldForge MFG workbench.
 // Source meshes are never modified. Every operation creates a separate authored mesh.

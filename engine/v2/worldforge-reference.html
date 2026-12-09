@@ -727,7 +727,7 @@ function createProductionAgentRegistry(state){
   state.modelId=activeModelId;state.geometry=geometry;state.visual=visual;state.root=root;
   return {ok:true,modelId:activeModelId,vertices:geometry.vertices,triangles:geometry.triangles,components:geometry.components,structuralScore:geometry.score,visualViews:visual.viewCount,requiredViews:visual.requiredViewCount,materialCount:visual.materialReport.materialCount,referenceSimilarity:visual.referenceSimilarity?.percent??null,artisticSimilarity:'not-evaluated'};
  });
- registry.register('create_mfg_geometry_variant',{type:'object',properties:{operation:{type:'string',enum:['mirror','subdivision','rounding','array','voxel-remesh']},axis:{type:'string',enum:['x','y','z']},offset:{type:'number'},levels:{type:'integer'},count:{type:'integer'},spacing:{type:'number'},width:{type:'number',minimum:0.001,maximum:1},maxTriangles:{type:'integer'}},required:['operation'],additionalProperties:false},async(args)=>{const stage=window.__WORLDFORGE_MFG_AUTOPILOT__?.currentStage;if(!['blockout','high-poly'].includes(stage))throw Error('Геометрию можно менять только на текущем этапе Blockout или High Poly. Сейчас: '+(stage||'не определён'));return args.operation==='voxel-remesh'?mfgCreateGeometryVariantOperation(args):mfgAddLiveModifierOperation(args);});
+ registry.register('create_mfg_geometry_variant',{type:'object',properties:{operation:{type:'string',enum:['mirror','subdivision','rounding','array','voxel-remesh'],resolution:{type:'integer',minimum:8,maximum:48}},axis:{type:'string',enum:['x','y','z']},offset:{type:'number'},levels:{type:'integer'},count:{type:'integer'},spacing:{type:'number'},width:{type:'number',minimum:0.001,maximum:1},maxTriangles:{type:'integer'}},required:['operation'],additionalProperties:false},async(args)=>{const stage=window.__WORLDFORGE_MFG_AUTOPILOT__?.currentStage;if(!['blockout','high-poly'].includes(stage))throw Error('Геометрию можно менять только на текущем этапе Blockout или High Poly. Сейчас: '+(stage||'не определён'));return args.operation==='voxel-remesh'?mfgCreateGeometryVariantOperation(args):mfgAddLiveModifierOperation(args);});
  registry.register('clear_mfg_geometry_variants',WORLD_FORGE_EMPTY_ARGS,async()=>mfgClearGeometryVariantsOperation());
  registry.register('apply_mfg_modifier_stack',WORLD_FORGE_EMPTY_ARGS,async()=>mfgApplyLiveModifierStack());
  registry.register('discard_mfg_modifier_stack',WORLD_FORGE_EMPTY_ARGS,async()=>{mfgDiscardLiveModifierStack();return {ok:true,discarded:true};});
@@ -1379,10 +1379,15 @@ async function executeWorldForgeCommand(command,{nested=false}={}){
   invalidateMfgDerivedEvidence('command transform');refreshMfgMethodPanel();
   return {ok:true,transformed:targets.map(mesh=>mesh.name),mode,space,coordinateFrame:frame,transforms:inspectWorldForgeCommandMeshes(targets)};
  }
- if(['GEOMETRY.BEVEL','GEOMETRY.SUBDIVIDE','GEOMETRY.MIRROR','GEOMETRY.ARRAY','GEOMETRY.DEFORM'].includes(op)){
+ if(['GEOMETRY.BEVEL','GEOMETRY.REMESH','GEOMETRY.SUBDIVIDE','GEOMETRY.MIRROR','GEOMETRY.ARRAY','GEOMETRY.DEFORM'].includes(op)){
   const targets=resolveWorldForgeCommandTargets(command.target);if(targets.length!==1)throw new Error(op+' пока применяется к одной детали за команду. Для группы отправь BATCH.RUN с отдельной командой на каждый partId.');
   assertMfgAutopilotStage(window.__WORLDFORGE_MFG_AUTOPILOT__?.currentStage);
   $('mfgGeometryTarget').value=String(targets[0].uniqueId);
+  if(op==='GEOMETRY.REMESH'){
+   if(command.method!=='voxel')throw new Error('Поддерживается только method:"voxel"; SDF и Quad Remesh не подменяются.');
+   const result=mfgCreateGeometryVariantOperation({operation:'voxel-remesh',resolution:command.resolution});
+   return {...result,command:op,target:targets[0].name,method:'voxel'};
+  }
   const modifierCommand={...command};
   if(op==='GEOMETRY.DEFORM'&&(command.space||'model')==='model'){
    if(command.deformMode==='rotate')throw new Error('Поворот внутри маски пока требует space:"local"; model-space translate и scale поддерживаются.');

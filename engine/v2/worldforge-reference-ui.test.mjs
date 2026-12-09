@@ -71,6 +71,8 @@ test('MFG workbench exposes a real separate Voxel Remesh operation and command-b
  assert.match(html,/id="mfgVoxelResolution"/);
  assert.match(html,/id="mfgVoxelRemeshSelected"/);
  assert.match(html,/operation:'voxel-remesh'/);
+ assert.match(html,/GEOMETRY\.REMESH/);
+ assert.match(html,/mfgCreateGeometryVariantOperation\(\{operation:'voxel-remesh',resolution:command\.resolution\}\)/);
  assert.match(html,/operation==='voxel-remesh'\?mfgCreateGeometryVariantOperation/);
  assert.match(html,/buildVoxelRemeshGeometry/);
  assert.match(html,/worldforge-mfg-geometry-tools\.mjs\?v=2-voxel-remesh-20261209/);
