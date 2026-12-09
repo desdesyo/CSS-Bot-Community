@@ -1237,6 +1237,34 @@ async function runMfgWeldMerge(){
  }catch(error){$('mfgWeldStatus').textContent='Weld / Merge не выполнен: '+error.message;}
 }
 $('mfgWeldMergeSelected').addEventListener('click',runMfgWeldMerge);
+let mfgHoleLoopSelection={mesh:null,loops:[]};
+function scanMfgHoleLoops(){
+ try{
+  const mesh=mfgSelectedGeometryMesh();if(!mesh)throw new Error('Сначала выбери целевой mesh.');
+  const positions=mesh.getVerticesData(B.VertexBuffer.PositionKind)||mesh.getVerticesData('position'),indices=mesh.getIndices(),result=findBoundaryLoops(positions,indices),select=$('mfgHoleLoops');
+  select.replaceChildren();
+  for(let i=0;i<result.loops.length;i++){const option=document.createElement('option');option.value=String(i);option.textContent='Отверстие '+(i+1)+' · '+result.loops[i].length+' вершин';select.append(option);}
+  if(!result.loops.length){const option=document.createElement('option');option.value='';option.textContent='Отверстий не найдено';select.append(option);}
+  mfgHoleLoopSelection={mesh,loops:result.loops};
+  $('mfgFillHolesStatus').textContent='Найдено отверстий: '+result.loops.length+' · граничных рёбер: '+result.boundaryEdges+'. Выбери одно или несколько отверстий для закрытия.';
+ }catch(error){mfgHoleLoopSelection={mesh:null,loops:[]};$('mfgFillHolesStatus').textContent='Поиск отверстий не выполнен: '+error.message;}
+}
+async function runMfgFillHoles(){
+ try{
+  const mesh=mfgSelectedGeometryMesh(),select=$('mfgHoleLoops'),selected=[...select.selectedOptions].map(option=>Number(option.value)).filter(Number.isInteger);
+  if(!mesh||mfgHoleLoopSelection.mesh!==mesh)throw new Error('Сначала найди отверстия на текущем целевом mesh.');
+  if(!selected.length)throw new Error('Выбери одно или несколько найденных отверстий.');
+  const loops=selected.map(index=>mfgHoleLoopSelection.loops[index]).filter(Boolean);
+  if(loops.length!==selected.length)throw new Error('Некорректный выбор граничных контуров.');
+  const result=await executeWorldForgeCommand({op:'GEOMETRY.FILL_HOLES',target:'selected',loops,planarityRatio:.15,maxTriangles:240000});
+  mfgHoleLoopSelection={mesh:null,loops:[]};
+  $('mfgFillHolesStatus').textContent='Fill Holes готов: закрыто отверстий '+result.filledLoops+' · добавлено граней '+result.addedFaces+'. Исходный mesh сохранён скрытым; результат отдельный.';
+  mfgStatus($('mfgFillHolesStatus').textContent);
+ }catch(error){$('mfgFillHolesStatus').textContent='Fill Holes не выполнен: '+error.message;}
+}
+$('mfgScanHoleLoops').addEventListener('click',scanMfgHoleLoops);
+$('mfgFillHolesSelected').addEventListener('click',runMfgFillHoles);
+
 
 
 
