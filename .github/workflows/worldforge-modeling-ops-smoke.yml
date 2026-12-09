@@ -51,7 +51,7 @@ jobs:
           done
           cat /tmp/worldforge-server.log
           exit 1
-      - name: Run nine-operation browser smoke on isolated temporary meshes
+      - name: Run eleven-operation browser smoke on isolated temporary meshes
         env:
           SOLO_BASE_URL: http://127.0.0.1:4173
         run: node tools/worldforge-modeling-operations-smoke.mjs
