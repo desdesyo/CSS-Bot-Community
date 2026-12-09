@@ -139,3 +139,11 @@ The MFG stage sequence is now registered as real Production Agent tools, not mer
 - A task is not complete because its JSON was committed or its workflow was queued. Require a completed result JSON with every command successful, no browser errors, a valid exported GLB, and the expected shared-project version/metadata. Inspect the preview before describing visual quality. A cancelled run or missing result is unfinished work.
 - Preserve R3 as immutable when authoring TEC-9 R4. Continue from the saved R4 candidate ID; do not overwrite R3 or silently switch to the unrelated R4-independent candidate.
 - After a failed/cancelled run, preserve the original task and incident. Retry under a new task ID only after the cause is addressed; do not repeat a successful operation blindly.
+
+## 14. Canonical WorldForge modeling-tools roadmap (2026-12-09)
+
+- `docs/WORLDFORGE_MODELING_TOOLS_ROADMAP.md` is the canonical, persistent inventory of every required modeling operation from the WorldForge/MFG specifications. Read it before planning or implementing modeler tools.
+- Keep one entry per capability; merge duplicate wording instead of creating parallel lists. Update the roadmap in the same change that adds, changes, or verifies a tool.
+- A UI control or command name is not implementation. Each operation must have a real geometry/data backend, a typed command route, isolated tests, and a separate temporary-model browser acceptance run.
+- Keep limitations explicit. SDF Remesh, QEM Decimate, and Quad Remesh are distinct algorithms and must never be silently substituted for one another.
+- Never use TEC-9 R4 as a test fixture. Keep source meshes and approved High Poly masters reversible and untouched.

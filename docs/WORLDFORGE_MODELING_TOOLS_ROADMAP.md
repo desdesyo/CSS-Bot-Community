@@ -51,9 +51,9 @@
 
 ## Последовательность реализации
 
-1. **P0.1 Voxel Remesh** — отдельный инструмент с bounded voxel grid, manifold preflight, сохранением исходника, лимитами и явным предупреждением о потере UV. Текущая ветка содержит первую CPU-реализацию; закрыть после CI и live acceptance.
-2. **P0.2 SDF Remesh** — отдельный bounded SDF + marching tetrahedra уже добавлен в рабочую ветку; закрыть после topology/browser acceptance и UV/material transfer.
-3. **P0.3 QEM Decimate** — собственный edge-collapse добавлен в рабочую ветку; закрыть после material/UV seam protection и browser/topology acceptance.
+1. **P0.1 Voxel Remesh** — отдельный инструмент с bounded voxel grid, manifold preflight, сохранением исходника, лимитами и явным предупреждением о потере UV. Текущая ветка содержит bounded CPU voxel remesh с UV0/material projection и отдельными output submeshes; закрыть после browser acceptance и сложных seam regression.
+2. **P0.2 SDF Remesh** — отдельный bounded SDF + marching tetrahedra уже добавлен в рабочую ветку; закрыть после topology/browser acceptance; UV0/material projection уже подключены.
+3. **P0.3 QEM Decimate** — собственный edge-collapse добавлен в рабочую ветку; закрыть после browser/topology acceptance; UV seam и material-boundary protection уже подключены.
 4. **P0.4 Quad Remesh** — SDF surface-nets all-quad remesh подключён; остаются user-directed edge-flow fields и semantic crease guides.
 5. **P0.5 Boolean CSG** — robust boolean и topology validation.
 6. **P0.6 Extrude / Inset, Bridge Edge Loops, Weld / Merge, Fill Holes** — отдельные тестируемые mesh-edit operations.
