@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildBooleanGeometry } from "./worldforge-mfg-boolean.mjs";\nimport { createMfgBooleanVariant } from "./worldforge-mfg-geometry-tools.mjs";
+import { buildBooleanGeometry } from "./worldforge-mfg-boolean.mjs";
+import { createMfgBooleanVariant } from "./worldforge-mfg-geometry-tools.mjs";
 
 const cubePositions=[
  -1,-1,-1, 1,-1,-1, 1,1,-1, -1,1,-1,
