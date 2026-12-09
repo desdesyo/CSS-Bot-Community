@@ -35,6 +35,11 @@ export function buildQemDecimatedGeometry(positions,indices,{targetRatio=.5,pres
   faceNormals.push(plane.slice(0,3));for(const id of ids)addPlane(quadrics[id],plane);
   for(const [u,v] of [[ids[0],ids[1]],[ids[1],ids[2]],[ids[2],ids[0]]]){const key=edgeKey(u,v),entry=edgeMap.get(key)||{a:Math.min(u,v),b:Math.max(u,v),faces:[]};entry.faces.push(f);edgeMap.set(key,entry);}
  }
+ if(uv){
+  const positionGroups=new Map();
+  for(let id=0;id<n;id++){const key=[p[id*3],p[id*3+1],p[id*3+2]].map(v=>Math.round(v*1e7)).join(":");const list=positionGroups.get(key)||[];list.push(id);positionGroups.set(key,list);}
+  for(const list of positionGroups.values())if(list.length>1){const uvKeys=new Set(list.map(id=>Math.round(uv[id*2]*1e7)+":"+Math.round(uv[id*2+1]*1e7)));if(uvKeys.size>1)for(const id of list)locked.add(id);}
+ }
  for(const edge of edgeMap.values()){
   if(edge.faces.length===1){boundary.add(edge.a);boundary.add(edge.b);}
   if(edge.faces.length>2)throw new Error("QEM blocked: source has non-manifold edges.");

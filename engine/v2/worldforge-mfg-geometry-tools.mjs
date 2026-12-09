@@ -156,12 +156,13 @@ export function buildLoopSubdivisionGeometry(positions,indices,{maxTriangles=120
 export function createMfgGeometryVariant(B,scene,source,{operation="mirror",axis="x",offset=0,count=3,spacing=1,resolution=24,maxTriangles=120000,targetRatio=.5,preserveBoundary=true,preserveHardEdges=true}={}){
  if(!B?.Mesh||!B?.VertexData||!scene||!source?.getVerticesData||!source?.getIndices)throw new TypeError("Babylon.js scene and source mesh are required.");
  const positions=source.getVerticesData(B.VertexBuffer.PositionKind)||source.getVerticesData("position"),indices=source.getIndices(),uvs=source.getVerticesData(B.VertexBuffer.UVKind||"uv");
+ const faceMaterialIds=operation==="qem-decimate"&&source.subMeshes?.length?Array.from({length:indices.length/3},(_,face)=>{const sub=source.subMeshes.find(s=>face*3>=s.indexStart&&face*3<s.indexStart+s.indexCount);return sub?.materialIndex??0;}):null;
  let data;
  if(operation==="mirror")data=buildMirroredGeometry(positions,indices,{axis,offset,uvs});
  else if(operation==="subdivision")data=buildLoopSubdivisionGeometry(positions,indices,{maxTriangles,uvs});
  else if(operation==="voxel-remesh")data=buildVoxelRemeshGeometry(positions,indices,{resolution,maxTriangles});
  else if(operation==="sdf-remesh")data=buildSdfRemeshGeometry(positions,indices,{resolution,maxTriangles});
- else if(operation==="qem-decimate")data=buildQemDecimatedGeometry(positions,indices,{targetRatio,preserveBoundary,preserveHardEdges,uvs,maxTriangles});
+ else if(operation==="qem-decimate")data=buildQemDecimatedGeometry(positions,indices,{targetRatio,preserveBoundary,preserveHardEdges,uvs,faceMaterialIds,maxTriangles});
  else if(operation==="quad-remesh")data=buildQuadRemeshGeometry(positions,indices,{uvs,maxQuads:maxTriangles});
  else throw new RangeError("Use createMfgArrayVariants for the Array operation.");
  const mesh=new B.Mesh((source.name||"mesh")+" · "+operation.toUpperCase(),scene),vertexData=new B.VertexData();
@@ -169,9 +170,13 @@ export function createMfgGeometryVariant(B,scene,source,{operation="mirror",axis
  const normals=[];B.VertexData.ComputeNormals(data.positions,data.indices,normals);vertexData.normals=normals;
  if(data.uvs)vertexData.uvs=Array.from(data.uvs);
  vertexData.applyToMesh(mesh,true);mesh.material=source.material||null;mesh.parent=source.parent||null;
+ if(data.faceMaterialIds?.length&&B.SubMesh?.AddToMesh){
+  const grouped=new Map();for(let face=0;face<data.faceMaterialIds.length;face++){const materialIndex=data.faceMaterialIds[face],list=grouped.get(materialIndex)||[];list.push(...data.indices.slice(face*3,face*3+3));grouped.set(materialIndex,list);}
+  mesh.subMeshes.length=0;let start=0;for(const [materialIndex,groupIndices] of [...grouped].sort((a,b)=>a[0]-b[0])){const offset=start;data.indices.splice(offset,groupIndices.length,...groupIndices);B.SubMesh.AddToMesh(materialIndex,0,data.vertexCount,offset,groupIndices.length,mesh);start+=groupIndices.length;}
+ }
  for(const key of ["position","rotation","scaling"])if(mesh[key]?.copyFrom&&source[key])mesh[key].copyFrom(source[key]);
  mesh.isVisible=true;mesh.isPickable=source.isPickable;
- const {positions:_positions,indices:_indices,uvs:_uvs,...geometrySummary}=data;
+ const {positions:_positions,indices:_indices,uvs:_uvs,faceMaterialIds:_faceMaterialIds,...geometrySummary}=data;
  mesh.metadata={...(source.metadata||{}),worldForgeMfg:{operation,sourceMesh:source.name||"unnamed",reversible:true,...geometrySummary,uvCount:data.uvs?.length??0}};
  return {mesh,...data};
 }

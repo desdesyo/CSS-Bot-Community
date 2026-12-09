@@ -881,10 +881,10 @@ function mfgCreateGeometryVariantOperation(args={}){
  activeModelRoot.setEnabled(true);
  const source=mfgSelectedGeometryMesh();if(!source)throw new Error('Выбери целевой mesh.');
  const operation=args.operation,axis=args.axis||$('mfgGeometryAxis')?.value||'x';
- if(operation==='voxel-remesh'||operation==='sdf-remesh'||operation==='qem-decimate'||operation==='quad-remesh'){
+ if(operation==='voxel-remesh'||operation==='sdf-remesh'||operation==='quad-remesh'){
   const stage=window.__WORLDFORGE_MFG_AUTOPILOT__?.currentStage;
   if(getMandatoryModelingPipeline(activeModelId).enforcement==='blocking'&&!['blockout','high-poly'].includes(stage))throw new Error('Voxel Remesh разрешён только на этапе Blockout или High Poly. Сейчас: '+(stage||'не определён'));
-  if((source.subMeshes?.length||0)>1)throw new Error('Эта версия геометрического преобразования пока требует один материал на mesh; раздели material submeshes. Исходник сохранён.');
+  if((source.subMeshes?.length||0)>1)throw new Error('Эта версия Remesh пока требует один материал на mesh; раздели material submeshes. Исходник сохранён.');
  }
  const sourceVisible=source.isVisible!==false;let meshes=[],result;
  if(operation==='array'){
