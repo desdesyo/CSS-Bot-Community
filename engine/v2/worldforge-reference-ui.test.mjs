@@ -71,6 +71,8 @@ test('MFG workbench exposes a real separate Voxel Remesh operation and command-b
  assert.match(html,/id="mfgVoxelResolution"/);
  assert.match(html,/id="mfgVoxelRemeshSelected"/);
  assert.match(html,/operation:'voxel-remesh'/);
+ assert.match(html,/operation:'sdf-remesh'/);
+ assert.match(html,/method==='sdf'\?'sdf-remesh':'voxel-remesh'/);
  assert.match(html,/GEOMETRY\.REMESH/);
  assert.match(html,/token\.toLowerCase\(\)==='selected'/);
  assert.match(html,/mfgCreateGeometryVariantOperation\(\{operation:'voxel-remesh',resolution:command\.resolution\}\)/);

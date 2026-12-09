@@ -212,7 +212,7 @@ export function validateWorldForgeCommand(command,{allowBatch=true}={}){
  }
  if(["GEOMETRY.BEVEL","GEOMETRY.REMESH","GEOMETRY.SUBDIVIDE","GEOMETRY.MIRROR","GEOMETRY.ARRAY","GEOMETRY.DEFORM"].includes(op)&&!command.target)throw new TypeError(op+" requires target.");
  if(op==="GEOMETRY.BEVEL"&&(!Number.isFinite(command.width)||command.width<=0))throw new RangeError("Bevel width must be a positive model-space distance.");
- if(op==="GEOMETRY.REMESH"&&command.method!=="voxel")throw new RangeError("GEOMETRY.REMESH currently supports method voxel only; SDF and quad remesh are separate planned tools.");
+ if(op==="GEOMETRY.REMESH"&&!["voxel","sdf"].includes(command.method))throw new RangeError("GEOMETRY.REMESH method must be voxel or sdf; quad remesh is separate.");
  if(op==="GEOMETRY.REMESH"&&(!Number.isInteger(command.resolution)||command.resolution<8||command.resolution>48))throw new RangeError("Voxel resolution must be an integer from 8 to 48.");
  if(op==="GEOMETRY.SUBDIVIDE"&&(!Number.isInteger(command.levels)||command.levels<1||command.levels>3))throw new RangeError("Subdivision levels must be 1..3.");
  if(op==="GEOMETRY.DEFORM"){

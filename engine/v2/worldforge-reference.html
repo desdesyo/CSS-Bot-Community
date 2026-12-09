@@ -727,7 +727,7 @@ function createProductionAgentRegistry(state){
   state.modelId=activeModelId;state.geometry=geometry;state.visual=visual;state.root=root;
   return {ok:true,modelId:activeModelId,vertices:geometry.vertices,triangles:geometry.triangles,components:geometry.components,structuralScore:geometry.score,visualViews:visual.viewCount,requiredViews:visual.requiredViewCount,materialCount:visual.materialReport.materialCount,referenceSimilarity:visual.referenceSimilarity?.percent??null,artisticSimilarity:'not-evaluated'};
  });
- registry.register('create_mfg_geometry_variant',{type:'object',properties:{operation:{type:'string',enum:['mirror','subdivision','rounding','array','voxel-remesh'],resolution:{type:'integer',minimum:8,maximum:48}},axis:{type:'string',enum:['x','y','z']},offset:{type:'number'},levels:{type:'integer'},count:{type:'integer'},spacing:{type:'number'},width:{type:'number',minimum:0.001,maximum:1},maxTriangles:{type:'integer'}},required:['operation'],additionalProperties:false},async(args)=>{const stage=window.__WORLDFORGE_MFG_AUTOPILOT__?.currentStage;if(!['blockout','high-poly'].includes(stage))throw Error('Геометрию можно менять только на текущем этапе Blockout или High Poly. Сейчас: '+(stage||'не определён'));return args.operation==='voxel-remesh'?mfgCreateGeometryVariantOperation(args):mfgAddLiveModifierOperation(args);});
+ registry.register('create_mfg_geometry_variant',{type:'object',properties:{operation:{type:'string',enum:['mirror','subdivision','rounding','array','voxel-remesh','sdf-remesh'],resolution:{type:'integer',minimum:8,maximum:48}},axis:{type:'string',enum:['x','y','z']},offset:{type:'number'},levels:{type:'integer'},count:{type:'integer'},spacing:{type:'number'},width:{type:'number',minimum:0.001,maximum:1},maxTriangles:{type:'integer'}},required:['operation'],additionalProperties:false},async(args)=>{const stage=window.__WORLDFORGE_MFG_AUTOPILOT__?.currentStage;if(!['blockout','high-poly'].includes(stage))throw Error('Геометрию можно менять только на текущем этапе Blockout или High Poly. Сейчас: '+(stage||'не определён'));return args.operation==='voxel-remesh'?mfgCreateGeometryVariantOperation(args):mfgAddLiveModifierOperation(args);});
  registry.register('clear_mfg_geometry_variants',WORLD_FORGE_EMPTY_ARGS,async()=>mfgClearGeometryVariantsOperation());
  registry.register('apply_mfg_modifier_stack',WORLD_FORGE_EMPTY_ARGS,async()=>mfgApplyLiveModifierStack());
  registry.register('discard_mfg_modifier_stack',WORLD_FORGE_EMPTY_ARGS,async()=>{mfgDiscardLiveModifierStack();return {ok:true,discarded:true};});
@@ -881,7 +881,7 @@ function mfgCreateGeometryVariantOperation(args={}){
  activeModelRoot.setEnabled(true);
  const source=mfgSelectedGeometryMesh();if(!source)throw new Error('Выбери целевой mesh.');
  const operation=args.operation,axis=args.axis||$('mfgGeometryAxis')?.value||'x';
- if(operation==='voxel-remesh'){
+ if(operation==='voxel-remesh'||operation==='sdf-remesh'){
   const stage=window.__WORLDFORGE_MFG_AUTOPILOT__?.currentStage;
   if(getMandatoryModelingPipeline(activeModelId).enforcement==='blocking'&&!['blockout','high-poly'].includes(stage))throw new Error('Voxel Remesh разрешён только на этапе Blockout или High Poly. Сейчас: '+(stage||'не определён'));
   if((source.subMeshes?.length||0)>1)throw new Error('Voxel Remesh пока требует один материал на mesh; сначала раздели material submeshes. Исходник сохранён.');
@@ -890,9 +890,9 @@ function mfgCreateGeometryVariantOperation(args={}){
  if(operation==='array'){
   const count=Number(args.count??$('mfgGeometryArrayCount')?.value??3),spacing=Number(args.spacing??$('mfgGeometrySpacing')?.value??.12);
   result=createMfgArrayVariants(B,scene,source,{count,axis,spacing});meshes=result.created;
- }else if(operation==='mirror'||operation==='subdivision'||operation==='voxel-remesh'){
+ }else if(operation==='mirror'||operation==='subdivision'||operation==='voxel-remesh'||operation==='sdf-remesh'){
   result=createMfgGeometryVariant(B,scene,source,{operation,axis,offset:Number(args.offset??0),resolution:Number(args.resolution??$('mfgVoxelResolution')?.value??24),maxTriangles:Number(args.maxTriangles??120000)});meshes=[result.mesh];
-  if(operation==='subdivision'||operation==='voxel-remesh')source.isVisible=false;
+  if(operation==='subdivision'||operation==='voxel-remesh'||operation==='sdf-remesh')source.isVisible=false;
  }else throw new Error('Поддерживаются Mirror, Loop Subdivision, Voxel Remesh и Array.');
  activeMfgGeometryVariants.push({operation,source,sourceVisible,meshes});
  invalidateMfgDerivedEvidence(operation);
@@ -1389,9 +1389,9 @@ async function executeWorldForgeCommand(command,{nested=false}={}){
   assertMfgAutopilotStage(window.__WORLDFORGE_MFG_AUTOPILOT__?.currentStage);
   $('mfgGeometryTarget').value=String(targets[0].uniqueId);
   if(op==='GEOMETRY.REMESH'){
-   if(command.method!=='voxel')throw new Error('Поддерживается только method:"voxel"; SDF и Quad Remesh не подменяются.');
-   const result=mfgCreateGeometryVariantOperation({operation:'voxel-remesh',resolution:command.resolution});
-   return {...result,command:op,target:targets[0].name,method:'voxel'};
+   if(!['voxel','sdf'].includes(command.method))throw new Error('Поддерживаются отдельные методы voxel и sdf; quad remesh не подменяется.');
+   const result=mfgCreateGeometryVariantOperation({operation:command.method==='sdf'?'sdf-remesh':'voxel-remesh',resolution:command.resolution});
+   return {...result,command:op,target:targets[0].name,method:command.method};
   }
   const modifierCommand={...command};
   if(op==='GEOMETRY.DEFORM'&&(command.space||'model')==='model'){

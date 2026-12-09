@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildVoxelRemeshGeometry } from "./worldforge-mfg-remesh.mjs";
+import { buildVoxelRemeshGeometry, buildSdfRemeshGeometry } from "./worldforge-mfg-remesh.mjs";
 import { createMfgGeometryVariant } from "./worldforge-mfg-geometry-tools.mjs";
 
 const cubePositions=[
@@ -55,4 +55,17 @@ test("Voxel Remesh is available as a separate reversible Babylon geometry varian
   assert.equal(result.mesh.metadata.worldForgeMfg.operation,"voxel-remesh");
   assert.ok(result.mesh.data.indices.length>cubeIndices.length);
   assert.equal(result.uvs,null);
+});
+
+test("SDF Remesh creates a smooth bounded isosurface from a closed cube",()=>{
+ const result=buildSdfRemeshGeometry(cubePositions,cubeIndices,{resolution:12,maxTriangles:120000});
+ assert.equal(result.operation,"sdf-remesh");
+ assert.ok(result.triangleCount>12);
+ assert.ok(result.positions.every(Number.isFinite));
+ assert.ok(result.indices.every(i=>Number.isInteger(i)&&i>=0&&i<result.vertexCount));
+ assert.ok(result.limitations.some(x=>x.includes("signed-distance")));
+});
+test("SDF Remesh rejects open meshes and bounded-work overflow",()=>{
+ assert.throws(()=>buildSdfRemeshGeometry([0,0,0,1,0,0,0,1,0],[0,1,2]),/closed two-manifold/i);
+ assert.throws(()=>buildSdfRemeshGeometry(cubePositions,cubeIndices,{resolution:48,maxWork:10}),/work budget/i);
 });

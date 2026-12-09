@@ -16,7 +16,7 @@
 | Инструмент | Статус до этой ветки | Фактическое состояние / критерий |
 |---|---|---|
 | Voxel Remesh | НЕ РЕАЛИЗОВАНО | В этой ветке добавлен CPU voxelization + заполнение внутреннего объёма flood-fill + извлечение voxel boundary mesh. Это отдельная обратимая геометрическая копия; источник остаётся сохранённым. Ограничения: блочная поверхность; UV0 и per-face material/submesh regions не переносятся; операция блокирует multi-material mesh. Это не SDF и не quad remesh. Требуется CI + browser acceptance. |
-| SDF Remesh | НЕ РЕАЛИЗОВАНО | Отдельный signed-distance field, контролируемый шаг сетки, marching tetrahedra/cubes, защита тонких деталей и отверстий, лимиты памяти/полигонов, отдельная копия, тесты. Не подменять Voxel Remesh. |
+| SDF Remesh | В РАБОТЕ | Добавлен bounded signed-distance field, parity sign test и marching tetrahedra; создаётся отдельная гладкая треугольная поверхность. Есть лимиты sample/work/triangle budgets и closed-manifold preflight. UV0/material regions пока не переносятся; тонкие детали уже одного шага могут теряться. Требуется browser acceptance и topology-quality tests. |
 | QEM Decimate | ГОТОВО С ОГРАНИЧЕНИЯМИ | Сейчас Low Poly использует Babylon `SimplificationType.QUADRATIC` как отдельную копию/LOD. Это реальная quadratic simplification, но не собственный контролируемый QEM edge-collapse с ограничениями границ, UV seams, hard edges, материалов и silhouette error. |
 | Quad Remesh / Retopology | НЕ РЕАЛИЗОВАНО | Нужна реальная генерация quad-dominant сетки с управлением плотностью/направлением потока и сохранением границ/отверстий. Треугольный Loop Subdivision не является Quad Remesh. |
 | Boolean CSG | НЕ РЕАЛИЗОВАНО | Реальные union / difference / intersection с обработкой coplanar, thin-wall, non-manifold, material regions и отдельным результатом. |
@@ -52,7 +52,7 @@
 ## Последовательность реализации
 
 1. **P0.1 Voxel Remesh** — отдельный инструмент с bounded voxel grid, manifold preflight, сохранением исходника, лимитами и явным предупреждением о потере UV. Текущая ветка содержит первую CPU-реализацию; закрыть после CI и live acceptance.
-2. **P0.2 SDF Remesh** — независимый SDF pipeline; не начинать, пока P0.1 не прошёл проверки.
+2. **P0.2 SDF Remesh** — отдельный bounded SDF + marching tetrahedra уже добавлен в рабочую ветку; закрыть после topology/browser acceptance и UV/material transfer.
 3. **P0.3 QEM Decimate** — заменить/дополнить текущий Babylon simplifier собственным QEM с ограничениями швов/материалов/силуэта.
 4. **P0.4 Quad Remesh** — отдельная quad-dominant retopology операция.
 5. **P0.5 Boolean CSG** — robust boolean и topology validation.

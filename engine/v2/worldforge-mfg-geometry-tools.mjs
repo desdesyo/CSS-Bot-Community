@@ -1,4 +1,4 @@
-import { buildVoxelRemeshGeometry } from "./worldforge-mfg-remesh.mjs?v=1-voxel";
+import { buildVoxelRemeshGeometry, buildSdfRemeshGeometry } from "./worldforge-mfg-remesh.mjs?v=2-sdf";
 
 // Real, reversible geometry operations for the blue WorldForge MFG workbench.
 // Source meshes are never modified. Every operation creates a separate authored mesh.
@@ -158,6 +158,7 @@ export function createMfgGeometryVariant(B,scene,source,{operation="mirror",axis
  if(operation==="mirror")data=buildMirroredGeometry(positions,indices,{axis,offset,uvs});
  else if(operation==="subdivision")data=buildLoopSubdivisionGeometry(positions,indices,{maxTriangles,uvs});
  else if(operation==="voxel-remesh")data=buildVoxelRemeshGeometry(positions,indices,{resolution,maxTriangles});
+ else if(operation==="sdf-remesh")data=buildSdfRemeshGeometry(positions,indices,{resolution,maxTriangles});
  else throw new RangeError("Use createMfgArrayVariants for the Array operation.");
  const mesh=new B.Mesh((source.name||"mesh")+" · "+operation.toUpperCase(),scene),vertexData=new B.VertexData();
  vertexData.positions=data.positions;vertexData.indices=data.indices;
