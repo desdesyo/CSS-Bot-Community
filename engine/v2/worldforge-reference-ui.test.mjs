@@ -96,7 +96,7 @@ test('MFG workbench exposes a real separate Voxel Remesh operation and command-b
  assert.match(html,/Geometry Remesh\/Decimate разрешён только на этапе Blockout или High Poly/);
  assert.match(html,/clearGeometryVariants\(\)\{return mfgClearGeometryVariantsOperation\(\)\}/);
  const smoke=readFileSync(new URL('../../tools/worldforge-offline-cat-smoke.mjs',import.meta.url),'utf8');
- assert.match(smoke,/worldForgeCommandCenter\.execute\(\{op:"GEOMETRY\.REMESH"/);
+ assert.match(smoke,/worldForgeCommandCenter\.execute\(item\.command\)/);
  assert.match(smoke,/worldforge-modeling-operations-smoke\.json/);
  assert.match(smoke,/GEOMETRY\.DECIMATE/);
  assert.match(smoke,/GEOMETRY\.QUAD_REMESH/);
