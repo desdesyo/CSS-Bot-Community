@@ -73,6 +73,9 @@ test('MFG workbench exposes a real separate Voxel Remesh operation and command-b
  assert.match(html,/id="mfgSdfRemeshSelected"/);
  assert.match(html,/id="mfgQemDecimateSelected"/);
  assert.match(html,/id="mfgQuadRemeshSelected"/);
+ assert.match(html,/id="mfgSdfRemeshSelected"/);
+ assert.match(html,/id="mfgQemDecimateSelected"/);
+ assert.match(html,/id="mfgQuadRemeshSelected"/);
  assert.match(html,/id="mfgQemTargetRatio"/);
  assert.match(html,/id="mfgQemPreserveBoundary"/);
  assert.match(html,/id="mfgQemPreserveHardEdges"/);
