@@ -81,3 +81,69 @@ export function buildExtrudeInsetGeometry(positions,indices,{faceIndices,distanc
  if(outPositions.some(value=>!finite(value))||outIndices.some(index=>!Number.isInteger(index)||index<0||index>=outPositions.length/3))throw new Error("Extrude / Inset produced invalid geometry.");
  return {positions:outPositions,indices:outIndices,uvs:outUvs,vertexCount:outPositions.length/3,triangleCount,selectedFaces:selected.length,boundaryEdges:boundary.length,extrudeDistance:distance,insetDistance:actualInset,operation:"extrude-inset"};
 }
+
+
+export function findBoundaryLoops(positions,indices){
+ validateMesh(positions,indices);
+ const edges=new Map();
+ for(let offset=0;offset<indices.length;offset+=3){
+  const tri=[Number(indices[offset]),Number(indices[offset+1]),Number(indices[offset+2])];
+  for(let k=0;k<3;k++){
+   const a=tri[k],b=tri[(k+1)%3],key=edgeKey(a,b),entry=edges.get(key)||{a,b,count:0};
+   entry.count++;if(entry.count>2)throw new Error("Boundary scan found a non-manifold edge.");edges.set(key,entry);
+  }
+ }
+ const boundary=[...edges.values()].filter(edge=>edge.count===1),outgoing=new Map(),incoming=new Map();
+ for(const edge of boundary){
+  if(outgoing.has(edge.a)||incoming.has(edge.b))throw new Error("Boundary edges branch or have inconsistent winding; a clean closed loop cannot be extracted.");
+  outgoing.set(edge.a,edge.b);incoming.set(edge.b,edge.a);
+ }
+ for(const vertex of new Set(boundary.flatMap(edge=>[edge.a,edge.b])))if(!outgoing.has(vertex)||!incoming.has(vertex))throw new Error("Boundary loop is open or inconsistently wound.");
+ const loops=[],visited=new Set();
+ for(const edge of boundary){
+  if(visited.has(edge.a))continue;
+  const loop=[];let current=edge.a;
+  for(let step=0;step<=boundary.length;step++){
+   if(visited.has(current)){if(current!==loop[0])throw new Error("Boundary loops intersect or branch.");break;}
+   visited.add(current);loop.push(current);current=outgoing.get(current);
+   if(current===loop[0])break;
+  }
+  if(current!==loop[0]||loop.length<3)throw new Error("Boundary loop did not close or has fewer than three vertices.");
+  loops.push(loop);
+ }
+ return {loops,boundaryEdges:boundary.length};
+}
+
+export function buildBridgeEdgeLoopsGeometry(positions,indices,{loopA,loopB,maxTriangles=240000}={}){
+ validateMesh(positions,indices);
+ const found=findBoundaryLoops(positions,indices);
+ const normalizeLoop=loop=>{
+  if(!Array.isArray(loop)||loop.length<3||loop.some(id=>!Number.isInteger(id)||id<0||id>=positions.length/3)||new Set(loop).size!==loop.length)throw new TypeError("Bridge requires two ordered boundary loops with at least three unique vertex indices.");
+  const match=found.loops.find(candidate=>candidate.length===loop.length&&candidate.every(id=>loop.includes(id)));
+  if(!match)throw new Error("Bridge input must reference a complete detected boundary loop from this mesh.");
+  return match;
+ };
+ const a=normalizeLoop(loopA),b=normalizeLoop(loopB);
+ if(a===b||a.some(id=>b.includes(id)))throw new Error("Bridge loops must be distinct and must not share vertices.");
+ if(a.length!==b.length)throw new Error("Bridge Edge Loops requires matching vertex counts; resample the loops before bridging.");
+ if(!Number.isInteger(maxTriangles)||maxTriangles<1||maxTriangles>1000000)throw new RangeError("Bridge triangle budget must be an integer from 1 to 1000000.");
+ const point=id=>[Number(positions[id*3]),Number(positions[id*3+1]),Number(positions[id*3+2])];
+ let bestShift=0,bestCost=Infinity;
+ for(let shift=0;shift<a.length;shift++){
+  let cost=0;
+  for(let i=0;i<a.length;i++){const p=point(a[i]),q=point(b[(shift-i+a.length*2)%a.length]);cost+=dot(sub(p,q),sub(p,q));}
+  if(cost<bestCost){bestCost=cost;bestShift=shift;}
+ }
+ const paired=a.map((_,i)=>b[(bestShift-i+a.length*2)%a.length]),outIndices=Array.from(indices,Number);
+ for(let i=0;i<a.length;i++){
+  const next=(i+1)%a.length,an=a[next],ai=a[i],bi=paired[i],bn=paired[next];
+  outIndices.push(an,ai,bi,an,bi,bn);
+ }
+ const triangleCount=outIndices.length/3;
+ if(triangleCount>maxTriangles)throw new RangeError("Bridge Edge Loops exceeds the triangle budget.");
+ for(let i=0;i<outIndices.length;i+=3){
+  const p=[0,1,2].map(k=>point(outIndices[i+k])),area=length(cross(sub(p[1],p[0]),sub(p[2],p[0])));
+  if(area<1e-10)throw new Error("Bridge would create a degenerate triangle; check loop alignment and spacing.");
+ }
+ return {positions:Array.from(positions,Number),indices:outIndices,uvs:null,vertexCount:positions.length/3,triangleCount,loopVertexCount:a.length,bridgedEdges:a.length,alignmentShift:bestShift,operation:"bridge-edge-loops"};
+}
