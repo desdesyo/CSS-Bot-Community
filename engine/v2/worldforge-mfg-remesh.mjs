@@ -138,7 +138,7 @@ export function buildVoxelRemeshGeometry(positions, indices, {
   };
 }
 
-function sdfClosest(p,a,b,c){
+export function sdfClosest(p,a,b,c){
  const dot=(u,v)=>u[0]*v[0]+u[1]*v[1]+u[2]*v[2],sub=(u,v)=>u.map((x,i)=>x-v[i]);
  const ab=sub(b,a),ac=sub(c,a),ap=sub(p,a),d1=dot(ab,ap),d2=dot(ac,ap);
  if(d1<=0&&d2<=0)return a;
@@ -155,7 +155,7 @@ function sdfClosest(p,a,b,c){
  const inv=1/(va+vb+vc),v=vb*inv,w=vc*inv;
  return a.map((x,i)=>x+ab[i]*v+ac[i]*w);
 }
-function sdfRayHit(p,a,b,c){
+export function sdfRayHit(p,a,b,c){
  const dir=[1,1e-10,2e-10],sub=(u,v)=>u.map((x,i)=>x-v[i]),cross=(u,v)=>[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]],dot=(u,v)=>u[0]*v[0]+u[1]*v[1]+u[2]*v[2];
  const e1=sub(b,a),e2=sub(c,a),h=cross(dir,e2),det=dot(e1,h);
  if(Math.abs(det)<1e-12)return false;
@@ -200,7 +200,7 @@ export function buildSdfRemeshGeometry(positions,indices,{resolution=24,maxTrian
  return {...attributes,vertexCount:attributes.positions.length/3,triangleCount:attributes.indices.length/3,resolution,voxelSize:step,operation:"sdf-remesh",sourceBounds:bounds,limitations:["Smooth signed-distance surface sampled on a bounded grid; details thinner than one cell can be lost.",...(uvs?[]:["UV0 was not supplied; unwrap the generated surface before baking."])]};
 }
 
-function transferRemeshAttributes(outPositions,outIndices,sourcePositions,sourceIndices,sourceUvs,sourceMaterialIds,maxProjectionWork){
+export function transferRemeshAttributes(outPositions,outIndices,sourcePositions,sourceIndices,sourceUvs,sourceMaterialIds,maxProjectionWork){
  if(sourceUvs&&sourceUvs.length!==sourcePositions.length/3*2)throw new RangeError("Remesh UV0 must contain two values per source vertex.");
  if(sourceMaterialIds&&sourceMaterialIds.length!==sourceIndices.length/3)throw new RangeError("Remesh material IDs must contain one value per source triangle.");
  if(!sourceUvs&&!sourceMaterialIds)return {positions:outPositions,indices:outIndices,uvs:null,faceMaterialIds:null};
