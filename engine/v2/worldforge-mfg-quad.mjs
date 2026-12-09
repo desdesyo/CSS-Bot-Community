@@ -12,6 +12,7 @@ function transferQuadAttributes(rawPositions,rawQuads,sourcePositions,sourceIndi
  if(sourceUvs&&sourceUvs.length!==sourcePositions.length/3*2)throw new RangeError("Quad Remesh UV0 must contain two values per source vertex.");
  if(sourceMaterialIds&&sourceMaterialIds.length!==sourceIndices.length/3)throw new RangeError("Quad Remesh material IDs must contain one value per source triangle.");
  const sourceFaces=sourceIndices.length/3,quadCount=rawQuads.length/4;
+ if(!sourceUvs&&!sourceMaterialIds){const indices=[];for(let i=0;i<rawQuads.length;i+=4)indices.push(rawQuads[i],rawQuads[i+1],rawQuads[i+2],rawQuads[i],rawQuads[i+2],rawQuads[i+3]);return {positions:rawPositions,indices,uvs:null,quads:rawQuads,faceMaterialIds:null,quadCount,vertexCount:rawPositions.length/3,triangleCount:indices.length/3};}
  if(quadCount*sourceFaces>maxWork)throw new RangeError("Quad Remesh UV/material projection exceeds the configured work budget.");
  const tris=[];for(let f=0;f<sourceIndices.length;f+=3)tris.push([0,1,2].map(k=>[sourcePositions[sourceIndices[f+k]*3],sourcePositions[sourceIndices[f+k]*3+1],sourcePositions[sourceIndices[f+k]*3+2]]));
  const outP=[],outUv=sourceUvs?[]:null,outQ=[],outMaterials=[],vertexMap=new Map();
