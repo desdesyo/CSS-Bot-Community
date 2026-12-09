@@ -111,5 +111,5 @@ test("Voxel and SDF Remesh transfer UV0 and source material regions onto split o
   assert.ok(result.faceMaterialIds.includes(0));
   assert.ok(result.faceMaterialIds.includes(1));
   assert.ok(result.uvs.every(Number.isFinite));
- });
+ }
 });
