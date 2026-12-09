@@ -148,3 +148,60 @@ export function buildBridgeEdgeLoopsGeometry(positions,indices,{loopA,loopB,uvs=
  }
  return {positions:Array.from(positions,Number),indices:outIndices,uvs:uvs?Array.from(uvs,Number):null,vertexCount:positions.length/3,triangleCount,loopVertexCount:a.length,bridgedEdges:a.length,alignmentShift:bestShift,operation:"bridge-edge-loops"};
 }
+
+
+export function buildWeldMergeGeometry(positions,indices,{tolerance=1e-4,uvs=null,faceMaterialIds=null,preserveUVSeams=true,preserveMaterialSeams=true,preserveBoundary=false,maxTriangles=240000}={}){
+ validateMesh(positions,indices);
+ const vertexCount=positions.length/3,faceCount=indices.length/3;
+ if(!finite(tolerance)||tolerance<=0||tolerance>1)throw new RangeError("Weld tolerance must be greater than 0 and no more than 1 model unit.");
+ if(uvs&&uvs.length!==vertexCount*2)throw new RangeError("UV0 count must match the source vertex count.");
+ if(faceMaterialIds&&faceMaterialIds.length!==faceCount)throw new RangeError("Face material ID count must match the source triangle count.");
+ if(!Number.isInteger(maxTriangles)||maxTriangles<1||maxTriangles>1000000)throw new RangeError("Weld triangle budget must be an integer from 1 to 1000000.");
+ const edgeCounts=new Map(),vertexMaterials=Array.from({length:vertexCount},()=>new Set());
+ for(let face=0;face<faceCount;face++){
+  const ids=[Number(indices[face*3]),Number(indices[face*3+1]),Number(indices[face*3+2])],material=faceMaterialIds?Number(faceMaterialIds[face]):0;
+  for(const id of ids)vertexMaterials[id].add(material);
+  for(let k=0;k<3;k++){const key=edgeKey(ids[k],ids[(k+1)%3]);edgeCounts.set(key,(edgeCounts.get(key)||0)+1);}
+ }
+ const boundaryVertices=new Set();
+ for(const [key,count] of edgeCounts)if(count===1){const [a,b]=key.split(":").map(Number);boundaryVertices.add(a);boundaryVertices.add(b);}
+ const materialSignature=vertexMaterials.map(set=>[...set].sort((a,b)=>a-b).join(",")),uvSignature=uvs?Array.from({length:vertexCount},(_,id)=>Math.round(Number(uvs[id*2])/tolerance)+":"+Math.round(Number(uvs[id*2+1])/tolerance)):null;
+ const parent=Array.from({length:vertexCount},(_,i)=>i),find=x=>{while(parent[x]!==x){parent[x]=parent[parent[x]];x=parent[x];}return x;};
+ const unite=(a,b)=>{a=find(a);b=find(b);if(a!==b)parent[Math.max(a,b)]=Math.min(a,b);};
+ const cell=p=>p.map(value=>Math.floor(value/tolerance)),key3=c=>c.join(":");
+ const buckets=new Map(),p3=id=>[Number(positions[id*3]),Number(positions[id*3+1]),Number(positions[id*3+2])];
+ for(let id=0;id<vertexCount;id++){
+  const p=p3(id),c=cell(p);
+  for(let x=-1;x<=1;x++)for(let y=-1;y<=1;y++)for(let z=-1;z<=1;z++){
+   const bucket=buckets.get(key3([c[0]+x,c[1]+y,c[2]+z]))||[];
+   for(const other of bucket){
+    if(preserveBoundary&&(boundaryVertices.has(id)||boundaryVertices.has(other)))continue;
+    if(preserveUVSeams&&uvSignature&&uvSignature[id]!==uvSignature[other])continue;
+    if(preserveMaterialSeams&&materialSignature[id]!==materialSignature[other])continue;
+    if(length(sub(p,p3(other)))<=tolerance)unite(id,other);
+   }
+  }
+  const key=key3(c),bucket=buckets.get(key)||[];bucket.push(id);buckets.set(key,bucket);
+ }
+ const groups=new Map();
+ for(let id=0;id<vertexCount;id++){const root=find(id),group=groups.get(root)||[];group.push(id);groups.set(root,group);}
+ const mergedVertices=vertexCount-groups.size;
+ if(!mergedVertices)throw new Error("No vertices are within the selected weld tolerance; no geometry was changed.");
+ const rootToNew=new Map(),outPositions=[],outUvs=uvs?[]:null;
+ for(const [root,group] of groups){
+  rootToNew.set(root,outPositions.length/3);
+  const average=[0,0,0];for(const id of group){const p=p3(id);for(let axis=0;axis<3;axis++)average[axis]+=p[axis];}
+  outPositions.push(...average.map(value=>value/group.length));
+  if(outUvs){outUvs.push(group.reduce((sum,id)=>sum+Number(uvs[id*2]),0)/group.length,group.reduce((sum,id)=>sum+Number(uvs[id*2+1]),0)/group.length);}
+ }
+ const remap=Array.from({length:vertexCount},(_,id)=>rootToNew.get(find(id))),outIndices=[],seenFaces=new Set();
+ for(let face=0;face<faceCount;face++){
+  const tri=[Number(indices[face*3]),Number(indices[face*3+1]),Number(indices[face*3+2])].map(id=>remap[id]);
+  if(new Set(tri).size!==3)throw new Error("Weld would collapse a triangle; reduce tolerance or enable boundary protection.");
+  const canonical=[...tri].sort((a,b)=>a-b).join(":");
+  if(seenFaces.has(canonical))throw new Error("Weld would create duplicate overlapping faces; reduce tolerance.");
+  seenFaces.add(canonical);outIndices.push(...tri);
+ }
+ if(outIndices.length/3>maxTriangles)throw new RangeError("Weld exceeds the triangle budget.");
+ return {positions:outPositions,indices:outIndices,uvs:outUvs,faceMaterialIds:faceMaterialIds?Array.from(faceMaterialIds,Number):null,vertexCount:outPositions.length/3,triangleCount:outIndices.length/3,mergedVertices,weldedGroups:[...groups.values()].filter(group=>group.length>1).length,tolerance,preserveUVSeams:!!preserveUVSeams,preserveMaterialSeams:!!preserveMaterialSeams,preserveBoundary:!!preserveBoundary,operation:"weld-merge"};
+}
