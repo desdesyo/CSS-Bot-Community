@@ -166,14 +166,16 @@ export function createMfgGeometryVariant(B,scene,source,{operation="mirror",axis
  else if(operation==="quad-remesh")data=buildQuadRemeshGeometry(positions,indices,{uvs,maxQuads:maxTriangles});
  else throw new RangeError("Use createMfgArrayVariants for the Array operation.");
  const mesh=new B.Mesh((source.name||"mesh")+" · "+operation.toUpperCase(),scene),vertexData=new B.VertexData();
+ let materialRanges=[];
+ if(data.faceMaterialIds?.length){
+  const grouped=new Map();for(let face=0;face<data.faceMaterialIds.length;face++){const materialIndex=data.faceMaterialIds[face],list=grouped.get(materialIndex)||[];list.push(...data.indices.slice(face*3,face*3+3));grouped.set(materialIndex,list);}
+  data.indices=[...grouped].sort((a,b)=>a[0]-b[0]).flatMap(([materialIndex,groupIndices])=>{const start=materialRanges.reduce((sum,r)=>sum+r.indexCount,0);materialRanges.push({materialIndex,indexStart:start,indexCount:groupIndices.length});return groupIndices;});
+ }
  vertexData.positions=data.positions;vertexData.indices=data.indices;
  const normals=[];B.VertexData.ComputeNormals(data.positions,data.indices,normals);vertexData.normals=normals;
  if(data.uvs)vertexData.uvs=Array.from(data.uvs);
  vertexData.applyToMesh(mesh,true);mesh.material=source.material||null;mesh.parent=source.parent||null;
- if(data.faceMaterialIds?.length&&B.SubMesh?.AddToMesh){
-  const grouped=new Map();for(let face=0;face<data.faceMaterialIds.length;face++){const materialIndex=data.faceMaterialIds[face],list=grouped.get(materialIndex)||[];list.push(...data.indices.slice(face*3,face*3+3));grouped.set(materialIndex,list);}
-  mesh.subMeshes.length=0;let start=0;for(const [materialIndex,groupIndices] of [...grouped].sort((a,b)=>a[0]-b[0])){const offset=start;data.indices.splice(offset,groupIndices.length,...groupIndices);B.SubMesh.AddToMesh(materialIndex,0,data.vertexCount,offset,groupIndices.length,mesh);start+=groupIndices.length;}
- }
+ if(materialRanges.length&&B.SubMesh?.AddToMesh){mesh.subMeshes.length=0;for(const range of materialRanges)B.SubMesh.AddToMesh(range.materialIndex,0,data.vertexCount,range.indexStart,range.indexCount,mesh);}
  for(const key of ["position","rotation","scaling"])if(mesh[key]?.copyFrom&&source[key])mesh[key].copyFrom(source[key]);
  mesh.isVisible=true;mesh.isPickable=source.isPickable;
  const {positions:_positions,indices:_indices,uvs:_uvs,faceMaterialIds:_faceMaterialIds,...geometrySummary}=data;
