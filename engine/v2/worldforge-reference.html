@@ -1490,6 +1490,17 @@ async function executeWorldForgeCommand(command,{nested=false}={}){
   invalidateMfgDerivedEvidence('command transform');refreshMfgMethodPanel();
   return {ok:true,transformed:targets.map(mesh=>mesh.name),mode,space,coordinateFrame:frame,transforms:inspectWorldForgeCommandMeshes(targets)};
  }
+ if(op==='GEOMETRY.WELD_MERGE'){
+  assertWorldForgeCommandGeometryStage();
+  const targets=resolveWorldForgeCommandTargets(command.target);
+  if(targets.length!==1)throw new Error('GEOMETRY.WELD_MERGE requires exactly one source mesh.');
+  const source=targets[0],sourceVisible=source.isVisible!==false;
+  const result=createMfgWeldMergeVariant(B,scene,source,{tolerance:command.tolerance??1e-4,preserveUVSeams:command.preserveUVSeams!==false,preserveMaterialSeams:command.preserveMaterialSeams!==false,preserveBoundary:command.preserveBoundary===true,maxTriangles:command.maxTriangles||240000});
+  source.isVisible=false;
+  activeMfgGeometryVariants.push({operation:'weld-merge',source,sourceVisible,meshes:[result.mesh]});
+  invalidateMfgDerivedEvidence('weld-merge');refreshMfgMethodPanel();
+  return {ok:true,command:op,operation:'weld-merge',source:source.name,createdMesh:result.mesh.name,vertices:result.vertexCount,triangles:result.triangleCount,mergedVertices:result.mergedVertices,weldedGroups:result.weldedGroups,tolerance:result.tolerance,preserveUVSeams:result.preserveUVSeams,preserveMaterialSeams:result.preserveMaterialSeams,preserveBoundary:result.preserveBoundary,uv0Transferred:!!result.uvs,materialRegionsTransferred:!!result.faceMaterialIds,reversible:true};
+ }
  if(op==='GEOMETRY.BRIDGE_LOOPS'){
   assertWorldForgeCommandGeometryStage();
   const targets=resolveWorldForgeCommandTargets(command.target);
