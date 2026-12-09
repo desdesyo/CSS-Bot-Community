@@ -73,11 +73,8 @@ export function buildExtrudeInsetGeometry(positions,indices,{faceIndices,distanc
   else outIndices.push(a,b,c);
  }
  for(const edge of boundary){
-  const a=edge.a,b=edge.b,pa=point(a),pb=point(b),na=outPositions.slice(topIndex.get(a)*3,topIndex.get(a)*3+3),nb=outPositions.slice(topIndex.get(b)*3,topIndex.get(b)*3+3);
-  const base=outPositions.length/3;
-  outPositions.push(...pa,...pb,...nb,...na);
-  if(outUvs){const edgeLength=length(sub(pb,pa)),height=Math.max(Math.abs(distance),actualInset,1e-4);outUvs.push(0,0,edgeLength,0,edgeLength,height,0,height);}
-  outIndices.push(base,base+1,base+2,base,base+2,base+3);
+  const a=edge.a,b=edge.b,topA=topIndex.get(a),topB=topIndex.get(b);
+  outIndices.push(a,b,topB,a,topB,topA);
  }
  const triangleCount=outIndices.length/3;
  if(triangleCount>maxTriangles)throw new RangeError("Extrude / Inset exceeds the triangle budget.");
