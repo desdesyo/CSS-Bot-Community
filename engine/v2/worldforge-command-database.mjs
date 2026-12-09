@@ -196,7 +196,7 @@ export function validateWorldForgeCommand(command,{allowBatch=true}={}){
  const unknown=Object.keys(command).filter(key=>key!=="op"&&!fields.includes(key));
  if(unknown.length)throw new TypeError(op+" does not accept field(s): "+unknown.join(", ")+".");
 
- if(cap.status!=="implemented")throw new Error(op+" заблокирована: "+cap.reason);
+ if(!["implemented","implemented-with-limitations"].includes(cap.status))throw new Error(op+" заблокирована: "+(cap.reason||"нет доступного backend"));
  if(op==="MFG.REFERENCE.IMPORT"&&!["tec9-original-left","tec9-original-right"].includes(command.viewId))throw new RangeError("MFG.REFERENCE.IMPORT accepts only the two verified TEC-9 reference views.");
  if(op==="BATCH.RUN"){
   if(!allowBatch)throw new Error("Вложенные BATCH.RUN запрещены.");
