@@ -98,6 +98,8 @@ test("typed transform, geometry, material and batch commands validate",()=>{
  assert.equal(validateWorldForgeCommand({op:"GEOMETRY.BOOLEAN",target:"body",operand:"cutter",operation:"difference"}).ok,true);
  assert.equal(validateWorldForgeCommand({op:"GEOMETRY.EXTRUDE_INSET",target:"receiver",faceIndices:[0,1],distance:.2,inset:.05}).ok,true);
  assert.equal(validateWorldForgeCommand({op:"GEOMETRY.BRIDGE_LOOPS",target:"receiver",loopA:[0,1,2],loopB:[3,4,5]}).ok,true);
+ assert.equal(validateWorldForgeCommand({op:"GEOMETRY.WELD_MERGE",target:"receiver",tolerance:.0001,preserveUVSeams:true,preserveMaterialSeams:true}).ok,true);
+ assert.equal(WORLDFORGE_COMMAND_CAPABILITIES["GEOMETRY.WELD_MERGE"].status,"implemented");
  assert.equal(WORLDFORGE_COMMAND_CAPABILITIES["GEOMETRY.BRIDGE_LOOPS"].status,"implemented");
  assert.equal(WORLDFORGE_COMMAND_CAPABILITIES["GEOMETRY.EXTRUDE_INSET"].status,"implemented");
  assert.equal(WORLDFORGE_COMMAND_CAPABILITIES["GEOMETRY.BOOLEAN"].status,"implemented");
@@ -130,6 +132,8 @@ test("unsafe, ambiguous and unsupported commands fail closed",()=>{
  assert.throws(()=>validateWorldForgeCommand({op:"GEOMETRY.EXTRUDE_INSET",target:"receiver",faceIndices:[0],distance:0,inset:0}),/non-zero/);
  assert.throws(()=>validateWorldForgeCommand({op:"GEOMETRY.BRIDGE_LOOPS",target:"receiver",loopA:[0,1,2],loopB:[2,3,4]}),/share vertices/);
  assert.throws(()=>validateWorldForgeCommand({op:"GEOMETRY.BRIDGE_LOOPS",target:"receiver",loopA:[0,1],loopB:[3,4]}),/at least three/);
+ assert.throws(()=>validateWorldForgeCommand({op:"GEOMETRY.WELD_MERGE",target:"receiver",tolerance:0}),/tolerance/);
+ assert.throws(()=>validateWorldForgeCommand({op:"GEOMETRY.WELD_MERGE",target:"receiver",tolerance:.01,preserveUVSeams:"yes"}),/must be boolean/);
 });
 
 test("per-model manifest keeps stable schema, coordinate frame and semantic identities",()=>{
