@@ -4193,53 +4193,116 @@
       "updatedAt": "2026-12-07T10:13:20Z",
       "verification": "awaiting-picker-first-browser-smoke"
     },
-{
-  "id": "WORLDFORGE-CONTROL-CANCELLED-BY-CONCURRENCY-001",
-  "category": "ci/worldforge-control",
-  "fingerprint": "worldforge-control:cancelled-before-task-resolution",
-  "title": "WorldForge direct-control run can be cancelled before modeler execution",
-  "signature": [
-    "WorldForge Direct Control Bridge",
-    "Install browser runtime",
-    "conclusion\":\"cancelled\"",
-    "cancel-in-progress: true"
-  ],
-  "severity": "high",
-  "status": "fix-applied-pending-verification",
-  "rootCause": "The WorldForge Direct Control workflow used cancel-in-progress:true on a shared concurrency group. A later run can cancel the active modeler job before its task is resolved or executed.",
-  "diagnosis": "Run 47877608745 (job 146833420371, SHA 492916ade6c9670095db82662688542effb394c0) was cancelled during Install browser runtime. The task-resolution and modeler-execution steps were skipped. The exact competing run is not established, so only the unsafe cancellation configuration is treated as proven.",
-  "safeNextSteps": [
-    "Keep cancel-in-progress:false for the WorldForge Direct Control concurrency group",
-    "Submit one control task JSON per commit and wait for its workflow run to reach a terminal state before submitting the next task",
-    "Check the exact task result JSON, persisted project metadata, GLB and preview before accepting the operation",
-    "Split task batches larger than the 24-command control contract into sequential tasks with saved checkpoints"
-  ],
-  "doNotDo": [
-    "Do not allow a new task to cancel an active modeler run",
-    "Do not submit dependent control tasks concurrently",
-    "Do not treat a task file or a cancelled run as proof of modeler execution",
-    "Do not exceed the control contract's 24-command limit"
-  ],
-  "sources": [
-    "https://github.com/desdesyo/CSS-Bot-Community/blob/main/.github/workflows/worldforge-control.yml",
-    "https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47877608745"
-  ],
-  "validation": "The regression test must assert cancel-in-progress:false. A subsequent WorldForge Direct Control run must execute the submitted task, publish a completed result, and persist the expected project version and GLB. This record remains unverified until that exact run succeeds.",
-  "occurrences": 1,
-  "attempts": 1,
-  "successfulResolutions": 0,
-  "observedCases": [
     {
-      "runId": 47877608745,
-      "jobId": 146833420371,
-      "headSha": "492916ade6c9670095db82662688542effb394c0",
-      "branch": "main",
-      "workflow": "WorldForge Direct Control Bridge",
-      "step": "Install browser runtime",
-      "conclusion": "cancelled"
+      "id": "WORLDFORGE-CONTROL-CANCELLED-BY-CONCURRENCY-001",
+      "category": "ci/worldforge-control",
+      "fingerprint": "worldforge-control:cancelled-before-task-resolution",
+      "title": "WorldForge direct-control run can be cancelled before modeler execution",
+      "signature": [
+        "WorldForge Direct Control Bridge",
+        "Install browser runtime",
+        "conclusion\":\"cancelled\"",
+        "cancel-in-progress: true"
+      ],
+      "severity": "high",
+      "status": "fix-applied-pending-verification",
+      "rootCause": "The WorldForge Direct Control workflow used cancel-in-progress:true on a shared concurrency group. A later run can cancel the active modeler job before its task is resolved or executed.",
+      "diagnosis": "Run 47877608745 (job 146833420371, SHA 492916ade6c9670095db82662688542effb394c0) was cancelled during Install browser runtime. The task-resolution and modeler-execution steps were skipped. The exact competing run is not established, so only the unsafe cancellation configuration is treated as proven.",
+      "safeNextSteps": [
+        "Keep cancel-in-progress:false for the WorldForge Direct Control concurrency group",
+        "Submit one control task JSON per commit and wait for its workflow run to reach a terminal state before submitting the next task",
+        "Check the exact task result JSON, persisted project metadata, GLB and preview before accepting the operation",
+        "Split task batches larger than the 24-command control contract into sequential tasks with saved checkpoints"
+      ],
+      "doNotDo": [
+        "Do not allow a new task to cancel an active modeler run",
+        "Do not submit dependent control tasks concurrently",
+        "Do not treat a task file or a cancelled run as proof of modeler execution",
+        "Do not exceed the control contract's 24-command limit"
+      ],
+      "sources": [
+        "https://github.com/desdesyo/CSS-Bot-Community/blob/main/.github/workflows/worldforge-control.yml",
+        "https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47877608745"
+      ],
+      "validation": "The regression test must assert cancel-in-progress:false. A subsequent WorldForge Direct Control run must execute the submitted task, publish a completed result, and persist the expected project version and GLB. This record remains unverified until that exact run succeeds.",
+      "occurrences": 1,
+      "attempts": 1,
+      "successfulResolutions": 0,
+      "observedCases": [
+        {
+          "runId": 47877608745,
+          "jobId": 146833420371,
+          "headSha": "492916ade6c9670095db82662688542effb394c0",
+          "branch": "main",
+          "workflow": "WorldForge Direct Control Bridge",
+          "step": "Install browser runtime",
+          "conclusion": "cancelled"
+        }
+      ],
+      "updatedAt": "2026-12-08T01:45:00+07:00"
+    },
+    {
+      "id": "WORLDFORGE-MFG-VOXEL-UI-ASSERTION-001",
+      "category": "ci/worldforge-modeler-ui",
+      "fingerprint": "worldforge:mfg-voxel-remesh-ui-test-asserts-internal-helper-and-wrong-selected-target-token",
+      "title": "Voxel Remesh UI regression assertions did not match the module boundary and selected-target literal",
+      "signature": [
+        "buildVoxelRemeshGeometry was not found in HTML",
+        "selected-target UI assertion did not match"
+      ],
+      "severity": "low",
+      "status": "verified-fixed",
+      "rootCause": "The UI test looked for the internal voxel helper in worldforge-reference.html even though the helper is imported by worldforge-mfg-geometry-tools.mjs. A second assertion expected a double-quoted selected target, while the implementation uses the single-quoted literal.",
+      "diagnosis": "Two WorldForge Pipeline runs failed only in the new UI contract test. The actual voxel geometry tests and typed command-database tests passed. The assertions were corrected to test the public module import and the actual selected-target branch; the complete suite then passed.",
+      "safeNextSteps": [
+        "Assert the public geometry-tools module import at the HTML boundary, not an internal helper that lives in another module.",
+        "Keep source-level command assertions aligned with the actual implementation literal.",
+        "Retain the separate geometry algorithm tests and the browser command smoke; do not replace them with string-only checks."
+      ],
+      "doNotDo": [
+        "Do not expose an internal remesh helper in the HTML solely to satisfy a UI test.",
+        "Do not weaken the voxel geometry, manifold, budget or command validation tests.",
+        "Do not treat UI source assertions as browser acceptance."
+      ],
+      "sources": [
+        "engine/v2/worldforge-reference-ui.test.mjs",
+        "engine/v2/worldforge-reference.html",
+        "engine/v2/worldforge-mfg-remesh.test.mjs",
+        "https://github.com/desdesyo/CSS-Bot-Community/actions/runs/48281422260",
+        "https://github.com/desdesyo/CSS-Bot-Community/actions/runs/48281805529",
+        "https://github.com/desdesyo/CSS-Bot-Community/actions/runs/48281969680",
+        "https://github.com/desdesyo/CSS-Bot-Community/actions/runs/48282832506"
+      ],
+      "validation": "WorldForge Pipeline passed 444/444 tests on runs 48281969680 and 48282832506. A separate browser smoke for the typed GEOMETRY.REMESH command is running in WorldForge Offline Assets Smoke run 48282832482.",
+      "occurrences": 2,
+      "attempts": 3,
+      "successfulResolutions": 1,
+      "observedCases": [
+        {
+          "runId": 48281422260,
+          "jobId": 148224717321,
+          "jobUrl": "https://github.com/desdesyo/CSS-Bot-Community/actions/runs/48281422260/job/148224717321",
+          "headSha": "5e72f25a1fe14bca5f8bf3a7bbc0f2d78065c5fe",
+          "branch": "feature/worldforge-modeling-operations-roadmap-voxel-20261209",
+          "workflow": "WorldForge Pipeline",
+          "step": "Select and run affected WorldForge checks",
+          "error": "UI contract expected buildVoxelRemeshGeometry in HTML; helper is imported by the geometry-tools module.",
+          "conclusion": "failure"
+        },
+        {
+          "runId": 48281805529,
+          "jobId": 148226058886,
+          "jobUrl": "https://github.com/desdesyo/CSS-Bot-Community/actions/runs/48281805529/job/148226058886",
+          "headSha": "a52070c4fb8f831996828ee446f921f8943fc775",
+          "branch": "feature/worldforge-modeling-operations-roadmap-voxel-20261209",
+          "workflow": "WorldForge Pipeline",
+          "step": "Select and run affected WorldForge checks",
+          "error": "Selected-target UI assertion expected double quotes, while the implementation uses single quotes.",
+          "conclusion": "failure"
+        }
+      ],
+      "updatedAt": "2026-12-09T10:38:00Z",
+      "verification": "verified-fixed-by-444-of-444-pipeline-runs-48281969680-and-48282832506"
     }
-  ],
-  "updatedAt": "2026-12-08T01:45:00+07:00"
-}
   ]
 }

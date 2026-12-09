@@ -1283,3 +1283,15 @@
 - **Дополнительная проверка перед повтором:** сохранённая задача R4 pass3 содержит 30 команд при лимите контракта 24; её необходимо разделить на два последовательных checkpoint-task, не ослабляя валидатор.
 - **Проверка:** ожидаются WorldForge Pipeline и Error Intelligence validation на PR, затем реальный Direct Control run для TEC-9 R4. До успешного result JSON, GLB и project metadata операция не считается выполненной.
 - Record: `WORLDFORGE-CONTROL-CANCELLED-BY-CONCURRENCY-001`; incident: `INC-WORLDFORGE-CONTROL-CANCELLED-47877608745`.
+
+
+### ERR-082 — 2026-12-09 — Voxel Remesh UI regression assertions did not match module boundaries
+
+**Статус:** исправлено и проверено — WorldForge Pipeline, 444/444 теста на runs [48281969680](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/48281969680) и [48282832506](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/48282832506). Browser acceptance команды выполняется отдельно.
+
+- Run [48281422260](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/48281422260), job [148224717321](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/48281422260/job/148224717321): UI-тест искал buildVoxelRemeshGeometry в HTML, хотя функция находится в импортируемом geometry-tools модуле.
+- Run [48281805529](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/48281805529), job [148226058886](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/48281805529/job/148226058886): проверка target ожидала двойные кавычки, хотя реальная ветка использует одинарные.
+- **Исправление:** проверять публичный import geometry-tools и фактическую ветку selected-target; не переносить внутренний helper в HTML ради теста.
+- **Проверка:** полный WorldForge Pipeline — 444/444, включая три Voxel Remesh unit tests и command database regression.
+- **Дополнительная проверка:** browser smoke запускает typed GEOMETRY.REMESH на временной отдельной тестовой модели; run [48282832482](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/48282832482).
+- Record: WORLDFORGE-MFG-VOXEL-UI-ASSERTION-001; incidents: INC-WORLDFORGE-MFG-VOXEL-UI-48281422260, INC-WORLDFORGE-MFG-VOXEL-UI-48281805529.
