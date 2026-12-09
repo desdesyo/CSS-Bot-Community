@@ -1,7 +1,7 @@
 import test from "node:test";
 import {findBoundaryLoops} from "./worldforge-mfg-edit-ops.mjs";
 import assert from "node:assert/strict";
-import {buildMirroredGeometry,buildArrayOffsets,buildLoopSubdivisionGeometry,buildBeveledGeometry,createMfgGeometryVariant,createMfgArrayVariants,createMfgExtrudeInsetVariant,createMfgBridgeEdgeLoopsVariant} from "./worldforge-mfg-geometry-tools.mjs";
+import {buildMirroredGeometry,buildArrayOffsets,buildLoopSubdivisionGeometry,buildBeveledGeometry,createMfgGeometryVariant,createMfgArrayVariants,createMfgExtrudeInsetVariant,createMfgBridgeEdgeLoopsVariant,createMfgWeldMergeVariant} from "./worldforge-mfg-geometry-tools.mjs";
 
 test("Mirror reflects actual vertex positions and reverses face winding",()=>{
  const result=buildMirroredGeometry([1,0,0,2,0,0,1,1,0],[0,1,2],{axis:"x",offset:0,uvs:[0,0,1,0,0,1]});
@@ -124,4 +124,19 @@ test("Babylon Bridge Edge Loops creates a separate mesh and preserves UV0 and so
  assert.notEqual(result.mesh,source);assert.equal(result.mesh.parent,parent);assert.equal(result.mesh.material,source.material);
  assert.equal(result.mesh.metadata.worldForgeMfg.reversible,true);assert.equal(result.mesh.metadata.worldForgeMfg.uv0Transferred,true);
  assert.equal(result.bridgedEdges,4);assert.equal(result.mesh.data.uvs.length,result.vertexCount*2);
+});
+
+
+test("Babylon Weld Merge creates a separate compacted mesh and preserves source metadata",()=>{
+ const vector=()=>({x:0,y:0,z:0,copyFrom(value){this.x=value.x;this.y=value.y;this.z=value.z;}});
+ class Mesh {constructor(name,scene){this.name=name;this.scene=scene;this.position=vector();this.rotation=vector();this.scaling={x:1,y:1,z:1,copyFrom(value){this.x=value.x;this.y=value.y;this.z=value.z;}};}}
+ class VertexData {applyToMesh(mesh){mesh.data={positions:this.positions,indices:this.indices,normals:this.normals,uvs:this.uvs};}}
+ VertexData.ComputeNormals=(positions,indices,normals)=>{for(let i=0;i<positions.length;i++)normals[i]=0;};
+ const B={Mesh,VertexData,VertexBuffer:{PositionKind:"position",UVKind:"uv"}},scene={},parent={name:"root"};
+ const sourcePositions=[-1,-1,-1,1,-1,-1,1,1,-1,-1,1,-1,-1,-1,1,1,-1,1,1,1,1,-1,1,1],sourceIndices=[0,2,1,0,3,2,4,5,6,4,6,7,0,1,5,0,5,4,3,7,6,3,6,2,0,4,7,0,7,3,1,2,6,1,6,5],positions=[],indices=[];
+ for(const id of sourceIndices){positions.push(...sourcePositions.slice(id*3,id*3+3));indices.push(indices.length);}
+ const source={name:"duplicated cube",parent,material:{name:"PBR"},position:vector(),rotation:vector(),scaling:{x:1,y:1,z:1},isPickable:true,metadata:{part:"body"},subMeshes:[],getVerticesData:kind=>kind==="position"?positions:null,getIndices:()=>indices};
+ const result=createMfgWeldMergeVariant(B,scene,source,{tolerance:1e-5});
+ assert.notEqual(result.mesh,source);assert.equal(result.mesh.parent,parent);assert.equal(result.mesh.material,source.material);
+ assert.equal(result.vertexCount,8);assert.equal(result.mergedVertices,28);assert.equal(result.mesh.metadata.worldForgeMfg.reversible,true);
 });
