@@ -133,4 +133,6 @@ test("Fill Holes preserves UV0 and rejects incomplete, duplicate, non-planar and
  const warped=Array.from(positions);warped[2]+=2;
  assert.throws(()=>buildFillHolesGeometry(warped,openTubeIndices,{loops}),/non-planar/i);
  assert.throws(()=>buildFillHolesGeometry(positions,openTubeIndices,{loops,maxTriangles:10}),/budget/i);
+ const concave2D=[[0,0],[2,0],[2,2],[1,1],[0,2]],concavePositions=[...concave2D.map(([x,y])=>[x,y,-1]).flat(),...concave2D.map(([x,y])=>[x,y,1]).flat()],concaveIndices=[];for(let i=0;i<5;i++){const j=(i+1)%5;concaveIndices.push(i,j,5+j,i,5+j,5+i);}const concaveLoops=findBoundaryLoops(concavePositions,concaveIndices).loops;
+ assert.throws(()=>buildFillHolesGeometry(concavePositions,concaveIndices,{loops:concaveLoops}),/convex planar/i);
 });
