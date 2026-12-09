@@ -1481,6 +1481,17 @@ async function executeWorldForgeCommand(command,{nested=false}={}){
   invalidateMfgDerivedEvidence('command transform');refreshMfgMethodPanel();
   return {ok:true,transformed:targets.map(mesh=>mesh.name),mode,space,coordinateFrame:frame,transforms:inspectWorldForgeCommandMeshes(targets)};
  }
+ if(op==='GEOMETRY.BRIDGE_LOOPS'){
+  assertWorldForgeCommandGeometryStage();
+  const targets=resolveWorldForgeCommandTargets(command.target);
+  if(targets.length!==1)throw new Error('GEOMETRY.BRIDGE_LOOPS requires exactly one source mesh.');
+  const source=targets[0],sourceVisible=source.isVisible!==false;
+  const result=createMfgBridgeEdgeLoopsVariant(B,scene,source,{loopA:command.loopA,loopB:command.loopB,maxTriangles:command.maxTriangles||240000});
+  source.isVisible=false;
+  activeMfgGeometryVariants.push({operation:'bridge-edge-loops',source,sourceVisible,meshes:[result.mesh]});
+  invalidateMfgDerivedEvidence('bridge-edge-loops');refreshMfgMethodPanel();
+  return {ok:true,command:op,operation:'bridge-edge-loops',source:source.name,createdMesh:result.mesh.name,vertices:result.vertexCount,triangles:result.triangleCount,loopVertexCount:result.loopVertexCount,bridgedEdges:result.bridgedEdges,alignmentShift:result.alignmentShift,uv0Transferred:!!result.uvs,reversible:true};
+ }
  if(op==='GEOMETRY.EXTRUDE_INSET'){
   assertWorldForgeCommandGeometryStage();
   const targets=resolveWorldForgeCommandTargets(command.target);
