@@ -918,7 +918,7 @@ function mfgCreateBooleanOperation({operation=$('mfgBooleanOperation')?.value||'
 }
 function mfgClearGeometryVariantsOperation(){
  if(activeMfgLiveStack)mfgDiscardLiveModifierStack();
- for(const variant of activeMfgGeometryVariants){for(const mesh of variant.meshes||[])if(mesh&&!mesh.isDisposed?.())mesh.dispose(false,true);if(variant.source&&!variant.source.isDisposed?.())variant.source.isVisible=variant.sourceVisible;if(variant.operand&&!variant.operand.isDisposed?.())variant.operand.isVisible=variant.operandVisible;}
+ for(const variant of activeMfgGeometryVariants){for(const mesh of variant.meshes||[])if(mesh&&!mesh.isDisposed?.())mesh.dispose(false,true);if(variant.source&&!variant.source.isDisposed?.())variant.source.isVisible=variant.sourceVisible;if(variant.operand&&!variant.operand.isDisposed?.())variant.operand.isVisible=variant.operandVisible;for(const entry of variant.sources||[])if(entry.mesh&&!entry.mesh.isDisposed?.())entry.mesh.isVisible=entry.visible;}
  const count=activeMfgGeometryVariants.length;activeMfgGeometryVariants=[];invalidateMfgDerivedEvidence('variants cleared');refreshMfgMethodPanel();
  return {ok:true,clearedVariants:count};
 }
@@ -1331,7 +1331,7 @@ function resolveWorldForgeCommandTargets(reference){
  const matches=records.filter(part=>[part.id,part.label,part.meshName,...part.aliases].filter(Boolean).some(value=>String(value).toLocaleLowerCase('ru-RU')===token.toLocaleLowerCase('ru-RU')));
  if(matches.length>1)throw new Error('Имя детали неоднозначно: '+token+'. Укажи точный partId.');
  if(matches.length===1)return [meshes.find(mesh=>mesh.uniqueId===matches[0].uniqueId)];
- const exact=meshes.filter(mesh=>mesh.name===token);
+ const exact=meshes.filter(mesh=>mesh.name===token||String(mesh.uniqueId)===token);
  if(exact.length===1)return exact;
  if(exact.length>1)throw new Error('Несколько mesh имеют одинаковое имя '+token+'. Сначала назначь уникальные имена.');
  throw new Error('Деталь не найдена: '+token+'. Выполни PART.LIST; автоматическое угадывание запрещено.');
