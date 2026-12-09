@@ -44,6 +44,14 @@ test("Boolean rejects open, non-manifold, malformed and empty results",()=>{
  assert.throws(()=>buildBooleanGeometry(cubePositions,cubeIndices,cubePositions,cubeIndices,{operation:"difference"}),/empty/i);
 });
 
+test("Boolean preserves UV0 from both operands through BSP splits and creates planar fallback UVs",()=>{
+ const uvs=Array.from({length:8},(_,id)=>[id%2,(id>>1)%2]).flat();
+ const preserved=buildBooleanGeometry(cubePositions,cubeIndices,shifted,cubeIndices,{operation:"difference",sourceUvs:uvs,operandUvs:uvs});
+ assert.equal(preserved.uv0Mode,"preserved");assert.equal(preserved.uv0Transferred,true);assert.equal(preserved.uvs.length,preserved.vertexCount*2);assert.ok(preserved.uvs.every(Number.isFinite));
+ const fallback=buildBooleanGeometry(cubePositions,cubeIndices,shifted,cubeIndices,{operation:"difference"});
+ assert.equal(fallback.uv0Mode,"planar-generated");assert.equal(fallback.uvs.length,fallback.vertexCount*2);
+});
+
 test("Boolean does not mutate either operand",()=>{
  const a=[...cubePositions],b=[...shifted],ai=[...cubeIndices],bi=[...cubeIndices];
  buildBooleanGeometry(a,ai,b,bi,{operation:"intersection"});
@@ -59,8 +67,8 @@ test("Boolean creates a separate Babylon mesh and keeps both operands intact",()
  class MultiMaterial{constructor(name){this.name=name;this.subMaterials=[];}}
  const B={Mesh,VertexData,Vector3,Matrix:{Identity:()=>({}),Invert:()=>({})},VertexBuffer:{PositionKind:"position"},MultiMaterial,SubMesh:{AddToMesh:(materialIndex,verticesStart,verticesCount,indexStart,indexCount,mesh)=>mesh.subMeshes.push({materialIndex,indexStart,indexCount})}};
  const scene={},matA={name:"steel"},matB={name:"rubber"};
- const source={name:"source",parent:null,material:matA,getVerticesData:()=>cubePositions,getIndices:()=>cubeIndices,getWorldMatrix:()=>({}),computeWorldMatrix:()=>{}};
- const operand={name:"operand",parent:null,material:matB,getVerticesData:()=>shifted,getIndices:()=>cubeIndices,getWorldMatrix:()=>({}),computeWorldMatrix:()=>{}};
+ const source={name:"source",parent:null,material:matA,getVerticesData:kind=>kind==="position"?cubePositions:null,getIndices:()=>cubeIndices,getWorldMatrix:()=>({}),computeWorldMatrix:()=>{}};
+ const operand={name:"operand",parent:null,material:matB,getVerticesData:kind=>kind==="position"?shifted:null,getIndices:()=>cubeIndices,getWorldMatrix:()=>({}),computeWorldMatrix:()=>{}};
  const beforeA=[...cubePositions],beforeB=[...shifted];
  const result=createMfgBooleanVariant(B,scene,source,operand,{operation:"difference"});
  assert.notEqual(result.mesh,source);assert.notEqual(result.mesh,operand);
