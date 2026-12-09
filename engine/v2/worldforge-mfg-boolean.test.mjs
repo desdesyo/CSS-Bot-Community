@@ -31,7 +31,7 @@ for(const operation of ["union","difference","intersection"]){
 test("Boolean rejects open, non-manifold, malformed and empty results",()=>{
  assert.throws(()=>buildBooleanGeometry([0,0,0,1,0,0,0,1,0],[0,1,2],cubePositions,cubeIndices),/closed two-manifold/i);
  assert.throws(()=>buildBooleanGeometry(cubePositions,cubeIndices,cubePositions,cubeIndices,{operation:"xor"}),/union, difference or intersection/i);
- assert.throws(()=>buildBooleanGeometry(cubePositions,cubeIndices,cubePositions,cubeIndices,{maxPolygons:2}),/polygon budget/i);
+ assert.throws(()=>buildBooleanGeometry(cubePositions,cubeIndices,cubePositions,cubeIndices,{maxPolygons:4}),/polygon budget/i);
  assert.throws(()=>buildBooleanGeometry(cubePositions,cubeIndices,cubePositions,cubeIndices,{operation:"difference"}),/empty/i);
 });
 
