@@ -14,6 +14,14 @@ const cubeIndices=[
 ];
 const shifted= cubePositions.map((value,index)=>value+(index%3===0?.5:0));
 
+function assertClosedResult(result){
+ const key=index=>[0,1,2].map(axis=>Math.round(result.positions[index*3+axis]*1e6)).join(":");
+ const edges=new Map();
+ for(let i=0;i<result.indices.length;i+=3){const tri=result.indices.slice(i,i+3);for(let k=0;k<3;k++){const a=key(tri[k]),b=key(tri[(k+1)%3]),edge=a<b?a+"|"+b:b+"|"+a;edges.set(edge,(edges.get(edge)||0)+1);}}
+ assert.ok([...edges.values()].every(count=>count===2),"Boolean output must be a closed two-manifold mesh.");
+}
+
+
 for(const operation of ["union","difference","intersection"]){
  test("Boolean "+operation+" creates a real bounded triangle mesh",()=>{
   const result=buildBooleanGeometry(cubePositions,cubeIndices,shifted,cubeIndices,{operation});
@@ -24,7 +32,7 @@ for(const operation of ["union","difference","intersection"]){
   assert.equal(result.faceMaterialIds.length,result.triangleCount);
   assert.ok(result.positions.every(Number.isFinite));
   assert.ok(result.indices.every(index=>Number.isInteger(index)&&index>=0&&index<result.vertexCount));
-  assert.ok(result.faceMaterialIds.every(id=>id===0||id===1));
+  assert.ok(result.faceMaterialIds.every(id=>id===0||id===1));\n  assertClosedResult(result);
  });
 }
 
