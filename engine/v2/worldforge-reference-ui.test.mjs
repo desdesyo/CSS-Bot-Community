@@ -75,7 +75,7 @@ test('MFG workbench exposes a real separate Voxel Remesh operation and command-b
  assert.match(html,/token\.toLowerCase\(\)==="selected"/);
  assert.match(html,/mfgCreateGeometryVariantOperation\(\{operation:'voxel-remesh',resolution:command\.resolution\}\)/);
  assert.match(html,/operation==='voxel-remesh'\?mfgCreateGeometryVariantOperation/);
- assert.match(html,/buildVoxelRemeshGeometry/);
+ assert.ok(html.includes("import {createMfgGeometryVariant,createMfgArrayVariants} from './worldforge-mfg-geometry-tools.mjs?v=2-voxel-remesh-20261209'"));
  assert.match(html,/worldforge-mfg-geometry-tools\.mjs\?v=2-voxel-remesh-20261209/);
  assert.match(html,/Voxel Remesh разрешён только на этапе Blockout или High Poly/);
  assert.match(html,/UV0 после операции нужно перестроить/);
