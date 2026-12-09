@@ -61,14 +61,16 @@ export function buildQemDecimatedGeometry(positions,indices,{targetRatio=.5,pres
  for(const candidate of candidates){
   if(faces.filter(Boolean).length<=target)break;
   const {a,b,point}=candidate;if(!alive[a]||!alive[b]||locked.has(a)||locked.has(b))continue;
+  if(!faces.some(tri=>tri&&tri.includes(a)&&tri.includes(b)))continue;
   if(!validCollapse(a,b,point))continue;
   if(uvOut){const pa=p.slice(a*3,a*3+3),pb=p.slice(b*3,b*3+3),axis=sub(pb,pa),den=dot(axis,axis),t=den?Math.max(0,Math.min(1,dot(sub(point,pa),axis)/den)):.5;uvOut[a*2]=uvOut[a*2]*(1-t)+uvOut[b*2]*t;uvOut[a*2+1]=uvOut[a*2+1]*(1-t)+uvOut[b*2+1]*t;}
-  p.splice(a*3,3,...point); // Keep index slots stable by writing in place below.
-  // splice would shift every later vertex; restore stable layout from a temporary copy.
-  throw new Error("Internal QEM compaction guard");
+  for(let k=0;k<3;k++)p[a*3+k]=point[k];
+  for(let k=0;k<10;k++)quadrics[a][k]+=quadrics[b][k];
+  alive[b]=0;collapsed++;
+  for(let f=0;f<faces.length;f++)if(faces[f]){const next=faces[f].map(id=>id===b?a:id);faces[f]=new Set(next).size<3?null:next;}
  }
  const outP=[],outUv=uv?[]:null,remap=new Int32Array(n);remap.fill(-1);
- for(let f=0;f<faces.length;f++)if(faces[f])for(const id of faces[f])if(remap[id]<0){remap[id]=outP.length/3;outP.push(p[id*3],p[id*3+1],p[id*3+2]);if(outUv)outUv.push(uv[id*2],uv[id*2+1]);}
+ for(let f=0;f<faces.length;f++)if(faces[f])for(const id of faces[f])if(remap[id]<0){remap[id]=outP.length/3;outP.push(p[id*3],p[id*3+1],p[id*3+2]);if(outUv)outUv.push(uvOut[id*2],uvOut[id*2+1]);}
  const outI=[],outM=[];for(let f=0;f<faces.length;f++)if(faces[f]){const tri=faces[f].map(id=>remap[id]);if(new Set(tri).size===3){outI.push(...tri);if(materials)outM.push(materials[f]);}}
  return {positions:outP,indices:outI,uvs:outUv,faceMaterialIds:outM.length?outM:null,vertexCount:outP.length/3,triangleCount:outI.length/3,operation:"qem-decimate",collapsedEdges:collapsed,targetRatio,limitations:["QEM uses a bounded greedy edge-collapse candidate pass; UV seam and sharp/material boundaries are locked rather than collapsed."]};
 }
