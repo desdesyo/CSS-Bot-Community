@@ -178,7 +178,7 @@ export function createMfgGeometryVariant(B,scene,source,{operation="mirror",axis
  if(materialRanges.length&&B.SubMesh?.AddToMesh){mesh.subMeshes.length=0;for(const range of materialRanges)B.SubMesh.AddToMesh(range.materialIndex,0,data.vertexCount,range.indexStart,range.indexCount,mesh);}
  for(const key of ["position","rotation","scaling"])if(mesh[key]?.copyFrom&&source[key])mesh[key].copyFrom(source[key]);
  mesh.isVisible=true;mesh.isPickable=source.isPickable;
- const {positions:_positions,indices:_indices,uvs:_uvs,faceMaterialIds:_faceMaterialIds,...geometrySummary}=data;
+ const {positions:_positions,indices:_indices,uvs:_uvs,faceMaterialIds:_faceMaterialIds,quads:_quads,...geometrySummary}=data;
  mesh.metadata={...(source.metadata||{}),worldForgeMfg:{operation,sourceMesh:source.name||"unnamed",reversible:true,...geometrySummary,uvCount:data.uvs?.length??0}};
  return {mesh,...data};
 }

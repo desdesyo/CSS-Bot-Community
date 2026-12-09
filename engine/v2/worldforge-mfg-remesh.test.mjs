@@ -113,3 +113,11 @@ test("Voxel and SDF Remesh transfer UV0 and source material regions onto split o
   assert.ok(result.uvs.every(Number.isFinite));
  }
 });
+
+test("QEM preserves source material regions as per-face material IDs",()=>{
+ const materials=Array.from({length:cubeIndices.length/3},(_,i)=>i<6?0:1);
+ const result=buildQemDecimatedGeometry(cubePositions,cubeIndices,{targetRatio:.8,preserveHardEdges:false,faceMaterialIds:materials});
+ assert.equal(result.faceMaterialIds.length,result.triangleCount);
+ assert.ok(result.faceMaterialIds.includes(0));
+ assert.ok(result.faceMaterialIds.includes(1));
+});
