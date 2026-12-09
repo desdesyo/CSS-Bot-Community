@@ -91,11 +91,34 @@ export function buildBooleanGeometry(sourcePositions,sourceIndices,operandPositi
  const tolerance=epsilon??Math.max(a.epsilon,b.epsilon);
  if(!finite(tolerance)||tolerance<=0||tolerance>Math.max(a.diagonal,b.diagonal)*.01)throw new RangeError("Boolean epsilon is outside the safe model-space range.");
  const polygons=csg(toPolygons(a,0,tolerance),toPolygons(b,1,tolerance),operation,tolerance,maxPolygons);
- const positions=[],indices=[],faceMaterialIds=[];
+ const positions=[],indices=[],faceMaterialIds=[],weldStep=Math.max(tolerance*2,1e-8),globalVertices=[],globalKeys=new Set();
+ const vertexKey=p=>[p.x,p.y,p.z].map(value=>Math.round(value/weldStep)).join(":");
+ for(const polygon of polygons)for(const vertex of polygon.vertices){const key=vertexKey(vertex.p);if(!globalKeys.has(key)){globalKeys.add(key);globalVertices.push(vertex.p);}}
  for(const polygon of polygons){
-  const base=positions.length/3;
-  for(const vertex of polygon.vertices)positions.push(vertex.p.x,vertex.p.y,vertex.p.z);
-  for(let i=2;i<polygon.vertices.length;i++){indices.push(base,base+i-1,base+i);faceMaterialIds.push(polygon.material);}
+  const boundary=[];
+  for(let edge=0;edge<polygon.vertices.length;edge++){
+   const a=polygon.vertices[edge].p,b=polygon.vertices[(edge+1)%polygon.vertices.length].p,d=sub(b,a),lengthSquared=dot(d,d);
+   boundary.push(a);
+   if(lengthSquared<=tolerance*tolerance)continue;
+   const candidates=[];
+   for(const point of globalVertices){
+    const t=dot(sub(point,a),d)/lengthSquared;
+    if(t<=1e-8||t>=1-1e-8)continue;
+    const projected=add(a,mul(d,t));
+    if(length(sub(point,projected))<=weldStep*1.5)candidates.push({t,p:point});
+   }
+   candidates.sort((left,right)=>left.t-right.t);
+   for(const candidate of candidates)if(length(sub(candidate.p,boundary[boundary.length-1]))>weldStep*.25)boundary.push(candidate.p);
+  }
+  const clean=[];
+  for(const point of boundary)if(!clean.length||length(sub(point,clean[clean.length-1]))>weldStep*.25)clean.push(point);
+  if(clean.length>2&&length(sub(clean[0],clean[clean.length-1]))<=weldStep*.25)clean.pop();
+  if(clean.length<3)continue;
+  const center=clean.reduce((sum,point)=>add(sum,point),v3(0,0,0));
+  const centroid=mul(center,1/clean.length),centerIndex=positions.length/3;
+  positions.push(centroid.x,centroid.y,centroid.z);
+  const ring=clean.map(point=>{const index=positions.length/3;positions.push(point.x,point.y,point.z);return index;});
+  for(let i=0;i<ring.length;i++){indices.push(centerIndex,ring[i],ring[(i+1)%ring.length]);faceMaterialIds.push(polygon.material);}
  }
  if(!indices.length)throw new Error("Boolean result is empty; operands may not overlap for this operation.");
  if(indices.length/3>maxPolygons)throw new RangeError("Boolean triangulation exceeds the polygon budget.");
