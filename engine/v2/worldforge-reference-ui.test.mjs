@@ -75,6 +75,20 @@ test('MFG workbench exposes Boolean CSG controls and a typed two-mesh command ro
  assert.match(html,/GEOMETRY\.BOOLEAN/);
 });
 
+test("MFG workbench exposes interactive face selection and real Extrude / Inset geometry",()=>{
+ assert.match(html,/id="mfgToggleFaceSelection"/);
+ assert.match(html,/id="mfgClearFaceSelection"/);
+ assert.match(html,/id="mfgExtrudeDistance"/);
+ assert.match(html,/id="mfgInsetDistance"/);
+ assert.match(html,/id="mfgExtrudeSelected"/);
+ assert.match(html,/id="mfgInsetSelected"/);
+ assert.match(html,/createMfgExtrudeInsetVariant\(B,scene,source/);
+ assert.match(html,/GEOMETRY\.EXTRUDE_INSET/);
+ assert.match(html,/faceIndices:\[\.\.\.mfgFaceSelection\]/);
+ const smoke=readFileSync(new URL('../../tools/worldforge-offline-cat-smoke.mjs',import.meta.url),'utf8');
+ assert.match(smoke,/GEOMETRY\.EXTRUDE_INSET/);
+ assert.match(smoke,/WF_TEMP_EXTRUDE_CUBE/);
+});
 test('MFG workbench exposes a real separate Voxel Remesh operation and command-bridge route',()=>{
  assert.match(html,/id="mfgVoxelResolution"/);
  assert.match(html,/id="mfgVoxelRemeshSelected"/);
@@ -96,7 +110,7 @@ test('MFG workbench exposes a real separate Voxel Remesh operation and command-b
  assert.match(html,/token\.toLowerCase\(\)==='selected'/);
  assert.match(html,/command\.method==='sdf'\?'sdf-remesh':'voxel-remesh'/);
  assert.match(html,/\['voxel-remesh','sdf-remesh','qem-decimate','quad-remesh'\]\.includes\(args\.operation\)\?mfgCreateGeometryVariantOperation/);
- assert.ok(html.includes("import {createMfgGeometryVariant,createMfgArrayVariants,createMfgBooleanVariant} from './worldforge-mfg-geometry-tools.mjs?v=7-boolean-csg'"));
+ assert.ok(html.includes("import {createMfgGeometryVariant,createMfgArrayVariants,createMfgBooleanVariant,createMfgExtrudeInsetVariant} from './worldforge-mfg-geometry-tools.mjs?v=8-extrude-inset'"));
  assert.match(html,/worldforge-mfg-geometry-tools\.mjs\?v=7-boolean-csg/);
  assert.match(html,/Geometry Remesh\/Decimate разрешён только на этапе Blockout или High Poly/);
  assert.match(html,/clearGeometryVariants\(\)\{return mfgClearGeometryVariantsOperation\(\)\}/);
