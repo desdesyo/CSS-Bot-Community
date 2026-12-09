@@ -1183,6 +1183,11 @@ function resolveWorldForgeCommandTargets(reference){
  const meshes=mfgMeshes(activeModelRoot),manifest=worldForgeCommandManifest(),token=String(reference||'').trim();
  if(!token)throw new Error('Target is empty.');
  if(token.toLowerCase()==='all')return meshes;
+ if(token.toLowerCase()==='selected'){
+  const selected=mfgSelectedGeometryMesh();
+  if(!selected)throw new Error('Нет выбранного mesh. Выбери целевую геометрию в MFG Workbench.');
+  return [selected];
+ }
  const group=manifest.groups.find(item=>[item.id,item.label,...(item.aliases||[])].some(value=>String(value).toLocaleLowerCase('ru-RU')===token.toLocaleLowerCase('ru-RU')));
  if(group){
   const selected=group.parts.map(id=>resolveWorldForgeCommandTargets(id)).flat();
