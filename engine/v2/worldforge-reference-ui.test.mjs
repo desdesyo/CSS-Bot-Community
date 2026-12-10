@@ -287,7 +287,7 @@ test("typed command center is reachable through the direct browser control bridg
  assert.ok(html.includes("buildSdfRemeshGeometry"));
  assert.ok(html.includes("if(op==='GEOMETRY.REMESH')"));
  assert.ok(html.includes("operation==='sdf-remesh'"));
- assert.ok(html.includes("operation:'voxel-remesh'"));
+ assert.ok(html.includes("operation,sourceMesh:source.name||'unnamed'"));
  assert.ok(html.includes("source.isVisible=false;meshes=[mesh]"));
  assert.match(html,/window\.worldForgeCommandCenter=Object\.freeze/);
  assert.match(html,/case "run_modeler_command"/);
