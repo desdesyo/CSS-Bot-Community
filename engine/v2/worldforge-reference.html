@@ -91,6 +91,7 @@ import {uploadReportFile} from "./map-report-pipeline.mjs?v=20261203-worldforge-
 import {createMP5A3R4Meshes} from "./worldforge-mp5a3-r4.mjs?v=20261204-rounded-stock";
 import {createAK74Model} from "./worldforge-ak74.mjs?v=20261205-solid-stock-opaque-r3";
 import {createTec9Model} from "./worldforge-tec9.mjs?v=2-attachment-bridges";
+import {createNavajaNegraModel} from "./worldforge-navaja-negra.mjs?v=1-n85w-authored";
 import {getMandatoryModelingPipeline} from "./worldforge-modeling-pipeline.mjs?v=20261207-pipeline-v3";
 import {resolveWorldForgeAutopilot,filterWorldForgeAutopilotPlan} from "./worldforge-autopilot.mjs?v=20261208-autopilot-v2";
 import {createP90Model} from "./worldforge-p90.mjs?v=1";
@@ -112,7 +113,7 @@ import {compareReferenceFrames} from './worldforge-reference-critic.mjs?v=1';
 import {bakeStaticMeshesToAtlas,commitBakedReplacement,restoreBakedReplacement} from './worldforge-uv-baker.mjs?v=2-dynamic-texture-source';
 import {publishGeneratedAsset} from './worldforge-bridge.mjs?v=7';
 import {createWorldForgeToolRegistry,runWorldForgePlan,CAT_FIGURINE_AUTONOMOUS_PLAN,WORLD_FORGE_EMPTY_ARGS} from './worldforge-agent-orchestrator.mjs?v=2';
-import {planWorldForgeProduction,getWorldForgeSpecialists} from './worldforge-production-agent.mjs?v=2-mfg-stage-executor';
+import {planWorldForgeProduction,getWorldForgeSpecialists} from './worldforge-production-agent.mjs?v=2-mfg-stage-executor-navaja1';
 import {createWorldForgeBackendRegistry,createWorldForgeExecutionTask,WORLDFORGE_EXECUTION_SCHEMA,WORLDFORGE_CAPABILITIES} from './worldforge-execution-contract.mjs?v=1-provider-neutral';
 import {selectModelingMethod,inspectMfgTopology,inspectMfgUV,inspectMfgPBR,createMfgLowPolyVariant,unwrapMfgTriangleAtlas,captureMfgSnapshot,persistMfgSnapshot,listMfgSnapshots} from './worldforge-mfg-workflow.mjs?v=4-inplace-restore';
 import {createMfgGeometryVariant,createMfgArrayVariants} from './worldforge-mfg-geometry-tools.mjs?v=1';
@@ -153,7 +154,7 @@ const backendStatus=$('worldForgeBackendStatus');
 if(backendStatus)backendStatus.textContent='Ядро '+WORLDFORGE_EXECUTION_SCHEMA+' готово. Встроенный Babylon.js исполнитель работает без Blender и облачных сервисов. Внешние исполнители подключаются необязательно. Активно: '+worldForgeBackendRegistry.list().map(item=>item.label).join(', ')+'.';
 
 let worldForgeProjectStorePromise=null;
-let openedPen=null,activeModelRoot=null,activeModelId=null,activeUvBake=null,activeMfgLowPoly=null,activeMfgGeometryVariants=[],activeMfgLiveStack=null,activeMfgLiveSource=null,activeMfgSelectedModifier=null,activeMfgEvidence={},mp5Model=null,ak74Model=null,tec9Model=null,p90Model=null,diamondForkModel=null,tarrhunBottleModel=null,gamingMonitorModel=null,carWheelModel=null,catFigurineModel=null,cottageModel=null;
+let openedPen=null,activeModelRoot=null,activeModelId=null,activeUvBake=null,activeMfgLowPoly=null,activeMfgGeometryVariants=[],activeMfgLiveStack=null,activeMfgLiveSource=null,activeMfgSelectedModifier=null,activeMfgEvidence={},mp5Model=null,ak74Model=null,tec9Model=null,navajaModel=null,p90Model=null,diamondForkModel=null,tarrhunBottleModel=null,gamingMonitorModel=null,carWheelModel=null,catFigurineModel=null,cottageModel=null;
 async function getWorldForgeLearningStore(){if(!worldForgeLearningStorePromise)worldForgeLearningStorePromise=createWorldForgeLearningStore();return worldForgeLearningStorePromise;}
 async function refreshWorldForgeLearningPanel(){
  try{
@@ -510,10 +511,10 @@ function setModelMetrics(model){
  refreshMfgMethodPanel();
  return{vertices,triangles,details};
 }
-function clearActiveModel(){if(activeMfgLiveStack){activeMfgLiveStack.dispose();activeMfgLiveStack=null;activeMfgLiveSource=null;activeMfgSelectedModifier=null;}$("mfgApplyLiveModifierStack").disabled=true;$("mfgRefreshLiveModifierSource").disabled=true;$("mfgDiscardLiveModifierStack").disabled=true;mfgRenderLiveModifierStack();if(activeUvBake){restoreBakedReplacement(activeUvBake);activeUvBake=null;}for(const variant of activeMfgGeometryVariants){for(const mesh of variant.meshes||[])if(mesh&&!mesh.isDisposed?.())mesh.dispose(false,false);if(variant.source&&!variant.source.isDisposed?.())variant.source.isVisible=variant.sourceVisible;}activeMfgGeometryVariants=[];if(activeMfgLowPoly?.root&&!activeMfgLowPoly.root.isDisposed?.())activeMfgLowPoly.root.dispose(false,false);activeMfgLowPoly=null;activeMfgEvidence={};window.__WORLDFORGE_MFG_EVIDENCE__=null;referenceCriticSourceCanvas=null;if(modelPaintEnabled)setModelPaintEnabled(false);if(modelSculptEnabled)setModelSculptEnabled(false);currentModelMaterial=null;currentModelTexture=null;currentModelLayerStack=null;modelPaintHistory=[];if(activeModelRoot&&!activeModelRoot.isDisposed?.())activeModelRoot.dispose(false,true);activeModelRoot=null;openedPen=null;mp5Model=null;ak74Model=null;tec9Model=null;p90Model=null;diamondForkModel=null;tarrhunBottleModel=null;gamingMonitorModel=null;carWheelModel=null;catFigurineModel=null;cottageModel=null;activeModelId=null;}
+function clearActiveModel(){if(activeMfgLiveStack){activeMfgLiveStack.dispose();activeMfgLiveStack=null;activeMfgLiveSource=null;activeMfgSelectedModifier=null;}$("mfgApplyLiveModifierStack").disabled=true;$("mfgRefreshLiveModifierSource").disabled=true;$("mfgDiscardLiveModifierStack").disabled=true;mfgRenderLiveModifierStack();if(activeUvBake){restoreBakedReplacement(activeUvBake);activeUvBake=null;}for(const variant of activeMfgGeometryVariants){for(const mesh of variant.meshes||[])if(mesh&&!mesh.isDisposed?.())mesh.dispose(false,false);if(variant.source&&!variant.source.isDisposed?.())variant.source.isVisible=variant.sourceVisible;}activeMfgGeometryVariants=[];if(activeMfgLowPoly?.root&&!activeMfgLowPoly.root.isDisposed?.())activeMfgLowPoly.root.dispose(false,false);activeMfgLowPoly=null;activeMfgEvidence={};window.__WORLDFORGE_MFG_EVIDENCE__=null;referenceCriticSourceCanvas=null;if(modelPaintEnabled)setModelPaintEnabled(false);if(modelSculptEnabled)setModelSculptEnabled(false);currentModelMaterial=null;currentModelTexture=null;currentModelLayerStack=null;modelPaintHistory=[];if(activeModelRoot&&!activeModelRoot.isDisposed?.())activeModelRoot.dispose(false,true);activeModelRoot=null;openedPen=null;mp5Model=null;ak74Model=null;tec9Model=null;navajaModel=null;p90Model=null;diamondForkModel=null;tarrhunBottleModel=null;gamingMonitorModel=null;carWheelModel=null;catFigurineModel=null;cottageModel=null;activeModelId=null;}
 function openModel(modelId,{catGeometry=null}={}){
  if(activeModelId===modelId&&activeModelRoot&&!activeModelRoot.isDisposed?.()){
-  camera.setTarget(modelId==='p90'?new B.Vector3(0,.045,0):modelId==='ballpoint-pen'?B.Vector3.Zero():modelId==='gaming-monitor'?new B.Vector3(0,-.42,0):modelId==='cat-figurine'?new B.Vector3(0,1.42,0):modelId.startsWith('cottage')?new B.Vector3(1.2,3.8,0):modelId==='car-wheel'?B.Vector3.Zero():new B.Vector3(0,modelId==='diamond-fork'?.0:.12,0));camera.alpha=modelId==='gaming-monitor'?Math.PI/2-.22:-Math.PI/2+.18;camera.beta=modelId==='gaming-monitor'?1.16:1.12;camera.radius=modelId==='p90'?1.05:modelId==='ballpoint-pen'?4.8:modelId==='ak74'?1.65:modelId==='diamond-fork'?5.0:modelId==='tarrhun-bottle'?3.8:modelId==='gaming-monitor'?8.4:modelId==='car-wheel'?4.2:modelId==='cat-figurine'?4.8:modelId.startsWith('cottage')?18:1.25;resetCameraFrameShift();applyAdaptiveBackground(activeModelRoot);stopInspectionTour();setInspectionView(0);return;
+  camera.setTarget(modelId==='navaja-negra-n85w'?new B.Vector3(0,.035,0):modelId==='p90'?new B.Vector3(0,.045,0):modelId==='ballpoint-pen'?B.Vector3.Zero():modelId==='gaming-monitor'?new B.Vector3(0,-.42,0):modelId==='cat-figurine'?new B.Vector3(0,1.42,0):modelId.startsWith('cottage')?new B.Vector3(1.2,3.8,0):modelId==='car-wheel'?B.Vector3.Zero():new B.Vector3(0,modelId==='diamond-fork'?.0:.12,0));camera.alpha=modelId==='gaming-monitor'?Math.PI/2-.22:-Math.PI/2+.18;camera.beta=modelId==='gaming-monitor'?1.16:1.12;camera.radius=modelId==='navaja-negra-n85w'?0.82:modelId==='p90'?1.05:modelId==='ballpoint-pen'?4.8:modelId==='ak74'?1.65:modelId==='diamond-fork'?5.0:modelId==='tarrhun-bottle'?3.8:modelId==='gaming-monitor'?8.4:modelId==='car-wheel'?4.2:modelId==='cat-figurine'?4.8:modelId.startsWith('cottage')?18:1.25;resetCameraFrameShift();applyAdaptiveBackground(activeModelRoot);stopInspectionTour();setInspectionView(0);return;
  }
  clearActiveModel();
  if(modelId==='ballpoint-pen'){
@@ -537,6 +538,11 @@ function openModel(modelId,{catGeometry=null}={}){
   restoreMfgSnapshotEvidence('p90');
   $('assetLibraryStatus').textContent='Открыт P90 · '+p90Model.components.length+' авторских внешних компонентов · '+p90Model.metadata.triangleCount.toLocaleString('ru-RU')+' треугольников';
   status.textContent='P90 — авторский нефункциональный игровой prop-кандидат. Первый внешний геометрический проход создан в синем модельере. Референс-сет и блокинг ещё не утверждены и не сохранены как версии; low-poly, проверка UV, baking, финальный PBR и игровая приёмка не выполнены. Это не готовый игровой ассет.';
+ }else if(modelId==='navaja-negra-n85w'){
+  navajaModel=createNavajaNegraModel(B,scene);activeModelRoot=navajaModel.root;camera.setTarget(new B.Vector3(0,.035,0));camera.alpha=-Math.PI/2+.18;camera.beta=1.12;camera.radius=.82;
+  setModelMetrics(navajaModel);
+  $('assetLibraryStatus').textContent='Открыта Navaja Negra N85W · '+navajaModel.components.length+' авторских внешних компонентов · '+navajaModel.metadata.triangleCount+' треугольников';
+  status.textContent='Navaja Negra N85W — авторский нефункциональный игровой prop. Осмотри клинок, цельную рукоять, декоративные накладки и цветные акценты со всех сторон.';
  }else if(modelId==='tec9'){
   tec9Model=createTec9Model(B,scene);activeModelRoot=tec9Model.root;camera.setTarget(new B.Vector3(0,.035,0));camera.alpha=-Math.PI/2+.18;camera.beta=1.12;camera.radius=.78;
   setModelMetrics(tec9Model);
