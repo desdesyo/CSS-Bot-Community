@@ -40,7 +40,7 @@ Existing architecture to preserve:
 | Array | DONE | Separate cloned mesh variants with deterministic offsets. |
 | Region deformation | DONE | Box/sphere region deformation in the live modifier system. |
 | Decimate / QEM | DONE (MFG workflow) | Separate Low Poly generation uses Babylon quadratic simplification; missing simplifier/failure/no reduction is a hard failure. Not a general destructive one-click decimate command yet. |
-| Voxel Remesh | MISSING | No validated voxel remesh backend or command execution found. |
+| Voxel Remesh | IMPLEMENTED — ACCEPTANCE PENDING | Added a CPU voxelizer with triangle-box rasterization, exterior flood fill, closed grid-surface extraction, cell budgets and reversible modeler command `GEOMETRY.REMESH method=voxel`; source mesh is preserved. Await CI and geometry acceptance before marking DONE. |
 | SDF Remesh | MISSING | No validated signed-distance-field remesh backend found. Do not relabel ordinary remesh or heightfield generation as SDF. |
 | Quad Remesh / retopology | MISSING | No validated quad-dominant retopology backend found. |
 | Boolean union/difference/intersection | BLOCKED | Command database explicitly blocks `GEOMETRY.BOOLEAN`; no CSG backend is connected. |
@@ -97,4 +97,4 @@ Existing architecture to preserve:
 
 ## Current audit conclusion
 
-The modeler is **not feature-complete**. The shared foundations and several production tools are already present; P0 still has major missing backends (Voxel/SDF/Quad Remesh and Boolean CSG), and P1/P2 have explicit acceptance gaps. The next implementation task must start at the first unfinished item above and extend existing modules without recreating completed tools.
+The modeler is **not feature-complete**. The shared foundations and several production tools are already present. Voxel Remesh has now been implemented and connected to the typed modeler command path, but awaits CI/geometry acceptance; SDF/Quad Remesh and Boolean CSG remain missing/blocked, and P1/P2 have explicit acceptance gaps. The next implementation task must start at the first unfinished item above and extend existing modules without recreating completed tools.
