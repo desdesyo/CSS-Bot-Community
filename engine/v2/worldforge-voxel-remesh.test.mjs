@@ -30,4 +30,5 @@ test("voxel remesh rejects open/non-manifold sources rather than silently fillin
 test("voxel remesh validates resolution and grid memory budget",()=>{
  assert.throws(()=>buildVoxelRemeshGeometry(cube.positions,cube.indices,{resolution:4}),/resolution/i);
  assert.throws(()=>buildVoxelRemeshGeometry(cube.positions,cube.indices,{resolution:96,maxCells:10}),/cell budget/i);
+ assert.throws(()=>buildVoxelRemeshGeometry(cube.positions,cube.indices,{resolution:12,maxTriangles:12}),/triangle budget/i);
 });
