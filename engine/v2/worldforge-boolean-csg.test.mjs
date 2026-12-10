@@ -22,6 +22,13 @@ const A=cube(),B=cube([.5,0,0],[1.5,1,1]);
 test("polygon BSP union returns the combined solid",()=>{const g=buildBooleanGeometry(A.positions,A.indices,B.positions,B.indices,{operation:"union"});assert.ok(Math.abs(volume(g)-1.5)<1e-6);assertClosed(g);assert.equal(g.algorithm,"polygon-bsp-csg");});
 test("polygon BSP difference returns A minus B",()=>{const g=buildBooleanGeometry(A.positions,A.indices,B.positions,B.indices,{operation:"difference"});assert.ok(Math.abs(volume(g)-.5)<1e-6);assertClosed(g);});
 test("polygon BSP intersection returns the overlap",()=>{const g=buildBooleanGeometry(A.positions,A.indices,B.positions,B.indices,{operation:"intersection"});assert.ok(Math.abs(volume(g)-.5)<1e-6);assertClosed(g);});
+test("valid empty solids are returned for fully contained subtraction and disjoint intersection",()=>{
+ const inner=cube([.2,.2,.2],[.8,.8,.8]),far=cube([2,0,0],[3,1,1]);
+ const cut=buildBooleanGeometry(inner.positions,inner.indices,A.positions,A.indices,{operation:"difference"});
+ const overlap=buildBooleanGeometry(A.positions,A.indices,far.positions,far.indices,{operation:"intersection"});
+ assert.equal(cut.triangleCount,0);assert.equal(cut.closed,true);assert.equal(volume(cut),0);
+ assert.equal(overlap.triangleCount,0);assert.equal(overlap.closed,true);assert.equal(volume(overlap),0);
+});
 test("rejects open, inward, invalid and over-budget input",()=>{
  const open={...A,indices:A.indices.slice(0,-3)};
  assert.throws(()=>buildBooleanGeometry(open.positions,open.indices,B.positions,B.indices),/closed, consistently oriented/);
