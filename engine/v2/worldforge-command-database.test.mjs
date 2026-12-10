@@ -159,13 +159,16 @@ test("model-space transform validation advertises all supported coordinate space
  assert.throws(()=>validateWorldForgeCommand({op:"TRANSFORM.APPLY",target:"receiver",space:"screen"}),/space local\|model\|world/);
 });
 
-test("Voxel Remesh is registered as a real bounded operation and rejects unsupported methods",()=>{
- const command={op:"GEOMETRY.REMESH",target:"receiver",method:"voxel",resolution:32};
- assert.equal(validateWorldForgeCommand(command).capability.backend,"worldforge-voxel-remesh");
+test("Voxel and SDF Remesh are separate registered bounded geometry backends",()=>{
+ const voxel={op:"GEOMETRY.REMESH",target:"receiver",method:"voxel",resolution:32},sdf={...voxel,method:"sdf"};
+ assert.equal(validateWorldForgeCommand(voxel).capability.backends.voxel,"worldforge-voxel-remesh");
+ assert.equal(validateWorldForgeCommand(sdf).capability.backends.sdf,"worldforge-sdf-remesh");
  assert.equal(getWorldForgeCommandTemplate("geometry.remesh.voxel").command,"GEOMETRY.REMESH");
- assert.throws(()=>validateWorldForgeCommand({...command,method:"sdf"}),/only method=voxel/);
- assert.throws(()=>validateWorldForgeCommand({...command,resolution:4}),/resolution/i);
- assert.throws(()=>validateWorldForgeCommand({...command,maxCells:2000000}),/maxCells/i);
- assert.throws(()=>validateWorldForgeCommand({...command,maxTriangles:200000}),/maxTriangles/i);
+ assert.equal(getWorldForgeCommandTemplate("geometry.remesh.sdf").template.method,"sdf");
+ assert.throws(()=>validateWorldForgeCommand({...voxel,method:"quad"}),/voxel\\|sdf/);
+ assert.throws(()=>validateWorldForgeCommand({...voxel,resolution:4}),/resolution/i);
+ assert.throws(()=>validateWorldForgeCommand({...sdf,resolution:81}),/resolution/i);
+ assert.throws(()=>validateWorldForgeCommand({...voxel,maxCells:2000000}),/maxCells/i);
+ assert.throws(()=>validateWorldForgeCommand({...sdf,maxTriangles:200000}),/maxTriangles/i);
  assert.equal(WORLDFORGE_COMMAND_CAPABILITIES["GEOMETRY.BOOLEAN"].status,"blocked-until-csg-backend");
 });
