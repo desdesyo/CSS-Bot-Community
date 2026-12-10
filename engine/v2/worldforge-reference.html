@@ -118,11 +118,12 @@ import {selectModelingMethod,inspectMfgTopology,inspectMfgUV,inspectMfgPBR,creat
 import {createMfgGeometryVariant,createMfgArrayVariants} from './worldforge-mfg-geometry-tools.mjs?v=1';
 import {buildVoxelRemeshGeometry} from './worldforge-voxel-remesh.mjs?v=1';
 import {buildSdfRemeshGeometry} from './worldforge-sdf-remesh.mjs?v=1';
+import {buildQuadRemeshGeometry} from './worldforge-quad-remesh.mjs?v=1';
 import {createMfgLiveModifierStack} from './worldforge-mfg-live-modifiers.mjs?v=2-region-deform';
 import {createWorldForgeProject,createIndexedDbWorldForgeProjectStore} from "./worldforge-project-store.mjs?v=1";
 import {resolveSemanticComponent,semanticSurfaceFrame,scaleForSemanticDimensions,createSemanticModelIndex,createSemanticChangeRecord,validateSemanticFrame} from "./worldforge-semantic-model.mjs?v=4";
 import {buildWorldForgeLearningBrief,createWorldForgeLearningStore,evaluateWorldForgeLearning,getWorldForgeReferenceCase,WORLD_FORGE_REFERENCE_CASES,WORLD_FORGE_LEARNING_RULES} from './worldforge-learning-system.mjs?v=20261204-learning1';
-import {WORLDFORGE_COMMAND_SCHEMA,WORLDFORGE_COMMAND_DB_VERSION,WORLDFORGE_PART_CATALOG,WORLDFORGE_COMMAND_TEMPLATES,WORLDFORGE_COMMAND_CAPABILITIES,getWorldForgeCommandTemplate,validateWorldForgeCommand,createWorldForgeCommandManifest,worldForgeModelVectorToLocal,worldForgeModelScaleToLocal} from "./worldforge-command-database.mjs?v=17-sdf-remesh";
+import {WORLDFORGE_COMMAND_SCHEMA,WORLDFORGE_COMMAND_DB_VERSION,WORLDFORGE_PART_CATALOG,WORLDFORGE_COMMAND_TEMPLATES,WORLDFORGE_COMMAND_CAPABILITIES,getWorldForgeCommandTemplate,validateWorldForgeCommand,createWorldForgeCommandManifest,worldForgeModelVectorToLocal,worldForgeModelScaleToLocal} from "./worldforge-command-database.mjs?v=18-quad-remesh";
 
 const $=id=>document.getElementById(id),trace=$('trace'),ctx=trace.getContext('2d'),status=$('status'),B=window.BABYLON;
 let worldForgeLearningStorePromise=null,worldForgeFeedbackCache=[];
@@ -890,13 +891,13 @@ function mfgCreateGeometryVariantOperation(args={}){
  }else if(operation==='mirror'||operation==='subdivision'){
   result=createMfgGeometryVariant(B,scene,source,{operation,axis,offset:Number(args.offset??0),maxTriangles:Number(args.maxTriangles??120000)});meshes=[result.mesh];
   if(operation==='subdivision')source.isVisible=false;
-  }else if(operation==='voxel-remesh'||operation==='sdf-remesh'){
-  const positions=source.getVerticesData(B.VertexBuffer.PositionKind),indices=source.getIndices(),builder=operation==='sdf-remesh'?buildSdfRemeshGeometry:buildVoxelRemeshGeometry;
-  const geometry=builder(positions,indices,{resolution:Number(args.resolution??32),maxCells:Number(args.maxCells??1200000),maxTriangles:Number(args.maxTriangles??120000)});
-  const label=operation==='sdf-remesh'?'SDF':'VOXEL',mesh=new B.Mesh((source.name||'mesh')+' · '+label+' REMESH',scene),data=new B.VertexData();data.positions=geometry.positions;data.indices=geometry.indices;data.normals=[];B.VertexData.ComputeNormals(data.positions,data.indices,data.normals);data.applyToMesh(mesh,true);mesh.material=source.material||null;mesh.parent=source.parent||null;
-  for(const key of ['position','rotation','scaling'])if(mesh[key]?.copyFrom&&source[key])mesh[key].copyFrom(source[key]);mesh.isVisible=true;mesh.isPickable=source.isPickable;mesh.receiveShadows=source.receiveShadows;mesh.checkCollisions=source.checkCollisions;mesh.metadata={...(source.metadata||{}),worldForgeMfg:{operation,sourceMesh:source.name||'unnamed',reversible:true,voxelSize:geometry.voxelSize,resolution:geometry.resolution,field:geometry.field||null,quadCount:geometry.quadCount||null,closed:true,maxTriangles:geometry.maxTriangles}};
+  }else if(operation==='voxel-remesh'||operation==='sdf-remesh'||operation==='quad-remesh'){
+  const positions=source.getVerticesData(B.VertexBuffer.PositionKind),indices=source.getIndices(),builder=operation==='sdf-remesh'?buildSdfRemeshGeometry:operation==='quad-remesh'?buildQuadRemeshGeometry:buildVoxelRemeshGeometry;
+  const geometry=builder(positions,indices,{resolution:Number(args.resolution??(operation==='quad-remesh'?24:32)),maxCells:Number(args.maxCells??(operation==='quad-remesh'?900000:1200000)),maxTriangles:Number(args.maxTriangles??120000),maxQuads:Number(args.maxQuads??60000)});
+  const label=operation==='sdf-remesh'?'SDF':operation==='quad-remesh'?'QUAD':'VOXEL',mesh=new B.Mesh((source.name||'mesh')+' · '+label+' REMESH',scene),data=new B.VertexData();data.positions=geometry.positions;data.indices=geometry.indices;data.normals=[];B.VertexData.ComputeNormals(data.positions,data.indices,data.normals);data.applyToMesh(mesh,true);mesh.material=source.material||null;mesh.parent=source.parent||null;
+  for(const key of ['position','rotation','scaling'])if(mesh[key]?.copyFrom&&source[key])mesh[key].copyFrom(source[key]);mesh.isVisible=true;mesh.isPickable=source.isPickable;mesh.receiveShadows=source.receiveShadows;mesh.checkCollisions=source.checkCollisions;mesh.metadata={...(source.metadata||{}),worldForgeMfg:{operation,sourceMesh:source.name||'unnamed',reversible:true,voxelSize:geometry.voxelSize,resolution:geometry.resolution,field:geometry.field||null,algorithm:geometry.algorithm||null,quadCount:geometry.quadCount||null,quadFaces:geometry.quads||null,closed:true,maxTriangles:geometry.maxTriangles||null,maxQuads:geometry.maxQuads||null}};
   source.isVisible=false;meshes=[mesh];result={...geometry,mesh};
- }else throw new Error('Поддерживаются Mirror, Loop Subdivision, Array, Voxel Remesh и SDF Remesh.');
+ }else throw new Error('Поддерживаются Mirror, Loop Subdivision, Array, Voxel Remesh, SDF Remesh и Quad Remesh.');
  activeMfgGeometryVariants.push({operation,source,sourceVisible,meshes});
  invalidateMfgDerivedEvidence(operation);
  refreshMfgMethodPanel();
@@ -1384,7 +1385,7 @@ async function executeWorldForgeCommand(command,{nested=false}={}){
  if(op==='GEOMETRY.REMESH'){
   const targets=resolveWorldForgeCommandTargets(command.target);if(targets.length!==1)throw new Error('GEOMETRY.REMESH применяется к одной детали за команду.');
   assertMfgAutopilotStage(window.__WORLDFORGE_MFG_AUTOPILOT__?.currentStage);$('mfgGeometryTarget').value=String(targets[0].uniqueId);
-  const method=command.method||'voxel',result=mfgCreateGeometryVariantOperation({operation:method==='sdf'?'sdf-remesh':'voxel-remesh',resolution:command.resolution,maxCells:command.maxCells,maxTriangles:command.maxTriangles});return {...result,command:op,target:targets[0].name,method};
+  const method=command.method||'voxel',operation=method==='sdf'?'sdf-remesh':method==='quad'?'quad-remesh':'voxel-remesh',result=mfgCreateGeometryVariantOperation({operation,resolution:command.resolution,maxCells:command.maxCells,maxTriangles:command.maxTriangles,maxQuads:command.maxQuads});return {...result,command:op,target:targets[0].name,method};
  }
  if(['GEOMETRY.BEVEL','GEOMETRY.SUBDIVIDE','GEOMETRY.MIRROR','GEOMETRY.ARRAY','GEOMETRY.DEFORM'].includes(op)){
   const targets=resolveWorldForgeCommandTargets(command.target);if(targets.length!==1)throw new Error(op+' пока применяется к одной детали за команду. Для группы отправь BATCH.RUN с отдельной командой на каждый partId.');
