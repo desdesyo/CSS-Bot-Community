@@ -62,13 +62,28 @@ function runCSG(a,b,operation){
  if(operation==="intersection"){A.invert();B.clipTo(A);B.invert();A.clipTo(B);B.clipTo(A);A.build(B.allPolygons());A.invert();return A.allPolygons();}
  throw new RangeError("Boolean operation must be union|difference|intersection.");
 }
+function conformPolygonEdges(polygons){
+ let scale=1;for(const poly of polygons)for(const v of poly.vertices)scale=Math.max(scale,...v.p.map(Math.abs));
+ const tolerance=Math.max(EPS*16,scale*1e-7),all=[],seen=new Set();
+ for(const poly of polygons)for(const v of poly.vertices){const key=v.p.map(x=>Math.round(x/tolerance)).join(",");if(!seen.has(key)){seen.add(key);all.push(v.p);}}
+ const out=[];let checks=0;
+ for(const poly of polygons){const expanded=[];
+  for(let i=0;i<poly.vertices.length;i++){const a=poly.vertices[i].p,b=poly.vertices[(i+1)%poly.vertices.length].p,ab=sub(b,a),l2=dot(ab,ab);expanded.push(poly.vertices[i]);if(l2<tolerance*tolerance)continue;const candidates=[];
+   for(const p of all){checks++;if(checks>8000000)throw new RangeError("Boolean edge-conformance budget exceeded; reduce operand complexity.");const ap=sub(p,a),t=dot(ap,ab)/l2;if(t<=1e-8||t>=1-1e-8)continue;if(length(sub(ap,mul(ab,t)))<=tolerance)candidates.push({t,p});}
+   candidates.sort((x,y)=>x.t-y.t);let last=-1;for(const item of candidates){if(item.t-last<1e-8)continue;expanded.push({p:item.p.slice()});last=item.t;}
+  }
+  const clean=[];for(const v of expanded){const prev=clean[clean.length-1];if(!prev||length(sub(v.p,prev.p))>tolerance*.25)clean.push(v);}if(clean.length>2&&length(sub(clean[0].p,clean[clean.length-1].p))<=tolerance*.25)clean.pop();if(clean.length>=3)out.push({vertices:clean,plane:poly.plane});
+ }
+ return out;
+}
 export function buildBooleanGeometry(aPositions,aIndices,bPositions,bIndices,{operation="union",maxTriangles=120000}={}){
  if(!["union","difference","intersection"].includes(operation))throw new RangeError("Boolean operation must be union|difference|intersection.");
  if(!Number.isInteger(maxTriangles)||maxTriangles<12||maxTriangles>120000)throw new RangeError("maxTriangles must be an integer from 12 to 120000.");
- const a=meshPolygons(aPositions,aIndices,"Target"),b=meshPolygons(bPositions,bIndices,"Operand"),polygons=runCSG(a,b,operation);
+ const a=meshPolygons(aPositions,aIndices,"Target"),b=meshPolygons(bPositions,bIndices,"Operand"),polygons=conformPolygonEdges(runCSG(a,b,operation));
  const positions=[],indices=[];let triangleCount=0;
- for(const poly of polygons){const vertices=poly.vertices;if(vertices.length<3)continue;const base=positions.length/3;for(const v of vertices)positions.push(...v.p);for(let i=1;i<vertices.length-1;i++){indices.push(base,base+i,base+i+1);triangleCount++;if(triangleCount>maxTriangles)throw new RangeError("Boolean result exceeds maxTriangles budget.");}}
- if(!triangleCount)throw new Error("Boolean result is empty; operands do not produce a solid for this operation.");
+ for(const poly of polygons){const vertices=poly.vertices;if(vertices.length<3)continue;const center=vertices.reduce((sum,v)=>add(sum,v.p),[0,0,0]).map(v=>v/vertices.length),centerIndex=positions.length/3;positions.push(...center);const base=positions.length/3;for(const v of vertices)positions.push(...v.p);for(let i=0;i<vertices.length;i++){const j=(i+1)%vertices.length,a=vertices[i].p,b=vertices[j].p;if(length(cross(sub(a,center),sub(b,center)))<EPS*EPS)continue;indices.push(centerIndex,base+i,base+j);triangleCount++;if(triangleCount>maxTriangles)throw new RangeError("Boolean result exceeds maxTriangles budget.");}}
+ if(!triangleCount&&operation!=="intersection")throw new Error("Boolean result is empty; operands do not produce a solid for this operation.");
  const edgeMap=new Map();for(let i=0;i<indices.length;i+=3)for(let e=0;e<3;e++){const a=indices[i+e],b=indices[i+(e+1)%3],key=Math.min(a,b)+":"+Math.max(a,b);edgeMap.set(key,(edgeMap.get(key)||0)+1);}
- return {positions,indices,vertexCount:positions.length/3,triangleCount,operation,algorithm:"polygon-bsp-csg",closed:true,outputEdgeCount:edgeMap.size};
+ const closed=[...edgeMap.values()].every(count=>count===2);if(triangleCount&&!closed)throw new Error("Boolean CSG output failed watertight edge validation; operands may contain coplanar or self-intersecting regions.");
+ return {positions,indices,vertexCount:positions.length/3,triangleCount,operation,algorithm:"polygon-bsp-csg",closed,outputEdgeCount:edgeMap.size};
 }
