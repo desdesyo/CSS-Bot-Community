@@ -1,7 +1,7 @@
 // Persistent, typed command language for the WorldForge modeler.
 // Commands describe intent and parameters; the modeler owns the meaning and execution.
 export const WORLDFORGE_COMMAND_SCHEMA = "solo.worldforge.command/v1";
-export const WORLDFORGE_COMMAND_DB_VERSION = "1.2.0";
+export const WORLDFORGE_COMMAND_DB_VERSION = "1.3.0";
 
 const clone=value=>structuredClone(value);
 const plain=value=>!!value&&typeof value==="object"&&!Array.isArray(value);
@@ -82,7 +82,7 @@ export const WORLDFORGE_COMMAND_TEMPLATES=Object.freeze([
  {id:"group.select",command:"GROUP.SELECT",label:"Выбрать группу",category:"selection",template:{op:"GROUP.SELECT",target:"upper-assembly"},description:"Выбрать набор деталей для общей операции."},
  {id:"transform.apply",command:"TRANSFORM.APPLY",label:"Точное положение и размер",category:"transform",template:{op:"TRANSFORM.APPLY",target:"barrel",space:"model",position:{x:0,y:0,z:0},rotationDeg:{x:0,y:0,z:0},scale:{x:1,y:1,z:1},mode:"absolute"},description:"Переместить, повернуть и масштабировать деталь в локальной или мировой системе координат."},
  {id:"geometry.bevel",command:"GEOMETRY.BEVEL",label:"Скруглить рёбра геометрией",category:"geometry",template:{op:"GEOMETRY.BEVEL",target:"receiver",width:0.02},description:"Не разрушительный Bevel в стеке. Ширина в единицах модели; ограничения топологии проверяются исполнителем."},
- {id:"geometry.deform",command:"GEOMETRY.DEFORM",label:"Точная локальная деформация",category:"geometry",template:{op:"GEOMETRY.DEFORM",target:"receiver",space:"model",deformMode:"translate",region:{shape:"box",min:{x:-0.2,y:0,z:-0.1},max:{x:0.2,y:0.4,z:0.1}},vector:{x:0,y:0.02,z:0},falloff:0.03},description:"Деформация только вершин внутри заданного box/sphere региона, с точным вектором и плавным falloff."},
+ {id:"geometry.deform",command:"GEOMETRY.DEFORM",label:"Точная локальная деформация",category:"geometry",template:{op:"GEOMETRY.DEFORM",target:"receiver",space:"model",deformMode:"translate",region:{shape:"box",min:{x:-0.2,y:0,z:-0.1},max:{x:0.2,y:0.4,z:0.1}},vector:{x:0,y:0.02,z:0},falloff:0.03},description:"Деформация только вершин внутри заданного box/sphere региона, с точным вектором и плавным falloff."},\n {id:"geometry.remesh.voxel",command:"GEOMETRY.REMESH",label:"Voxel Remesh",category:"geometry",template:{op:"GEOMETRY.REMESH",target:"receiver",method:"voxel",resolution:32},description:"Создать отдельную замкнутую voxel-сетку из закрытого manifold mesh; исходник сохраняется для отката."},
  {id:"geometry.subdivide",command:"GEOMETRY.SUBDIVIDE",label:"Увеличить плотность сетки",category:"geometry",template:{op:"GEOMETRY.SUBDIVIDE",target:"grip",levels:1},description:"Loop subdivision, 1–3 уровня; не заменяет контролируемую деформацию формы."},
  {id:"geometry.mirror",command:"GEOMETRY.MIRROR",label:"Отразить деталь",category:"geometry",template:{op:"GEOMETRY.MIRROR",target:"receiver",axis:"x",offset:0},description:"Отражение относительно указанной локальной оси и координаты."},
  {id:"geometry.array",command:"GEOMETRY.ARRAY",label:"Массив повторов",category:"geometry",template:{op:"GEOMETRY.ARRAY",target:"sights",axis:"x",count:2,spacing:0.1},description:"Повторить выбранные детали с точным шагом."},
@@ -135,7 +135,7 @@ export const WORLDFORGE_COMMAND_CAPABILITIES=Object.freeze({
  "BATCH.RUN":{status:"implemented",mutates:true},
  "GEOMETRY.DEFORM":{status:"implemented",mutates:true,stage:["blockout","high-poly"]},
  "GEOMETRY.BOOLEAN":{status:"blocked-until-csg-backend",mutates:true,reason:"CSG-движок не подключён; команда не будет подменена примитивами."},
- "GEOMETRY.REMESH":{status:"blocked-until-remesh-backend",mutates:true,reason:"Нет валидированного remesh backend."},
+ "GEOMETRY.REMESH":{status:"implemented",mutates:true,stage:["blockout","high-poly"],method:"voxel",backend:"worldforge-voxel-remesh"},
  "MATERIAL.TEXTURE":{status:"blocked-until-texture-layer-tool",mutates:true,reason:"Назначение готового PBR материала доступно; локальное рисование/маски требуют отдельного texture-layer инструмента."},
  "INSPECT.RENDER":{status:"blocked-until-render-capture-adapter",mutates:false,reason:"Для гарантированного снимка нужен отдельный capture adapter с подтверждением сохранённого кадра."}
 });
@@ -176,7 +176,7 @@ export function validateWorldForgeCommand(command,{allowBatch=true}={}){
   "GEOMETRY.STACK.APPLY":[],
   "GEOMETRY.STACK.DISCARD":[],
   "GEOMETRY.STACK.REFRESH":[],
-  "GEOMETRY.DEFORM":["target","space","deformMode","region","vector","pivot","falloff"],
+  "GEOMETRY.DEFORM":["target","space","deformMode","region","vector","pivot","falloff"],\n  "GEOMETRY.REMESH":["target","method","resolution","maxCells"],
   "MATERIAL.ASSIGN":["target","name","baseColor","roughness","metallic"],
   "INSPECT.COMPONENT":["target"],
   "INSPECT.GROUP":["target"],
@@ -208,8 +208,8 @@ export function validateWorldForgeCommand(command,{allowBatch=true}={}){
   if(command.scale){finiteVector(command.scale,"scale");if(Object.values(command.scale).some(v=>v===0))throw new RangeError("Scale components cannot be zero.");}
   if(!["absolute","relative"].includes(command.mode||"absolute"))throw new TypeError("Transform mode must be absolute or relative.");
  }
- if(["GEOMETRY.BEVEL","GEOMETRY.SUBDIVIDE","GEOMETRY.MIRROR","GEOMETRY.ARRAY","GEOMETRY.DEFORM"].includes(op)&&!command.target)throw new TypeError(op+" requires target.");
- if(op==="GEOMETRY.BEVEL"&&(!Number.isFinite(command.width)||command.width<=0))throw new RangeError("Bevel width must be a positive model-space distance.");
+ if(["GEOMETRY.BEVEL","GEOMETRY.SUBDIVIDE","GEOMETRY.MIRROR","GEOMETRY.ARRAY","GEOMETRY.DEFORM","GEOMETRY.REMESH"].includes(op)&&!command.target)throw new TypeError(op+" requires target.");
+ if(op==="GEOMETRY.REMESH"){if(command.method!=="voxel")throw new RangeError("GEOMETRY.REMESH currently supports only method=voxel.");if(!Number.isInteger(command.resolution??32)||(command.resolution??32)<8||(command.resolution??32)>96)throw new RangeError("Voxel resolution must be an integer from 8 to 96.");if(command.maxCells!==undefined&&(!Number.isInteger(command.maxCells)||command.maxCells<1000||command.maxCells>1200000))throw new RangeError("maxCells must be an integer from 1000 to 1200000.");}\n if(op==="GEOMETRY.BEVEL"&&(!Number.isFinite(command.width)||command.width<=0))throw new RangeError("Bevel width must be a positive model-space distance.");
  if(op==="GEOMETRY.SUBDIVIDE"&&(!Number.isInteger(command.levels)||command.levels<1||command.levels>3))throw new RangeError("Subdivision levels must be 1..3.");
  if(op==="GEOMETRY.DEFORM"){
   if(command.space!==undefined&&!["local","model"].includes(command.space))throw new TypeError("GEOMETRY.DEFORM space must be local|model.");
