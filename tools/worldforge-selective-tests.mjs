@@ -60,7 +60,7 @@ export function selectWorldForgeTests(paths, { forceFull = false } = {}) {
     if (path.startsWith('.github/workflows/')) { fullSuite = true; continue; }
     if (/^engine\/v2\/worldforge.*\.mjs$/.test(path) && !path.endsWith('.test.mjs')) syntax.add(path);
     if (/^tools\/worldforge-/.test(path)) { fullSuite = true; continue; }
-    if (path.endsWith('.test.mjs')) { selected.add(path); continue; }
+    if (path === 'engine/v2/worldforge-reference-ui.test.mjs') fullSuite = true;\n    if (path.endsWith('.test.mjs')) { selected.add(path); continue; }
     for (const [pattern, groups] of RULES) if (pattern.test(path)) {
       for (const group of groups) for (const name of GROUPS[group] || []) selected.add('engine/v2/' + name);
     }
