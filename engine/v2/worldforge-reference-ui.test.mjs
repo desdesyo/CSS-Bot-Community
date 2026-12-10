@@ -7,6 +7,7 @@ import {spawnSync} from 'node:child_process';
 
 const html=readFileSync(new URL('./worldforge-reference.html',import.meta.url),'utf8');
 const materialAuthoring=readFileSync(new URL('./worldforge-material-authoring.mjs',import.meta.url),'utf8');
+const booleanCsg=readFileSync(new URL('./worldforge-boolean-csg.mjs',import.meta.url),'utf8');
 const diamond=readFileSync(new URL('./worldforge-diamond-fork.mjs',import.meta.url),'utf8');
 test('reference UI exposes automatic photo-to-3D action',()=>{
  assert.match(html,/id="autoCreate"/);
@@ -291,7 +292,8 @@ test("typed command center is reachable through the direct browser control bridg
  assert.ok(html.includes("operation==='boolean'"));
  assert.ok(html.includes("if(op==='GEOMETRY.BOOLEAN')"));
  assert.ok(html.includes("operandSourceVisible"));
- assert.ok(html.includes("polygon-bsp-csg"));
+ assert.ok(booleanCsg.includes('algorithm:"polygon-bsp-csg"'));
+ assert.ok(booleanCsg.includes("conformPolygonEdges"));
  assert.ok(html.includes("operation==='quad-remesh'"));
  assert.ok(html.includes("algorithm:geometry.algorithm||null"));
  assert.ok(html.includes("if(op==='GEOMETRY.REMESH')"));
