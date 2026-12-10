@@ -83,7 +83,7 @@ export const WORLDFORGE_COMMAND_TEMPLATES=Object.freeze([
  {id:"transform.apply",command:"TRANSFORM.APPLY",label:"Точное положение и размер",category:"transform",template:{op:"TRANSFORM.APPLY",target:"barrel",space:"model",position:{x:0,y:0,z:0},rotationDeg:{x:0,y:0,z:0},scale:{x:1,y:1,z:1},mode:"absolute"},description:"Переместить, повернуть и масштабировать деталь в локальной или мировой системе координат."},
  {id:"geometry.bevel",command:"GEOMETRY.BEVEL",label:"Скруглить рёбра геометрией",category:"geometry",template:{op:"GEOMETRY.BEVEL",target:"receiver",width:0.02},description:"Не разрушительный Bevel в стеке. Ширина в единицах модели; ограничения топологии проверяются исполнителем."},
  {id:"geometry.deform",command:"GEOMETRY.DEFORM",label:"Точная локальная деформация",category:"geometry",template:{op:"GEOMETRY.DEFORM",target:"receiver",space:"model",deformMode:"translate",region:{shape:"box",min:{x:-0.2,y:0,z:-0.1},max:{x:0.2,y:0.4,z:0.1}},vector:{x:0,y:0.02,z:0},falloff:0.03},description:"Деформация только вершин внутри заданного box/sphere региона, с точным вектором и плавным falloff."},
- {id:"geometry.remesh.voxel",command:"GEOMETRY.REMESH",label:"Voxel Remesh",category:"geometry",template:{op:"GEOMETRY.REMESH",target:"receiver",method:"voxel",resolution:32},description:"Создать отдельную замкнутую voxel-сетку из закрытого manifold mesh; исходник сохраняется для отката."},
+ {id:"geometry.remesh.voxel",command:"GEOMETRY.REMESH",label:"Voxel Remesh",category:"geometry",template:{op:"GEOMETRY.REMESH",target:"receiver",method:"voxel",resolution:32,maxTriangles:120000},description:"Создать отдельную замкнутую voxel-сетку из закрытого manifold mesh; исходник сохраняется для отката."},
  {id:"geometry.subdivide",command:"GEOMETRY.SUBDIVIDE",label:"Увеличить плотность сетки",category:"geometry",template:{op:"GEOMETRY.SUBDIVIDE",target:"grip",levels:1},description:"Loop subdivision, 1–3 уровня; не заменяет контролируемую деформацию формы."},
  {id:"geometry.mirror",command:"GEOMETRY.MIRROR",label:"Отразить деталь",category:"geometry",template:{op:"GEOMETRY.MIRROR",target:"receiver",axis:"x",offset:0},description:"Отражение относительно указанной локальной оси и координаты."},
  {id:"geometry.array",command:"GEOMETRY.ARRAY",label:"Массив повторов",category:"geometry",template:{op:"GEOMETRY.ARRAY",target:"sights",axis:"x",count:2,spacing:0.1},description:"Повторить выбранные детали с точным шагом."},
@@ -178,7 +178,7 @@ export function validateWorldForgeCommand(command,{allowBatch=true}={}){
   "GEOMETRY.STACK.DISCARD":[],
   "GEOMETRY.STACK.REFRESH":[],
   "GEOMETRY.DEFORM":["target","space","deformMode","region","vector","pivot","falloff"],
-  "GEOMETRY.REMESH":["target","method","resolution","maxCells"],
+  "GEOMETRY.REMESH":["target","method","resolution","maxCells","maxTriangles"],
   "MATERIAL.ASSIGN":["target","name","baseColor","roughness","metallic"],
   "INSPECT.COMPONENT":["target"],
   "INSPECT.GROUP":["target"],
@@ -211,7 +211,7 @@ export function validateWorldForgeCommand(command,{allowBatch=true}={}){
   if(!["absolute","relative"].includes(command.mode||"absolute"))throw new TypeError("Transform mode must be absolute or relative.");
  }
  if(["GEOMETRY.BEVEL","GEOMETRY.SUBDIVIDE","GEOMETRY.MIRROR","GEOMETRY.ARRAY","GEOMETRY.DEFORM","GEOMETRY.REMESH"].includes(op)&&!command.target)throw new TypeError(op+" requires target.");
- if(op==="GEOMETRY.REMESH"){if(command.method!=="voxel")throw new RangeError("GEOMETRY.REMESH currently supports only method=voxel.");if(!Number.isInteger(command.resolution??32)||(command.resolution??32)<8||(command.resolution??32)>96)throw new RangeError("Voxel resolution must be an integer from 8 to 96.");if(command.maxCells!==undefined&&(!Number.isInteger(command.maxCells)||command.maxCells<1000||command.maxCells>1200000))throw new RangeError("maxCells must be an integer from 1000 to 1200000.");}
+ if(op==="GEOMETRY.REMESH"){if(command.method!=="voxel")throw new RangeError("GEOMETRY.REMESH currently supports only method=voxel.");if(!Number.isInteger(command.resolution??32)||(command.resolution??32)<8||(command.resolution??32)>96)throw new RangeError("Voxel resolution must be an integer from 8 to 96.");if(command.maxCells!==undefined&&(!Number.isInteger(command.maxCells)||command.maxCells<1000||command.maxCells>1200000))throw new RangeError("maxCells must be an integer from 1000 to 1200000.");if(command.maxTriangles!==undefined&&(!Number.isInteger(command.maxTriangles)||command.maxTriangles<12||command.maxTriangles>120000))throw new RangeError("maxTriangles must be an integer from 12 to 120000.");}
  if(op==="GEOMETRY.BEVEL"&&(!Number.isFinite(command.width)||command.width<=0))throw new RangeError("Bevel width must be a positive model-space distance.");
  if(op==="GEOMETRY.SUBDIVIDE"&&(!Number.isInteger(command.levels)||command.levels<1||command.levels>3))throw new RangeError("Subdivision levels must be 1..3.");
  if(op==="GEOMETRY.DEFORM"){
