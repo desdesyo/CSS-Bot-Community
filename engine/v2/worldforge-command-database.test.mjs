@@ -166,5 +166,6 @@ test("Voxel Remesh is registered as a real bounded operation and rejects unsuppo
  assert.throws(()=>validateWorldForgeCommand({...command,method:"sdf"}),/only method=voxel/);
  assert.throws(()=>validateWorldForgeCommand({...command,resolution:4}),/resolution/i);
  assert.throws(()=>validateWorldForgeCommand({...command,maxCells:2000000}),/maxCells/i);
+ assert.throws(()=>validateWorldForgeCommand({...command,maxTriangles:200000}),/maxTriangles/i);
  assert.equal(WORLDFORGE_COMMAND_CAPABILITIES["GEOMETRY.BOOLEAN"].status,"blocked-until-csg-backend");
 });
