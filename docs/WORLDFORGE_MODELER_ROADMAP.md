@@ -16,7 +16,7 @@
 
 ## Audit baseline
 
-Audited current `main` at `a3f2a43a56d1b0675fb28934491cc1385d3009ce`, including the unified workshop specification, AI Operating Bible, command database, modeler command executor, shared editing/material modules, geometry tools, UV baker, cartography modules, and tests.
+Audited current `main` during 2026-12-10 implementation; commit baseline advanced during the SDF Remesh work, including the unified workshop specification, AI Operating Bible, command database, modeler command executor, shared editing/material modules, geometry tools, UV baker, cartography modules, and tests.
 
 Existing architecture to preserve:
 - Shared geometry/sculpting: `engine/v2/worldforge-unified-editing.mjs`.
@@ -41,7 +41,7 @@ Existing architecture to preserve:
 | Region deformation | DONE | Box/sphere region deformation in the live modifier system. |
 | Decimate / QEM | DONE (MFG workflow) | Separate Low Poly generation uses Babylon quadratic simplification; missing simplifier/failure/no reduction is a hard failure. Not a general destructive one-click decimate command yet. |
 | Voxel Remesh | IMPLEMENTED — ACCEPTANCE PENDING | Added a CPU voxelizer with triangle-box rasterization, exterior flood fill, closed grid-surface extraction, cell and triangle budgets, and reversible typed modeler command `GEOMETRY.REMESH method=voxel`; source mesh is preserved. Unit/command/bridge CI passes; real interactive browser acceptance remains pending. |
-| SDF Remesh | MISSING | No validated signed-distance-field remesh backend found. Do not relabel ordinary remesh or heightfield generation as SDF. |
+| SDF Remesh | IMPLEMENTED — ACCEPTANCE PENDING | Added a separate CPU signed-chamfer-distance field backend with triangle-surface rasterization, exterior flood-fill sign classification, bounded grid, marching-tetrahedra isosurface extraction, source preservation and typed `GEOMETRY.REMESH method=sdf`; unit/command CI and real interactive browser acceptance pending. |
 | Quad Remesh / retopology | MISSING | No validated quad-dominant retopology backend found. |
 | Boolean union/difference/intersection | BLOCKED | Command database explicitly blocks `GEOMETRY.BOOLEAN`; no CSG backend is connected. |
 | General Remesh | BLOCKED | Command database explicitly blocks `GEOMETRY.REMESH`; no validated remesh backend is connected. |
