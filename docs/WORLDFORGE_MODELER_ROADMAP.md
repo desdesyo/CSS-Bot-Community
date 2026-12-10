@@ -79,6 +79,8 @@ Existing architecture to preserve:
 | Runtime export adapter / scene package | DONE (core) | Scene assembler, runtime adapter, project assets and round-trip contracts exist; full fidelity for all new channels/collisions still needs acceptance. |
 | Mobile performance | MISSING — ACCEPTANCE REQUIRED | Run representative modeler + cartographer workflows on target mobile hardware and record memory/FPS/operation time. |
 
+Implementation verification note (2026-12-10): the first full pipeline run executed 447 tests; 446 passed and one UI source assertion failed because shared remesh metadata now stores the operation variable rather than a duplicated literal. The assertion was corrected in `worldforge-reference-ui.test.mjs`; a fresh full pipeline run is required before acceptance. The SDF unit/command tests passed in that run.
+
 ## Required acceptance projects
 
 1. **Geometry:** closed organic test shape and hard-surface test shape; sculpt add/remove, voxel remesh, SDF remesh, Boolean, QEM decimate and quad retopology must change actual mesh buffers, preserve transforms/materials where promised, and pass topology checks.
