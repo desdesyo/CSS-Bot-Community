@@ -7,6 +7,7 @@ export const WORLDFORGE_PRODUCTION_AGENT_VERSION = "2.0.0";
 const SPECIALISTS = Object.freeze([
   { id: "p90", label: "P90", patterns: [/\bp[ -]?90\b/i, /пи[ -]?90/i] },
   { id: "tec9", label: "TEC-9", patterns: [/\btec[ -]?9\b/i, /тек[ -]?9/i] },
+  { id: "navaja-negra-n85w", label: "Navaja Negra N85W", patterns: [/navaja|n85w|navaja negra|складн(?:ой|ого) нож|нож n85w/i] },
   { id: "ak74", label: "АК-74", patterns: [/\bak[ -]?74\b/i, /ак[ -]?74/i] },
   { id: "mp5a3-r4", label: "MP5A3", patterns: [/\bmp5(?:a3)?\b/i, /мп5/i] },
   { id: "cat-figurine", label: "Статуэтка кошки", patterns: [/кошк|кот[а-яё]* фигур|cat figurine/i] },
