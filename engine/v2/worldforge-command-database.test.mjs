@@ -159,16 +159,18 @@ test("model-space transform validation advertises all supported coordinate space
  assert.throws(()=>validateWorldForgeCommand({op:"TRANSFORM.APPLY",target:"receiver",space:"screen"}),/space local\|model\|world/);
 });
 
-test("Voxel and SDF Remesh are separate registered bounded geometry backends",()=>{
- const voxel={op:"GEOMETRY.REMESH",target:"receiver",method:"voxel",resolution:32},sdf={...voxel,method:"sdf"};
+test("Voxel, SDF and Quad Remesh are separate registered bounded geometry backends",()=>{
+ const voxel={op:"GEOMETRY.REMESH",target:"receiver",method:"voxel",resolution:32},sdf={...voxel,method:"sdf"},quad={...voxel,method:"quad",resolution:24};
  assert.equal(validateWorldForgeCommand(voxel).capability.backends.voxel,"worldforge-voxel-remesh");
  assert.equal(validateWorldForgeCommand(sdf).capability.backends.sdf,"worldforge-sdf-remesh");
- assert.equal(getWorldForgeCommandTemplate("geometry.remesh.voxel").command,"GEOMETRY.REMESH");
- assert.equal(getWorldForgeCommandTemplate("geometry.remesh.sdf").template.method,"sdf");
- assert.throws(()=>validateWorldForgeCommand({...voxel,method:"quad"}),/voxel\\|sdf/);
+ assert.equal(validateWorldForgeCommand(quad).capability.backends.quad,"worldforge-quad-remesh");
+ assert.equal(getWorldForgeCommandTemplate("geometry.remesh.quad").template.method,"quad");
+ assert.throws(()=>validateWorldForgeCommand({...voxel,method:"unknown"}),/voxel\\|sdf\\|quad/);
  assert.throws(()=>validateWorldForgeCommand({...voxel,resolution:4}),/resolution/i);
  assert.throws(()=>validateWorldForgeCommand({...sdf,resolution:81}),/resolution/i);
- assert.throws(()=>validateWorldForgeCommand({...voxel,maxCells:2000000}),/maxCells/i);
- assert.throws(()=>validateWorldForgeCommand({...sdf,maxTriangles:200000}),/maxTriangles/i);
+ assert.throws(()=>validateWorldForgeCommand({...quad,resolution:65}),/resolution/i);
+ assert.throws(()=>validateWorldForgeCommand({...voxel,maxCells:2000000}),/budget/i);
+ assert.throws(()=>validateWorldForgeCommand({...quad,maxCells:950000}),/budget/i);
+ assert.throws(()=>validateWorldForgeCommand({...quad,maxQuads:70000}),/maxQuads/i);
  assert.equal(WORLDFORGE_COMMAND_CAPABILITIES["GEOMETRY.BOOLEAN"].status,"blocked-until-csg-backend");
 });
