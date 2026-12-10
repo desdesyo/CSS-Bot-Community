@@ -42,7 +42,7 @@ Existing architecture to preserve:
 | Decimate / QEM | DONE (MFG workflow) | Separate Low Poly generation uses Babylon quadratic simplification; missing simplifier/failure/no reduction is a hard failure. Not a general destructive one-click decimate command yet. |
 | Voxel Remesh | IMPLEMENTED — ACCEPTANCE PENDING | Added a CPU voxelizer with triangle-box rasterization, exterior flood fill, closed grid-surface extraction, cell and triangle budgets, and reversible typed modeler command `GEOMETRY.REMESH method=voxel`; source mesh is preserved. Unit/command/bridge CI passes; real interactive browser acceptance remains pending. |
 | SDF Remesh | IMPLEMENTED — ACCEPTANCE PENDING | Added a separate CPU signed-chamfer-distance field backend with triangle-surface rasterization, exterior flood-fill sign classification, bounded grid, marching-tetrahedra isosurface extraction, source preservation and typed `GEOMETRY.REMESH method=sdf`; unit/command CI and real interactive browser acceptance pending. |
-| Quad Remesh / retopology | MISSING | No validated quad-dominant retopology backend found. |
+| Quad Remesh / retopology | IMPLEMENTED — ACCEPTANCE PENDING | Added a separate uniform dual-contouring backend: triangle-surface voxelization, signed chamfer field, one dual vertex per active cell and explicit quad faces emitted around sign-changing grid edges. The Babylon mesh receives triangulated display indices while original quad face groups are retained in geometry metadata. Typed command `GEOMETRY.REMESH method=quad`, source preservation, cell/quad budgets and automated tests are connected; browser acceptance and topology/visual quality review remain pending. |
 | Boolean union/difference/intersection | BLOCKED | Command database explicitly blocks `GEOMETRY.BOOLEAN`; no CSG backend is connected. |
 | General Remesh | PARTIAL | Voxel and SDF backends are connected as separate typed methods; adaptive production-quality remesh, robust handling of difficult/open meshes and final browser acceptance remain incomplete. |
 | Mesh repair | PARTIAL | Topology/geometry diagnostics and limited repairs exist; full automatic hole fill, self-intersection repair and robust non-manifold repair remain open. |
@@ -80,6 +80,8 @@ Existing architecture to preserve:
 | Mobile performance | MISSING — ACCEPTANCE REQUIRED | Run representative modeler + cartographer workflows on target mobile hardware and record memory/FPS/operation time. |
 
 Implementation verification note (2026-12-10): the first full pipeline run executed 447 tests; 446 passed and one UI source assertion failed because shared remesh metadata now stores the operation variable rather than a duplicated literal. The assertion was corrected in `worldforge-reference-ui.test.mjs`; a fresh full pipeline run is required before acceptance. The SDF unit/command tests passed in that run.
+
+Implementation verification note (2026-12-10): Quad Remesh backend and command wiring added; full pipeline CI and real browser acceptance pending.
 
 ## Required acceptance projects
 
