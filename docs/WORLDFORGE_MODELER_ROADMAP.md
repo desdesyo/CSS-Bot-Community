@@ -40,7 +40,7 @@ Existing architecture to preserve:
 | Array | DONE | Separate cloned mesh variants with deterministic offsets. |
 | Region deformation | DONE | Box/sphere region deformation in the live modifier system. |
 | Decimate / QEM | DONE (MFG workflow) | Separate Low Poly generation uses Babylon quadratic simplification; missing simplifier/failure/no reduction is a hard failure. Not a general destructive one-click decimate command yet. |
-| Voxel Remesh | IMPLEMENTED — ACCEPTANCE PENDING | Added a CPU voxelizer with triangle-box rasterization, exterior flood fill, closed grid-surface extraction, cell budgets and reversible modeler command `GEOMETRY.REMESH method=voxel`; source mesh is preserved. Await CI and geometry acceptance before marking DONE. |
+| Voxel Remesh | IMPLEMENTED — ACCEPTANCE PENDING | Added a CPU voxelizer with triangle-box rasterization, exterior flood fill, closed grid-surface extraction, cell and triangle budgets, and reversible typed modeler command `GEOMETRY.REMESH method=voxel`; source mesh is preserved. Unit/command/bridge CI passes; real interactive browser acceptance remains pending. |
 | SDF Remesh | MISSING | No validated signed-distance-field remesh backend found. Do not relabel ordinary remesh or heightfield generation as SDF. |
 | Quad Remesh / retopology | MISSING | No validated quad-dominant retopology backend found. |
 | Boolean union/difference/intersection | BLOCKED | Command database explicitly blocks `GEOMETRY.BOOLEAN`; no CSG backend is connected. |
