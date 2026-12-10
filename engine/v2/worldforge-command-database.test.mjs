@@ -172,5 +172,13 @@ test("Voxel, SDF and Quad Remesh are separate registered bounded geometry backen
  assert.throws(()=>validateWorldForgeCommand({...voxel,maxCells:2000000}),/budget/i);
  assert.throws(()=>validateWorldForgeCommand({...quad,maxCells:950000}),/budget/i);
  assert.throws(()=>validateWorldForgeCommand({...quad,maxQuads:70000}),/maxQuads/i);
- assert.equal(WORLDFORGE_COMMAND_CAPABILITIES["GEOMETRY.BOOLEAN"].status,"blocked-until-csg-backend");
+ const boolean={op:"GEOMETRY.BOOLEAN",target:"receiver",operand:"cutter",operation:"difference"};
+ assert.equal(validateWorldForgeCommand(boolean).capability.backend,"worldforge-boolean-csg");
+ assert.equal(WORLDFORGE_COMMAND_CAPABILITIES["GEOMETRY.BOOLEAN"].status,"implemented");
+ assert.equal(getWorldForgeCommandTemplate("geometry.boolean").template.operation,"difference");
+ assert.throws(()=>validateWorldForgeCommand({...boolean,operand:"receiver"}),/different/);
+ assert.throws(()=>validateWorldForgeCommand({...boolean,operation:"xor"}),/union|difference|intersection/);
+ assert.throws(()=>validateWorldForgeCommand({...boolean,operand:""}),/requires operand/);
+ assert.throws(()=>validateWorldForgeCommand({...boolean,maxTriangles:200000}),/maxTriangles/);
+ assert.throws(()=>validateWorldForgeCommand({...boolean,extra:true}),/does not accept field/);
 });
