@@ -282,9 +282,12 @@ test('modeler exposes authored natural geometry generation for cartographer cate
 });
 
 test("typed command center is reachable through the direct browser control bridge and persists with model state",()=>{
- assert.ok(html.includes("worldforge-command-database.mjs?v=17-sdf-remesh"));
+ assert.ok(html.includes("worldforge-command-database.mjs?v=18-quad-remesh"));
  assert.ok(html.includes("buildVoxelRemeshGeometry"));
  assert.ok(html.includes("buildSdfRemeshGeometry"));
+ assert.ok(html.includes("buildQuadRemeshGeometry"));
+ assert.ok(html.includes("operation==='quad-remesh'"));
+ assert.ok(html.includes("algorithm:geometry.algorithm||null"));
  assert.ok(html.includes("if(op==='GEOMETRY.REMESH')"));
  assert.ok(html.includes("operation==='sdf-remesh'"));
  assert.ok(html.includes("operation,sourceMesh:source.name||'unnamed'"));
