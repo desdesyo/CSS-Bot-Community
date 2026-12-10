@@ -121,7 +121,7 @@ import {createMfgLiveModifierStack} from './worldforge-mfg-live-modifiers.mjs?v=
 import {createWorldForgeProject,createIndexedDbWorldForgeProjectStore} from "./worldforge-project-store.mjs?v=1";
 import {resolveSemanticComponent,semanticSurfaceFrame,scaleForSemanticDimensions,createSemanticModelIndex,createSemanticChangeRecord,validateSemanticFrame} from "./worldforge-semantic-model.mjs?v=4";
 import {buildWorldForgeLearningBrief,createWorldForgeLearningStore,evaluateWorldForgeLearning,getWorldForgeReferenceCase,WORLD_FORGE_REFERENCE_CASES,WORLD_FORGE_LEARNING_RULES} from './worldforge-learning-system.mjs?v=20261204-learning1';
-import {WORLDFORGE_COMMAND_SCHEMA,WORLDFORGE_COMMAND_DB_VERSION,WORLDFORGE_PART_CATALOG,WORLDFORGE_COMMAND_TEMPLATES,WORLDFORGE_COMMAND_CAPABILITIES,getWorldForgeCommandTemplate,validateWorldForgeCommand,createWorldForgeCommandManifest,worldForgeModelVectorToLocal,worldForgeModelScaleToLocal} from "./worldforge-command-database.mjs?v=15-voxel-remesh";
+import {WORLDFORGE_COMMAND_SCHEMA,WORLDFORGE_COMMAND_DB_VERSION,WORLDFORGE_PART_CATALOG,WORLDFORGE_COMMAND_TEMPLATES,WORLDFORGE_COMMAND_CAPABILITIES,getWorldForgeCommandTemplate,validateWorldForgeCommand,createWorldForgeCommandManifest,worldForgeModelVectorToLocal,worldForgeModelScaleToLocal} from "./worldforge-command-database.mjs?v=16-voxel-budget";
 
 const $=id=>document.getElementById(id),trace=$('trace'),ctx=trace.getContext('2d'),status=$('status'),B=window.BABYLON;
 let worldForgeLearningStorePromise=null,worldForgeFeedbackCache=[];
@@ -891,9 +891,9 @@ function mfgCreateGeometryVariantOperation(args={}){
   if(operation==='subdivision')source.isVisible=false;
  }else if(operation==='voxel-remesh'){
   const positions=source.getVerticesData(B.VertexBuffer.PositionKind),indices=source.getIndices();
-  const geometry=buildVoxelRemeshGeometry(positions,indices,{resolution:Number(args.resolution??32),maxCells:Number(args.maxCells??1200000)});
+  const geometry=buildVoxelRemeshGeometry(positions,indices,{resolution:Number(args.resolution??32),maxCells:Number(args.maxCells??1200000),maxTriangles:Number(args.maxTriangles??120000)});
   const mesh=new B.Mesh((source.name||'mesh')+' · VOXEL REMESH',scene),data=new B.VertexData();data.positions=geometry.positions;data.indices=geometry.indices;data.normals=[];B.VertexData.ComputeNormals(data.positions,data.indices,data.normals);data.applyToMesh(mesh,true);mesh.material=source.material||null;mesh.parent=source.parent||null;
-  for(const key of ['position','rotation','scaling'])if(mesh[key]?.copyFrom&&source[key])mesh[key].copyFrom(source[key]);mesh.isVisible=true;mesh.isPickable=source.isPickable;mesh.receiveShadows=source.receiveShadows;mesh.checkCollisions=source.checkCollisions;mesh.metadata={...(source.metadata||{}),worldForgeMfg:{operation:'voxel-remesh',sourceMesh:source.name||'unnamed',reversible:true,voxelSize:geometry.voxelSize,resolution:geometry.resolution,quadCount:geometry.quadCount,closed:true}};
+  for(const key of ['position','rotation','scaling'])if(mesh[key]?.copyFrom&&source[key])mesh[key].copyFrom(source[key]);mesh.isVisible=true;mesh.isPickable=source.isPickable;mesh.receiveShadows=source.receiveShadows;mesh.checkCollisions=source.checkCollisions;mesh.metadata={...(source.metadata||{}),worldForgeMfg:{operation:'voxel-remesh',sourceMesh:source.name||'unnamed',reversible:true,voxelSize:geometry.voxelSize,resolution:geometry.resolution,quadCount:geometry.quadCount,closed:true,maxTriangles:geometry.maxTriangles}};
   source.isVisible=false;meshes=[mesh];result={...geometry,mesh};
  }else throw new Error('Поддерживаются Mirror, Loop Subdivision, Array и Voxel Remesh.');
  activeMfgGeometryVariants.push({operation,source,sourceVisible,meshes});
@@ -1383,7 +1383,7 @@ async function executeWorldForgeCommand(command,{nested=false}={}){
  if(op==='GEOMETRY.REMESH'){
   const targets=resolveWorldForgeCommandTargets(command.target);if(targets.length!==1)throw new Error('GEOMETRY.REMESH применяется к одной детали за команду.');
   assertMfgAutopilotStage(window.__WORLDFORGE_MFG_AUTOPILOT__?.currentStage);$('mfgGeometryTarget').value=String(targets[0].uniqueId);
-  const result=mfgCreateGeometryVariantOperation({operation:'voxel-remesh',resolution:command.resolution,maxCells:command.maxCells});return {...result,command:op,target:targets[0].name,method:'voxel'};
+  const result=mfgCreateGeometryVariantOperation({operation:'voxel-remesh',resolution:command.resolution,maxCells:command.maxCells,maxTriangles:command.maxTriangles});return {...result,command:op,target:targets[0].name,method:'voxel'};
  }
  if(['GEOMETRY.BEVEL','GEOMETRY.SUBDIVIDE','GEOMETRY.MIRROR','GEOMETRY.ARRAY','GEOMETRY.DEFORM'].includes(op)){
   const targets=resolveWorldForgeCommandTargets(command.target);if(targets.length!==1)throw new Error(op+' пока применяется к одной детали за команду. Для группы отправь BATCH.RUN с отдельной командой на каждый partId.');
