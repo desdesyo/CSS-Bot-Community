@@ -55,7 +55,8 @@ export function buildVoxelRemeshGeometry(positions,indices,{resolution=32,maxCel
  const extent=max.map((v,k)=>v-min[k]),longest=Math.max(...extent);
  if(!(longest>1e-8))throw new Error("Voxel Remesh source has zero spatial extent.");
  const voxelSize=longest/resolution,origin=min.map(v=>v-voxelSize),dims=extent.map(v=>Math.max(1,Math.ceil(v/voxelSize))+2),[nx,ny,nz]=dims,total=nx*ny*nz;
- if(total>maxCells)throw new RangeError("Voxel Remesh grid exceeds the configured cell budget.");\n if(!Number.isInteger(maxTriangles)||maxTriangles<12||maxTriangles>120000)throw new RangeError("Voxel Remesh triangle budget must be an integer from 12 to 120000.");
+ if(total>maxCells)throw new RangeError("Voxel Remesh grid exceeds the configured cell budget.");
+ if(!Number.isInteger(maxTriangles)||maxTriangles<12||maxTriangles>120000)throw new RangeError("Voxel Remesh triangle budget must be an integer from 12 to 120000.");
  const solid=new Uint8Array(total),index=(x,y,z)=>(z*ny+y)*nx+x,half=voxelSize*.5;
  for(let t=0;t<ix.length;t+=3){
   const tri=[0,1,2].map(c=>[p[ix[t+c]*3],p[ix[t+c]*3+1],p[ix[t+c]*3+2]]);
