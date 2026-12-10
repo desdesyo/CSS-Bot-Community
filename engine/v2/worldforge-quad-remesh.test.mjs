@@ -8,6 +8,8 @@ test("Quad Remesh creates quad-dominant dual-contouring topology",()=>{
  assert.ok(r.quadCount>0);assert.equal(r.quads.length,r.quadCount);
  assert.ok(r.quads.every(q=>q.length===4&&new Set(q).size===4&&q.every(i=>i>=0&&i<r.vertexCount)));
  assert.equal(r.indices.length,r.quadCount*6);assert.ok(r.positions.every(Number.isFinite));
+ const edgeUse=new Map();for(const q of r.quads)for(const [a,b] of [[q[0],q[1]],[q[1],q[2]],[q[2],q[3]],[q[3],q[0]]]){const k=a<b?a+":"+b:b+":"+a;edgeUse.set(k,(edgeUse.get(k)||0)+1);}
+ assert.ok([...edgeUse.values()].every(n=>n===2),"closed quad shell must have exactly two faces per edge");
 });
 test("Quad Remesh rejects open/non-manifold sources and invalid budgets",()=>{
  assert.throws(()=>buildQuadRemeshGeometry([0,0,0,1,0,0,0,1,0],[0,1,2]),/closed two-manifold/i);
