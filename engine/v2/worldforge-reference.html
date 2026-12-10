@@ -118,12 +118,12 @@ import {selectModelingMethod,inspectMfgTopology,inspectMfgUV,inspectMfgPBR,creat
 import {createMfgGeometryVariant,createMfgArrayVariants} from './worldforge-mfg-geometry-tools.mjs?v=1';
 import {buildVoxelRemeshGeometry} from './worldforge-voxel-remesh.mjs?v=1';
 import {buildSdfRemeshGeometry} from './worldforge-sdf-remesh.mjs?v=1';
-import {buildQuadRemeshGeometry} from './worldforge-quad-remesh.mjs?v=1';
+import {buildQuadRemeshGeometry} from './worldforge-quad-remesh.mjs?v=1';\nimport {buildBooleanGeometry} from './worldforge-boolean-csg.mjs?v=1';
 import {createMfgLiveModifierStack} from './worldforge-mfg-live-modifiers.mjs?v=2-region-deform';
 import {createWorldForgeProject,createIndexedDbWorldForgeProjectStore} from "./worldforge-project-store.mjs?v=1";
 import {resolveSemanticComponent,semanticSurfaceFrame,scaleForSemanticDimensions,createSemanticModelIndex,createSemanticChangeRecord,validateSemanticFrame} from "./worldforge-semantic-model.mjs?v=4";
 import {buildWorldForgeLearningBrief,createWorldForgeLearningStore,evaluateWorldForgeLearning,getWorldForgeReferenceCase,WORLD_FORGE_REFERENCE_CASES,WORLD_FORGE_LEARNING_RULES} from './worldforge-learning-system.mjs?v=20261204-learning1';
-import {WORLDFORGE_COMMAND_SCHEMA,WORLDFORGE_COMMAND_DB_VERSION,WORLDFORGE_PART_CATALOG,WORLDFORGE_COMMAND_TEMPLATES,WORLDFORGE_COMMAND_CAPABILITIES,getWorldForgeCommandTemplate,validateWorldForgeCommand,createWorldForgeCommandManifest,worldForgeModelVectorToLocal,worldForgeModelScaleToLocal} from "./worldforge-command-database.mjs?v=18-quad-remesh";
+import {WORLDFORGE_COMMAND_SCHEMA,WORLDFORGE_COMMAND_DB_VERSION,WORLDFORGE_PART_CATALOG,WORLDFORGE_COMMAND_TEMPLATES,WORLDFORGE_COMMAND_CAPABILITIES,getWorldForgeCommandTemplate,validateWorldForgeCommand,createWorldForgeCommandManifest,worldForgeModelVectorToLocal,worldForgeModelScaleToLocal} from "./worldforge-command-database.mjs?v=19-boolean-csg";
 
 const $=id=>document.getElementById(id),trace=$('trace'),ctx=trace.getContext('2d'),status=$('status'),B=window.BABYLON;
 let worldForgeLearningStorePromise=null,worldForgeFeedbackCache=[];
@@ -897,8 +897,16 @@ function mfgCreateGeometryVariantOperation(args={}){
   const label=operation==='sdf-remesh'?'SDF':operation==='quad-remesh'?'QUAD':'VOXEL',mesh=new B.Mesh((source.name||'mesh')+' · '+label+' REMESH',scene),data=new B.VertexData();data.positions=geometry.positions;data.indices=geometry.indices;data.normals=[];B.VertexData.ComputeNormals(data.positions,data.indices,data.normals);data.applyToMesh(mesh,true);mesh.material=source.material||null;mesh.parent=source.parent||null;
   for(const key of ['position','rotation','scaling'])if(mesh[key]?.copyFrom&&source[key])mesh[key].copyFrom(source[key]);mesh.isVisible=true;mesh.isPickable=source.isPickable;mesh.receiveShadows=source.receiveShadows;mesh.checkCollisions=source.checkCollisions;mesh.metadata={...(source.metadata||{}),worldForgeMfg:{operation,sourceMesh:source.name||'unnamed',reversible:true,voxelSize:geometry.voxelSize,resolution:geometry.resolution,field:geometry.field||null,algorithm:geometry.algorithm||null,quadCount:geometry.quadCount||null,quadFaces:geometry.quads||null,closed:true,maxTriangles:geometry.maxTriangles||null,maxQuads:geometry.maxQuads||null}};
   source.isVisible=false;meshes=[mesh];result={...geometry,mesh};
- }else throw new Error('Поддерживаются Mirror, Loop Subdivision, Array, Voxel Remesh, SDF Remesh и Quad Remesh.');
- activeMfgGeometryVariants.push({operation,source,sourceVisible,meshes});
+ }else if(operation==='boolean'){
+  const operand=args.operandMesh;if(!operand||operand===source||operand.isDisposed?.())throw new Error('Boolean требует вторую существующую mesh-деталь.');
+  const readWorld=(mesh)=>{const p=mesh.getVerticesData(B.VertexBuffer.PositionKind),idx=mesh.getIndices();if(!p||!idx)throw new Error('Boolean operands must have indexed triangle geometry.');mesh.computeWorldMatrix(true);const world=mesh.getWorldMatrix(),out=new Array(p.length);for(let i=0;i<p.length;i+=3){const v=B.Vector3.TransformCoordinates(new B.Vector3(p[i],p[i+1],p[i+2]),world);out[i]=v.x;out[i+1]=v.y;out[i+2]=v.z;}return {positions:out,indices:idx};};
+  const a=readWorld(source),b=readWorld(operand),parent=source.parent||null;let toParent=null;if(parent){parent.computeWorldMatrix(true);toParent=B.Matrix.Invert(parent.getWorldMatrix());}
+  const geometry=buildBooleanGeometry(a.positions,a.indices,b.positions,b.indices,{operation:args.booleanOperation,maxTriangles:Number(args.maxTriangles??120000)}),localPositions=geometry.positions.slice();
+  if(toParent)for(let i=0;i<localPositions.length;i+=3){const v=B.Vector3.TransformCoordinates(new B.Vector3(localPositions[i],localPositions[i+1],localPositions[i+2]),toParent);localPositions[i]=v.x;localPositions[i+1]=v.y;localPositions[i+2]=v.z;}
+  const mesh=new B.Mesh((source.name||'mesh')+' · BOOLEAN '+args.booleanOperation.toUpperCase(),scene),data=new B.VertexData();data.positions=localPositions;data.indices=geometry.indices;data.normals=[];B.VertexData.ComputeNormals(data.positions,data.indices,data.normals);data.applyToMesh(mesh,true);mesh.parent=parent;mesh.position.set(0,0,0);mesh.rotation.set(0,0,0);mesh.scaling.set(1,1,1);mesh.material=source.material||null;mesh.isVisible=true;mesh.isPickable=source.isPickable;mesh.receiveShadows=source.receiveShadows;mesh.checkCollisions=source.checkCollisions;mesh.metadata={...(source.metadata||{}),worldForgeMfg:{operation:'boolean',booleanOperation:args.booleanOperation,sourceMesh:source.name||'unnamed',operandMesh:operand.name||'unnamed',reversible:true,algorithm:geometry.algorithm,closed:true,triangleCount:geometry.triangleCount,maxTriangles:Number(args.maxTriangles??120000)}};
+  source.isVisible=false;operand.isVisible=false;meshes=[mesh];result={...geometry,mesh,operandSource:operand};
+ }else throw new Error('Поддерживаются Mirror, Loop Subdivision, Array, Voxel Remesh, SDF Remesh, Quad Remesh и Boolean CSG.');
+ const variant={operation,source,sourceVisible,meshes};if(result?.operandSource)variant.additionalSources=[{source:result.operandSource,sourceVisible:result.operandSource.isVisible!==false}];activeMfgGeometryVariants.push(variant);
  invalidateMfgDerivedEvidence(operation);
  refreshMfgMethodPanel();
  const summary={ok:true,operation,source:source.name||'unnamed',createdMeshes:meshes.length,vertices:result.vertexCount??result.mesh?.getTotalVertices?.()??null,triangles:result.triangleCount??result.mesh?.getTotalIndices?.()/3??null,uv0:result.uvs?.length??result.mesh?.getVerticesData?.('uv')?.length??null,reversible:true,offsets:result.offsets||null};
@@ -907,7 +915,7 @@ function mfgCreateGeometryVariantOperation(args={}){
 }
 function mfgClearGeometryVariantsOperation(){
  if(activeMfgLiveStack)mfgDiscardLiveModifierStack();
- for(const variant of activeMfgGeometryVariants){for(const mesh of variant.meshes||[])if(mesh&&!mesh.isDisposed?.())mesh.dispose(false,true);if(variant.source&&!variant.source.isDisposed?.())variant.source.isVisible=variant.sourceVisible;}
+ for(const variant of activeMfgGeometryVariants){for(const mesh of variant.meshes||[])if(mesh&&!mesh.isDisposed?.())mesh.dispose(false,true);if(variant.source&&!variant.source.isDisposed?.())variant.source.isVisible=variant.sourceVisible;for(const item of variant.additionalSources||[])if(item.source&&!item.source.isDisposed?.())item.source.isVisible=item.sourceVisible;}
  const count=activeMfgGeometryVariants.length;activeMfgGeometryVariants=[];invalidateMfgDerivedEvidence('variants cleared');refreshMfgMethodPanel();
  return {ok:true,clearedVariants:count};
 }
@@ -1386,6 +1394,13 @@ async function executeWorldForgeCommand(command,{nested=false}={}){
   const targets=resolveWorldForgeCommandTargets(command.target);if(targets.length!==1)throw new Error('GEOMETRY.REMESH применяется к одной детали за команду.');
   assertMfgAutopilotStage(window.__WORLDFORGE_MFG_AUTOPILOT__?.currentStage);$('mfgGeometryTarget').value=String(targets[0].uniqueId);
   const method=command.method||'voxel',operation=method==='sdf'?'sdf-remesh':method==='quad'?'quad-remesh':'voxel-remesh',result=mfgCreateGeometryVariantOperation({operation,resolution:command.resolution,maxCells:command.maxCells,maxTriangles:command.maxTriangles,maxQuads:command.maxQuads});return {...result,command:op,target:targets[0].name,method};
+ }
+ if(op==='GEOMETRY.BOOLEAN'){
+  const targets=resolveWorldForgeCommandTargets(command.target),operands=resolveWorldForgeCommandTargets(command.operand);if(targets.length!==1||operands.length!==1)throw new Error('GEOMETRY.BOOLEAN требует ровно одну target и одну operand mesh.');
+  if(targets[0]===operands[0])throw new Error('Boolean target and operand must be different meshes.');
+  assertMfgAutopilotStage(window.__WORLDFORGE_MFG_AUTOPILOT__?.currentStage);$('mfgGeometryTarget').value=String(targets[0].uniqueId);
+  const result=mfgCreateGeometryVariantOperation({operation:'boolean',booleanOperation:command.operation,operandMesh:operands[0],maxTriangles:command.maxTriangles});
+  return {...result,command:op,target:targets[0].name,operand:operands[0].name,booleanOperation:command.operation};
  }
  if(['GEOMETRY.BEVEL','GEOMETRY.SUBDIVIDE','GEOMETRY.MIRROR','GEOMETRY.ARRAY','GEOMETRY.DEFORM'].includes(op)){
   const targets=resolveWorldForgeCommandTargets(command.target);if(targets.length!==1)throw new Error(op+' пока применяется к одной детали за команду. Для группы отправь BATCH.RUN с отдельной командой на каждый partId.');
