@@ -44,7 +44,7 @@ Existing architecture to preserve:
 | SDF Remesh | IMPLEMENTED — ACCEPTANCE PENDING | Added a separate CPU signed-chamfer-distance field backend with triangle-surface rasterization, exterior flood-fill sign classification, bounded grid, marching-tetrahedra isosurface extraction, source preservation and typed `GEOMETRY.REMESH method=sdf`; unit/command CI and real interactive browser acceptance pending. |
 | Quad Remesh / retopology | MISSING | No validated quad-dominant retopology backend found. |
 | Boolean union/difference/intersection | BLOCKED | Command database explicitly blocks `GEOMETRY.BOOLEAN`; no CSG backend is connected. |
-| General Remesh | BLOCKED | Command database explicitly blocks `GEOMETRY.REMESH`; no validated remesh backend is connected. |
+| General Remesh | PARTIAL | Voxel and SDF backends are connected as separate typed methods; adaptive production-quality remesh, robust handling of difficult/open meshes and final browser acceptance remain incomplete. |
 | Mesh repair | PARTIAL | Topology/geometry diagnostics and limited repairs exist; full automatic hole fill, self-intersection repair and robust non-manifold repair remain open. |
 | Extrude / Inset / Bridge Edge Loops / Weld / Fill Holes | PARTIAL / MISSING | Some authored mesh construction and solidify paths exist; no complete general-purpose editable edge-loop toolset was found. Each must be implemented as a real operation before being marked done. |
 
