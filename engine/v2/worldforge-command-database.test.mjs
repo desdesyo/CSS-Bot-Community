@@ -158,3 +158,13 @@ test("coordinate frames must be unique right-handed signed axis bases",()=>{
 test("model-space transform validation advertises all supported coordinate spaces",()=>{
  assert.throws(()=>validateWorldForgeCommand({op:"TRANSFORM.APPLY",target:"receiver",space:"screen"}),/space local\|model\|world/);
 });
+
+test("Voxel Remesh is registered as a real bounded operation and rejects unsupported methods",()=>{
+ const command={op:"GEOMETRY.REMESH",target:"receiver",method:"voxel",resolution:32};
+ assert.equal(validateWorldForgeCommand(command).capability.backend,"worldforge-voxel-remesh");
+ assert.equal(getWorldForgeCommandTemplate("geometry.remesh.voxel").command,"GEOMETRY.REMESH");
+ assert.throws(()=>validateWorldForgeCommand({...command,method:"sdf"}),/only method=voxel/);
+ assert.throws(()=>validateWorldForgeCommand({...command,resolution:4}),/resolution/i);
+ assert.throws(()=>validateWorldForgeCommand({...command,maxCells:2000000}),/maxCells/i);
+ assert.equal(WORLDFORGE_COMMAND_CAPABILITIES["GEOMETRY.BOOLEAN"].status,"blocked-until-csg-backend");
+});
