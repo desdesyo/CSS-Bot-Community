@@ -283,6 +283,10 @@ test('modeler exposes authored natural geometry generation for cartographer cate
 
 test("typed command center is reachable through the direct browser control bridge and persists with model state",()=>{
  assert.ok(html.includes("worldforge-command-database.mjs?v=15-voxel-remesh"));
+ assert.ok(html.includes("buildVoxelRemeshGeometry"));
+ assert.ok(html.includes("if(op==='GEOMETRY.REMESH')"));
+ assert.ok(html.includes("operation:'voxel-remesh'"));
+ assert.ok(html.includes("source.isVisible=false;meshes=[mesh]"));
  assert.match(html,/window\.worldForgeCommandCenter=Object\.freeze/);
  assert.match(html,/case "run_modeler_command"/);
  assert.match(html,/commandManifest:activeModelRoot\?worldForgeCommandManifest\(\):null/);
