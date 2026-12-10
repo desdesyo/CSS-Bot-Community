@@ -47,7 +47,7 @@ function floodExterior(solid,nx,ny,nz){
  }
  for(let i=0;i<total;i++)if(!exterior[i])solid[i]=1;
 }
-export function buildVoxelRemeshGeometry(positions,indices,{resolution=32,maxCells=1200000}={}){
+export function buildVoxelRemeshGeometry(positions,indices,{resolution=32,maxCells=1200000,maxTriangles=120000}={}){
  validate(positions,indices);assertClosedManifold(indices);
  if(!Number.isInteger(resolution)||resolution<8||resolution>96)throw new RangeError("Voxel resolution must be an integer from 8 to 96.");
  const p=Array.from(positions,Number),ix=Array.from(indices,Number),min=[Infinity,Infinity,Infinity],max=[-Infinity,-Infinity,-Infinity];
@@ -55,7 +55,7 @@ export function buildVoxelRemeshGeometry(positions,indices,{resolution=32,maxCel
  const extent=max.map((v,k)=>v-min[k]),longest=Math.max(...extent);
  if(!(longest>1e-8))throw new Error("Voxel Remesh source has zero spatial extent.");
  const voxelSize=longest/resolution,origin=min.map(v=>v-voxelSize),dims=extent.map(v=>Math.max(1,Math.ceil(v/voxelSize))+2),[nx,ny,nz]=dims,total=nx*ny*nz;
- if(total>maxCells)throw new RangeError("Voxel Remesh grid exceeds the configured cell budget.");
+ if(total>maxCells)throw new RangeError("Voxel Remesh grid exceeds the configured cell budget.");\n if(!Number.isInteger(maxTriangles)||maxTriangles<12||maxTriangles>120000)throw new RangeError("Voxel Remesh triangle budget must be an integer from 12 to 120000.");
  const solid=new Uint8Array(total),index=(x,y,z)=>(z*ny+y)*nx+x,half=voxelSize*.5;
  for(let t=0;t<ix.length;t+=3){
   const tri=[0,1,2].map(c=>[p[ix[t+c]*3],p[ix[t+c]*3+1],p[ix[t+c]*3+2]]);
@@ -78,9 +78,9 @@ export function buildVoxelRemeshGeometry(positions,indices,{resolution=32,maxCel
  for(let z=0;z<nz;z++)for(let y=0;y<ny;y++)for(let x=0;x<nx;x++){
   if(!solid[index(x,y,z)])continue;
   for(const face of faces){const ax=x+face.d[0],ay=y+face.d[1],az=z+face.d[2];if(ax>=0&&ay>=0&&az>=0&&ax<nx&&ay<ny&&az<nz&&solid[index(ax,ay,az)])continue;
-   const q=face.c.map(c=>vertex(x+c[0],y+c[1],z+c[2]));outIndices.push(q[0],q[1],q[2],q[0],q[2],q[3]);quads++;
+   const q=face.c.map(c=>vertex(x+c[0],y+c[1],z+c[2]));if(outIndices.length/3+2>maxTriangles)throw new RangeError('Voxel Remesh output exceeds the configured triangle budget.');outIndices.push(q[0],q[1],q[2],q[0],q[2],q[3]);quads++;
   }
  }
  if(!outIndices.length)throw new Error("Voxel Remesh produced an empty surface.");
- return {positions:outPositions,indices:outIndices,vertexCount:outPositions.length/3,triangleCount:outIndices.length/3,quadCount:quads,voxelSize,resolution,grid:dims,operation:"voxel-remesh",closed:true};
+ return {positions:outPositions,indices:outIndices,vertexCount:outPositions.length/3,triangleCount:outIndices.length/3,quadCount:quads,voxelSize,resolution,grid:dims,operation:"voxel-remesh",closed:true,maxTriangles};
 }
