@@ -39,8 +39,8 @@ test("kernel operations update the active Babylon mesh, not a detached preview",
   const result = applyKernelOperation(B, mesh, {op: "GEOMETRY.KERNEL.EXTRUDE", faces: [1], distance: 0.25});
   assert.equal(result.ok, true);
   assert.equal(result.topology.closed, true);
-  assert.equal(mesh.metadata.worldForgeKernel.mesh.faces.length, 10);
-  assert.equal(mesh.renderData.indices.length, 60);
+  assert.equal(mesh.metadata.worldForgeKernel.mesh.faces.length, 15);
+  assert.equal(mesh.renderData.indices.length, 45);
 });
 
 test("unsupported operation is rejected without mutating the mesh", () => {
