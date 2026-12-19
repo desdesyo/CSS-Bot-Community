@@ -1,0 +1,29 @@
+name: WorldForge Autonomous Kernel
+on:
+  push:
+    branches:
+      - worldforge/autonomous-kernel-phase-1
+    paths:
+      - 'engine/v2/worldforge-geometry-kernel.mjs'
+      - 'engine/v2/worldforge-geometry-kernel.test.mjs'
+      - 'engine/v2/worldforge-kernel-babylon-adapter.mjs'
+      - 'engine/v2/worldforge-kernel-babylon-adapter.test.mjs'
+      - 'engine/v2/worldforge-kernel-command.test.mjs'
+      - 'engine/v2/worldforge-command-database.mjs'
+      - 'engine/v2/worldforge-reference.html'
+      - '.github/workflows/worldforge-autonomous-kernel.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  kernel-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Syntax check
+        run: node --check engine/v2/worldforge-geometry-kernel.mjs
+      - name: Run kernel geometry tests
+        run: node --test engine/v2/worldforge-geometry-kernel.test.mjs engine/v2/worldforge-kernel-babylon-adapter.test.mjs engine/v2/worldforge-kernel-command.test.mjs
