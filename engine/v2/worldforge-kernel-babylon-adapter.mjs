@@ -110,3 +110,15 @@ export function applyKernelOperation(B, mesh, command) {
   }
   return commitKernelMeshToBabylon(B, mesh, result, {operation: command.op});
 }
+
+export function restoreKernelSnapshot(B, mesh) {
+  const stored = mesh?.metadata?.worldForgeKernel;
+  if (!stored?.previous) throw new Error("No retained pre-kernel geometry snapshot exists for this mesh.");
+  const restored = createKernelMesh({
+    id: stored.previous.id, name: stored.previous.name,
+    positions: stored.previous.positions, faces: stored.previous.faces,
+    materials: stored.previous.materials || [], metadata: stored.previous.metadata || {}
+  });
+  restored.revision = Math.max(1, Number(stored.mesh?.revision || 1) + 1);
+  return commitKernelMeshToBabylon(B, mesh, restored, {operation: "GEOMETRY.KERNEL.RESTORE"});
+}
