@@ -8,6 +8,9 @@ on:
       - 'engine/v2/worldforge-geometry-kernel.test.mjs'
       - 'engine/v2/worldforge-kernel-babylon-adapter.mjs'
       - 'engine/v2/worldforge-kernel-babylon-adapter.test.mjs'
+      - 'engine/v2/worldforge-kernel-command.test.mjs'
+      - 'engine/v2/worldforge-command-database.mjs'
+      - 'engine/v2/worldforge-reference.html'
       - '.github/workflows/worldforge-autonomous-kernel.yml'
   workflow_dispatch:
 permissions:
@@ -23,4 +26,4 @@ jobs:
       - name: Syntax check
         run: node --check engine/v2/worldforge-geometry-kernel.mjs
       - name: Run kernel geometry tests
-        run: node --test engine/v2/worldforge-geometry-kernel.test.mjs engine/v2/worldforge-kernel-babylon-adapter.test.mjs
+        run: node --test engine/v2/worldforge-geometry-kernel.test.mjs engine/v2/worldforge-kernel-babylon-adapter.test.mjs engine/v2/worldforge-kernel-command.test.mjs
