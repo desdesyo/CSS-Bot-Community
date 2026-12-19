@@ -122,6 +122,7 @@ import {buildVoxelRemeshGeometry} from './worldforge-voxel-remesh.mjs?v=1';
 import {buildSdfRemeshGeometry} from './worldforge-sdf-remesh.mjs?v=1';
 import {buildQuadRemeshGeometry} from './worldforge-quad-remesh.mjs?v=1';
 import {buildBooleanGeometry} from './worldforge-boolean-csg.mjs?v=1';
+import {applyKernelOperation,getBabylonKernelMesh} from "./worldforge-kernel-babylon-adapter.mjs?v=1";
 import {createMfgLiveModifierStack} from './worldforge-mfg-live-modifiers.mjs?v=2-region-deform';
 import {createWorldForgeProject,createIndexedDbWorldForgeProjectStore} from "./worldforge-project-store.mjs?v=1";
 import {resolveSemanticComponent,semanticSurfaceFrame,scaleForSemanticDimensions,createSemanticModelIndex,createSemanticChangeRecord,validateSemanticFrame} from "./worldforge-semantic-model.mjs?v=4";
@@ -1398,6 +1399,17 @@ async function executeWorldForgeCommand(command,{nested=false}={}){
   invalidateMfgDerivedEvidence('command transform');refreshMfgMethodPanel();
   return {ok:true,transformed:targets.map(mesh=>mesh.name),mode,space,coordinateFrame:frame,transforms:inspectWorldForgeCommandMeshes(targets)};
  }
+  if(['GEOMETRY.KERNEL.EXTRUDE','GEOMETRY.KERNEL.INSET','GEOMETRY.KERNEL.SUBDIVIDE','GEOMETRY.KERNEL.LOOP_CUT'].includes(op)){
+   const targets=resolveWorldForgeCommandTargets(command.target);
+   if(targets.length!==1)throw new Error(op+' требует ровно один активный mesh.');
+   assertWorldForgeCommandGeometryStage();
+   const target=targets[0];
+   const before=getBabylonKernelMesh(target);
+   const result=applyKernelOperation(B,target,command);
+   invalidateMfgDerivedEvidence('autonomous polygon kernel '+op);
+   refreshMfgMethodPanel();
+   return {...result,command:op,target:target.name,sourceRevision:before.revision,committedRevision:target.metadata?.worldForgeKernel?.mesh?.revision};
+  }
  if(op==='GEOMETRY.REMESH'){
   const targets=resolveWorldForgeCommandTargets(command.target);if(targets.length!==1)throw new Error('GEOMETRY.REMESH применяется к одной детали за команду.');
   assertMfgAutopilotStage(window.__WORLDFORGE_MFG_AUTOPILOT__?.currentStage);$('mfgGeometryTarget').value=String(targets[0].uniqueId);
