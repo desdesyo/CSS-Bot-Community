@@ -17,7 +17,7 @@ The blue WorldForge Modeler owns its geometry algorithms. This dependency-free k
 
 ## Blue Modeler integration slice
 
-`worldforge-kernel-babylon-adapter.mjs` converts the active Babylon mesh into the kernel's indexed polygon representation, runs the kernel operation, prepares render buffers, and commits the result back to that same mesh. The original editable kernel snapshot is retained in `mesh.metadata.worldForgeKernel.previous`; the current kernel mesh is retained in `mesh.metadata.worldForgeKernel.mesh`. The command bridge exposes `GEOMETRY.KERNEL.EXTRUDE`, `GEOMETRY.KERNEL.INSET`, `GEOMETRY.KERNEL.SUBDIVIDE`, and `GEOMETRY.KERNEL.LOOP_CUT`. These are explicit destructive mesh edits with source snapshot retention, not a full modifier stack. Loop Cut only accepts a continuous quad manifold loop; triangulated input or boundary/non-manifold paths are rejected.
+`worldforge-kernel-babylon-adapter.mjs` converts the active Babylon mesh into the kernel's indexed polygon representation, runs the kernel operation, prepares render buffers, and commits the result back to that same mesh. The original editable kernel snapshot is retained in `mesh.metadata.worldForgeKernel.previous`; the current kernel mesh is retained in `mesh.metadata.worldForgeKernel.mesh`. The command bridge exposes `GEOMETRY.KERNEL.EXTRUDE`, `GEOMETRY.KERNEL.INSET`, `GEOMETRY.KERNEL.SUBDIVIDE`, and `GEOMETRY.KERNEL.LOOP_CUT`, and `GEOMETRY.KERNEL.RESTORE`. The restore command reapplies the retained pre-kernel source snapshot. These are explicit destructive mesh edits with source snapshot retention, not a full modifier stack. Loop Cut only accepts a continuous quad manifold loop; triangulated input or boundary/non-manifold paths are rejected.
 
 ## Explicitly not complete yet
 
