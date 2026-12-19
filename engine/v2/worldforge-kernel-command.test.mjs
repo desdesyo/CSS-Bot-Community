@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {validateWorldForgeCommand, getWorldForgeCommandTemplate, WORLDFORGE_COMMAND_CAPABILITIES} from "./worldforge-command-database.mjs";
 
 test("autonomous kernel commands are discoverable and marked implemented", () => {
-  for (const op of ["GEOMETRY.KERNEL.EXTRUDE","GEOMETRY.KERNEL.INSET","GEOMETRY.KERNEL.SUBDIVIDE","GEOMETRY.KERNEL.LOOP_CUT"]) {
+  for (const op of ["GEOMETRY.KERNEL.EXTRUDE","GEOMETRY.KERNEL.INSET","GEOMETRY.KERNEL.SUBDIVIDE","GEOMETRY.KERNEL.LOOP_CUT","GEOMETRY.KERNEL.RESTORE"]) {
     assert.equal(WORLDFORGE_COMMAND_CAPABILITIES[op]?.backend, "worldforge-autonomous-kernel");
     assert.ok(getWorldForgeCommandTemplate(op));
   }
