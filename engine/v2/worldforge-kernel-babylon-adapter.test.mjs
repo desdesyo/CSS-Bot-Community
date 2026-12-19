@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  kernelMeshFromBabylonMesh, getBabylonKernelMesh, commitKernelMeshToBabylon, applyKernelOperation
+  kernelMeshFromBabylonMesh, getBabylonKernelMesh, commitKernelMeshToBabylon, applyKernelOperation, restoreKernelSnapshot
 } from "./worldforge-kernel-babylon-adapter.mjs";
 import {createBoxMesh, auditKernelMesh} from "./worldforge-geometry-kernel.mjs";
 
@@ -47,4 +47,14 @@ test("unsupported operation is rejected without mutating the mesh", () => {
   const mesh = mockMesh();
   assert.throws(() => applyKernelOperation(B, mesh, {op: "GEOMETRY.KERNEL.BEVEL"}), /Unsupported/);
   assert.equal(mesh.metadata.worldForgeKernel, undefined);
+});
+
+test("retained original mesh snapshot can be restored after a kernel edit", () => {
+  const mesh = mockMesh();
+  applyKernelOperation(B, mesh, {op: "GEOMETRY.KERNEL.EXTRUDE", faces: [1], distance: 0.25});
+  const restored = restoreKernelSnapshot(B, mesh);
+  assert.equal(restored.ok, true);
+  assert.equal(restored.operation, "GEOMETRY.KERNEL.RESTORE");
+  assert.equal(mesh.metadata.worldForgeKernel.mesh.faces.length, 12);
+  assert.equal(mesh.metadata.worldForgeKernel.previous.faces.length, 12);
 });
