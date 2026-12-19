@@ -22,3 +22,68 @@ export function insetKernelFace(m,faceIndex,amount){assertKernelMesh(m);if(!Numb
 export function subdivideKernelCatmullClark(m,{levels=1,maxFaces=200000}={}){assertKernelMesh(m);if(!Number.isInteger(levels)||levels<1||levels>4||!Number.isInteger(maxFaces)||maxFaces<1)throw new RangeError("Subdivision parameters are invalid.");let o=cloneKernelMesh(m);for(let level=0;level<levels;level++){const t=buildKernelTopology(o),fps=o.faces.map(f=>centroid(f.map(i=>o.positions[i]))),eps=new Map(),boundary=o.positions.map(()=>[]);for(const e of t.edges){let q;if(e.uses.length===2)q=mul(add(add(o.positions[e.a],o.positions[e.b]),add(fps[e.uses[0].face],fps[e.uses[1].face])),.25);else{q=mul(add(o.positions[e.a],o.positions[e.b]),.5);boundary[e.a].push(e.b);boundary[e.b].push(e.a);}eps.set(edgeKey(e.a,e.b),q);}const p=[],old=[];for(let vi=0;vi<o.positions.length;vi++){const P=o.positions[vi],fs=t.vertexFaces[vi],bn=[...new Set(boundary[vi])];let q=P.slice();if(fs.length&&bn.length>=2)q=add(mul(P,.75),mul(add(o.positions[bn[0]],o.positions[bn[1]]),.125));else if(fs.length){const F=centroid(fs.map(fi=>fps[fi])),incident=t.edges.filter(e=>e.a===vi||e.b===vi),R=centroid(incident.map(e=>mul(add(o.positions[e.a],o.positions[e.b]),.5))),n=fs.length;q=mul(add(add(F,mul(R,2)),mul(P,n-3)),1/n);}old.push(p.length);p.push(q);}const edgeIds=new Map();for(const e of t.edges){edgeIds.set(edgeKey(e.a,e.b),p.length);p.push(eps.get(edgeKey(e.a,e.b)));}const faceIds=[];for(const fp of fps){faceIds.push(p.length);p.push(fp);}const f=[];for(let fi=0;fi<o.faces.length;fi++){const face=o.faces[fi],n=face.length,fp=faceIds[fi];for(let i=0;i<n;i++){const a=face[i],b=face[(i+1)%n],prev=face[(i+n-1)%n];f.push([old[a],edgeIds.get(edgeKey(a,b)),fp,edgeIds.get(edgeKey(prev,a))]);}}if(f.length>maxFaces)throw new RangeError("Subdivision exceeded face budget.");o=createKernelMesh({id:o.id,name:o.name,positions:p,faces:f,materials:o.materials,metadata:{...o.metadata,subdivision:"catmull-clark",level:level+1}});o.revision=m.revision+level+1;}return o;}
 export function mergeKernelMeshes(meshes,{id="merged",name="Merged"}={}){if(!Array.isArray(meshes)||!meshes.length)throw new TypeError("Merge requires meshes.");const positions=[],faces=[];for(const m of meshes){assertKernelMesh(m);const offset=positions.length;positions.push(...m.positions.map(p=>p.slice()));faces.push(...m.faces.map(f=>f.map(i=>i+offset)));}return createKernelMesh({id,name,positions,faces,metadata:{mergedFrom:meshes.map(m=>m.id)}});}
 export function kernelMeshToGeometry(m){const g=triangulateKernelMesh(m),n=Array(g.positions.length).fill(0);for(let i=0;i<g.indices.length;i+=3){const ids=g.indices.slice(i,i+3),p=ids.map(id=>g.positions.slice(id*3,id*3+3)),v=cross(sub(p[1],p[0]),sub(p[2],p[0]));for(const id of ids)for(let k=0;k<3;k++)n[id*3+k]+=v[k];}for(let i=0;i<n.length;i+=3){const v=norm(n.slice(i,i+3));n.splice(i,3,...v);}return{...g,normals:n};}
+
+/** Insert a topological edge loop through a quad manifold. t is the cut position on every crossed edge. */
+export function loopCutKernelMesh(mesh, startEdge, t = 0.5) {
+  assertKernelMesh(mesh);
+  if (!Array.isArray(startEdge) || startEdge.length !== 2 ||
+      !startEdge.every(Number.isInteger) || startEdge[0] === startEdge[1] ||
+      !finite(t) || t <= 0 || t >= 1) {
+    throw new TypeError("Loop Cut requires two vertex indices and t in (0,1).");
+  }
+  const topology = buildKernelTopology(mesh);
+  const key = edgeKey(startEdge[0], startEdge[1]);
+  const byKey = new Map(topology.edges.map(edge => [edgeKey(edge.a, edge.b), edge]));
+  const first = byKey.get(key);
+  if (!first || first.uses.length !== 2) throw new Error("Loop Cut start edge must be an interior manifold edge.");
+  const loop = new Set([key]), queue = [key];
+  while (queue.length) {
+    const current = byKey.get(queue.shift());
+    for (const use of current.uses) {
+      const face = mesh.faces[use.face];
+      if (face.length !== 4) throw new Error("Loop Cut currently requires quad faces along the complete loop.");
+      const index = face.findIndex((v, i) => edgeKey(v, face[(i + 1) % 4]) === keyForUse(current, use));
+      if (index < 0) throw new Error("Loop Cut encountered inconsistent face-edge adjacency.");
+      const opposite = edgeKey(face[(index + 2) % 4], face[(index + 3) % 4]);
+      const oppositeEdge = byKey.get(opposite);
+      if (!oppositeEdge || oppositeEdge.uses.length !== 2) throw new Error("Loop Cut cannot cross a boundary or non-manifold edge.");
+      if (!loop.has(opposite)) { loop.add(opposite); queue.push(opposite); }
+    }
+  }
+  const positions = mesh.positions.map(p => p.slice()), cutVertices = new Map();
+  for (const k of loop) {
+    const edge = byKey.get(k), a = mesh.positions[edge.a], b = mesh.positions[edge.b];
+    cutVertices.set(k, positions.push(add(a, mul(sub(b, a), t))) - 1);
+  }
+  const faces = [];
+  for (const face of mesh.faces) {
+    const cuts = [];
+    for (let i = 0; i < face.length; i++) {
+      const k = edgeKey(face[i], face[(i + 1) % face.length]);
+      if (loop.has(k)) cuts.push({ index: i, vertex: cutVertices.get(k) });
+    }
+    if (!cuts.length) { faces.push(face.slice()); continue; }
+    if (cuts.length !== 2) throw new Error("Loop Cut produced an ambiguous face intersection.");
+    const [a, b] = cuts.sort((x, y) => x.index - y.index);
+    const augmented = [];
+    for (let i = 0; i < face.length; i++) {
+      augmented.push(face[i]);
+      const cut = cuts.find(item => item.index === i);
+      if (cut) augmented.push(cut.vertex);
+    }
+    const ia = augmented.indexOf(a.vertex), ib = augmented.indexOf(b.vertex);
+    const path = (from, to) => {
+      const out = [augmented[from]];
+      for (let i = (from + 1) % augmented.length; i !== to; i = (i + 1) % augmented.length) out.push(augmented[i]);
+      out.push(augmented[to]);
+      return out;
+    };
+    faces.push(path(ia, ib), path(ib, ia));
+  }
+  return createKernelMesh({
+    id: mesh.id, name: mesh.name, positions, faces,
+    materials: mesh.materials,
+    metadata: { ...mesh.metadata, lastOperation: "loop-cut", loopEdges: [...loop], cutParameter: t }
+  });
+}
+function keyForUse(edge, use) { return edgeKey(use.from, use.to); }
