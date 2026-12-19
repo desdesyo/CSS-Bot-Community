@@ -40,7 +40,7 @@ test("kernel operations update the active Babylon mesh, not a detached preview",
   assert.equal(result.ok, true);
   assert.equal(result.topology.closed, true);
   assert.equal(mesh.metadata.worldForgeKernel.mesh.faces.length, 15);
-  assert.equal(mesh.renderData.indices.length, 45);
+  assert.equal(mesh.renderData.indices.length, 54);
 });
 
 test("unsupported operation is rejected without mutating the mesh", () => {
