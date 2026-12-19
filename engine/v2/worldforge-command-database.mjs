@@ -86,6 +86,7 @@ export const WORLDFORGE_COMMAND_TEMPLATES=Object.freeze([
  {id:"geometry.kernel.inset",command:"GEOMETRY.KERNEL.INSET",label:"Inset полигона",category:"geometry",template:{op:"GEOMETRY.KERNEL.INSET",target:"receiver",face:0,amount:0.15},description:"Разделить выбранную грань на кольцо и внутреннюю грань; параметр amount — доля смещения к центроиду."},
  {id:"geometry.kernel.subdivide",command:"GEOMETRY.KERNEL.SUBDIVIDE",label:"Catmull-Clark",category:"geometry",template:{op:"GEOMETRY.KERNEL.SUBDIVIDE",target:"receiver",levels:1},description:"Реальное Catmull-Clark подразделение полигональной сетки автономным ядром."},
  {id:"geometry.kernel.loop-cut",command:"GEOMETRY.KERNEL.LOOP_CUT",label:"Loop Cut",category:"geometry",template:{op:"GEOMETRY.KERNEL.LOOP_CUT",target:"receiver",edge:[0,1],t:0.5},description:"Вставить замкнутый edge loop через quad manifold; не поддерживает произвольные n-gon участки."},
+ {id:"geometry.kernel.restore",command:"GEOMETRY.KERNEL.RESTORE",label:"Восстановить исходную сетку",category:"geometry",template:{op:"GEOMETRY.KERNEL.RESTORE",target:"receiver"},description:"Восстановить сохранённую геометрию до первого kernel-редактирования; текущая версия остаётся в метаданных."},
  {id:"geometry.deform",command:"GEOMETRY.DEFORM",label:"Точная локальная деформация",category:"geometry",template:{op:"GEOMETRY.DEFORM",target:"receiver",space:"model",deformMode:"translate",region:{shape:"box",min:{x:-0.2,y:0,z:-0.1},max:{x:0.2,y:0.4,z:0.1}},vector:{x:0,y:0.02,z:0},falloff:0.03},description:"Деформация только вершин внутри заданного box/sphere региона, с точным вектором и плавным falloff."},
  {id:"geometry.remesh.voxel",command:"GEOMETRY.REMESH",label:"Voxel Remesh",category:"geometry",template:{op:"GEOMETRY.REMESH",target:"receiver",method:"voxel",resolution:32,maxTriangles:120000},description:"Создать отдельную замкнутую voxel-сетку из закрытого manifold mesh; исходник сохраняется для отката."},
  {id:"geometry.remesh.sdf",command:"GEOMETRY.REMESH",label:"SDF Remesh",category:"geometry",template:{op:"GEOMETRY.REMESH",target:"receiver",method:"sdf",resolution:32,maxTriangles:120000},description:"Построить signed distance field и извлечь изоповерхность marching tetrahedra; отдельный обратимый mesh."},
@@ -145,6 +146,7 @@ export const WORLDFORGE_COMMAND_CAPABILITIES=Object.freeze({
  "GEOMETRY.KERNEL.INSET":{status:"implemented",mutates:true,backend:"worldforge-autonomous-kernel",stage:["blockout","high-poly"]},
  "GEOMETRY.KERNEL.SUBDIVIDE":{status:"implemented",mutates:true,backend:"worldforge-autonomous-kernel",stage:["blockout","high-poly"]},
  "GEOMETRY.KERNEL.LOOP_CUT":{status:"implemented",mutates:true,backend:"worldforge-autonomous-kernel",stage:["blockout","high-poly"]},
+ "GEOMETRY.KERNEL.RESTORE":{status:"implemented",mutates:true,backend:"worldforge-autonomous-kernel",stage:["blockout","high-poly"]},
  "GEOMETRY.DEFORM":{status:"implemented",mutates:true,stage:["blockout","high-poly"]},
  "GEOMETRY.BOOLEAN":{status:"implemented",mutates:true,stage:["blockout","high-poly"],backend:"worldforge-boolean-csg",operations:["union","difference","intersection"]},
  "GEOMETRY.REMESH":{status:"implemented",mutates:true,stage:["blockout","high-poly"],methods:["voxel","sdf","quad"],backends:{voxel:"worldforge-voxel-remesh",sdf:"worldforge-sdf-remesh",quad:"worldforge-quad-remesh"}},
@@ -192,6 +194,7 @@ export function validateWorldForgeCommand(command,{allowBatch=true}={}){
   "GEOMETRY.KERNEL.INSET":["target","face","amount"],
   "GEOMETRY.KERNEL.SUBDIVIDE":["target","levels","maxFaces"],
   "GEOMETRY.KERNEL.LOOP_CUT":["target","edge","t"],
+  "GEOMETRY.KERNEL.RESTORE":["target"],
   "GEOMETRY.DEFORM":["target","space","deformMode","region","vector","pivot","falloff"],
   "GEOMETRY.REMESH":["target","method","resolution","maxCells","maxTriangles","maxQuads"],
   "GEOMETRY.BOOLEAN":["target","operand","operation","maxTriangles"],
@@ -226,7 +229,7 @@ export function validateWorldForgeCommand(command,{allowBatch=true}={}){
   if(command.scale){finiteVector(command.scale,"scale");if(Object.values(command.scale).some(v=>v===0))throw new RangeError("Scale components cannot be zero.");}
   if(!["absolute","relative"].includes(command.mode||"absolute"))throw new TypeError("Transform mode must be absolute or relative.");
  }
- if(["GEOMETRY.BEVEL","GEOMETRY.SUBDIVIDE","GEOMETRY.MIRROR","GEOMETRY.ARRAY","GEOMETRY.DEFORM","GEOMETRY.REMESH","GEOMETRY.BOOLEAN","GEOMETRY.KERNEL.EXTRUDE","GEOMETRY.KERNEL.INSET","GEOMETRY.KERNEL.SUBDIVIDE","GEOMETRY.KERNEL.LOOP_CUT"].includes(op)&&!command.target)throw new TypeError(op+" requires target.");
+ if(["GEOMETRY.BEVEL","GEOMETRY.SUBDIVIDE","GEOMETRY.MIRROR","GEOMETRY.ARRAY","GEOMETRY.DEFORM","GEOMETRY.REMESH","GEOMETRY.BOOLEAN","GEOMETRY.KERNEL.EXTRUDE","GEOMETRY.KERNEL.INSET","GEOMETRY.KERNEL.SUBDIVIDE","GEOMETRY.KERNEL.LOOP_CUT","GEOMETRY.KERNEL.RESTORE"].includes(op)&&!command.target)throw new TypeError(op+" requires target.");
  if(op==="GEOMETRY.KERNEL.EXTRUDE"){if(!Array.isArray(command.faces)||!command.faces.length||command.faces.some(i=>!Number.isInteger(i)||i<0)||new Set(command.faces).size!==command.faces.length||!Number.isFinite(command.distance)||command.distance===0)throw new TypeError("Kernel Extrude requires unique non-negative face indices and non-zero distance.");}
  if(op==="GEOMETRY.KERNEL.INSET"){if(!Number.isInteger(command.face)||command.face<0||!Number.isFinite(command.amount)||command.amount<=0||command.amount>=1)throw new TypeError("Kernel Inset requires face >= 0 and amount in (0,1).");}
  if(op==="GEOMETRY.KERNEL.SUBDIVIDE"){if(!Number.isInteger(command.levels)||command.levels<1||command.levels>3)throw new RangeError("Kernel Catmull-Clark levels must be 1..3.");if(command.maxFaces!==undefined&&(!Number.isInteger(command.maxFaces)||command.maxFaces<24||command.maxFaces>200000))throw new RangeError("maxFaces must be 24..200000.");}
