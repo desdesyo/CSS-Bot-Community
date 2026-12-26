@@ -60,3 +60,11 @@ export function applyTopologyCommand(B,mesh,command){
  else throw new RangeError("Unsupported topology operation: "+command.op);
  return commitTopologyMeshToBabylon(B,mesh,result,{operation:command.op});
 }
+
+export function restoreTopologySnapshot(B,mesh){
+ const stored=mesh?.metadata?.worldForgeTopology;
+ if(!stored?.previous)throw new Error("No retained pre-topology snapshot exists for this mesh.");
+ const restored=clone(stored.previous);
+ restored.revision=Math.max(1,Number(stored.mesh?.revision||1)+1);
+ return commitTopologyMeshToBabylon(B,mesh,restored,{operation:"GEOMETRY.TOPOLOGY.RESTORE"});
+}
