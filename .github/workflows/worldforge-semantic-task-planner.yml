@@ -1,0 +1,33 @@
+name: WorldForge Semantic Task Planner
+on:
+  pull_request:
+    paths:
+      - 'engine/v2/worldforge-semantic-task-planner.mjs'
+      - 'engine/v2/worldforge-semantic-task-planner.test.mjs'
+      - 'engine/v2/worldforge-command-database.mjs'
+      - 'tools/worldforge-selective-tests.mjs'
+      - '.github/workflows/worldforge-semantic-task-planner.yml'
+  push:
+    branches:
+      - worldforge/semantic-task-planner
+    paths:
+      - 'engine/v2/worldforge-semantic-task-planner.mjs'
+      - 'engine/v2/worldforge-semantic-task-planner.test.mjs'
+      - 'engine/v2/worldforge-command-database.mjs'
+      - 'tools/worldforge-selective-tests.mjs'
+      - '.github/workflows/worldforge-semantic-task-planner.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  semantic-planner:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Syntax
+        run: node --check engine/v2/worldforge-semantic-task-planner.mjs
+      - name: Semantic planner tests
+        run: node --test engine/v2/worldforge-semantic-task-planner.test.mjs engine/v2/worldforge-command-database.test.mjs
