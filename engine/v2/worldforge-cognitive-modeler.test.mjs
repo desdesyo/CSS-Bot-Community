@@ -56,7 +56,8 @@ test("skill availability is explicit and missing methods block false readiness",
 
 test("known specialist is required before a creation plan is considered executable",()=>{
  const intent=understandWorldForgeModelingIntent("Создай реалистичную модель P90",{knownSpecialists:["p90"]});
- assert.equal(intent.execution.specialistAvailable,false);
+ assert.equal(intent.execution.specialistAvailable,true);
+ assert.equal(intent.execution.ready,true);
  const shotgun=understandWorldForgeModelingIntent("Создай дробовик",{knownSpecialists:["shotgun"]});
  assert.equal(shotgun.execution.specialistAvailable,true);
  assert.equal(shotgun.execution.ready,true);
