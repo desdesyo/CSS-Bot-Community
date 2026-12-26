@@ -133,7 +133,6 @@ import {resolveSemanticComponent,semanticSurfaceFrame,scaleForSemanticDimensions
 import {buildWorldForgeLearningBrief,createWorldForgeLearningStore,evaluateWorldForgeLearning,getWorldForgeReferenceCase,WORLD_FORGE_REFERENCE_CASES,WORLD_FORGE_LEARNING_RULES} from './worldforge-learning-system.mjs?v=20261204-learning1';
 import {WORLDFORGE_COMMAND_SCHEMA,WORLDFORGE_COMMAND_DB_VERSION,WORLDFORGE_PART_CATALOG,WORLDFORGE_COMMAND_TEMPLATES,WORLDFORGE_COMMAND_CAPABILITIES,getWorldForgeCommandTemplate,validateWorldForgeCommand,createWorldForgeCommandManifest,worldForgeModelVectorToLocal,worldForgeModelScaleToLocal} from "./worldforge-command-database.mjs?v=21-topology-restore";
 import {planWorldForgeTask} from "./worldforge-semantic-task-planner.mjs?v=2-asset-brief";
-import {understandWorldForgeRequest} from "./worldforge-request-understanding.mjs?v=1-natural-understanding";
 
 const $=id=>document.getElementById(id),trace=$('trace'),ctx=trace.getContext('2d'),status=$('status'),B=window.BABYLON;
 let worldForgeLearningStorePromise=null,worldForgeFeedbackCache=[];
@@ -1514,7 +1513,7 @@ $('worldForgeNaturalTaskRun').addEventListener('click',async()=>{
     '',
     JSON.stringify(brief,null,2)
    ];
-   output.textContent=summary.join('\\n');return;
+   output.textContent=summary.join('\n');return;
   }
   if(plan.status!=='ready'){output.textContent=JSON.stringify(plan,null,2);return;}
   if(plan.requiresConfirmation&&!window.confirm('Модельер подготовил изменяющую геометрию команду:\n'+JSON.stringify(plan.command,null,2)+'\n\nВыполнить её?')){output.textContent='План отменён. Геометрия не изменена.\n'+JSON.stringify(plan,null,2);return;}
