@@ -1,0 +1,24 @@
+name: WorldForge Topology Operations
+on:
+  push:
+    branches:
+      - worldforge/topology-operations-phase-2
+    paths:
+      - 'engine/v2/worldforge-topology-operations.mjs'
+      - 'engine/v2/worldforge-topology-operations.test.mjs'
+      - '.github/workflows/worldforge-topology-operations.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  topology-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Syntax check
+        run: node --check engine/v2/worldforge-topology-operations.mjs
+      - name: Topology operation regression
+        run: node --test engine/v2/worldforge-topology-operations.test.mjs
