@@ -82,6 +82,8 @@ export const WORLDFORGE_COMMAND_TEMPLATES=Object.freeze([
  {id:"group.select",command:"GROUP.SELECT",label:"Выбрать группу",category:"selection",template:{op:"GROUP.SELECT",target:"upper-assembly"},description:"Выбрать набор деталей для общей операции."},
  {id:"transform.apply",command:"TRANSFORM.APPLY",label:"Точное положение и размер",category:"transform",template:{op:"TRANSFORM.APPLY",target:"barrel",space:"model",position:{x:0,y:0,z:0},rotationDeg:{x:0,y:0,z:0},scale:{x:1,y:1,z:1},mode:"absolute"},description:"Переместить, повернуть и масштабировать деталь в локальной или мировой системе координат."},
  {id:"geometry.bevel",command:"GEOMETRY.BEVEL",label:"Скруглить рёбра геометрией",category:"geometry",template:{op:"GEOMETRY.BEVEL",target:"receiver",width:0.02},description:"Не разрушительный Bevel в стеке. Ширина в единицах модели; ограничения топологии проверяются исполнителем."},
+ {id:"geometry.topology.extrude",command:"GEOMETRY.TOPOLOGY.EXTRUDE",label:"Extrude области полигонов",category:"geometry",template:{op:"GEOMETRY.TOPOLOGY.EXTRUDE",target:"receiver",faces:[0],distance:0.1},description:"Экструдировать выбранную область с общими верхними вершинами и боковыми стенками только по границе области."},
+ {id:"geometry.topology.inset",command:"GEOMETRY.TOPOLOGY.INSET",label:"Точный Inset грани",category:"geometry",template:{op:"GEOMETRY.TOPOLOGY.INSET",target:"receiver",face:0,distance:0.02},description:"Построить постоянное расстояние inset для выпуклой плоской грани; неподдерживаемая геометрия отклоняется без изменения исходника."},
  {id:"geometry.deform",command:"GEOMETRY.DEFORM",label:"Точная локальная деформация",category:"geometry",template:{op:"GEOMETRY.DEFORM",target:"receiver",space:"model",deformMode:"translate",region:{shape:"box",min:{x:-0.2,y:0,z:-0.1},max:{x:0.2,y:0.4,z:0.1}},vector:{x:0,y:0.02,z:0},falloff:0.03},description:"Деформация только вершин внутри заданного box/sphere региона, с точным вектором и плавным falloff."},
  {id:"geometry.remesh.voxel",command:"GEOMETRY.REMESH",label:"Voxel Remesh",category:"geometry",template:{op:"GEOMETRY.REMESH",target:"receiver",method:"voxel",resolution:32,maxTriangles:120000},description:"Создать отдельную замкнутую voxel-сетку из закрытого manifold mesh; исходник сохраняется для отката."},
  {id:"geometry.remesh.sdf",command:"GEOMETRY.REMESH",label:"SDF Remesh",category:"geometry",template:{op:"GEOMETRY.REMESH",target:"receiver",method:"sdf",resolution:32,maxTriangles:120000},description:"Построить signed distance field и извлечь изоповерхность marching tetrahedra; отдельный обратимый mesh."},
@@ -123,6 +125,8 @@ export const WORLDFORGE_COMMAND_CAPABILITIES=Object.freeze({
  "GROUP.SELECT":{status:"implemented",mutates:false},
  "TRANSFORM.APPLY":{status:"implemented",mutates:true},
  "GEOMETRY.BEVEL":{status:"implemented",mutates:true,stage:["blockout","high-poly"]},
+ "GEOMETRY.TOPOLOGY.EXTRUDE":{status:"implemented",mutates:true,stage:["blockout","high-poly"],backend:"worldforge-shared-topology"},
+ "GEOMETRY.TOPOLOGY.INSET":{status:"implemented",mutates:true,stage:["blockout","high-poly"],backend:"worldforge-shared-topology"},
  "GEOMETRY.SUBDIVIDE":{status:"implemented",mutates:true,stage:["blockout","high-poly"]},
  "GEOMETRY.MIRROR":{status:"implemented",mutates:true,stage:["blockout","high-poly"]},
  "GEOMETRY.ARRAY":{status:"implemented",mutates:true,stage:["blockout","high-poly"]},
@@ -172,7 +176,7 @@ export function validateWorldForgeCommand(command,{allowBatch=true}={}){
   "GROUP.BIND":["groupId","label","parts","aliases"],
   "GROUP.SELECT":["target"],
   "TRANSFORM.APPLY":["target","space","position","rotationDeg","scale","mode"],
-  "GEOMETRY.BEVEL":["target","width"],
+  "GEOMETRY.BEVEL":["target","width"],\n  "GEOMETRY.TOPOLOGY.EXTRUDE":["target","faces","distance"],\n  "GEOMETRY.TOPOLOGY.INSET":["target","face","distance"],
   "GEOMETRY.SUBDIVIDE":["target","levels"],
   "GEOMETRY.MIRROR":["target","axis","offset"],
   "GEOMETRY.ARRAY":["target","axis","count","spacing"],
@@ -214,7 +218,9 @@ export function validateWorldForgeCommand(command,{allowBatch=true}={}){
   if(command.scale){finiteVector(command.scale,"scale");if(Object.values(command.scale).some(v=>v===0))throw new RangeError("Scale components cannot be zero.");}
   if(!["absolute","relative"].includes(command.mode||"absolute"))throw new TypeError("Transform mode must be absolute or relative.");
  }
- if(["GEOMETRY.BEVEL","GEOMETRY.SUBDIVIDE","GEOMETRY.MIRROR","GEOMETRY.ARRAY","GEOMETRY.DEFORM","GEOMETRY.REMESH","GEOMETRY.BOOLEAN"].includes(op)&&!command.target)throw new TypeError(op+" requires target.");
+ if(["GEOMETRY.BEVEL","GEOMETRY.SUBDIVIDE","GEOMETRY.MIRROR","GEOMETRY.ARRAY","GEOMETRY.DEFORM","GEOMETRY.REMESH","GEOMETRY.BOOLEAN","GEOMETRY.TOPOLOGY.EXTRUDE","GEOMETRY.TOPOLOGY.INSET"].includes(op)&&!command.target)throw new TypeError(op+" requires target.");
+ if(op==="GEOMETRY.TOPOLOGY.EXTRUDE"&&(!Array.isArray(command.faces)||!command.faces.length||command.faces.some(i=>!Number.isInteger(i)||i<0)||new Set(command.faces).size!==command.faces.length||!Number.isFinite(command.distance)||command.distance===0))throw new TypeError("Topology Extrude requires unique non-negative face indices and non-zero distance.");
+ if(op==="GEOMETRY.TOPOLOGY.INSET"&&(!Number.isInteger(command.face)||command.face<0||!Number.isFinite(command.distance)||command.distance<=0))throw new TypeError("Topology Inset requires face >= 0 and positive distance.");
  if(op==="GEOMETRY.BOOLEAN"){if(typeof command.operand!=="string"||!command.operand.trim())throw new TypeError("GEOMETRY.BOOLEAN requires operand.");if(command.target===command.operand)throw new TypeError("GEOMETRY.BOOLEAN target and operand must be different.");if(!["union","difference","intersection"].includes(command.operation))throw new RangeError("GEOMETRY.BOOLEAN operation must be union|difference|intersection.");if(command.maxTriangles!==undefined&&(!Number.isInteger(command.maxTriangles)||command.maxTriangles<12||command.maxTriangles>120000))throw new RangeError("Boolean maxTriangles must be an integer from 12 to 120000.");}
  if(op==="GEOMETRY.REMESH"){const method=command.method||"voxel",maxResolution=method==="sdf"?80:method==="quad"?64:96;if(!["voxel","sdf","quad"].includes(method))throw new RangeError("GEOMETRY.REMESH supports method=voxel|sdf|quad.");if(!Number.isInteger(command.resolution??(method==="quad"?24:32))||(command.resolution??(method==="quad"?24:32))<8||(command.resolution??(method==="quad"?24:32))>maxResolution)throw new RangeError((method==="sdf"?"SDF":method==="quad"?"Quad":"Voxel")+" resolution must be an integer from 8 to "+maxResolution+".");if(command.maxCells!==undefined&&(!Number.isInteger(command.maxCells)||command.maxCells<1000||command.maxCells>(method==="quad"?900000:1200000)))throw new RangeError("maxCells exceeds the allowed remesh budget.");if(command.maxTriangles!==undefined&&(!Number.isInteger(command.maxTriangles)||command.maxTriangles<12||command.maxTriangles>120000))throw new RangeError("maxTriangles must be an integer from 12 to 120000.");if(command.maxQuads!==undefined&&(!Number.isInteger(command.maxQuads)||command.maxQuads<12||command.maxQuads>60000))throw new RangeError("maxQuads must be an integer from 12 to 60000.");}
  if(op==="GEOMETRY.BEVEL"&&(!Number.isFinite(command.width)||command.width<=0))throw new RangeError("Bevel width must be a positive model-space distance.");
