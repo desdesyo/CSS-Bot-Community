@@ -13,7 +13,7 @@ const OBJECTS = [
 ];
 
 const STYLE_REFERENCES = [
-  { id:"days-gone", label:"Days Gone", patterns:[/\bdays\s*gone\b/i,/дэйс\s*гон[а-яё]*/i] }
+  { id:"days-gone", label:"Days Gone", patterns:[/\bday['’]?s\s*gone\b/i,/дэйс\s*гон[а-яё]*/i] }
 ];
 
 export function understandWorldForgeRequest(request) {
