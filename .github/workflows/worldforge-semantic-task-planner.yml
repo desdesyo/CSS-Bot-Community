@@ -12,9 +12,12 @@ on:
   push:
     branches:
       - worldforge/semantic-task-planner
+      - feature/worldforge-natural-language-asset-brief-r1
     paths:
       - 'engine/v2/worldforge-semantic-task-planner.mjs'
+      - 'engine/v2/worldforge-request-understanding.mjs'
       - 'engine/v2/worldforge-semantic-task-planner.test.mjs'
+      - 'engine/v2/worldforge-request-understanding.test.mjs'
       - 'engine/v2/worldforge-command-database.mjs'
       - 'tools/worldforge-selective-tests.mjs'
       - '.github/workflows/worldforge-semantic-task-planner.yml'
