@@ -16,7 +16,7 @@ test('reference UI exposes natural-language semantic task planning without JSON 
  assert.match(html,/requiresConfirmation/);
  assert.match(html,/plan.status==='understood'&&plan.brief/);
  assert.match(html,/ЗАПРОС ПОНЯТ/);
- assert.match(html,/reference-research-required/);
+ assert.match(html,/brief.readiness/);
  assert.match(html,/window\.worldForgeCommandCenter\.execute\(plan\.command\)/);
 });
 test('reference UI exposes automatic photo-to-3D action',()=>{
