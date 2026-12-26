@@ -20,8 +20,9 @@ test("constant-distance inset of a convex face creates a valid ring",()=>{
  assert.equal(result.faces.length,10);
  assert.equal(audit.closed,true);
  const inner=result.faces.at(-1).map(i=>result.positions[i]);
- assert.ok(Math.abs(inner[0][0])<1e-8);
- assert.ok(Math.abs(inner[0][2]-.75)<1e-8);
+ assert.ok(Math.abs(inner[0][0]+.75)<1e-8);
+ assert.ok(Math.abs(inner[0][1]+.75)<1e-8);
+ assert.ok(Math.abs(inner[0][2]-1)<1e-8);
 });
 test("inset rejects collapsed offsets without mutating source",()=>{
  const source=box(),before=structuredClone(source);
