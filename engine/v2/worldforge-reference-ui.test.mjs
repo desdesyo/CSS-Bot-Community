@@ -10,10 +10,13 @@ const materialAuthoring=readFileSync(new URL('./worldforge-material-authoring.mj
 const booleanCsg=readFileSync(new URL('./worldforge-boolean-csg.mjs',import.meta.url),'utf8');
 const diamond=readFileSync(new URL('./worldforge-diamond-fork.mjs',import.meta.url),'utf8');
 test('reference UI exposes natural-language semantic task planning without JSON authoring',()=>{
- assert.match(html,/worldforge-semantic-task-planner\.mjs\?v=1-semantic-planner/);
+ assert.match(html,/worldforge-semantic-task-planner\.mjs\?v=2-asset-brief/);
  for(const id of ['worldForgeNaturalTaskInput','worldForgeNaturalTaskRun','worldForgeNaturalTaskOutput'])assert.match(html,new RegExp('id="'+id+'"'));
  assert.match(html,/planWorldForgeTask\(description,\{knownTargets\}\)/);
  assert.match(html,/requiresConfirmation/);
+ assert.match(html,/plan.status==='understood'&&plan.brief/);
+ assert.match(html,/ЗАПРОС ПОНЯТ/);
+ assert.match(html,/brief.readiness/);
  assert.match(html,/window\.worldForgeCommandCenter\.execute\(plan\.command\)/);
 });
 test('reference UI exposes automatic photo-to-3D action',()=>{

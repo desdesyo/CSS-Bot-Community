@@ -4,6 +4,7 @@ import {
   getWorldForgeCommandTemplate,
   validateWorldForgeCommand
 } from "./worldforge-command-database.mjs";
+import {understandWorldForgeRequest} from "./worldforge-request-understanding.mjs";
 
 const RULES = [
   { id:"inspect", op:"MODEL.INSPECT", words:["осмотр","осмотри","покажи модель","что за модель","inspect model","inspect scene"] },
@@ -87,6 +88,11 @@ export function planWorldForgeTask(description, context={}) {
   if (typeof description!=="string" || !description.trim()) return missing("Опиши, что нужно сделать с моделью.","unknown");
   const parts = splitTaskSequence(description);
   if (parts.length > 1) return planSequence(parts, context);
+  const assetBrief = understandWorldForgeRequest(description);
+  if (assetBrief) return result("understood", {
+    intent:"asset-creation", brief:assetBrief,
+    explanation:"Понято как запрос на создание 3D-ассета. Сначала формируется проверяемое визуальное ТЗ; геометрия не создаётся, пока не собраны и не проверены референсы."
+  });
   const text=normalize(description);
   const rule=RULES.find(item=>includesAny(text,item.words));
   if (!rule) return result("unsupported",{intent:"unknown",explanation:"Не удалось уверенно сопоставить описание с реализованной операцией. Ничего не изменено."});
