@@ -4,16 +4,16 @@ const normalize = value => String(value ?? "").toLocaleLowerCase("ru-RU").replac
 const has = (text, patterns) => patterns.some(pattern => pattern.test(text));
 
 const OBJECTS = [
-  { id:"shotgun", label:"Дробовик", patterns:[/\bдробовик\w*\b/i,/\bshotgun\b/i] },
-  { id:"rifle", label:"Винтовка", patterns:[/\bвинтовк\w*\b/i,/\brifle\b/i] },
-  { id:"pistol", label:"Пистолет", patterns:[/\bпистолет\w*\b/i,/\bpistol\b/i] },
-  { id:"knife", label:"Нож", patterns:[/\bнож\w*\b/i,/\bknife\b/i] },
-  { id:"vehicle", label:"Транспорт", patterns:[/\bмашин\w*\b/i,/\bавтомобил\w*\b/i,/\bvehicle\b/i,/\bcar\b/i] },
-  { id:"building", label:"Здание", patterns:[/\bдом\w*\b/i,/\bздани\w*\b/i,/\bbuilding\b/i,/\bhouse\b/i] }
+  { id:"shotgun", label:"Дробовик", patterns:[/дробовик[а-яё]*/i,/shotgun/i] },
+  { id:"rifle", label:"Винтовка", patterns:[/винтовк[а-яё]*/i,/rifle/i] },
+  { id:"pistol", label:"Пистолет", patterns:[/пистолет[а-яё]*/i,/pistol/i] },
+  { id:"knife", label:"Нож", patterns:[/нож[а-яё]*/i,/knife/i] },
+  { id:"vehicle", label:"Транспорт", patterns:[/машин[а-яё]*/i,/автомобил[а-яё]*/i,/vehicle/i,/car/i] },
+  { id:"building", label:"Здание", patterns:[/дом[а-яё]*/i,/здани[а-яё]*/i,/building/i,/house/i] }
 ];
 
 const STYLE_REFERENCES = [
-  { id:"days-gone", label:"Days Gone", patterns:[/\bdays\s*gone\b/i,/дэйс\s*гон\w*/i] }
+  { id:"days-gone", label:"Days Gone", patterns:[/\bdays\s*gone\b/i,/дэйс\s*гон[а-яё]*/i] }
 ];
 
 export function understandWorldForgeRequest(request) {
