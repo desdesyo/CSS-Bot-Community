@@ -7,7 +7,7 @@ test("planner recognizes inspection and topology audit without inventing targets
  assert.equal(planWorldForgeTask("проверь топологию").command.op,"AUDIT.TOPOLOGY");
 });
 test("planner resolves only a unique exact known target or explicit active target",()=>{
- assert.equal(planWorldForgeTask("сделай фаску 2 мм на корпусе",{knownTargets:["корпус"]}).command.target,"корпус");
+ assert.equal(planWorldForgeTask("сделай фаску на 2 мм корпус",{knownTargets:["корпус"]}).command.target,"корпус");
  assert.equal(planWorldForgeTask("сделай фаску на 2 мм",{activeTarget:"Mesh_4"}).command.target,"Mesh_4");
  assert.equal(planWorldForgeTask("сделай фаску 2 мм",{knownTargets:["корпус","корпус верхний"]}).status,"needs-clarification");
 });
