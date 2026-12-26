@@ -3,7 +3,9 @@ on:
   pull_request:
     paths:
       - 'engine/v2/worldforge-semantic-task-planner.mjs'
+      - 'engine/v2/worldforge-request-understanding.mjs'
       - 'engine/v2/worldforge-semantic-task-planner.test.mjs'
+      - 'engine/v2/worldforge-request-understanding.test.mjs'
       - 'engine/v2/worldforge-command-database.mjs'
       - 'tools/worldforge-selective-tests.mjs'
       - '.github/workflows/worldforge-semantic-task-planner.yml'
@@ -28,6 +30,6 @@ jobs:
         with:
           node-version: 22
       - name: Syntax
-        run: node --check engine/v2/worldforge-semantic-task-planner.mjs
+        run: node --check engine/v2/worldforge-semantic-task-planner.mjs && node --check engine/v2/worldforge-request-understanding.mjs
       - name: Semantic planner tests
-        run: node --test engine/v2/worldforge-semantic-task-planner.test.mjs engine/v2/worldforge-command-database.test.mjs
+        run: node --test engine/v2/worldforge-semantic-task-planner.test.mjs engine/v2/worldforge-request-understanding.test.mjs engine/v2/worldforge-command-database.test.mjs
