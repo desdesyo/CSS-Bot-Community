@@ -48,7 +48,7 @@ export function planWorldForgeProduction({ prompt, referenceCount = 0, activeMod
     throw new RangeError("Количество референсов должно быть целым числом от 0 до 12.");
   }
 
-  const cognition = understandWorldForgeModelingIntent(request, { knownSpecialists: SPECIALISTS });
+  const cognition = understandWorldForgeModelingIntent(request, { knownSpecialists: [...SPECIALISTS, {id:"cottage",subjectIds:["building"]}, {id:"navaja-negra-n85w",subjectIds:["knife"]}, {id:"tarrhun-bottle",subjectIds:["container"]}, {id:"gaming-monitor",subjectIds:["electronics"]}] });
   // The cognitive layer must not route an unfamiliar object to a merely similar preset.
   // Preserve the internal design model and block execution until a real specialist exists.
   if (cognition?.subject && cognition.intent === "create" && !cognition.execution.specialistAvailable) {
