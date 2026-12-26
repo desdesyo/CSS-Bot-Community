@@ -53,7 +53,7 @@ export function planWorldForgeTask(description, context={}) {
   if (rule.id==="inspect") return ready(rule.op,{op:rule.op},"Осмотреть сцену и вернуть фактическое состояние.");
   if (rule.id==="audit") {
     const target=resolveTarget(text,context);
-    return ready(rule.op,{op:rule.op,...(target?{target}:{})},"Проверить топологию; без указанной цели исполнитель должен использовать текущую модель.");
+    return ready(rule.op,{op:rule.op,target:target||"all"},"Проверить топологию всей модели или явно названной детали.");
   }
   if (rule.id==="restore" || rule.id==="bevel" || rule.id==="extrude" || rule.id==="inset") {
     const target=resolveTarget(text,context);
