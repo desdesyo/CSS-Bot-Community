@@ -8,7 +8,7 @@ test("planner recognizes inspection and topology audit without inventing targets
 });
 test("planner resolves only a unique exact known target or explicit active target",()=>{
  assert.equal(planWorldForgeTask("сделай фаску 2 мм на корпусе",{knownTargets:["корпус"]}).command.target,"корпус");
- assert.equal(planWorldForgeTask("сделай фаску 2 мм",{activeTarget:"Mesh_4"}).command.target,"Mesh_4");
+ assert.equal(planWorldForgeTask("сделай фаску на 2 мм",{activeTarget:"Mesh_4"}).command.target,"Mesh_4");
  assert.equal(planWorldForgeTask("сделай фаску 2 мм",{knownTargets:["корпус","корпус верхний"]}).status,"needs-clarification");
 });
 test("planner converts metric units and creates only validated bevel commands",()=>{
