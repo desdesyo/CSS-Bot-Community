@@ -46,9 +46,9 @@ function missing(question, intent, extra={}) {
 /** Plan one natural-language request. Context may provide activeTarget, knownTargets,
  * selectedFaces, selectedFace, or selectedPart. No scene mutation occurs here. */
 function splitTaskSequence(description) {
-  return String(description).replace(/\\r/g, "")
-    .split(/(?:;|\\n|\\s+(?:затем|потом|после\\s+этого|then|after\\s+that)\\s+)/i)
-    .map(part => part.trim().replace(/^(?:и|and)\\s+/i, ""))
+  return String(description).replace(/\r/g, "")
+    .split(/(?:;|\n|\s+(?:затем|потом|после\s+этого|then|after\s+that)\s+)/i)
+    .map(part => part.trim().replace(/^(?:и|and)\s+/i, ""))
     .filter(Boolean);
 }
 
