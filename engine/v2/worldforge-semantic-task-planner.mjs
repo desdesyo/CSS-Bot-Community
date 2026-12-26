@@ -15,10 +15,10 @@ const RULES = [
   { id:"select", op:"PART.SELECT", words:["выбери","выдели","select"] }
 ];
 
-const normalize = value => String(value ?? "").toLocaleLowerCase("ru").replace(/ё/g,"е").replace(/[\\s,;.!?]+/g," ").trim();
+const normalize = value => String(value ?? "").toLocaleLowerCase("ru").replace(/ё/g,"е").replace(/[\s,;.!?]+/g," ").trim();
 const includesAny = (text, words) => words.some(word => text.includes(normalize(word)));
 const numberWithUnit = text => {
-  const match = /(?:на|глубиной|шириной|расстоянием|distance|width)\\s*([+-]?\\d+(?:[.,]\\d+)?)\\s*(мм|millimeters?|millimetres?|см|сантиметр(?:а|ов)?|cm|м|метр(?:а|ов)?|m)?/i.exec(text);
+  const match = /(?:на|глубиной|шириной|расстоянием|distance|width)\s*([+-]?\d+(?:[.,]\d+)?)\s*(мм|millimeters?|millimetres?|см|сантиметр(?:а|ов)?|cm|м|метр(?:а|ов)?|m)?/i.exec(text);
   if (!match) return null;
   let value = Number(match[1].replace(",","."));
   const unit = (match[2]||"").toLowerCase();
