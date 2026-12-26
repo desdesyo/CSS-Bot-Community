@@ -67,6 +67,10 @@ html.picker-only #inspectionPanel{display:flex!important}
 <summary style="cursor:pointer;color:#a8e7d9;font-weight:850">WORLD FORGE COMMAND CENTER · ПОСТОЯННАЯ БАЗА КОМАНД v1</summary>
 <p class="learning-note">Команды типизированы и выполняются модельером напрямую. Имена деталей и групп сохраняются отдельно для каждой модели. Все координаты — в единицах сцены (по умолчанию метры); положение задаётся XYZ, поворот — в градусах, масштаб — коэффициентами. Неизвестные и неподдерживаемые операции блокируются, без подмены похожими действиями.</p>
 <div id="worldForgeCommandCapabilities" class="hint">Загрузка базы команд…</div>
+<label for="worldForgeNaturalTaskInput">ОПИШИ ЗАДАЧУ ОБЫЧНЫМИ СЛОВАМИ</label>
+<textarea id="worldForgeNaturalTaskInput" rows="3" placeholder="Например: скругли корпус на 2 мм; проверь топологию; восстанови геометрию детали"></textarea>
+<button id="worldForgeNaturalTaskRun" class="primary" type="button">ПОНЯТЬ И ВЫПОЛНИТЬ</button>
+<pre id="worldForgeNaturalTaskOutput" class="hint" style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:200px;overflow:auto">Ожидает описание задачи. Неоднозначные команды будут остановлены, изменения требуют подтверждения.</pre>
 <label for="worldForgeCommandInput">КОМАНДА · JSON</label>
 <textarea id="worldForgeCommandInput" rows="5" spellcheck="false" placeholder='{"op":"MODEL.INSPECT"}'></textarea>
 <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px"><button id="worldForgeExecuteCommand" class="primary" type="button">ВЫПОЛНИТЬ КОМАНДУ</button><button id="worldForgeShowTemplates" type="button">ПОКАЗАТЬ ШАБЛОНЫ</button><button id="worldForgeShowParts" type="button">КАТАЛОГ ДЕТАЛЕЙ</button><button id="worldForgeListParts" type="button">СПИСОК РАЗМЕЧЕННЫХ ДЕТАЛЕЙ</button></div>
@@ -128,6 +132,7 @@ import {createWorldForgeProject,createIndexedDbWorldForgeProjectStore} from "./w
 import {resolveSemanticComponent,semanticSurfaceFrame,scaleForSemanticDimensions,createSemanticModelIndex,createSemanticChangeRecord,validateSemanticFrame} from "./worldforge-semantic-model.mjs?v=4";
 import {buildWorldForgeLearningBrief,createWorldForgeLearningStore,evaluateWorldForgeLearning,getWorldForgeReferenceCase,WORLD_FORGE_REFERENCE_CASES,WORLD_FORGE_LEARNING_RULES} from './worldforge-learning-system.mjs?v=20261204-learning1';
 import {WORLDFORGE_COMMAND_SCHEMA,WORLDFORGE_COMMAND_DB_VERSION,WORLDFORGE_PART_CATALOG,WORLDFORGE_COMMAND_TEMPLATES,WORLDFORGE_COMMAND_CAPABILITIES,getWorldForgeCommandTemplate,validateWorldForgeCommand,createWorldForgeCommandManifest,worldForgeModelVectorToLocal,worldForgeModelScaleToLocal} from "./worldforge-command-database.mjs?v=21-topology-restore";
+import {planWorldForgeTask} from "./worldforge-semantic-task-planner.mjs?v=1-semantic-planner";
 
 const $=id=>document.getElementById(id),trace=$('trace'),ctx=trace.getContext('2d'),status=$('status'),B=window.BABYLON;
 let worldForgeLearningStorePromise=null,worldForgeFeedbackCache=[];
@@ -1484,6 +1489,19 @@ window.worldForgeCommandCenter=Object.freeze({
  listGroups:()=>worldForgeCommandManifest().groups
 });
 $('worldForgeCommandCapabilities').textContent='База '+WORLDFORGE_COMMAND_DB_VERSION+' · '+WORLDFORGE_COMMAND_TEMPLATES.length+' шаблонов · реализовано '+Object.values(WORLDFORGE_COMMAND_CAPABILITIES).filter(item=>item.status==='implemented').length+' команд · заблокированные операции не имитируются.';
+$('worldForgeNaturalTaskRun').addEventListener('click',async()=>{
+ const output=$('worldForgeNaturalTaskOutput'),description=$('worldForgeNaturalTaskInput').value;
+ try{
+  let knownTargets=[];
+  try{knownTargets=worldForgeCommandPartRecords().flatMap(part=>[part.id,part.label,part.meshName,...part.aliases].filter(value=>typeof value==='string'&&value.trim()));}catch{}
+  knownTargets=[...new Set(knownTargets)];
+  const plan=planWorldForgeTask(description,{knownTargets});
+  if(plan.status!=='ready'){output.textContent=JSON.stringify(plan,null,2);return;}
+  if(plan.requiresConfirmation&&!window.confirm('Модельер подготовил изменяющую геометрию команду:\n'+JSON.stringify(plan.command,null,2)+'\n\nВыполнить её?')){output.textContent='План отменён. Геометрия не изменена.\n'+JSON.stringify(plan,null,2);return;}
+  const execution=await window.worldForgeCommandCenter.execute(plan.command);
+  output.textContent=JSON.stringify({plan,execution},null,2);
+ }catch(error){output.textContent='ЗАДАЧА ОСТАНОВЛЕНА\\n'+(error?.message||String(error));}
+});
 $('worldForgeExecuteCommand').addEventListener('click',async()=>{
  const output=$('worldForgeCommandOutput');try{const command=JSON.parse($('worldForgeCommandInput').value);const result=await executeWorldForgeCommand(command);output.textContent=JSON.stringify(result,null,2);if(result.ok===false)output.textContent='ЧАСТИЧНО ВЫПОЛНЕНО\n'+output.textContent;}catch(error){output.textContent='КОМАНДА ОТКЛОНЕНА\n'+(error?.message||String(error));}
 });
