@@ -59,7 +59,7 @@ test("known specialist is required before a creation plan is considered executab
  assert.equal(intent.execution.specialistAvailable,false);
  const shotgun=understandWorldForgeModelingIntent("Создай дробовик",{knownSpecialists:["shotgun"]});
  assert.equal(shotgun.execution.specialistAvailable,true);
- assert.ok(shotgun.execution.blockers.includes("missing-modeling-skills"));
+ assert.equal(shotgun.execution.ready,true);
 });
 
 test("ambiguous multiple subjects are preserved as ambiguity instead of selecting the first match",()=>{
