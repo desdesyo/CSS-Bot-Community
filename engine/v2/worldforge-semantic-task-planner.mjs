@@ -45,8 +45,48 @@ function missing(question, intent, extra={}) {
 
 /** Plan one natural-language request. Context may provide activeTarget, knownTargets,
  * selectedFaces, selectedFace, or selectedPart. No scene mutation occurs here. */
+function splitTaskSequence(description) {
+  return String(description).replace(/\\r/g, "")
+    .split(/(?:;|\\n|\\bзатем\\b|\\bпотом\\b|\\bпосле этого\\b|\\bthen\\b|\\bafter that\\b)/i)
+    .map(part => part.trim().replace(/^(?:и|and)\\s+/i, ""))
+    .filter(Boolean);
+}
+
+function planSequence(parts, context) {
+  if (parts.length > 8) return result("unsupported", {
+    intent:"sequence", explanation:"Одна последовательность ограничена 8 шагами. Ничего не изменено."
+  });
+  const plans = parts.map(description => ({description, plan:planWorldForgeTask(description, context)}));
+  const blocked = plans.findIndex(item => item.plan.status !== "ready");
+  if (blocked !== -1) {
+    const item = plans[blocked];
+    return result(item.plan.status, {
+      intent:"sequence", stepIndex:blocked + 1, stepDescription:item.description,
+      questions:item.plan.questions, candidateOperation:item.plan.candidateOperation,
+      explanation:item.plan.explanation || `Последовательность остановлена на шаге ${blocked + 1}. Ничего не выполнено.`
+    });
+  }
+  const commands = plans.map(item => structuredClone(item.plan.command));
+  let validation;
+  try {
+    validation = validateWorldForgeCommand({op:"BATCH.RUN", commands});
+  } catch (error) {
+    return result("unsupported", {intent:"sequence", explanation:`Последовательность отклонена проверкой команд: ${error.message}. Ничего не выполнено.`});
+  }
+  const mutates = plans.some(item => item.plan.mutates);
+  return result("ready", {
+    intent:"BATCH.RUN", command:{op:"BATCH.RUN",commands}, validation,
+    mutates, requiresConfirmation:mutates,
+    steps:plans.map((item,index)=>({index:index+1,description:item.description,operation:item.plan.command.op,mutates:item.plan.mutates})),
+    explanation:`Подготовлена последовательность из ${plans.length} шагов. Все команды проверены до выполнения; при ошибке пакет должен остановиться.`
+  });
+}
+
+/** Plan one natural-language request or an explicit ordered sequence. */
 export function planWorldForgeTask(description, context={}) {
   if (typeof description!=="string" || !description.trim()) return missing("Опиши, что нужно сделать с моделью.","unknown");
+  const parts = splitTaskSequence(description);
+  if (parts.length > 1) return planSequence(parts, context);
   const text=normalize(description);
   const rule=RULES.find(item=>includesAny(text,item.words));
   if (!rule) return result("unsupported",{intent:"unknown",explanation:"Не удалось уверенно сопоставить описание с реализованной операцией. Ничего не изменено."});
