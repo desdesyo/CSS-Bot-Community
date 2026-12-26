@@ -10,10 +10,10 @@ const unique = values => [...new Set(values)];
 
 const SUBJECTS = [
   { id:"shotgun", label:"Дробовик", domain:"hard-surface-prop", patterns:[/дробовик[а-яё]*/i,/shotgun/i] },
-  { id:"p90", label:"P90", domain:"hard-surface-prop", patterns:[/\\bp[ -]?90\\b/i,/пи[ -]?90/i] },
-  { id:"tec9", label:"TEC-9", domain:"hard-surface-prop", patterns:[/\\btec[ -]?9\\b/i,/тек[ -]?9/i] },
-  { id:"ak74", label:"АК-74", domain:"hard-surface-prop", patterns:[/\\bak[ -]?74\\b/i,/ак[ -]?74/i] },
-  { id:"mp5a3-r4", label:"MP5A3", domain:"hard-surface-prop", patterns:[/\\bmp5(?:a3)?\\b/i,/мп5/i] },
+  { id:"p90", label:"P90", domain:"hard-surface-prop", patterns:[/\bp[ -]?90\b/i,/пи[ -]?90/i] },
+  { id:"tec9", label:"TEC-9", domain:"hard-surface-prop", patterns:[/\btec[ -]?9\b/i,/тек[ -]?9/i] },
+  { id:"ak74", label:"АК-74", domain:"hard-surface-prop", patterns:[/\bak[ -]?74\b/i,/ак[ -]?74/i] },
+  { id:"mp5a3-r4", label:"MP5A3", domain:"hard-surface-prop", patterns:[/\bmp5(?:a3)?\b/i,/мп5/i] },
   { id:"rifle", label:"Винтовка", domain:"hard-surface-prop", patterns:[/винтовк[а-яё]*/i,/rifle/i] },
   { id:"pistol", label:"Пистолет", domain:"hard-surface-prop", patterns:[/пистолет[а-яё]*/i,/pistol/i] },
   { id:"knife", label:"Нож", domain:"hard-surface-prop", patterns:[/нож[а-яё]*/i,/knife/i] },
@@ -133,7 +133,7 @@ export function understandWorldForgeModelingIntent(request,{availableSkills=null
   const features=FEATURE_RULES.filter(item=>matches(text,item.patterns)).map(item=>item.id);
   const materials=MATERIAL_RULES.filter(item=>matches(text,item.patterns)).map(item=>item.id);
   const domain=classifyDomain(subject,text);
-  const operation=matches(text,[/фаск[а-яё]*/i,/bevel/i,/экструд[а-яё]*/i,/extrude/i,/инсет/i,/\\binset\\b/i,/зеркал[а-яё]*/i,/\\bmirror\\b/i,/субдив/i,/subdivision/i,/ремеш/i,/remesh/i]);
+  const operation=matches(text,[/фаск[а-яё]*/i,/bevel/i,/экструд[а-яё]*/i,/extrude/i,/инсет/i,/\binset\b/i,/зеркал[а-яё]*/i,/\bmirror\b/i,/субдив/i,/subdivision/i,/ремеш/i,/remesh/i]);
   const modify=operation||matches(text,[/измени[а-яё]*/i,/исправ[а-яё]*/i,/добав[а-яё]*/i,/убери[а-яё]*/i,/замени[а-яё]*/i,/modify/i,/edit/i,/change/i,/remove/i,/add/i]);
   const inspect=matches(text,[/проверь[а-яё]*/i,/осмотр[а-яё]*/i,/аудит[а-яё]*/i,/inspect/i,/audit/i,/review/i]);
   const create=!modify&&!inspect&&(matches(text,[/созда[а-яё]*/i,/сдела[а-яё]*/i,/смоделир[а-яё]*/i,/постро[а-яё]*/i,/изготов[а-яё]*/i,/нарису[а-яё]*/i,/create/i,/make/i,/model/i,/build/i])||styles.length>0||references.length>0);
