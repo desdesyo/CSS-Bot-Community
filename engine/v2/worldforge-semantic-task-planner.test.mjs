@@ -76,3 +76,14 @@ test("sequence planner limits size and preserves explicit order",()=>{
  const plan=planWorldForgeTask("проверь топологию, затем осмотри модель");
  assert.deepEqual(plan.command.commands.map(item=>item.op),["AUDIT.TOPOLOGY","MODEL.INSPECT"]);
 });
+
+
+test("natural-language visual asset request becomes a semantic brief instead of unsupported command",()=>{
+ const plan=planWorldForgeTask("реалистичный дробовик как из кино или игры day's gone");
+ assert.equal(plan.status,"understood");
+ assert.equal(plan.intent,"asset-creation");
+ assert.equal(plan.brief.subject.id,"shotgun");
+ assert.equal(plan.brief.visualReference.id,"days-gone");
+ assert.equal(plan.command,undefined);
+ assert.match(plan.explanation,/визуальное ТЗ/);
+});
