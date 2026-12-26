@@ -21,7 +21,8 @@ test("planner converts metric units and creates only validated bevel commands",(
 test("planner requests missing targets and dimensions instead of guessing",()=>{
  assert.equal(planWorldForgeTask("сделай фаску 2 мм").status,"needs-clarification");
  assert.equal(planWorldForgeTask("сделай фаску на корпусе",{knownTargets:["корпус"]}).status,"needs-clarification");
- assert.equal(planWorldForgeTask("сделай что-нибудь красивое").status,"unsupported");
+ assert.equal(planWorldForgeTask("сделай что-нибудь красивое").status,"understood");
+ assert.ok(planWorldForgeTask("сделай что-нибудь красивое").cognition.execution.blockers.includes("unresolved-subject"));
 });
 test("extrude and inset require explicit selected topology",()=>{
  assert.equal(planWorldForgeTask("экструдируй на 3 см корпус",{knownTargets:["корпус"]}).status,"needs-clarification");
@@ -84,6 +85,8 @@ test("natural-language visual asset request becomes a semantic brief instead of 
  assert.equal(plan.intent,"asset-creation");
  assert.equal(plan.brief.subject.id,"shotgun");
  assert.equal(plan.brief.visualReference.id,"days-gone");
+ assert.equal(plan.cognition.subject.id,"shotgun");
+ assert.equal(plan.cognition.execution.ready,false);
  assert.equal(plan.command,undefined);
  assert.match(plan.explanation,/визуальное ТЗ/);
 });
