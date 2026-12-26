@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {validateWorldForgeCommand,getWorldForgeCommandTemplate,WORLDFORGE_COMMAND_CAPABILITIES} from "./worldforge-command-database.mjs";
 
 test("shared-topology commands are discoverable and routed to the native topology backend",()=>{
- for(const op of ["GEOMETRY.TOPOLOGY.EXTRUDE","GEOMETRY.TOPOLOGY.INSET"]){
+ for(const op of ["GEOMETRY.TOPOLOGY.EXTRUDE","GEOMETRY.TOPOLOGY.INSET","GEOMETRY.TOPOLOGY.RESTORE"]){
   assert.equal(WORLDFORGE_COMMAND_CAPABILITIES[op]?.backend,"worldforge-shared-topology");
   assert.ok(getWorldForgeCommandTemplate(op));
  }
@@ -17,4 +17,8 @@ test("constant-distance inset rejects invalid face or offset",()=>{
  assert.equal(validateWorldForgeCommand({op:"GEOMETRY.TOPOLOGY.INSET",target:"receiver",face:0,distance:.02}).ok,true);
  assert.throws(()=>validateWorldForgeCommand({op:"GEOMETRY.TOPOLOGY.INSET",target:"receiver",face:-1,distance:.02}),/Inset/);
  assert.throws(()=>validateWorldForgeCommand({op:"GEOMETRY.TOPOLOGY.INSET",target:"receiver",face:0,distance:0}),/Inset/);
+});
+
+test("snapshot restore command is exposed without additional parameters",()=>{
+ assert.equal(validateWorldForgeCommand({op:"GEOMETRY.TOPOLOGY.RESTORE",target:"receiver"}).ok,true);
 });
