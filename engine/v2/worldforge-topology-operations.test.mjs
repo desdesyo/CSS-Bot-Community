@@ -5,8 +5,8 @@ import {extrudeTopologyRegion,insetTopologyFace,auditTopologyMesh} from "./world
 const box=()=>({revision:1,positions:[[-1,-1,-1],[1,-1,-1],[1,1,-1],[-1,1,-1],[-1,-1,1],[1,-1,1],[1,1,1],[-1,1,1]],faces:[[0,3,2,1],[4,5,6,7],[0,1,5,4],[1,2,6,5],[2,3,7,6],[3,0,4,7]]});
 test("adjacent face-region extrusion shares top vertices and omits internal walls",()=>{
  const source=box(),result=extrudeTopologyRegion(source,[1,2],.5),audit=auditTopologyMesh(result);
- assert.equal(result.positions.length,12);
- assert.equal(result.faces.length,10);
+ assert.equal(result.positions.length,14);
+ assert.equal(result.faces.length,12);
  assert.equal(audit.closed,true);
  assert.equal(source.positions.length,8);
 });
