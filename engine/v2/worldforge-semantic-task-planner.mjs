@@ -62,7 +62,7 @@ function planSequence(parts, context) {
   const blocked = plans.findIndex(item => item.plan.status !== "ready");
   if (blocked !== -1) {
     const item = plans[blocked];
-    return result(item.plan.status, {
+    return result(item.plan.status === "understood" ? "unsupported" : item.plan.status, {
       intent:"sequence", stepIndex:blocked + 1, stepDescription:item.description,
       questions:item.plan.questions, candidateOperation:item.plan.candidateOperation,
       explanation:item.plan.explanation || `Последовательность остановлена на шаге ${blocked + 1}. Ничего не выполнено.`
