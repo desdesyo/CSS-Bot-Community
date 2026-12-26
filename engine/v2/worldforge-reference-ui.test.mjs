@@ -14,9 +14,10 @@ test('reference UI exposes natural-language semantic task planning without JSON 
  for(const id of ['worldForgeNaturalTaskInput','worldForgeNaturalTaskRun','worldForgeNaturalTaskOutput'])assert.match(html,new RegExp('id="'+id+'"'));
  assert.match(html,/planWorldForgeTask\(description,\{knownTargets\}\)/);
  assert.match(html,/requiresConfirmation/);
- assert.match(html,/plan.status==='understood'&&plan.brief/);
- assert.match(html,/ЗАПРОС ПОНЯТ/);
- assert.match(html,/brief.readiness/);
+ assert.match(html,/plan.status==='understood'&&plan.cognition/);
+ assert.match(html,/await runWorldForgeProductionAgent\(\)/);
+ assert.doesNotMatch(html,/ЗАПРОС ПОНЯТ/);
+ assert.doesNotMatch(html,/brief\.readiness/);
  assert.match(html,/window\.worldForgeCommandCenter\.execute\(plan\.command\)/);
 });
 test('reference UI exposes automatic photo-to-3D action',()=>{
