@@ -1494,7 +1494,7 @@ $('worldForgeNaturalTaskRun').addEventListener('click',async()=>{
  try{
   let knownTargets=[];
   try{knownTargets=worldForgeCommandPartRecords().flatMap(part=>[part.id,part.label,part.meshName,...part.aliases].filter(value=>typeof value==='string'&&value.trim()));}catch{}
-  knownTargets=[...new Set(knownTargets)];
+  knownTargets=[...new Map(knownTargets.map(value=>[value.toLocaleLowerCase('ru-RU').replace(/ё/g,'е'),value])).values()];
   const plan=planWorldForgeTask(description,{knownTargets});
   if(plan.status!=='ready'){output.textContent=JSON.stringify(plan,null,2);return;}
   if(plan.requiresConfirmation&&!window.confirm('Модельер подготовил изменяющую геометрию команду:\n'+JSON.stringify(plan.command,null,2)+'\n\nВыполнить её?')){output.textContent='План отменён. Геометрия не изменена.\n'+JSON.stringify(plan,null,2);return;}
