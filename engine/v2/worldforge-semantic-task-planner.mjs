@@ -47,7 +47,7 @@ function missing(question, intent, extra={}) {
  * selectedFaces, selectedFace, or selectedPart. No scene mutation occurs here. */
 function splitTaskSequence(description) {
   return String(description).replace(/\\r/g, "")
-    .split(/(?:;|\\n|\\bзатем\\b|\\bпотом\\b|\\bпосле этого\\b|\\bthen\\b|\\bafter that\\b)/i)
+    .split(/(?:;|\\n|\\s+(?:затем|потом|после\\s+этого|then|after\\s+that)\\s+)/i)
     .map(part => part.trim().replace(/^(?:и|and)\\s+/i, ""))
     .filter(Boolean);
 }
