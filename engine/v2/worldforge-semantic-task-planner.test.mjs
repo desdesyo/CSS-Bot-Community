@@ -88,5 +88,5 @@ test("natural-language visual asset request becomes a semantic brief instead of 
  assert.equal(plan.cognition.subject.id,"shotgun");
  assert.equal(plan.cognition.execution.ready,false);
  assert.equal(plan.command,undefined);
- assert.match(plan.explanation,/визуальное ТЗ/);
+ assert.match(plan.explanation,/internal modeling cognition/);
 });
