@@ -122,12 +122,12 @@ import {buildVoxelRemeshGeometry} from './worldforge-voxel-remesh.mjs?v=1';
 import {buildSdfRemeshGeometry} from './worldforge-sdf-remesh.mjs?v=1';
 import {buildQuadRemeshGeometry} from './worldforge-quad-remesh.mjs?v=1';
 import {buildBooleanGeometry} from './worldforge-boolean-csg.mjs?v=1';
-import {applyTopologyCommand} from './worldforge-topology-babylon-adapter.mjs?v=1';
+import {applyTopologyCommand,restoreTopologySnapshot} from './worldforge-topology-babylon-adapter.mjs?v=2-restore';
 import {createMfgLiveModifierStack} from './worldforge-mfg-live-modifiers.mjs?v=2-region-deform';
 import {createWorldForgeProject,createIndexedDbWorldForgeProjectStore} from "./worldforge-project-store.mjs?v=1";
 import {resolveSemanticComponent,semanticSurfaceFrame,scaleForSemanticDimensions,createSemanticModelIndex,createSemanticChangeRecord,validateSemanticFrame} from "./worldforge-semantic-model.mjs?v=4";
 import {buildWorldForgeLearningBrief,createWorldForgeLearningStore,evaluateWorldForgeLearning,getWorldForgeReferenceCase,WORLD_FORGE_REFERENCE_CASES,WORLD_FORGE_LEARNING_RULES} from './worldforge-learning-system.mjs?v=20261204-learning1';
-import {WORLDFORGE_COMMAND_SCHEMA,WORLDFORGE_COMMAND_DB_VERSION,WORLDFORGE_PART_CATALOG,WORLDFORGE_COMMAND_TEMPLATES,WORLDFORGE_COMMAND_CAPABILITIES,getWorldForgeCommandTemplate,validateWorldForgeCommand,createWorldForgeCommandManifest,worldForgeModelVectorToLocal,worldForgeModelScaleToLocal} from "./worldforge-command-database.mjs?v=20-shared-topology";
+import {WORLDFORGE_COMMAND_SCHEMA,WORLDFORGE_COMMAND_DB_VERSION,WORLDFORGE_PART_CATALOG,WORLDFORGE_COMMAND_TEMPLATES,WORLDFORGE_COMMAND_CAPABILITIES,getWorldForgeCommandTemplate,validateWorldForgeCommand,createWorldForgeCommandManifest,worldForgeModelVectorToLocal,worldForgeModelScaleToLocal} from "./worldforge-command-database.mjs?v=21-topology-restore";
 
 const $=id=>document.getElementById(id),trace=$('trace'),ctx=trace.getContext('2d'),status=$('status'),B=window.BABYLON;
 let worldForgeLearningStorePromise=null,worldForgeFeedbackCache=[];
@@ -1399,10 +1399,10 @@ async function executeWorldForgeCommand(command,{nested=false}={}){
   invalidateMfgDerivedEvidence('command transform');refreshMfgMethodPanel();
   return {ok:true,transformed:targets.map(mesh=>mesh.name),mode,space,coordinateFrame:frame,transforms:inspectWorldForgeCommandMeshes(targets)};
  }
- if(op==='GEOMETRY.TOPOLOGY.EXTRUDE'||op==='GEOMETRY.TOPOLOGY.INSET'){
+ if(op==='GEOMETRY.TOPOLOGY.EXTRUDE'||op==='GEOMETRY.TOPOLOGY.INSET'||op==='GEOMETRY.TOPOLOGY.RESTORE'){
   const targets=resolveWorldForgeCommandTargets(command.target);if(targets.length!==1)throw new Error(op+' требует ровно один активный mesh.');
   assertWorldForgeCommandGeometryStage();
-  const result=applyTopologyCommand(B,targets[0],command);
+  const result=op==='GEOMETRY.TOPOLOGY.RESTORE'?restoreTopologySnapshot(B,targets[0]):applyTopologyCommand(B,targets[0],command);
   invalidateMfgDerivedEvidence('shared topology '+op);refreshMfgMethodPanel();
   return {...result,command:op,target:targets[0].name};
  }
