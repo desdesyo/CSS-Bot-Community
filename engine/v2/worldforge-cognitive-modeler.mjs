@@ -51,7 +51,7 @@ const FEATURE_RULES = [
   { id:"dirty", patterns:[/гряз[а-яё]*/i,/пыль[а-яё]*/i,/muddy/i,/dirty/i,/dusty/i] },
   { id:"organic", patterns:[/органич[а-яё]*/i,/естествен[а-яё]*/i,/organic/i,/natural/i] },
   { id:"modular", patterns:[/модульн[а-яё]*/i,/сборн[а-яё]*/i,/modular/i] },
-  { id:"hollow", patterns:[/пол(?:ый|ая|ое|ые)/i,/внутренн[а-яё]*\s+полост/i,/hollow/i] },
+  { id:"hollow", patterns:[/пол(?:ый|ая|ое|ые)|полост[а-яё]*/i,/внутренн[а-яё]*\s+полост/i,/hollow/i] },
   { id:"transparent", patterns:[/прозрачн[а-яё]*/i,/стеклян[а-яё]*/i,/transparent/i,/glass/i] },
   { id:"repeated", patterns:[/повторяющ[а-яё]*/i,/много\s+(?:одинаков|повтор)/i,/repeated/i,/array/i] },
   { id:"curved", patterns:[/изогнут[а-яё]*/i,/криволинейн[а-яё]*/i,/плавн[а-яё]*\s+форм/i,/curved/i,/organic shape/i] }
