@@ -118,8 +118,13 @@ export function insetTopologyFace(source, faceIndex, distance) {
     const prev=(i+n-1)%n;
     inner.push(lineIntersection(shifted[prev],directions[prev],shifted[i],directions[i]));
   }
+  for(const q of inner)for(let i=0;i<n;i++){
+    const a=p[i],b=p[(i+1)%n],edgeLength=Math.hypot(b[0]-a[0],b[1]-a[1]);
+    const clearance=cross2(a,b,q)*orientation/(edgeLength||1);
+    if(clearance<distance-1e-7)throw new Error("Inset distance collapses or inverts the polygon.");
+  }
   const area=inner.reduce((sum,a,i)=>sum+a[0]*inner[(i+1)%n][1]-a[1]*inner[(i+1)%n][0],0)*.5;
-  if(area*signedArea<=EPS)throw new Error("Inset distance collapses or inverts the polygon.");
+  if(area*signedArea<=EPS||Math.abs(area)>=Math.abs(signedArea))throw new Error("Inset distance collapses or inverts the polygon.");
   const positions=source.positions.map(v=>v.slice()),innerIds=inner.map(([x,y])=>{const id=positions.length;positions.push(add(frame.origin,add(mul(frame.u,x),mul(frame.v,y))));return id;});
   const faces=source.faces.filter((_,i)=>i!==faceIndex).map(f=>f.slice());
   for(let i=0;i<n;i++){const j=(i+1)%n;faces.push([face[i],face[j],innerIds[j],innerIds[i]]);}
