@@ -1496,24 +1496,11 @@ $('worldForgeNaturalTaskRun').addEventListener('click',async()=>{
   try{knownTargets=worldForgeCommandPartRecords().flatMap(part=>[part.id,part.label,part.meshName,...part.aliases].filter(value=>typeof value==='string'&&value.trim()));}catch{}
   knownTargets=[...new Map(knownTargets.map(value=>[value.toLocaleLowerCase('ru-RU').replace(/ё/g,'е'),value])).values()];
   const plan=planWorldForgeTask(description,{knownTargets});
-  if(plan.status==='understood'&&plan.brief){
-   const brief=plan.brief;
-   const reference=brief.visualReference?.title||'не указан';
-   const summary=[
-    'ЗАПРОС ПОНЯТ · WORLDForge',
-    'Объект: '+brief.subject.label,
-    'Результат: '+brief.target.kind,
-    'Стиль: '+brief.target.style,
-    'Референс: '+reference,
-    'Интерпретация: '+(brief.referenceMode==='exact-replica'?'точная копия':'оригинальная модель по визуальному ориентиру'),
-    'Этапы: '+brief.productionPlan.map(step=>step.stage).join(' → '),
-    'Статус: '+brief.readiness,
-    '',
-    'Это уже структурированное техническое задание, а не команда примитивам. Геометрия пока не менялась: сначала требуется собрать и проверить изображения-референсы.',
-    '',
-    JSON.stringify(brief,null,2)
-   ];
-   output.textContent=summary.join('\n');return;
+  if(plan.status==='understood'&&plan.cognition){
+   $('productionAgentPrompt').value=description;
+   output.textContent='';
+   await runWorldForgeProductionAgent();
+   return;
   }
   if(plan.status!=='ready'){output.textContent=JSON.stringify(plan,null,2);return;}
   if(plan.requiresConfirmation&&!window.confirm('Модельер подготовил изменяющую геометрию команду:\n'+JSON.stringify(plan.command,null,2)+'\n\nВыполнить её?')){output.textContent='План отменён. Геометрия не изменена.\n'+JSON.stringify(plan,null,2);return;}
