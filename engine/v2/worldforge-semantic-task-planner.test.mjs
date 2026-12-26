@@ -43,3 +43,36 @@ test("executor is a separate explicit boundary and refuses incomplete plans",()=
  assert.equal(received.op,"MODEL.INSPECT");
  assert.throws(()=>executeWorldForgePlan(planWorldForgeTask("сделай что-нибудь"),()=>true),/ready/);
 });
+
+
+test("explicit task sequences compile into a validated ordered batch",()=>{
+ const plan=planWorldForgeTask("осмотри модель; проверь топологию; выдели корпус",{knownTargets:["корпус"]});
+ assert.equal(plan.status,"ready");
+ assert.equal(plan.command.op,"BATCH.RUN");
+ assert.deepEqual(plan.command.commands.map(item=>item.op),["MODEL.INSPECT","AUDIT.TOPOLOGY","PART.SELECT"]);
+ assert.equal(plan.steps.length,3);
+ assert.equal(plan.mutates,false);
+ assert.equal(plan.requiresConfirmation,false);
+});
+test("mutating sequences require one confirmation for the whole batch",()=>{
+ const plan=planWorldForgeTask("осмотри модель; сделай фаску на 2 мм корпус",{knownTargets:["корпус"]});
+ assert.equal(plan.status,"ready");
+ assert.equal(plan.command.op,"BATCH.RUN");
+ assert.equal(plan.mutates,true);
+ assert.equal(plan.requiresConfirmation,true);
+});
+test("a missing or unsupported step blocks the entire sequence before execution",()=>{
+ const missing=planWorldForgeTask("осмотри модель; экструдируй на 2 см корпус",{knownTargets:["корпус"]});
+ assert.equal(missing.status,"needs-clarification");
+ assert.equal(missing.stepIndex,2);
+ assert.equal(missing.command,undefined);
+ const unsupported=planWorldForgeTask("осмотри модель; сделай магию",{});
+ assert.equal(unsupported.status,"unsupported");
+ assert.equal(unsupported.command,undefined);
+});
+test("sequence planner limits size and preserves explicit order",()=>{
+ const tooLong=planWorldForgeTask(Array(9).fill("осмотри модель").join(";"));
+ assert.equal(tooLong.status,"unsupported");
+ const plan=planWorldForgeTask("проверь топологию, затем осмотри модель");
+ assert.deepEqual(plan.command.commands.map(item=>item.op),["AUDIT.TOPOLOGY","MODEL.INSPECT"]);
+});
