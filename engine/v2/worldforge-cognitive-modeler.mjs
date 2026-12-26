@@ -126,7 +126,7 @@ export function understandWorldForgeModelingIntent(request,{availableSkills=null
   const raw=String(request??"").trim();
   if(!raw)return null;
   const text=normalize(raw);
-  const subjectMatches=SUBJECTS.filter(item=>matches(text,item.patterns));
+  const subjectMatches=SUBJECTS.filter(item=>!(item.id==="rock"&&/из\\s+камн[а-яё]*/i.test(text))&&matches(text,item.patterns));
   const subject=subjectMatches.length===1?subjectMatches[0]:null;
   const references=REFERENCES.filter(item=>matches(text,item.patterns));
   const styles=STYLE_RULES.filter(item=>matches(text,item.patterns)).map(item=>item.id);
