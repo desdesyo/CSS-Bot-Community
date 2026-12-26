@@ -26,4 +26,4 @@ jobs:
       - name: Syntax check
         run: node --check engine/v2/worldforge-topology-operations.mjs engine/v2/worldforge-topology-babylon-adapter.mjs engine/v2/worldforge-command-database.mjs
       - name: Topology and command regression
-        run: node --test engine/v2/worldforge-topology-operations.test.mjs engine/v2/worldforge-topology-babylon-adapter.test.mjs engine/v2/worldforge-topology-command.test.mjs
+        run: node --test engine/v2/worldforge-topology-operations.test.mjs engine/v2/worldforge-topology-babylon-adapter.test.mjs engine/v2/worldforge-topology-command.test.mjs tools/worldforge-selective-tests.test.mjs
