@@ -22,3 +22,12 @@ test("constant-distance inset rejects invalid face or offset",()=>{
 test("snapshot restore command is exposed without additional parameters",()=>{
  assert.equal(validateWorldForgeCommand({op:"GEOMETRY.TOPOLOGY.RESTORE",target:"receiver"}).ok,true);
 });
+
+test("blue modeler command bridge routes topology operations to the active Babylon mesh",async()=>{
+ const {readFileSync}=await import("node:fs");
+ const html=readFileSync(new URL("./worldforge-reference.html",import.meta.url),"utf8");
+ assert.match(html,/worldforge-topology-babylon-adapter\.mjs\?v=2-restore/);
+ assert.match(html,/GEOMETRY\.TOPOLOGY\.EXTRUDE/);
+ assert.match(html,/GEOMETRY\.TOPOLOGY\.INSET/);
+ assert.match(html,/restoreTopologySnapshot\(B,targets\[0\]\)/);
+});
