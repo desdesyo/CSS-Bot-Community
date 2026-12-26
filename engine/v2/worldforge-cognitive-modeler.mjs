@@ -135,8 +135,7 @@ export function understandWorldForgeModelingIntent(request,{availableSkills=null
   const exact=matches(text,[/точн(?:ая|ую)\s+копи/i,/полная\s+копи/i,/exact\s+replica/i,/identical\s+copy/i]);
   const methods=chooseMethods(domain,features,materials);
   const methodGraph=methods.map((id,index)=>({id,order:index+1,skill:SKILLS.find(skill=>skill.id===id)||null}));
-  const knownIds=new Set(knownSpecialists.map(item=>typeof item==="string"?item:item?.id).filter(Boolean));
-  const specialistAvailable=subject?knownIds.has(subject.id):false;
+  const specialistAvailable=subject?knownSpecialists.some(item=>typeof item==="string"?item===subject.id:item?.id===subject.id||item?.subjectIds?.includes(subject.id)):false;
   const skillsAvailable=availableSkills?new Set(availableSkills):null;
   const missingSkills=skillsAvailable?methods.filter(id=>!skillsAvailable.has(id)):methods.filter(id=>!SKILLS.some(skill=>skill.id===id));
   const gameAsset=styles.includes("game-ready")||matches(text,[/игр[а-яё]*/i,/game[ -]?ready/i,/для\s+игры/i])||references.length>0;
