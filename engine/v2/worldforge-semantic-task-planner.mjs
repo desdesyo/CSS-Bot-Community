@@ -4,6 +4,7 @@ import {
   getWorldForgeCommandTemplate,
   validateWorldForgeCommand
 } from "./worldforge-command-database.mjs";
+import {understandWorldForgeRequest} from "./worldforge-request-understanding.mjs";
 
 const RULES = [
   { id:"inspect", op:"MODEL.INSPECT", words:["осмотр","осмотри","покажи модель","что за модель","inspect model","inspect scene"] },
