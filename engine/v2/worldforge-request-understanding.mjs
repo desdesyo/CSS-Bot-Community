@@ -26,8 +26,8 @@ export function understandWorldForgeRequest(request) {
   const references = STYLE_REFERENCES.filter(item => has(text,item.patterns));
   const exactCopy = has(text,[/точн(?:ая|ую)\s+копи/i,/полная\s+копи/i,/exact\s+replica/i,/identical\s+copy/i]);
   const realistic = has(text,[/реалистич/i,/фотореалистич/i,/как\s+настоящ/i,/realistic/i,/photoreal/i]);
-  const gameAsset = has(text,[/игр\w*/i,/кино/i,/фильм/i,/game/i,/movie/i,/cinematic/i]) || references.length>0;
-  const createIntent = has(text,[/созда\w*/i,/сдела\w*/i,/смоделир\w*/i,/постро\w*/i,/изготов\w*/i,/нарису\w*/i,/create/i,/make/i,/model/i,/build/i]);
+  const gameAsset = has(text,[/игр[а-яё]*/i,/кино/i,/фильм/i,/game/i,/movie/i,/cinematic/i]) || references.length>0;
+  const createIntent = has(text,[/созда[а-яё]*/i,/сдела[а-яё]*/i,/смоделир[а-яё]*/i,/постро[а-яё]*/i,/изготов[а-яё]*/i,/нарису[а-яё]*/i,/create/i,/make/i,/model/i,/build/i]);
   // A noun plus a visual qualifier/reference is a creation request even without an imperative.
   if (!createIntent && !realistic && !gameAsset && references.length===0) return null;
 
