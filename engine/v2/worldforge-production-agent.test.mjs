@@ -90,3 +90,23 @@ test('explicit clear-geometry-variants requests use the cleanup tool', () => {
   assert.equal(result.route, 'mfg-geometry-operation');
   assert.equal(result.plan[2].tool, 'clear_mfg_geometry_variants');
 });
+
+
+test('shotgun request is understood as a non-functional visual prop but never routed to an unrelated preset', () => {
+  const result = planWorldForgeProduction({ prompt: "реалистичный дробовик как из кино или игры day's gone" });
+  assert.equal(result.status, 'blocked');
+  assert.equal(result.route, 'cognitive-authoring-required');
+  assert.equal(result.cognition.subject.id, 'shotgun');
+  assert.equal(result.cognition.domain, 'hard-surface-prop');
+  assert.equal(result.cognition.visualReferences[0].id, 'days-gone');
+  assert.equal(result.cognition.safety.representation, 'non-functional-visual-prop');
+  assert.deepEqual(result.plan, []);
+});
+
+test('existing cottage specialist remains reachable through its semantic building class', () => {
+  const result = planWorldForgeProduction({ prompt: 'Смоделируй коттедж с нуля' });
+  assert.equal(result.status, 'ready');
+  assert.equal(result.route, 'create-authored-specialist');
+  assert.equal(result.specialist.id, 'cottage');
+  assert.equal(result.cognition.execution.specialistAvailable, true);
+});
