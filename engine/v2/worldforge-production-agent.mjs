@@ -1,6 +1,7 @@
 // SOLO WorldForge Production Agent.
 // Routes requests only to real, explicitly supported authoring specialists.
 import { getMandatoryMfgExecutionSteps } from "./worldforge-modeling-pipeline.mjs?v=20261207-pipeline-v3";
+import { understandWorldForgeModelingIntent } from "./worldforge-cognitive-modeler.mjs?v=1-cognitive-intent";
 // Unknown tasks are blocked instead of being silently replaced with procedural primitives.
 export const WORLDFORGE_PRODUCTION_AGENT_VERSION = "2.0.0";
 
@@ -47,6 +48,17 @@ export function planWorldForgeProduction({ prompt, referenceCount = 0, activeMod
     throw new RangeError("Количество референсов должно быть целым числом от 0 до 12.");
   }
 
+  const cognition = understandWorldForgeModelingIntent(request, { knownSpecialists: SPECIALISTS });
+  // The cognitive layer must not route an unfamiliar object to a merely similar preset.
+  // Preserve the internal design model and block execution until a real specialist exists.
+  if (cognition?.subject && cognition.intent === "create" && !cognition.execution.specialistAvailable) {
+    return {
+      status: "blocked", route: "cognitive-authoring-required", method: cognition.domain,
+      specialist: null, cognition, plan: [],
+      reason: "No dedicated authoring specialist is registered for this subject. The request has been interpreted internally; no substitute preset or primitive build will be executed."
+    };
+  }
+
   const p90Request = /\bp[ -]?90\b/i.test(request) || /пи[ -]?90/i.test(request);
   const geometryOperation = requestedMfgGeometryOperation(request);
   if (geometryOperation) {
@@ -67,6 +79,7 @@ export function planWorldForgeProduction({ prompt, referenceCount = 0, activeMod
       route: "create-authored-specialist",
       method: "mfg-hard-surface-game-prop",
       specialist: { id: "p90", label: "P90" },
+      cognition,
       plan: [
         { tool: "inspect_workspace", arguments: {} },
         { tool: "select_authored_specialist", arguments: { modelId: "p90" } },
@@ -142,6 +155,7 @@ export function planWorldForgeProduction({ prompt, referenceCount = 0, activeMod
       route: "create-authored-specialist",
       method: "authored-generator-with-mfg-gates",
       specialist: { id: specialist.id, label: specialist.label },
+      cognition,
       plan: [
         { tool: "inspect_workspace", arguments: {} },
         { tool: "select_authored_specialist", arguments: { modelId: specialist.id } },
