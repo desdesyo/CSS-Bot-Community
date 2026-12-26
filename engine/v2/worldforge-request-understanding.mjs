@@ -1,19 +1,19 @@
 // Deterministic interpretation of natural-language asset requests.
 // This layer describes the intended visual result; it never creates geometry.
-const normalize = value => String(value ?? "").toLocaleLowerCase("ru-RU").replace(/ё/g,"е").replace(/\\s+/g," ").trim();
+const normalize = value => String(value ?? "").toLocaleLowerCase("ru-RU").replace(/ё/g,"е").replace(/\s+/g," ").trim();
 const has = (text, patterns) => patterns.some(pattern => pattern.test(text));
 
 const OBJECTS = [
-  { id:"shotgun", label:"Дробовик", patterns:[/\\bдробовик\\w*\\b/i,/\\bshotgun\\b/i] },
-  { id:"rifle", label:"Винтовка", patterns:[/\\bвинтовк\\w*\\b/i,/\\brifle\\b/i] },
-  { id:"pistol", label:"Пистолет", patterns:[/\\bпистолет\\w*\\b/i,/\\bpistol\\b/i] },
-  { id:"knife", label:"Нож", patterns:[/\\bнож\\w*\\b/i,/\\bknife\\b/i] },
-  { id:"vehicle", label:"Транспорт", patterns:[/\\bмашин\\w*\\b/i,/\\bавтомобил\\w*\\b/i,/\\bvehicle\\b/i,/\\bcar\\b/i] },
-  { id:"building", label:"Здание", patterns:[/\\bдом\\w*\\b/i,/\\bздани\\w*\\b/i,/\\bbuilding\\b/i,/\\bhouse\\b/i] }
+  { id:"shotgun", label:"Дробовик", patterns:[/\bдробовик\w*\b/i,/\bshotgun\b/i] },
+  { id:"rifle", label:"Винтовка", patterns:[/\bвинтовк\w*\b/i,/\brifle\b/i] },
+  { id:"pistol", label:"Пистолет", patterns:[/\bпистолет\w*\b/i,/\bpistol\b/i] },
+  { id:"knife", label:"Нож", patterns:[/\bнож\w*\b/i,/\bknife\b/i] },
+  { id:"vehicle", label:"Транспорт", patterns:[/\bмашин\w*\b/i,/\bавтомобил\w*\b/i,/\bvehicle\b/i,/\bcar\b/i] },
+  { id:"building", label:"Здание", patterns:[/\bдом\w*\b/i,/\bздани\w*\b/i,/\bbuilding\b/i,/\bhouse\b/i] }
 ];
 
 const STYLE_REFERENCES = [
-  { id:"days-gone", label:"Days Gone", patterns:[/\\bdays\\s*gone\\b/i,/дэйс\\s*гон\\w*/i] }
+  { id:"days-gone", label:"Days Gone", patterns:[/\bdays\s*gone\b/i,/дэйс\s*гон\w*/i] }
 ];
 
 export function understandWorldForgeRequest(request) {
@@ -24,10 +24,10 @@ export function understandWorldForgeRequest(request) {
   if (objectMatches.length !== 1) return null;
   const object = objectMatches[0];
   const references = STYLE_REFERENCES.filter(item => has(text,item.patterns));
-  const exactCopy = has(text,[/точн(?:ая|ую)\\s+копи/i,/полная\\s+копи/i,/exact\\s+replica/i,/identical\\s+copy/i]);
-  const realistic = has(text,[/реалистич/i,/фотореалистич/i,/как\\s+настоящ/i,/realistic/i,/photoreal/i]);
-  const gameAsset = has(text,[/игр\\w*/i,/кино/i,/фильм/i,/game/i,/movie/i,/cinematic/i]) || references.length>0;
-  const createIntent = has(text,[/созда\\w*/i,/сдела\\w*/i,/смоделир\\w*/i,/постро\\w*/i,/изготов\\w*/i,/нарису\\w*/i,/create/i,/make/i,/model/i,/build/i]);
+  const exactCopy = has(text,[/точн(?:ая|ую)\s+копи/i,/полная\s+копи/i,/exact\s+replica/i,/identical\s+copy/i]);
+  const realistic = has(text,[/реалистич/i,/фотореалистич/i,/как\s+настоящ/i,/realistic/i,/photoreal/i]);
+  const gameAsset = has(text,[/игр\w*/i,/кино/i,/фильм/i,/game/i,/movie/i,/cinematic/i]) || references.length>0;
+  const createIntent = has(text,[/созда\w*/i,/сдела\w*/i,/смоделир\w*/i,/постро\w*/i,/изготов\w*/i,/нарису\w*/i,/create/i,/make/i,/model/i,/build/i]);
   // A noun plus a visual qualifier/reference is a creation request even without an imperative.
   if (!createIntent && !realistic && !gameAsset && references.length===0) return null;
 
