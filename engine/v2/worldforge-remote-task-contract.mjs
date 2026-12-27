@@ -18,6 +18,8 @@ export function validateWorldForgeRemoteTask(task, { expectedId = null } = {}) {
   }
   if (!(task.prompt?.trim()) && !(task.commands?.length)) throw new TypeError("Remote task must contain a prompt or at least one command.");
   if (task.mode !== undefined && !["production-agent", "commands"].includes(task.mode)) throw new RangeError("Remote task mode must be production-agent or commands.");
+  if (task.mode === "commands" && !task.commands?.length) throw new TypeError("Commands mode requires at least one command.");
+  if (task.mode === "production-agent" && !task.prompt?.trim()) throw new TypeError("Production-agent mode requires a non-empty prompt.");
   if (task.referenceCount !== undefined && (!Number.isInteger(task.referenceCount) || task.referenceCount < 0 || task.referenceCount > 3)) throw new RangeError("referenceCount must be an integer from 0 to 3.");
   if (task.export !== undefined && !plain(task.export)) throw new TypeError("Remote task export settings must be an object.");
   return clone({
@@ -28,7 +30,7 @@ export function validateWorldForgeRemoteTask(task, { expectedId = null } = {}) {
     initialModelId: task.initialModelId || null,
     referenceCount: task.referenceCount ?? 0,
     commands: task.commands || [],
-    export: { glb: task.export?.glb !== false, screenshot: task.export?.screenshot !== false, state: task.export?.state !== false },
+    export: { glb: task.export?.glb !== false, screenshot: task.export?.screenshot !== false, views: task.export?.views !== false, state: task.export?.state !== false },
     createdAt: task.createdAt || null,
     notes: typeof task.notes === "string" ? task.notes.slice(0, 4000) : ""
   });
