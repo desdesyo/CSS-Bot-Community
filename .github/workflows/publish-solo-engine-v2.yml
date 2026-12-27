@@ -18,7 +18,9 @@ on:
       - "tools/poison-river-blueprint-viewer-smoke.mjs"
       - "engine/v2/worldforge-*"
       - "engine/v2/worldforge.html"
-      - "engine/v2/worldforge-reference.html"\n      - "engine/v2/worldforge-stool-viewer.html"\n      - "tools/worldforge-stool-viewer-smoke.mjs"
+      - "engine/v2/worldforge-reference.html"
+      - "engine/v2/worldforge-stool-viewer.html"
+      - "tools/worldforge-stool-viewer-smoke.mjs"
       - "engine/v2/worldforge-control-project.html"
       - "engine/v2/worldforge-bridge.mjs"
       - "tools/poison-river-workbench-smoke.mjs"
@@ -71,6 +73,10 @@ jobs:
         run: node tools/poison-river-workbench-smoke.mjs
       - name: Open and inspect the actual digitized Stage 1 blueprint
         run: node tools/poison-river-blueprint-viewer-smoke.mjs
+      - name: Verify published interactive workshop stool viewer
+        env:
+          WORLDFORGE_STOOL_VIEWER_URL: https://desdesyo.github.io/CSS-Bot-Community/engine/v2/worldforge-stool-viewer.html?release=${{ needs.build.outputs.release_sha }}
+        run: node tools/worldforge-stool-viewer-smoke.mjs
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
         with:
@@ -175,6 +181,10 @@ jobs:
         env:
           SOLO_SHARED_PROJECT_URL: https://desdesyo.github.io/CSS-Bot-Community/engine/v2/worldforge-reference.html?project=tec9-r4-authored-independent-v2&release=${{ needs.build.outputs.release_sha }}
         run: node tools/worldforge-shared-project-live-smoke.mjs
+      - name: Verify published interactive workshop stool viewer
+        env:
+          WORLDFORGE_STOOL_VIEWER_URL: https://desdesyo.github.io/CSS-Bot-Community/engine/v2/worldforge-stool-viewer.html?release=${{ needs.build.outputs.release_sha }}
+        run: node tools/worldforge-stool-viewer-smoke.mjs
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
         with:
