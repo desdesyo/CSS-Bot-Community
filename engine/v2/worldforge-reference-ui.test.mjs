@@ -294,7 +294,7 @@ test('modeler exposes authored natural geometry generation for cartographer cate
 });
 
 test("typed command center is reachable through the direct browser control bridge and persists with model state",()=>{
- assert.ok(html.includes("worldforge-command-database.mjs?v=21-topology-restore"));
+ assert.ok(html.includes("worldforge-command-database.mjs?v=22-topology-components"));
  assert.ok(html.includes("buildVoxelRemeshGeometry"));
  assert.ok(html.includes("buildSdfRemeshGeometry"));
  assert.ok(html.includes("buildQuadRemeshGeometry"));

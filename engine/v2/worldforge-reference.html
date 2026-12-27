@@ -127,11 +127,12 @@ import {buildSdfRemeshGeometry} from './worldforge-sdf-remesh.mjs?v=1';
 import {buildQuadRemeshGeometry} from './worldforge-quad-remesh.mjs?v=1';
 import {buildBooleanGeometry} from './worldforge-boolean-csg.mjs?v=1';
 import {applyTopologyCommand,restoreTopologySnapshot} from './worldforge-topology-babylon-adapter.mjs?v=2-restore';
+import {applyTopologyComponentsCommand} from './worldforge-topology-components-babylon.mjs?v=1';
 import {createMfgLiveModifierStack} from './worldforge-mfg-live-modifiers.mjs?v=2-region-deform';
 import {createWorldForgeProject,createIndexedDbWorldForgeProjectStore} from "./worldforge-project-store.mjs?v=1";
 import {resolveSemanticComponent,semanticSurfaceFrame,scaleForSemanticDimensions,createSemanticModelIndex,createSemanticChangeRecord,validateSemanticFrame} from "./worldforge-semantic-model.mjs?v=4";
 import {buildWorldForgeLearningBrief,createWorldForgeLearningStore,evaluateWorldForgeLearning,getWorldForgeReferenceCase,WORLD_FORGE_REFERENCE_CASES,WORLD_FORGE_LEARNING_RULES} from './worldforge-learning-system.mjs?v=20261204-learning1';
-import {WORLDFORGE_COMMAND_SCHEMA,WORLDFORGE_COMMAND_DB_VERSION,WORLDFORGE_PART_CATALOG,WORLDFORGE_COMMAND_TEMPLATES,WORLDFORGE_COMMAND_CAPABILITIES,getWorldForgeCommandTemplate,validateWorldForgeCommand,createWorldForgeCommandManifest,worldForgeModelVectorToLocal,worldForgeModelScaleToLocal} from "./worldforge-command-database.mjs?v=21-topology-restore";
+import {WORLDFORGE_COMMAND_SCHEMA,WORLDFORGE_COMMAND_DB_VERSION,WORLDFORGE_PART_CATALOG,WORLDFORGE_COMMAND_TEMPLATES,WORLDFORGE_COMMAND_CAPABILITIES,getWorldForgeCommandTemplate,validateWorldForgeCommand,createWorldForgeCommandManifest,worldForgeModelVectorToLocal,worldForgeModelScaleToLocal} from "./worldforge-command-database.mjs?v=22-topology-components";
 import {planWorldForgeTask} from "./worldforge-semantic-task-planner.mjs?v=2-asset-brief";
 
 const $=id=>document.getElementById(id),trace=$('trace'),ctx=trace.getContext('2d'),status=$('status'),B=window.BABYLON;
@@ -870,10 +871,10 @@ async function runWorldForgeProductionAgent(){
   const accepted=result.tool_results.find(item=>item.tool==='accept_artifact')?.result;
   label.textContent='✓ ТЕХНИЧЕСКАЯ ПРИЁМКА ПРОЙДЕНА · '+accepted.modelId+'\n'+accepted.components+' компонентов · '+accepted.triangles.toLocaleString('ru-RU')+' треугольников · '+accepted.visualViews+'/'+(state.visual.requiredViewCount)+' ракурсов · GLB '+Math.round(accepted.glbBytes/1024)+' КБ · round-trip PASS. Художественное сходство требует отдельной визуальной оценки.';
   $('assetLibraryStatus').textContent='Production Agent: '+accepted.modelId+' · technical QA PASS · GLB передан в общую библиотеку.';
-  button.textContent='✓ PRODUCTION AGENT ЗАВЕРШИЛ РАБОТУ';
+  window.__WORLDFORGE_PRODUCTION_AGENT__.status='completed';window.__WORLDFORGE_PRODUCTION_AGENT__.finishedAt=new Date().toISOString();button.textContent='✓ PRODUCTION AGENT ЗАВЕРШИЛ РАБОТУ';return {ok:true,status:'completed',agent:window.__WORLDFORGE_PRODUCTION_AGENT__};
  }catch(error){
   const message=error?.message||String(error);label.textContent=(activeModelId==='p90'?'P90 СОЗДАН КАК КАНДИДАТ · ФИНАЛЬНАЯ ПРИЁМКА ЗАБЛОКИРОВАНА: ':'АГЕНТ ОСТАНОВЛЕН: ')+message;status.textContent='PRODUCTION AGENT: '+message;
-  if(window.__WORLDFORGE_PRODUCTION_AGENT__)window.__WORLDFORGE_PRODUCTION_AGENT__.error=message;
+  if(window.__WORLDFORGE_PRODUCTION_AGENT__){window.__WORLDFORGE_PRODUCTION_AGENT__.status='failed';window.__WORLDFORGE_PRODUCTION_AGENT__.error=message;window.__WORLDFORGE_PRODUCTION_AGENT__.finishedAt=new Date().toISOString();}return {ok:false,status:'failed',error:message,agent:window.__WORLDFORGE_PRODUCTION_AGENT__||null};
   button.textContent='ПОВТОРИТЬ ЗАПУСК';
  }finally{button.disabled=false;}
 }
@@ -1196,24 +1197,24 @@ function saveWorldForgeCommandManifest(manifest){
  localStorage.setItem(worldForgeCommandStorageKey(manifest.modelId),JSON.stringify(manifest));
  worldForgeCommandManifests.set(manifest.modelId,manifest);return manifest;
 }
-function worldForgeCommandPartRecords(){
- const manifest=worldForgeCommandManifest(),meshes=mfgMeshes(activeModelRoot);
+function worldForgeCommandPartRecords({includeHidden=false}={}){
+ const manifest=worldForgeCommandManifest(),meshes=includeHidden?mfgAllSourceMeshes():mfgMeshes(activeModelRoot);
  return meshes.map(mesh=>{
   const semantic=mesh.metadata?.worldForgeSemantic||manifest.parts.find(part=>part.meshName===mesh.name)||null;
   return {id:semantic?.id||null,label:semantic?.label||mesh.name,meshName:mesh.name,aliases:semantic?.aliases||[],group:semantic?.group||null,uniqueId:mesh.uniqueId,vertices:mesh.getTotalVertices?.()||0,triangles:Math.floor((mesh.getTotalIndices?.()||0)/3),visible:mesh.isVisible!==false};
  });
 }
 function assertWorldForgeCommandGeometryStage(){if(getMandatoryModelingPipeline(activeModelId).enforcement==='blocking'&&!['blockout','high-poly'].includes(window.__WORLDFORGE_MFG_AUTOPILOT__?.currentStage))throw new Error('Команда изменения формы заблокирована автопилотом. Геометрию можно менять только на Blockout или High Poly.');}
-function resolveWorldForgeCommandTargets(reference){
- const meshes=mfgMeshes(activeModelRoot),manifest=worldForgeCommandManifest(),token=String(reference||'').trim();
+function resolveWorldForgeCommandTargets(reference,{includeHidden=false}={}){
+ const meshes=includeHidden?mfgAllSourceMeshes():mfgMeshes(activeModelRoot),manifest=worldForgeCommandManifest(),token=String(reference||'').trim();
  if(!token)throw new Error('Target is empty.');
  if(token.toLowerCase()==='all')return meshes;
  const group=manifest.groups.find(item=>[item.id,item.label,...(item.aliases||[])].some(value=>String(value).toLocaleLowerCase('ru-RU')===token.toLocaleLowerCase('ru-RU')));
  if(group){
-  const selected=group.parts.map(id=>resolveWorldForgeCommandTargets(id)).flat();
+  const selected=group.parts.map(id=>resolveWorldForgeCommandTargets(id,{includeHidden})).flat();
   return [...new Map(selected.map(mesh=>[mesh.uniqueId,mesh])).values()];
  }
- const records=worldForgeCommandPartRecords();
+ const records=worldForgeCommandPartRecords({includeHidden});
  const matches=records.filter(part=>[part.id,part.label,part.meshName,...part.aliases].filter(Boolean).some(value=>String(value).toLocaleLowerCase('ru-RU')===token.toLocaleLowerCase('ru-RU')));
  if(matches.length>1)throw new Error('Имя детали неоднозначно: '+token+'. Укажи точный partId.');
  if(matches.length===1)return [meshes.find(mesh=>mesh.uniqueId===matches[0].uniqueId)];
@@ -1410,6 +1411,13 @@ async function executeWorldForgeCommand(command,{nested=false}={}){
   const result=op==='GEOMETRY.TOPOLOGY.RESTORE'?restoreTopologySnapshot(B,targets[0]):applyTopologyCommand(B,targets[0],command);
   invalidateMfgDerivedEvidence('shared topology '+op);refreshMfgMethodPanel();
   return {...result,command:op,target:targets[0].name};
+ }
+ if(op==='GEOMETRY.TOPOLOGY.SPLIT_COMPONENTS'||op==='GEOMETRY.TOPOLOGY.JOIN'||op==='GEOMETRY.TOPOLOGY.RESTORE_COMPONENTS'){
+  const targets=op==='GEOMETRY.TOPOLOGY.JOIN'?[...new Map(command.targets.flatMap(reference=>resolveWorldForgeCommandTargets(reference)).map(mesh=>[mesh.uniqueId,mesh])).values()]:resolveWorldForgeCommandTargets(command.target,{includeHidden:op==='GEOMETRY.TOPOLOGY.RESTORE_COMPONENTS'});
+  assertWorldForgeCommandGeometryStage();
+  const result=applyTopologyComponentsCommand(B,scene,targets,command);
+  invalidateMfgDerivedEvidence('topology components '+op);refreshMfgMethodPanel();
+  return {...result,command:op};
  }
  if(op==='GEOMETRY.REMESH'){
   const targets=resolveWorldForgeCommandTargets(command.target);if(targets.length!==1)throw new Error('GEOMETRY.REMESH применяется к одной детали за команду.');

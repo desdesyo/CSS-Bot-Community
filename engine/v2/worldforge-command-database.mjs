@@ -1,7 +1,7 @@
 // Persistent, typed command language for the WorldForge modeler.
 // Commands describe intent and parameters; the modeler owns the meaning and execution.
 export const WORLDFORGE_COMMAND_SCHEMA = "solo.worldforge.command/v1";
-export const WORLDFORGE_COMMAND_DB_VERSION = "1.5.0";
+export const WORLDFORGE_COMMAND_DB_VERSION = "1.6.0";
 
 const clone=value=>structuredClone(value);
 const plain=value=>!!value&&typeof value==="object"&&!Array.isArray(value);
@@ -85,6 +85,9 @@ export const WORLDFORGE_COMMAND_TEMPLATES=Object.freeze([
  {id:"geometry.topology.extrude",command:"GEOMETRY.TOPOLOGY.EXTRUDE",label:"Extrude области полигонов",category:"geometry",template:{op:"GEOMETRY.TOPOLOGY.EXTRUDE",target:"receiver",faces:[0],distance:0.1},description:"Экструдировать выбранную область с общими верхними вершинами и боковыми стенками только по границе области."},
  {id:"geometry.topology.inset",command:"GEOMETRY.TOPOLOGY.INSET",label:"Точный Inset грани",category:"geometry",template:{op:"GEOMETRY.TOPOLOGY.INSET",target:"receiver",face:0,distance:0.02},description:"Построить постоянное расстояние inset для выпуклой плоской грани; неподдерживаемая геометрия отклоняется без изменения исходника."},
  {id:"geometry.topology.restore",command:"GEOMETRY.TOPOLOGY.RESTORE",label:"Восстановить геометрию",category:"geometry",template:{op:"GEOMETRY.TOPOLOGY.RESTORE",target:"receiver"},description:"Восстановить сохранённую исходную сетку после операций общей топологии."},
+ {id:"geometry.topology.split-components",command:"GEOMETRY.TOPOLOGY.SPLIT_COMPONENTS",label:"Разделить связанные оболочки",category:"geometry",template:{op:"GEOMETRY.TOPOLOGY.SPLIT_COMPONENTS",target:"receiver"},description:"Разделить один mesh на отдельные vertex-connected компоненты. Исходник сохраняется скрытым и может быть восстановлен."},
+ {id:"geometry.topology.join",command:"GEOMETRY.TOPOLOGY.JOIN",label:"Объединить выбранные меши",category:"geometry",template:{op:"GEOMETRY.TOPOLOGY.JOIN",targets:["receiver","barrel"]},description:"Объединить два или более выбранных mesh в одну редактируемую сетку без сварки вершин; исходные объекты сохраняются скрытыми."},
+ {id:"geometry.topology.restore-components",command:"GEOMETRY.TOPOLOGY.RESTORE_COMPONENTS",label:"Отменить Split / Join",category:"geometry",template:{op:"GEOMETRY.TOPOLOGY.RESTORE_COMPONENTS",target:"receiver"},description:"Восстановить исходный mesh после Split или исходные объекты после Join."},
  {id:"geometry.deform",command:"GEOMETRY.DEFORM",label:"Точная локальная деформация",category:"geometry",template:{op:"GEOMETRY.DEFORM",target:"receiver",space:"model",deformMode:"translate",region:{shape:"box",min:{x:-0.2,y:0,z:-0.1},max:{x:0.2,y:0.4,z:0.1}},vector:{x:0,y:0.02,z:0},falloff:0.03},description:"Деформация только вершин внутри заданного box/sphere региона, с точным вектором и плавным falloff."},
  {id:"geometry.remesh.voxel",command:"GEOMETRY.REMESH",label:"Voxel Remesh",category:"geometry",template:{op:"GEOMETRY.REMESH",target:"receiver",method:"voxel",resolution:32,maxTriangles:120000},description:"Создать отдельную замкнутую voxel-сетку из закрытого manifold mesh; исходник сохраняется для отката."},
  {id:"geometry.remesh.sdf",command:"GEOMETRY.REMESH",label:"SDF Remesh",category:"geometry",template:{op:"GEOMETRY.REMESH",target:"receiver",method:"sdf",resolution:32,maxTriangles:120000},description:"Построить signed distance field и извлечь изоповерхность marching tetrahedra; отдельный обратимый mesh."},
@@ -129,6 +132,9 @@ export const WORLDFORGE_COMMAND_CAPABILITIES=Object.freeze({
  "GEOMETRY.TOPOLOGY.EXTRUDE":{status:"implemented",mutates:true,stage:["blockout","high-poly"],backend:"worldforge-shared-topology"},
  "GEOMETRY.TOPOLOGY.INSET":{status:"implemented",mutates:true,stage:["blockout","high-poly"],backend:"worldforge-shared-topology"},
  "GEOMETRY.TOPOLOGY.RESTORE":{status:"implemented",mutates:true,stage:["blockout","high-poly"],backend:"worldforge-shared-topology"},
+ "GEOMETRY.TOPOLOGY.SPLIT_COMPONENTS":{status:"implemented",mutates:true,stage:["blockout","high-poly"],backend:"worldforge-topology-components"},
+ "GEOMETRY.TOPOLOGY.JOIN":{status:"implemented",mutates:true,stage:["blockout","high-poly"],backend:"worldforge-topology-components"},
+ "GEOMETRY.TOPOLOGY.RESTORE_COMPONENTS":{status:"implemented",mutates:true,stage:["blockout","high-poly"],backend:"worldforge-topology-components"},
  "GEOMETRY.SUBDIVIDE":{status:"implemented",mutates:true,stage:["blockout","high-poly"]},
  "GEOMETRY.MIRROR":{status:"implemented",mutates:true,stage:["blockout","high-poly"]},
  "GEOMETRY.ARRAY":{status:"implemented",mutates:true,stage:["blockout","high-poly"]},
@@ -182,6 +188,9 @@ export function validateWorldForgeCommand(command,{allowBatch=true}={}){
   "GEOMETRY.TOPOLOGY.EXTRUDE":["target","faces","distance"],
   "GEOMETRY.TOPOLOGY.INSET":["target","face","distance"],
   "GEOMETRY.TOPOLOGY.RESTORE":["target"],
+  "GEOMETRY.TOPOLOGY.SPLIT_COMPONENTS":["target"],
+  "GEOMETRY.TOPOLOGY.JOIN":["targets"],
+  "GEOMETRY.TOPOLOGY.RESTORE_COMPONENTS":["target"],
   "GEOMETRY.SUBDIVIDE":["target","levels"],
   "GEOMETRY.MIRROR":["target","axis","offset"],
   "GEOMETRY.ARRAY":["target","axis","count","spacing"],
@@ -223,9 +232,10 @@ export function validateWorldForgeCommand(command,{allowBatch=true}={}){
   if(command.scale){finiteVector(command.scale,"scale");if(Object.values(command.scale).some(v=>v===0))throw new RangeError("Scale components cannot be zero.");}
   if(!["absolute","relative"].includes(command.mode||"absolute"))throw new TypeError("Transform mode must be absolute or relative.");
  }
- if(["GEOMETRY.BEVEL","GEOMETRY.SUBDIVIDE","GEOMETRY.MIRROR","GEOMETRY.ARRAY","GEOMETRY.DEFORM","GEOMETRY.REMESH","GEOMETRY.BOOLEAN","GEOMETRY.TOPOLOGY.EXTRUDE","GEOMETRY.TOPOLOGY.INSET","GEOMETRY.TOPOLOGY.RESTORE"].includes(op)&&!command.target)throw new TypeError(op+" requires target.");
+ if(["GEOMETRY.BEVEL","GEOMETRY.SUBDIVIDE","GEOMETRY.MIRROR","GEOMETRY.ARRAY","GEOMETRY.DEFORM","GEOMETRY.REMESH","GEOMETRY.BOOLEAN","GEOMETRY.TOPOLOGY.EXTRUDE","GEOMETRY.TOPOLOGY.INSET","GEOMETRY.TOPOLOGY.RESTORE","GEOMETRY.TOPOLOGY.SPLIT_COMPONENTS","GEOMETRY.TOPOLOGY.RESTORE_COMPONENTS"].includes(op)&&!command.target)throw new TypeError(op+" requires target.");
  if(op==="GEOMETRY.TOPOLOGY.EXTRUDE"&&(!Array.isArray(command.faces)||!command.faces.length||command.faces.some(i=>!Number.isInteger(i)||i<0)||new Set(command.faces).size!==command.faces.length||!Number.isFinite(command.distance)||command.distance===0))throw new TypeError("Topology Extrude requires unique non-negative face indices and non-zero distance.");
  if(op==="GEOMETRY.TOPOLOGY.INSET"&&(!Number.isInteger(command.face)||command.face<0||!Number.isFinite(command.distance)||command.distance<=0))throw new TypeError("Topology Inset requires face >= 0 and positive distance.");
+ if(op==="GEOMETRY.TOPOLOGY.JOIN"&&(!Array.isArray(command.targets)||command.targets.length<2||command.targets.some(value=>typeof value!=="string"||!value.trim())||new Set(command.targets).size!==command.targets.length))throw new TypeError("Topology Join requires at least two unique mesh targets.");
  if(op==="GEOMETRY.BOOLEAN"){if(typeof command.operand!=="string"||!command.operand.trim())throw new TypeError("GEOMETRY.BOOLEAN requires operand.");if(command.target===command.operand)throw new TypeError("GEOMETRY.BOOLEAN target and operand must be different.");if(!["union","difference","intersection"].includes(command.operation))throw new RangeError("GEOMETRY.BOOLEAN operation must be union|difference|intersection.");if(command.maxTriangles!==undefined&&(!Number.isInteger(command.maxTriangles)||command.maxTriangles<12||command.maxTriangles>120000))throw new RangeError("Boolean maxTriangles must be an integer from 12 to 120000.");}
  if(op==="GEOMETRY.REMESH"){const method=command.method||"voxel",maxResolution=method==="sdf"?80:method==="quad"?64:96;if(!["voxel","sdf","quad"].includes(method))throw new RangeError("GEOMETRY.REMESH supports method=voxel|sdf|quad.");if(!Number.isInteger(command.resolution??(method==="quad"?24:32))||(command.resolution??(method==="quad"?24:32))<8||(command.resolution??(method==="quad"?24:32))>maxResolution)throw new RangeError((method==="sdf"?"SDF":method==="quad"?"Quad":"Voxel")+" resolution must be an integer from 8 to "+maxResolution+".");if(command.maxCells!==undefined&&(!Number.isInteger(command.maxCells)||command.maxCells<1000||command.maxCells>(method==="quad"?900000:1200000)))throw new RangeError("maxCells exceeds the allowed remesh budget.");if(command.maxTriangles!==undefined&&(!Number.isInteger(command.maxTriangles)||command.maxTriangles<12||command.maxTriangles>120000))throw new RangeError("maxTriangles must be an integer from 12 to 120000.");if(command.maxQuads!==undefined&&(!Number.isInteger(command.maxQuads)||command.maxQuads<12||command.maxQuads>60000))throw new RangeError("maxQuads must be an integer from 12 to 60000.");}
  if(op==="GEOMETRY.BEVEL"&&(!Number.isFinite(command.width)||command.width<=0))throw new RangeError("Bevel width must be a positive model-space distance.");
