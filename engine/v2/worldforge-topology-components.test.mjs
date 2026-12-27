@@ -16,8 +16,10 @@ test("Split separates disconnected shells and preserves source winding and metad
  assert.deepEqual(parts.map(item=>item.faces.length),[6,6]);
  assert.deepEqual(parts.map(item=>item.positions.length),[8,8]);
  assert.deepEqual(parts.map(item=>item.metadata.tag),["A","A"]);
- assert.deepEqual(parts[0].faces,a.faces);
- assert.deepEqual(parts[1].faces,b.faces);
+ for(const part of parts){
+  const originalFaces=part.metadata.sourceFaceIndices.map(index=>source.faces[index]);
+  assert.deepEqual(part.faces.map(face=>face.map(index=>part.positions[index])),originalFaces.map(face=>face.map(index=>source.positions[index])));
+ }
  assert.equal(auditTopologyMesh(parts[0]).closed,true);
  assert.equal(auditTopologyMesh(parts[1]).closed,true);
  assert.equal(source.positions.length,16);
