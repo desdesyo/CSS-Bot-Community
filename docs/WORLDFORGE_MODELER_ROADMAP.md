@@ -1,3 +1,5 @@
+> **Единый продуктовый план:** см. [WORLDFORGE_PRODUCT_ROADMAP.md](WORLDFORGE_PRODUCT_ROADMAP.md). Он задаёт цель и обязательный порядок этапов. Этот файл ниже — технический инвентарь подсистем, не самостоятельный план приоритетов.
+
 # WorldForge Modeler — canonical implementation roadmap
 
 **Updated:** 2026-12-10  
