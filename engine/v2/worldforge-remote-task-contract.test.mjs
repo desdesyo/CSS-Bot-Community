@@ -1,5 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import {execFileSync} from "node:child_process";
+import {fileURLToPath} from "node:url";
 import {validateWorldForgeRemoteTask,WORLDFORGE_REMOTE_TASK_SCHEMA} from "./worldforge-remote-task-contract.mjs";
 
 test("remote task contract normalizes a natural-language production request",()=>{
@@ -29,4 +31,9 @@ test("remote task contract refuses empty work and unsafe payload shapes",()=>{
  assert.throws(()=>validateWorldForgeRemoteTask({schema:WORLDFORGE_REMOTE_TASK_SCHEMA,id:"empty-01"}),/prompt or at least one command/);
  assert.throws(()=>validateWorldForgeRemoteTask({schema:WORLDFORGE_REMOTE_TASK_SCHEMA,id:"bad-01",prompt:42}),/prompt/);
  assert.throws(()=>validateWorldForgeRemoteTask({schema:WORLDFORGE_REMOTE_TASK_SCHEMA,id:"bad-02",commands:[{op:"inspect",args:[]}]}),/args must be an object/);
+});
+
+test("remote browser runner is valid Node.js module syntax",()=>{
+ const runner=fileURLToPath(new URL("../../scripts/worldforge-remote-browser-runner.mjs",import.meta.url));
+ assert.doesNotThrow(()=>execFileSync(process.execPath,["--check",runner],{stdio:"pipe"}));
 });
