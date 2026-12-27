@@ -22,5 +22,5 @@ for(const x of [-.145,.145])timber('Seat apron',[.025,.065,.30],[x,.405,0],railW
 const floor=new T.Mesh(new T.CircleGeometry(2,64),new T.MeshStandardMaterial({color:0x102744,roughness:.85}));floor.rotation.x=-Math.PI/2;floor.position.y=-.012;scene.add(floor);const grid=new T.GridHelper(3,30,0x315987,0x1b3555);grid.position.y=-.008;scene.add(grid);
 document.querySelector('#reset').onclick=()=>{camera.position.set(1.05,.82,1.25);controls.target.set(0,.25,0);controls.update()};
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
-(function loop(){requestAnimationFrame(loop);controls.update();renderer.render(scene,camera)})();
+window.__WORLDFORGE_STOOL_VIEWER__={scene,stool,camera,renderer,controls,parts:stool.children.length};\n(function loop(){requestAnimationFrame(loop);controls.update();renderer.render(scene,camera)})();
 </script></body></html>
