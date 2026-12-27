@@ -38,6 +38,6 @@ Supported commands are the existing workspace API operations. Commands run in or
 
 - The task contract allows only JSON data; it does not evaluate arbitrary JavaScript or shell commands.
 - The runner checks out the exact MAIN commit that introduced the request and opens the repository's real Modeler page in headless Chromium with WebGL enabled.
-- It does not write generated assets or change MAIN. Results are returned as workflow artifacts for review.
+- On successful tasks with an active model, the runner commits the GLB and semantic metadata checkpoint to `engine/v2/generated/worldforge-remote/current/` on MAIN. This is the persistent remote session used by later tasks in `continue` mode. Failed tasks do not replace the checkpoint.
 - Use one task file per commit. Keep task IDs unique. Set `sessionMode` to `new` to start a fresh model instead of restoring the previous remote session.
 - The task runner is asynchronous: the pushed request commit is the correlation ID for locating its GitHub Actions run and artifacts.
