@@ -58,7 +58,7 @@ export function applyTopologyComponentsCommand(B,scene,targets,command){
   if(!record)throw new Error("No Split/Join component snapshot is stored on this mesh.");
   if(record.operation==="split-source"){
    const children=(record.childIds||[]).map(id=>findMesh(scene,id)).filter(Boolean);
-   for(const child of children)child.dispose(false,true);
+   for(const child of children)child.dispose(false,false);
    target.setEnabled?.(true);target.isVisible=true;
    const metadata={...(target.metadata||{})};delete metadata.worldForgeTopologyComponents;target.metadata=metadata;
    return {ok:true,command:command.op,restored:target.name,disposedComponents:children.length};
@@ -67,7 +67,7 @@ export function applyTopologyComponentsCommand(B,scene,targets,command){
    const sources=(record.sourceIds||[]).map(id=>findMesh(scene,id)).filter(Boolean);
    if(sources.length!==(record.sourceIds||[]).length)throw new Error("Restore blocked: one or more original joined meshes are missing.");
    for(const source of sources){source.setEnabled?.(true);source.isVisible=true;}
-   target.dispose(false,true);
+   target.dispose(false,false);
    return {ok:true,command:command.op,restoredSources:sources.map(mesh=>mesh.name),disposedJoinedMesh:target.name};
   }
   throw new Error("Unsupported component snapshot type.");
