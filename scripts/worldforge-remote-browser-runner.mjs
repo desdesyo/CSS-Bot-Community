@@ -132,7 +132,7 @@ try {
     const modelBytes = Buffer.from(glb.base64, "base64");
     const savedMetadata = { ...(workspaceState.metadata || {}), modelName: workspaceState.activeModel.name, modelId: workspaceState.activeModel.id, savedAt: new Date().toISOString() };
     await writeFile(persistentGlbFile, modelBytes);
-    await writeFile(persistentMetadataFile, JSON.stringify(savedMetadata, null, 2) + "\\n");
+    await writeFile(persistentMetadataFile, JSON.stringify(savedMetadata, null, 2) + "\n");
     execFileSync("git", ["config", "user.name", "github-actions[bot]"]);
     execFileSync("git", ["config", "user.email", "41898282+github-actions[bot]@users.noreply.github.com"]);
     execFileSync("git", ["add", persistentGlbFile, persistentMetadataFile]);
