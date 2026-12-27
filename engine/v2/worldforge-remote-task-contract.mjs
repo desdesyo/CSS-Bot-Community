@@ -16,10 +16,10 @@ export function validateWorldForgeRemoteTask(task, { expectedId = null } = {}) {
     if (!plain(command) || typeof command.op !== "string" || !/^[a-z][a-z0-9_]{1,63}$/.test(command.op)) throw new TypeError("Invalid remote command at index " + index + ".");
     if (command.args !== undefined && !plain(command.args)) throw new TypeError("Remote command args must be an object at index " + index + ".");
   }
-  if (!(task.prompt?.trim()) && !(task.commands?.length)) throw new TypeError("Remote task must contain a prompt or at least one command.");
   if (task.mode !== undefined && !["production-agent", "commands"].includes(task.mode)) throw new RangeError("Remote task mode must be production-agent or commands.");
   if (task.mode === "commands" && !task.commands?.length) throw new TypeError("Commands mode requires at least one command.");
   if (task.mode === "production-agent" && !task.prompt?.trim()) throw new TypeError("Production-agent mode requires a non-empty prompt.");
+  if (!(task.prompt?.trim()) && !(task.commands?.length)) throw new TypeError("Remote task must contain a prompt or at least one command.");
   if (task.referenceCount !== undefined && (!Number.isInteger(task.referenceCount) || task.referenceCount < 0 || task.referenceCount > 3)) throw new RangeError("referenceCount must be an integer from 0 to 3.");
   if (task.export !== undefined && !plain(task.export)) throw new TypeError("Remote task export settings must be an object.");
   return clone({
