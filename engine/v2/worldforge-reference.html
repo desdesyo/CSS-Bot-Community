@@ -871,10 +871,10 @@ async function runWorldForgeProductionAgent(){
   const accepted=result.tool_results.find(item=>item.tool==='accept_artifact')?.result;
   label.textContent='✓ ТЕХНИЧЕСКАЯ ПРИЁМКА ПРОЙДЕНА · '+accepted.modelId+'\n'+accepted.components+' компонентов · '+accepted.triangles.toLocaleString('ru-RU')+' треугольников · '+accepted.visualViews+'/'+(state.visual.requiredViewCount)+' ракурсов · GLB '+Math.round(accepted.glbBytes/1024)+' КБ · round-trip PASS. Художественное сходство требует отдельной визуальной оценки.';
   $('assetLibraryStatus').textContent='Production Agent: '+accepted.modelId+' · technical QA PASS · GLB передан в общую библиотеку.';
-  button.textContent='✓ PRODUCTION AGENT ЗАВЕРШИЛ РАБОТУ';
+  window.__WORLDFORGE_PRODUCTION_AGENT__.status='completed';window.__WORLDFORGE_PRODUCTION_AGENT__.finishedAt=new Date().toISOString();button.textContent='✓ PRODUCTION AGENT ЗАВЕРШИЛ РАБОТУ';return {ok:true,status:'completed',agent:window.__WORLDFORGE_PRODUCTION_AGENT__};
  }catch(error){
   const message=error?.message||String(error);label.textContent=(activeModelId==='p90'?'P90 СОЗДАН КАК КАНДИДАТ · ФИНАЛЬНАЯ ПРИЁМКА ЗАБЛОКИРОВАНА: ':'АГЕНТ ОСТАНОВЛЕН: ')+message;status.textContent='PRODUCTION AGENT: '+message;
-  if(window.__WORLDFORGE_PRODUCTION_AGENT__)window.__WORLDFORGE_PRODUCTION_AGENT__.error=message;
+  if(window.__WORLDFORGE_PRODUCTION_AGENT__){window.__WORLDFORGE_PRODUCTION_AGENT__.status='failed';window.__WORLDFORGE_PRODUCTION_AGENT__.error=message;window.__WORLDFORGE_PRODUCTION_AGENT__.finishedAt=new Date().toISOString();}return {ok:false,status:'failed',error:message,agent:window.__WORLDFORGE_PRODUCTION_AGENT__||null};
   button.textContent='ПОВТОРИТЬ ЗАПУСК';
  }finally{button.disabled=false;}
 }
