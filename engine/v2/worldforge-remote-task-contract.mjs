@@ -11,6 +11,7 @@ export function validateWorldForgeRemoteTask(task, { expectedId = null } = {}) {
   if (expectedId && task.id !== expectedId) throw new Error("Remote task id does not match its filename.");
   if (task.prompt !== undefined && (typeof task.prompt !== "string" || task.prompt.length > 12000)) throw new TypeError("Remote task prompt must be a string up to 12000 characters.");
   if (task.initialModelId !== undefined && task.initialModelId !== null && (typeof task.initialModelId !== "string" || task.initialModelId.length > 100)) throw new TypeError("initialModelId is invalid.");
+  if (task.sessionMode !== undefined && !["continue", "new"].includes(task.sessionMode)) throw new RangeError("sessionMode must be continue or new.");
   if (task.commands !== undefined && (!Array.isArray(task.commands) || task.commands.length > 64)) throw new TypeError("Remote task commands must be an array of at most 64 items.");
   for (const [index, command] of (task.commands || []).entries()) {
     if (!plain(command) || typeof command.op !== "string" || !/^[a-z][a-z0-9_]{1,63}$/.test(command.op)) throw new TypeError("Invalid remote command at index " + index + ".");
@@ -28,6 +29,7 @@ export function validateWorldForgeRemoteTask(task, { expectedId = null } = {}) {
     prompt: task.prompt || "",
     mode: task.mode || (task.commands?.length ? "commands" : "production-agent"),
     initialModelId: task.initialModelId || null,
+    sessionMode: task.sessionMode || "continue",
     referenceCount: task.referenceCount ?? 0,
     commands: task.commands || [],
     export: { glb: task.export?.glb !== false, screenshot: task.export?.screenshot !== false, views: task.export?.views !== false, state: task.export?.state !== false },
