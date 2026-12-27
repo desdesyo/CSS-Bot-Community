@@ -2,7 +2,7 @@ name: WorldForge ChatGPT Browser Operator
 
 on:
   push:
-    branches: [main]
+    branches: [main, 'worldforge/remote-task-*']
     paths:
       - 'engine/v2/remote-tasks/*.json'
 
