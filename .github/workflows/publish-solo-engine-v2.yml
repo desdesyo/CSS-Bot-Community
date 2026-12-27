@@ -18,7 +18,7 @@ on:
       - "tools/poison-river-blueprint-viewer-smoke.mjs"
       - "engine/v2/worldforge-*"
       - "engine/v2/worldforge.html"
-      - "engine/v2/worldforge-reference.html"
+      - "engine/v2/worldforge-reference.html"\n      - "engine/v2/worldforge-stool-viewer.html"\n      - "tools/worldforge-stool-viewer-smoke.mjs"
       - "engine/v2/worldforge-control-project.html"
       - "engine/v2/worldforge-bridge.mjs"
       - "tools/poison-river-workbench-smoke.mjs"
