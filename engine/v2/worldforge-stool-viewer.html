@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><meta name="theme-color" content="#07152c"><title>WorldForge — Workshop Stool</title>
+<style>*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#091a32;color:#eaf2ff;font:14px system-ui}canvas{display:block;width:100%;height:100%;touch-action:none}header{position:fixed;z-index:2;top:12px;left:12px;right:12px;display:flex;justify-content:space-between;align-items:center;pointer-events:none}header span,button{padding:9px 12px;border:1px solid #4776aa;border-radius:9px;background:#07152ce8;color:#eaf2ff}button{pointer-events:auto;background:#174d87;font-weight:700}#hint{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);padding:9px 13px;border:1px solid #4776aa;border-radius:9px;background:#07152ce8;color:#c7ddf8;white-space:nowrap;font-size:12px}</style></head>
+<body><header><span><b>WORLDFORGE</b> · Деревянный табурет</span><button id="reset">Сбросить вид</button></header><div id="hint">Вращение — проведи пальцем · Масштаб — щипок</div>
+<script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.170.0/build/three.module.js","three/addons/":"https://unpkg.com/three@0.170.0/examples/jsm/"}}</script>
+<script type="module">
+import * as T from 'three';import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+const scene=new T.Scene();scene.background=new T.Color(0x091a32);
+const camera=new T.PerspectiveCamera(42,innerWidth/innerHeight,.01,100);camera.position.set(1.05,.82,1.25);
+const renderer=new T.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;document.body.appendChild(renderer.domElement);
+const controls=new OrbitControls(camera,renderer.domElement);controls.target.set(0,.25,0);controls.enableDamping=true;controls.dampingFactor=.07;controls.minDistance=.5;controls.maxDistance=4;
+scene.add(new T.HemisphereLight(0xc9e3ff,0x382312,2));const key=new T.DirectionalLight(0xffdfb5,3);key.position.set(2,3,2);scene.add(key);const fill=new T.DirectionalLight(0x7dbaff,1.4);fill.position.set(-2,1,-2);scene.add(fill);
+const wood=new T.MeshStandardMaterial({color:0x8b562b,roughness:.72}),seatWood=new T.MeshStandardMaterial({color:0xa96f3a,roughness:.65}),railWood=new T.MeshStandardMaterial({color:0x7d4a26,roughness:.75});
+const stool=new T.Group();scene.add(stool);
+function timber(name,size,pos,mat){const g=new T.BoxGeometry(...size);const m=new T.Mesh(g,mat);m.name=name;m.position.set(...pos);stool.add(m);return m}
+timber('Thick square seat',[.42,.055,.42],[0,.455,0],seatWood);
+for(const x of [-.155,.155])for(const z of [-.155,.155])timber('Sturdy leg',[.046,.43,.046],[x,.215,z],wood);
+for(const z of [-.155,.155])timber('Side stretcher',[.27,.045,.035],[0,.205,z],railWood);
+for(const x of [-.155,.155])timber('Side stretcher',[.035,.045,.27],[x,.205,0],railWood);
+for(const z of [-.145,.145])timber('Seat apron',[.30,.065,.025],[0,.405,z],railWood);
+for(const x of [-.145,.145])timber('Seat apron',[.025,.065,.30],[x,.405,0],railWood);
+const floor=new T.Mesh(new T.CircleGeometry(2,64),new T.MeshStandardMaterial({color:0x102744,roughness:.85}));floor.rotation.x=-Math.PI/2;floor.position.y=-.012;scene.add(floor);const grid=new T.GridHelper(3,30,0x315987,0x1b3555);grid.position.y=-.008;scene.add(grid);
+document.querySelector('#reset').onclick=()=>{camera.position.set(1.05,.82,1.25);controls.target.set(0,.25,0);controls.update()};
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+(function loop(){requestAnimationFrame(loop);controls.update();renderer.render(scene,camera)})();
+</script></body></html>
