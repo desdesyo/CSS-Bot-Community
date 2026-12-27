@@ -1,0 +1,52 @@
+name: WorldForge ChatGPT Browser Operator
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'engine/v2/remote-tasks/*.json'
+      - 'engine/v2/worldforge-reference.html'
+      - 'engine/v2/worldforge-remote-task-contract.mjs'
+      - 'scripts/worldforge-remote-browser-runner.mjs'
+      - '.github/workflows/worldforge-chatgpt-operator.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: worldforge-chatgpt-operator-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  operate-modeler:
+    if: contains(join(github.event.head_commit.modified, ' '), 'engine/v2/remote-tasks/') || contains(join(github.event.head_commit.added, ' '), 'engine/v2/remote-tasks/')
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout the exact pushed MAIN revision
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 2
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install Chromium browser automation
+        run: |
+          npm install --no-save --package-lock=false playwright
+          npx playwright install --with-deps chromium
+
+      - name: Execute the task inside the real WorldForge Modeler page
+        run: node scripts/worldforge-remote-browser-runner.mjs
+
+      - name: Return scene, GLB and viewport to ChatGPT
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: worldforge-session-${{ github.sha }}
+          path: worldforge-remote-output/
+          if-no-files-found: warn
+          retention-days: 14
