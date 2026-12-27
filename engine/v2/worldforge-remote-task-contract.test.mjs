@@ -7,6 +7,7 @@ test("remote task contract normalizes a natural-language production request",()=
  assert.equal(task.mode,"production-agent");
  assert.equal(task.export.glb,true);
  assert.equal(task.export.screenshot,true);
+ assert.equal(task.export.views,true);
 });
 test("remote task contract accepts a bounded sequence of workspace commands",()=>{
  const task=validateWorldForgeRemoteTask({schema:WORLDFORGE_REMOTE_TASK_SCHEMA,id:"inspect-01",commands:[{op:"inspect"},{op:"set_camera",args:{fit:true}}]});
@@ -17,6 +18,7 @@ test("remote task contract rejects mismatched ids, unknown modes and malformed c
  const base={schema:WORLDFORGE_REMOTE_TASK_SCHEMA,id:"task-01",commands:[{op:"inspect"}]};
  assert.throws(()=>validateWorldForgeRemoteTask(base,{expectedId:"task-02"}),/does not match/);
  assert.throws(()=>validateWorldForgeRemoteTask({...base,mode:"shell"}),/mode/);
+ assert.throws(()=>validateWorldForgeRemoteTask({schema:WORLDFORGE_REMOTE_TASK_SCHEMA,id:"empty-commands",mode:"commands",commands:[]}),/requires at least one command/);
  assert.throws(()=>validateWorldForgeRemoteTask({...base,commands:[{op:"Inspect"}]}),/Invalid remote command/);
  assert.throws(()=>validateWorldForgeRemoteTask({...base,commands:Array(65).fill({op:"inspect"})}),/64/);
 });
