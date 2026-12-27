@@ -1,0 +1,14 @@
+{
+  "schema": "solo.worldforge.remote-task/v1",
+  "id": "production-agent-smoke-20261227-1650",
+  "mode": "production-agent",
+  "sessionMode": "new",
+  "prompt": "Create a complete, recognizable wooden workshop stool as a real editable 3D model. It must have a thick square wooden seat, four separate sturdy legs, and four horizontal support rails connecting the legs. Use believable proportions, slightly softened edges, coherent wood materials, and clean solid geometry. Build the actual scene geometry in the Modeler, not a text description or placeholder. When finished, inspect the model, correct any obvious geometry or proportion defects, and leave the complete stool active in the workspace.",
+  "referenceCount": 0,
+  "export": {
+    "glb": true,
+    "screenshot": true,
+    "views": true,
+    "state": true
+  }
+}
