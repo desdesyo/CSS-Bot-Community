@@ -37,7 +37,7 @@ test("Babylon Split creates separate scene meshes and restore reinstates origina
 });
 
 test("Babylon Join combines world-space geometry without welding and can restore sources",()=>{
- const scene={meshes:[]},a=makeSource(scene,"A",cube("A")),b=makeSource(scene,"B",cube("B",3));
+ const scene={meshes:[]},a=makeSource(scene,"A",cube("A")),b=makeSource(scene,"B",cube("B",3));b.material=a.material;
  const result=applyTopologyComponentsCommand(B,scene,[a,b],{op:"GEOMETRY.TOPOLOGY.JOIN"});
  const joined=scene.meshes.find(mesh=>mesh.uniqueId===result.uniqueId);
  assert.equal(joined.getTotalVertices(),16);
