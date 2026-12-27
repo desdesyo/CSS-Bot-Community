@@ -147,28 +147,48 @@ export function repairWorldForgeGeometry(BABYLON,meshes,{maxRemovalRatio=.75}={}
   if(covered!==indices.length){skipped.push({name:mesh.name,reason:'submesh index ranges do not cover the complete index buffer'});continue;}
   const total=indices.length/3,ratio=collapsed/Math.max(1,total);
   if(invalid||ratio>maxRemovalRatio||filtered.length<3){if(collapsed||invalid||ratio>maxRemovalRatio)skipped.push({name:mesh.name,reason:invalid?'invalid indices prevent safe cleanup':ratio>maxRemovalRatio?'more than '+Math.round(maxRemovalRatio*100)+'% of faces collapse':'all faces collapse',collapsed,total});continue;}
-  // Closed GLB shells with negative signed volume have inward-facing triangle winding.
-  // Babylon back-face culling then removes the visible outside and exposes inner layers.
+  // Repair face-to-face winding across each closed manifold shell before choosing its outward side.
+  // A single signed-volume flip is insufficient when adjacent faces already disagree.
   let windingFlipped=false;
   if(filtered.length>=12){
-   const edgeCounts=new Map(),vertexKey=index=>point(index).map(v=>Math.round(v/tolerance)).join(',');
-   for(let i=0;i<filtered.length;i+=3){
-    const tri=[filtered[i],filtered[i+1],filtered[i+2]];
-    for(const [a,b] of [[tri[0],tri[1]],[tri[1],tri[2]],[tri[2],tri[0]]]){
-     const ka=vertexKey(a),kb=vertexKey(b),key=ka<kb?ka+'|'+kb:kb+'|'+ka;
-     edgeCounts.set(key,(edgeCounts.get(key)||0)+1);
+   const edgeMap=new Map(),faceCount=filtered.length/3;
+   const vertexKey=index=>point(index).map(v=>Math.round(v/tolerance)).join(',');
+   for(let face=0;face<faceCount;face++){
+    const k=face*3,tri=[filtered[k],filtered[k+1],filtered[k+2]];
+    for(let e=0;e<3;e++){
+     const a=tri[e],b=tri[(e+1)%3],ka=vertexKey(a),kb=vertexKey(b),key=ka<kb?ka+'|'+kb:kb+'|'+ka,dir=ka<kb?1:-1;
+     const list=edgeMap.get(key)||[];list.push({face,dir});edgeMap.set(key,list);
     }
    }
-   const closed=edgeCounts.size>0&&[...edgeCounts.values()].every(count=>count===2);
+   const closed=edgeMap.size>0&&[...edgeMap.values()].every(pair=>pair.length===2);
    if(closed){
-    let signedVolume=0;
-    for(let i=0;i<filtered.length;i+=3){
-     const a=point(filtered[i]),b=point(filtered[i+1]),c=point(filtered[i+2]);
-     signedVolume+=(a[0]*(b[1]*c[2]-b[2]*c[1])+a[1]*(b[2]*c[0]-b[0]*c[2])+a[2]*(b[0]*c[1]-b[1]*c[0]))/6;
+    const adjacency=Array.from({length:faceCount},()=>[]);
+    for(const pair of edgeMap.values()){
+     const [a,b]=pair,xor=a.dir===b.dir?1:0;
+     adjacency[a.face].push([b.face,xor]);adjacency[b.face].push([a.face,xor]);
     }
-    if(signedVolume< -Math.max(1e-18,diagonal*diagonal*diagonal*1e-12)){
-     for(let i=0;i<filtered.length;i+=3){const swap=filtered[i+1];filtered[i+1]=filtered[i+2];filtered[i+2]=swap;}
-     windingFlipped=true;
+    const flips=new Int8Array(faceCount);flips.fill(-1);const components=[];
+    for(let seed=0;seed<faceCount;seed++)if(flips[seed]===-1){
+     const component=[],queue=[seed];flips[seed]=0;
+     for(let q=0;q<queue.length;q++){
+      const face=queue[q];component.push(face);
+      for(const [next,xor] of adjacency[face]){
+       const wanted=flips[face]^xor;
+       if(flips[next]===-1){flips[next]=wanted;queue.push(next);}
+       else if(flips[next]!==wanted)throw new Error('Non-orientable closed mesh shell: '+mesh.name);
+      }
+     }
+     components.push(component);
+    }
+    for(let face=0;face<faceCount;face++)if(flips[face]===1){const k=face*3+1;[filtered[k],filtered[k+1]]=[filtered[k+1],filtered[k]];windingFlipped=true;}
+    for(const component of components){
+     let volume6=0;
+     for(const face of component){
+      const k=face*3,a=point(filtered[k]),b=point(filtered[k+1]),c=point(filtered[k+2]);
+      volume6+=a[0]*(b[1]*c[2]-b[2]*c[1])+a[1]*(b[2]*c[0]-b[0]*c[2])+a[2]*(b[0]*c[1]-b[1]*c[0]);
+     }
+     if(Math.abs(volume6)<=Math.max(1e-18,diagonal*diagonal*diagonal*1e-12))throw new Error('Closed mesh shell has ambiguous near-zero volume: '+mesh.name);
+     if(volume6<0){for(const face of component){const k=face*3+1;[filtered[k],filtered[k+1]]=[filtered[k+1],filtered[k]];}windingFlipped=true;}
     }
    }
   }
