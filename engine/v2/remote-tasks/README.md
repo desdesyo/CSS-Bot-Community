@@ -11,6 +11,7 @@ Each task is one JSON file named `<id>.json`:
   "schema": "solo.worldforge.remote-task/v1",
   "id": "inspect-current-model",
   "mode": "commands",
+  "sessionMode": "continue",
   "commands": [
     { "op": "inspect" },
     { "op": "set_camera", "args": { "fit": true } }
@@ -38,5 +39,5 @@ Supported commands are the existing workspace API operations. Commands run in or
 - The task contract allows only JSON data; it does not evaluate arbitrary JavaScript or shell commands.
 - The runner checks out the exact MAIN commit that introduced the request and opens the repository's real Modeler page in headless Chromium with WebGL enabled.
 - It does not write generated assets or change MAIN. Results are returned as workflow artifacts for review.
-- Use one task file per commit. Keep task IDs unique.
+- Use one task file per commit. Keep task IDs unique. Set `sessionMode` to `new` to start a fresh model instead of restoring the previous remote session.
 - The task runner is asynchronous: the pushed request commit is the correlation ID for locating its GitHub Actions run and artifacts.
