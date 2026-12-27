@@ -113,11 +113,13 @@ try {
     };
   });
   let glb = null;
+  let glbBase64 = null;
   let exportError = null;
   if (task.export.glb && workspaceState.activeModel) {
     try {
       glb = await page.evaluate(() => window.__WORLDFORGE_WORKSPACE__.exportGLBBase64());
-      const bytes = Buffer.from(glb.base64, "base64");
+      glbBase64 = glb.base64;
+      const bytes = Buffer.from(glbBase64, "base64");
       if (bytes.length < 100 || bytes.subarray(0, 4).toString() !== "glTF") throw new Error("GLB header verification failed.");
       await writeFile(path.join(outputDir, "model.glb"), bytes);
       glb = { filename: glb.filename, byteLength: bytes.length, headerVerified: true };
@@ -127,9 +129,9 @@ try {
     }
   }
   let persistedSession = null;
-  if (execution.status === "completed" && glb?.base64 && workspaceState.activeModel) {
+  if (execution.status === "completed" && glbBase64 && workspaceState.activeModel) {
     await mkdir(persistentDir, { recursive: true });
-    const modelBytes = Buffer.from(glb.base64, "base64");
+    const modelBytes = Buffer.from(glbBase64, "base64");
     const savedMetadata = { ...(workspaceState.metadata || {}), modelName: workspaceState.activeModel.name, modelId: workspaceState.activeModel.id, savedAt: new Date().toISOString() };
     await writeFile(persistentGlbFile, modelBytes);
     await writeFile(persistentMetadataFile, JSON.stringify(savedMetadata, null, 2) + "\n");
