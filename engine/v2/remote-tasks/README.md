@@ -31,7 +31,7 @@ For the Modeler's built-in production agent, use:
 }
 ```
 
-Supported commands are the existing workspace API operations. Commands run in order and stop on the first failure. A successful browser session uploads `result.json`, a viewport screenshot, and a GLB export (when an active model exists) as a workflow artifact. The result includes the modeler's real scene inspection, semantic metadata, execution steps, and browser errors.
+Supported commands are the existing workspace API operations. Commands run in order and stop on the first failure. A successful browser session uploads `result.json`, a viewport screenshot, fourteen inspection-angle screenshots, and a GLB export (when an active model exists) as a workflow artifact. The result includes the modeler's real scene inspection, semantic metadata, execution steps, and browser errors.
 
 ## Safety and scope
 
