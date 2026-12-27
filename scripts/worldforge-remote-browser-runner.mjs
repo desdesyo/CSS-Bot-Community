@@ -116,14 +116,41 @@ try {
     }
   }
   if (task.export.screenshot) {
-    await page.evaluate(() => {
+    const fitCamera = await page.evaluate(() => {
       const workspace = window.__WORLDFORGE_WORKSPACE__;
-      if (workspace.activeModel) return workspace.execute({ op: "set_camera", args: { fit: true } });
+      return workspace.activeModel ? workspace.execute({ op: "set_camera", args: { fit: true } }) : null;
     });
-    await page.waitForTimeout(700);
     const canvas = page.locator("#view");
-    if (await canvas.count()) await canvas.screenshot({ path: path.join(outputDir, "viewport.png"), animations: "disabled" });
-    else await page.screenshot({ path: path.join(outputDir, "viewport.png"), fullPage: true, animations: "disabled" });
+    if (await canvas.count()) {
+      if (task.export.views && workspaceState.activeModel) {
+        const viewDir = path.join(outputDir, "views");
+        await mkdir(viewDir, { recursive: true });
+        const base = fitCamera || workspaceState.metadata?.camera || { alpha: 0, beta: Math.PI / 2, radius: 5, target: { x: 0, y: 0, z: 0 } };
+        const presets = [
+          ["front", 0, Math.PI / 2], ["right", Math.PI / 2, Math.PI / 2],
+          ["back", Math.PI, Math.PI / 2], ["left", Math.PI * 1.5, Math.PI / 2],
+          ["top", 0, 0.12], ["bottom", 0, Math.PI - 0.12],
+          ["front-right-upper", Math.PI / 4, Math.PI / 3], ["back-right-upper", Math.PI * 3 / 4, Math.PI / 3],
+          ["back-left-upper", Math.PI * 5 / 4, Math.PI / 3], ["front-left-upper", Math.PI * 7 / 4, Math.PI / 3],
+          ["front-right-lower", Math.PI / 4, Math.PI * 2 / 3], ["back-right-lower", Math.PI * 3 / 4, Math.PI * 2 / 3],
+          ["back-left-lower", Math.PI * 5 / 4, Math.PI * 2 / 3], ["front-left-lower", Math.PI * 7 / 4, Math.PI * 2 / 3]
+        ];
+        for (const [name, alpha, beta] of presets) {
+          await page.evaluate(({ alpha, beta, base }) => window.__WORLDFORGE_WORKSPACE__.execute({
+            op: "set_camera", args: { alpha, beta, radius: base.radius, target: base.target }
+          }), { alpha, beta, base });
+          await page.waitForTimeout(180);
+          await canvas.screenshot({ path: path.join(viewDir, name + ".png"), animations: "disabled" });
+        }
+        await page.evaluate(base => window.__WORLDFORGE_WORKSPACE__.execute({
+          op: "set_camera", args: { alpha: 0, beta: Math.PI / 2, radius: base.radius, target: base.target }
+        }), base);
+      }
+      await page.waitForTimeout(350);
+      await canvas.screenshot({ path: path.join(outputDir, "viewport.png"), animations: "disabled" });
+    } else {
+      await page.screenshot({ path: path.join(outputDir, "viewport.png"), fullPage: true, animations: "disabled" });
+    }
   }
   finalResult = {
     schema: "solo.worldforge.remote-result/v1",
