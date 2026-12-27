@@ -1205,13 +1205,13 @@ function worldForgeCommandPartRecords(){
  });
 }
 function assertWorldForgeCommandGeometryStage(){if(getMandatoryModelingPipeline(activeModelId).enforcement==='blocking'&&!['blockout','high-poly'].includes(window.__WORLDFORGE_MFG_AUTOPILOT__?.currentStage))throw new Error('Команда изменения формы заблокирована автопилотом. Геометрию можно менять только на Blockout или High Poly.');}
-function resolveWorldForgeCommandTargets(reference){
- const meshes=mfgMeshes(activeModelRoot),manifest=worldForgeCommandManifest(),token=String(reference||'').trim();
+function resolveWorldForgeCommandTargets(reference,{includeHidden=false}={}){
+ const meshes=includeHidden?mfgAllSourceMeshes():mfgMeshes(activeModelRoot),manifest=worldForgeCommandManifest(),token=String(reference||'').trim();
  if(!token)throw new Error('Target is empty.');
  if(token.toLowerCase()==='all')return meshes;
  const group=manifest.groups.find(item=>[item.id,item.label,...(item.aliases||[])].some(value=>String(value).toLocaleLowerCase('ru-RU')===token.toLocaleLowerCase('ru-RU')));
  if(group){
-  const selected=group.parts.map(id=>resolveWorldForgeCommandTargets(id)).flat();
+  const selected=group.parts.map(id=>resolveWorldForgeCommandTargets(id,{includeHidden})).flat();
   return [...new Map(selected.map(mesh=>[mesh.uniqueId,mesh])).values()];
  }
  const records=worldForgeCommandPartRecords();
@@ -1413,7 +1413,7 @@ async function executeWorldForgeCommand(command,{nested=false}={}){
   return {...result,command:op,target:targets[0].name};
  }
  if(op==='GEOMETRY.TOPOLOGY.SPLIT_COMPONENTS'||op==='GEOMETRY.TOPOLOGY.JOIN'||op==='GEOMETRY.TOPOLOGY.RESTORE_COMPONENTS'){
-  const targets=op==='GEOMETRY.TOPOLOGY.JOIN'?[...new Map(command.targets.flatMap(reference=>resolveWorldForgeCommandTargets(reference)).map(mesh=>[mesh.uniqueId,mesh])).values()]:resolveWorldForgeCommandTargets(command.target);
+  const targets=op==='GEOMETRY.TOPOLOGY.JOIN'?[...new Map(command.targets.flatMap(reference=>resolveWorldForgeCommandTargets(reference)).map(mesh=>[mesh.uniqueId,mesh])).values()]:resolveWorldForgeCommandTargets(command.target,{includeHidden:op==='GEOMETRY.TOPOLOGY.RESTORE_COMPONENTS'});
   assertWorldForgeCommandGeometryStage();
   const result=applyTopologyComponentsCommand(B,scene,targets,command);
   invalidateMfgDerivedEvidence('topology components '+op);refreshMfgMethodPanel();
