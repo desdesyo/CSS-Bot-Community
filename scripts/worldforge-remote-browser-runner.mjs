@@ -20,6 +20,14 @@ if (!taskFile.startsWith(path.resolve(taskPrefix) + path.sep) || !existsSync(tas
 const expectedId = path.basename(taskPath, ".json");
 const task = validateWorldForgeRemoteTask(JSON.parse(await readFile(taskFile, "utf8")), { expectedId });
 const outputDir = path.resolve("worldforge-remote-output", task.id);
+const persistentDir = path.resolve("engine/v2/generated/worldforge-remote/current");
+const persistentGlbFile = path.join(persistentDir, "model.glb");
+const persistentMetadataFile = path.join(persistentDir, "state.json");
+let restoredSession = null;
+if (task.sessionMode === "continue" && existsSync(persistentGlbFile) && existsSync(persistentMetadataFile)) {
+  const metadata = JSON.parse(await readFile(persistentMetadataFile, "utf8"));
+  restoredSession = { metadata, glbBase64: (await readFile(persistentGlbFile)).toString("base64") };
+}
 await mkdir(outputDir, { recursive: true });
 
 const port = 4173;
@@ -64,8 +72,11 @@ try {
     return !!scene?.activeCamera && scene.isReady?.() !== false;
   }, null, { timeout: 90000 });
 
-  const execution = await page.evaluate(async request => {
+  const execution = await page.evaluate(async ({ request, restored }) => {
     const workspace = window.__WORLDFORGE_WORKSPACE__;
+    if (restored?.glbBase64) {
+      await workspace.importGLBBase64(restored.glbBase64, restored.metadata.modelName || "WorldForge persistent session", restored.metadata);
+    }
     if (request.initialModelId) {
       await workspace.execute({ op: "open_model", args: { modelId: request.initialModelId } });
     }
@@ -90,7 +101,7 @@ try {
       }
     }
     return { status: "completed", steps };
-  }, task);
+  }, { request: task, restored: restoredSession });
 
   const workspaceState = await page.evaluate(() => {
     const workspace = window.__WORLDFORGE_WORKSPACE__;
@@ -113,6 +124,26 @@ try {
     } catch (error) {
       exportError = String(error?.message || error);
       glb = null;
+    }
+  }
+  let persistedSession = null;
+  if (execution.status === "completed" && glb?.base64 && workspaceState.activeModel) {
+    await mkdir(persistentDir, { recursive: true });
+    const modelBytes = Buffer.from(glb.base64, "base64");
+    const savedMetadata = { ...(workspaceState.metadata || {}), modelName: workspaceState.activeModel.name, modelId: workspaceState.activeModel.id, savedAt: new Date().toISOString() };
+    await writeFile(persistentGlbFile, modelBytes);
+    await writeFile(persistentMetadataFile, JSON.stringify(savedMetadata, null, 2) + "\\n");
+    execFileSync("git", ["config", "user.name", "github-actions[bot]"]);
+    execFileSync("git", ["config", "user.email", "41898282+github-actions[bot]@users.noreply.github.com"]);
+    execFileSync("git", ["add", persistentGlbFile, persistentMetadataFile]);
+    let hasStagedChanges = true;
+    try { execFileSync("git", ["diff", "--cached", "--quiet"]); hasStagedChanges = false; } catch {}
+    if (hasStagedChanges) {
+      execFileSync("git", ["commit", "-m", "WorldForge remote session checkpoint: " + task.id]);
+      execFileSync("git", ["push", "origin", "HEAD:main"]);
+      persistedSession = { saved: true, modelId: savedMetadata.modelId, modelName: savedMetadata.modelName, path: "engine/v2/generated/worldforge-remote/current", commit: execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim() };
+    } else {
+      persistedSession = { saved: true, unchanged: true, modelId: savedMetadata.modelId, modelName: savedMetadata.modelName, path: "engine/v2/generated/worldforge-remote/current" };
     }
   }
   if (task.export.screenshot) {
@@ -160,6 +191,8 @@ try {
     execution,
     workspace: task.export.state ? workspaceState : undefined,
     glb,
+    persistedSession,
+    restoredSession: restoredSession ? { modelId: restoredSession.metadata.modelId, modelName: restoredSession.metadata.modelName } : null,
     exportError,
     browserErrors,
     completedAt: new Date().toISOString()
@@ -186,6 +219,7 @@ try {
       `- Mode: ${task.mode}`,
       `- Active model: ${finalResult.workspace?.activeModel?.name || "none"}`,
       `- GLB: ${finalResult.glb?.headerVerified ? "exported and header-verified" : finalResult.exportError || "not requested / no active model"}`,
+      `- Persistent session: ${finalResult.persistedSession?.saved ? "saved to MAIN" : "not updated"}`,
       `- Browser errors: ${browserErrors.length ? browserErrors.join("; ") : "none observed"}`,
       "",
       "Artifacts: result.json, viewport.png (when requested), model.glb (when export succeeds)."
