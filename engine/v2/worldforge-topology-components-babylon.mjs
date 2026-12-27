@@ -31,7 +31,7 @@ export function applyTopologyComponentsCommand(B,scene,targets,command){
   const source=targets[0],geometry=getBabylonTopologyMesh(source),parts=splitTopologyComponents(geometry);
   if(parts.length<2)throw new Error("Split found only one connected component; the source was not changed.");
   const created=parts.map((part,index)=>createMesh(B,scene,part,{name:part.name||source.name+".part-"+(index+1),parent:source.parent,material:source.material,source}));
-  source.metadata={...(source.metadata||{}),worldForgeTopologyComponents:{schema:"solo.worldforge.topology-components/v1",operation:"split-source",childIds:created.map(mesh=>mesh.uniqueId)}};
+  source.metadata={...(source.metadata||{}),worldForgeTopologyComponents:{schema:"solo.worldforge.topology-components/v1",operation:"split-source",childIds:created.map(mesh=>mesh.uniqueId),originalVisibility:source.isVisible!==false,originalEnabled:source.isEnabled?.()!==false}};
   source.setEnabled?.(false);source.isVisible=false;
   return {ok:true,command:command.op,source:source.name,components:created.map(mesh=>({name:mesh.name,uniqueId:mesh.uniqueId,vertices:mesh.getTotalVertices(),faces:parts[created.indexOf(mesh)].faces.length})),sourcePreserved:true};
  }
@@ -48,7 +48,7 @@ export function applyTopologyComponentsCommand(B,scene,targets,command){
   });
   const joined=joinTopologyMeshes(geometries,{id:"joined:"+targets.map(mesh=>mesh.uniqueId).join("-"),name:"Joined "+targets.map(mesh=>mesh.name).join(" + ")});
   const result=createMesh(B,scene,joined,{name:joined.name,material});
-  result.metadata={...(result.metadata||{}),worldForgeTopologyComponents:{schema:"solo.worldforge.topology-components/v1",operation:"join-result",sourceIds:targets.map(mesh=>mesh.uniqueId)}};
+  result.metadata={...(result.metadata||{}),worldForgeTopologyComponents:{schema:"solo.worldforge.topology-components/v1",operation:"join-result",sources:targets.map(mesh=>({id:mesh.uniqueId,visible:mesh.isVisible!==false,enabled:mesh.isEnabled?.()!==false}))}};
   for(const source of targets){source.setEnabled?.(false);source.isVisible=false;}
   return {ok:true,command:command.op,result:result.name,uniqueId:result.uniqueId,sourceMeshes:targets.map(mesh=>mesh.name),vertices:result.getTotalVertices(),triangles:Math.floor(result.getTotalIndices()/3),sourcesPreserved:true};
  }
@@ -59,14 +59,14 @@ export function applyTopologyComponentsCommand(B,scene,targets,command){
   if(record.operation==="split-source"){
    const children=(record.childIds||[]).map(id=>findMesh(scene,id)).filter(Boolean);
    for(const child of children)child.dispose(false,false);
-   target.setEnabled?.(true);target.isVisible=true;
+   target.setEnabled?.(record.originalEnabled!==false);target.isVisible=record.originalVisibility!==false;
    const metadata={...(target.metadata||{})};delete metadata.worldForgeTopologyComponents;target.metadata=metadata;
    return {ok:true,command:command.op,restored:target.name,disposedComponents:children.length};
   }
   if(record.operation==="join-result"){
-   const sources=(record.sourceIds||[]).map(id=>findMesh(scene,id)).filter(Boolean);
-   if(sources.length!==(record.sourceIds||[]).length)throw new Error("Restore blocked: one or more original joined meshes are missing.");
-   for(const source of sources){source.setEnabled?.(true);source.isVisible=true;}
+   const sourceRecords=record.sources||[],sources=sourceRecords.map(item=>findMesh(scene,item.id)).filter(Boolean);
+   if(sources.length!==sourceRecords.length)throw new Error("Restore blocked: one or more original joined meshes are missing.");
+   for(let index=0;index<sources.length;index++){sources[index].setEnabled?.(sourceRecords[index].enabled!==false);sources[index].isVisible=sourceRecords[index].visible!==false;}
    target.dispose(false,false);
    return {ok:true,command:command.op,restoredSources:sources.map(mesh=>mesh.name),disposedJoinedMesh:target.name};
   }
