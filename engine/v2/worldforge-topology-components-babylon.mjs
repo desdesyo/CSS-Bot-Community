@@ -23,12 +23,18 @@ function createMesh(B,scene,topology,{name,parent=null,material=null,source=null
 }
 const sceneMeshes=scene=>scene.meshes||[];
 const findMesh=(scene,id)=>sceneMeshes(scene).find(mesh=>mesh.uniqueId===id&&!mesh.isDisposed?.());
+function assertSupportedSource(mesh){
+ if(!mesh||mesh.isDisposed?.()||!mesh.isVerticesDataPresent?.("position")&& !mesh.metadata?.worldForgeTopology?.mesh)throw new TypeError("Split/Join requires an active editable mesh.");
+ if(mesh.subMeshes?.length>1)throw new Error("Split/Join is blocked for multi-material meshes until material-region preservation is available.");
+ if(mesh.morphTargetManager||mesh.skeleton||mesh.isAnInstance||mesh.hasThinInstances)throw new Error("Split/Join is blocked for skinned, morph-target, or instanced meshes.");
+}
 
 export function applyTopologyComponentsCommand(B,scene,targets,command){
  if(!B||!scene||!Array.isArray(targets)||!targets.length)throw new TypeError("An active Babylon scene and mesh selection are required.");
  if(command.op==="GEOMETRY.TOPOLOGY.SPLIT_COMPONENTS"){
   if(targets.length!==1)throw new Error("Split Components requires exactly one source mesh.");
-  const source=targets[0],geometry=getBabylonTopologyMesh(source),parts=splitTopologyComponents(geometry);
+  const source=targets[0];assertSupportedSource(source);
+  const geometry=getBabylonTopologyMesh(source),parts=splitTopologyComponents(geometry);
   if(parts.length<2)throw new Error("Split found only one connected component; the source was not changed.");
   const created=parts.map((part,index)=>createMesh(B,scene,part,{name:part.name||source.name+".part-"+(index+1),parent:source.parent,material:source.material,source}));
   source.metadata={...(source.metadata||{}),worldForgeTopologyComponents:{schema:"solo.worldforge.topology-components/v1",operation:"split-source",childIds:created.map(mesh=>mesh.uniqueId),originalVisibility:source.isVisible!==false,originalEnabled:source.isEnabled?.()!==false}};
@@ -37,6 +43,7 @@ export function applyTopologyComponentsCommand(B,scene,targets,command){
  }
  if(command.op==="GEOMETRY.TOPOLOGY.JOIN"){
   if(targets.length<2)throw new Error("Join requires at least two selected meshes.");
+  targets.forEach(assertSupportedSource);
   const material=targets[0].material;
   if(targets.some(mesh=>mesh.material!==material))throw new Error("Join blocked: selected meshes use different materials; material-region preservation is not available yet.");
   const geometries=targets.map(mesh=>{
