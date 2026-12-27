@@ -1,0 +1,17 @@
+{
+  "schema": "solo.worldforge.remote-task/v1",
+  "id": "bridge-smoke",
+  "mode": "commands",
+  "commands": [
+    {
+      "op": "inspect"
+    }
+  ],
+  "export": {
+    "glb": false,
+    "screenshot": true,
+    "views": false,
+    "state": true
+  },
+  "notes": "Safe read-only smoke test: verify the GitHub operator can open the real WorldForge page and inspect its workspace."
+}
