@@ -2,12 +2,12 @@ name: WorldForge ChatGPT Browser Operator
 
 on:
   push:
-    branches: [main, 'worldforge/remote-task-*']
+    branches: [main]
     paths:
       - 'engine/v2/remote-tasks/*.json'
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: worldforge-chatgpt-operator-${{ github.ref }}
@@ -18,7 +18,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
-      - name: Checkout the exact pushed MAIN revision
+      - name: Checkout the exact pushed MAIN revision and persist the remote model checkpoint
         uses: actions/checkout@v4
         with:
           ref: ${{ github.sha }}
