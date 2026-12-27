@@ -1197,8 +1197,8 @@ function saveWorldForgeCommandManifest(manifest){
  localStorage.setItem(worldForgeCommandStorageKey(manifest.modelId),JSON.stringify(manifest));
  worldForgeCommandManifests.set(manifest.modelId,manifest);return manifest;
 }
-function worldForgeCommandPartRecords(){
- const manifest=worldForgeCommandManifest(),meshes=mfgMeshes(activeModelRoot);
+function worldForgeCommandPartRecords({includeHidden=false}={}){
+ const manifest=worldForgeCommandManifest(),meshes=includeHidden?mfgAllSourceMeshes():mfgMeshes(activeModelRoot);
  return meshes.map(mesh=>{
   const semantic=mesh.metadata?.worldForgeSemantic||manifest.parts.find(part=>part.meshName===mesh.name)||null;
   return {id:semantic?.id||null,label:semantic?.label||mesh.name,meshName:mesh.name,aliases:semantic?.aliases||[],group:semantic?.group||null,uniqueId:mesh.uniqueId,vertices:mesh.getTotalVertices?.()||0,triangles:Math.floor((mesh.getTotalIndices?.()||0)/3),visible:mesh.isVisible!==false};
@@ -1214,7 +1214,7 @@ function resolveWorldForgeCommandTargets(reference,{includeHidden=false}={}){
   const selected=group.parts.map(id=>resolveWorldForgeCommandTargets(id,{includeHidden})).flat();
   return [...new Map(selected.map(mesh=>[mesh.uniqueId,mesh])).values()];
  }
- const records=worldForgeCommandPartRecords();
+ const records=worldForgeCommandPartRecords({includeHidden});
  const matches=records.filter(part=>[part.id,part.label,part.meshName,...part.aliases].filter(Boolean).some(value=>String(value).toLocaleLowerCase('ru-RU')===token.toLocaleLowerCase('ru-RU')));
  if(matches.length>1)throw new Error('Имя детали неоднозначно: '+token+'. Укажи точный partId.');
  if(matches.length===1)return [meshes.find(mesh=>mesh.uniqueId===matches[0].uniqueId)];
