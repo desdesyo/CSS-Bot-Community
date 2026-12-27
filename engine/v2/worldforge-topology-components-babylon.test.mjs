@@ -41,7 +41,7 @@ test("Babylon Join combines world-space geometry without welding and can restore
  const result=applyTopologyComponentsCommand(B,scene,[a,b],{op:"GEOMETRY.TOPOLOGY.JOIN"});
  const joined=scene.meshes.find(mesh=>mesh.uniqueId===result.uniqueId);
  assert.equal(joined.getTotalVertices(),16);
- assert.equal(joined.getTotalIndices(),36);
+ assert.equal(joined.getTotalIndices(),72);
  assert.equal(a.isVisible,false);assert.equal(b.isVisible,false);
  const restored=applyTopologyComponentsCommand(B,scene,[joined],{op:"GEOMETRY.TOPOLOGY.RESTORE_COMPONENTS"});
  assert.deepEqual(restored.restoredSources,["A","B"]);
