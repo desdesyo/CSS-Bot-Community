@@ -1,0 +1,17 @@
+{
+  "schema": "solo.worldforge.remote-task/v1",
+  "id": "bridge-smoke-20261227-1645",
+  "mode": "commands",
+  "sessionMode": "new",
+  "commands": [
+    {
+      "op": "inspect"
+    }
+  ],
+  "export": {
+    "glb": false,
+    "screenshot": true,
+    "views": false,
+    "state": true
+  }
+}
