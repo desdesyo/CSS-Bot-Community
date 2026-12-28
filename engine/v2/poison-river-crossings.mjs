@@ -126,13 +126,13 @@ function buildTunnel(B,scene){
   const concrete=mat(B,scene,'PR tunnel aged concrete',[.34,.35,.33]);
   const concreteEdge=mat(B,scene,'PR tunnel portal concrete',[.43,.43,.40]);
   const floor=mat(B,scene,'PR tunnel worn floor',[.27,.28,.26]);
-  const earth=mat(B,scene,'PR tunnel earth-covered crown',[.25,.23,.16]);
+  const earth=mat(B,scene,'PR tunnel earth-covered crown',[.25,.17,.09],.98);
   // Floor top is exactly Y=0; the corridor is already cut to these limits in layout.
   box(B,scene,'PR tunnel walk floor',x,-.12,zc,5,.24,len,floor);
   for(const side of [-1,1])box(B,scene,'PR tunnel side wall '+side,x+side*2.66,1.16,zc,.34,2.32,len,concrete);
   // Inner concrete arch (3.4 m clear height) and an earth-coloured outer crown below the mapped berm.
   archSurface(B,scene,'PR tunnel inner concrete vault',x,z0,z1,5,2.25,1.15,concrete,'inside');
-  archSurface(B,scene,'PR tunnel earth crown',x,z0,z1,6,2.35,2.1,earth,'outside');
+  archSurface(B,scene,'PR tunnel earth crown',x,z0,z1,6,2.35,2.1,earth,'both');
   for(const z of [z0,z1]){
     for(const side of [-1,1])box(B,scene,'PR tunnel portal pier '+z+' '+side,x+side*2.75,1.175,z,.5,2.35,.42,concreteEdge);
     portalRing(B,scene,'PR tunnel arched portal '+z,x,z,5,2.25,1.15,6,2.35,2.1,concreteEdge);
