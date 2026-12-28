@@ -1,0 +1,30 @@
+name: Cartographer map-only boundary
+on:
+  push:
+    branches: [main]
+    paths:
+      - "engine/v2/cartographer-boundary.mjs"
+      - "engine/v2/cartographer-boundary.test.mjs"
+      - "engine/v2/worldforge.html"
+      - ".github/workflows/cartographer-boundary.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "engine/v2/cartographer-boundary.mjs"
+      - "engine/v2/cartographer-boundary.test.mjs"
+      - "engine/v2/worldforge.html"
+      - ".github/workflows/cartographer-boundary.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Test Cartographer map-only route and project guard
+        run: node --test engine/v2/cartographer-boundary.test.mjs
