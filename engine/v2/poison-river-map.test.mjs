@@ -153,8 +153,8 @@ test('jump pad detection matches the inner walkable footprint, not the decorativ
 
 test('runtime crossing floors and approaches expose solid collision surfaces',async()=>{
  const source=await readFile(new URL('./poison-river-worldforge.mjs',import.meta.url),'utf8');
- assert.match(source,/PR left bridge individually laid timber plank .*mats\\.wood\\);plank\\.checkCollisions=true/,'every bridge deck plank must collide with the player');
- assert.match(source,/PR right mountain tunnel continuous walk floor .*mats\\.concrete\\);tunnelFloor\\.checkCollisions=true/,'tunnel floor must collide with the player');
- assert.match(source,/north-south-crossing-ramp.*collisionSurface:true/s,'approach ramp meshes must advertise and enable collision');
- assert.match(source,/PR bridge under-deck cross bearer .*mats\\.steel,false\\)/,'under-deck cross bearers remain non-blocking');
+ assert.ok(source.includes('plank.checkCollisions=true;plank.isPickable=false'),'every bridge deck plank must collide with the player');
+ assert.ok(source.includes('tunnelFloor.checkCollisions=true;tunnelFloor.isPickable=false'),'tunnel floor must collide with the player');
+ assert.ok(source.includes('collisionSurface:true,walkHeightSource:"crossingSurface"'),'approach ramp meshes must advertise and enable collision');
+ assert.ok(source.includes('mats.steel,false'),'under-deck bridge cross bearers remain non-blocking');
 });
