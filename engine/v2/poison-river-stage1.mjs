@@ -21,9 +21,10 @@ export function buildTerrain(B,scene,{step=.75,margin=12}={}){
     let c=[.17,.25,.11];                                   // лесная подстилка
     if(L.trailDistance(x,z)<2.4)c=[.40,.30,.18];           // грунтовая тропа
     if(Object.keys(L.ZONES).some(n=>L.zoneDistance(n,x,z)<.5))c=[.38,.36,.31]; // площадка объекта
-    if(y<-.25)c=[.24,.21,.12];                             // мокрое русло
+    if(y<-.25&&Math.abs(z-L.riverCentreZ(x))<L.RIVER.bankHalfWidthM+1)c=[.24,.21,.12];                             // мокрое русло
     if(y>.9&&L.zoneDistance('A',x,z)>L.HEIGHTS.laboratoryRampM)c=[.27,.27,.19]; // склон холма
-    colors.push(c[0]*grain,c[1]*grain,c[2]*grain,1);
+    const lin=v=>Math.pow(v*grain,1.8); // PBR ждёт линейный цвет
+    colors.push(lin(c[0]),lin(c[1]),lin(c[2]),1);
   }
   for(let j=0;j<nz-1;j++)for(let i=0;i<nx-1;i++){const a=j*nx+i;indices.push(a,a+nx,a+1,a+1,a+nx,a+nx+1);}
   const material=new B.PBRMaterial('PR forest floor',scene);material.roughness=.93;material.metallic=0;
@@ -37,12 +38,12 @@ export function buildRiver(B,scene){
     for(let k=0;k<=6;k++){
       const z=zc-half+2*half*k/6,flow=.85+.3*noise(Math.floor(x/3),k);
       positions.push(x,L.RIVER.waterY+.025*Math.sin(x*1.3+z*2),z);
-      colors.push(.78*flow,.66*flow,.04,1);
+      colors.push(.34*flow,.27*flow,.012,1);
     }
   }
   for(let i=0;i<n;i++)for(let k=0;k<6;k++){const a=i*7+k;indices.push(a,a+1,a+7,a+1,a+8,a+7);}
   const water=new B.PBRMaterial('PR toxic water',scene);
-  water.roughness=.12;water.metallic=0;water.emissiveColor=new B.Color3(.11,.09,0);
+  water.roughness=.3;water.metallic=0;water.emissiveColor=new B.Color3(.07,.055,0);
   return mesh(B,scene,'PR toxic river',positions,indices,colors,water);
 }
 
