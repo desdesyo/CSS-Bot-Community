@@ -5,14 +5,14 @@
 <body><canvas id="view"></canvas>
 <script src="https://cdn.babylonjs.com/babylon.js"></script>
 <script type="module">
-import {buildTerrain,buildRiver,buildCrossingMarkers} from './poison-river-stage1.mjs';
+import {buildTerrain,buildRiver} from './poison-river-stage1.mjs';\nimport {buildCrossings} from './poison-river-crossings.mjs';
 import * as L from './poison-river-layout.mjs';
 const B=window.BABYLON,canvas=document.getElementById('view');
 const engine=new B.Engine(canvas,true,{preserveDrawingBuffer:true});
 const scene=new B.Scene(engine);scene.clearColor=new B.Color4(.55,.6,.62,1);
 const sky=new B.HemisphericLight('sky',new B.Vector3(0,1,0),scene);sky.intensity=.75;sky.groundColor=new B.Color3(.3,.3,.28);
 const sun=new B.DirectionalLight('sun',new B.Vector3(-.5,-1,.35),scene);sun.intensity=1.1;
-buildTerrain(B,scene);buildRiver(B,scene);buildCrossingMarkers(B,scene);
+buildTerrain(B,scene);buildRiver(B,scene);buildCrossings(B,scene);
 const view=new URLSearchParams(location.search).get('view')||'iso';
 const eye=(u,v,h,tu,tv,th=1)=>{const a=L.planToWorld(u,v),b=L.planToWorld(tu,tv);
   const c=new B.FreeCamera('eye',new B.Vector3(a.x,L.walkHeight(a.x,a.z)+h,a.z),scene);c.setTarget(new B.Vector3(b.x,th,b.z));c.fov=1.05;c.minZ=.2;return c;};
@@ -20,9 +20,9 @@ let camera;
 if(view==='top'){camera=new B.FreeCamera('top',new B.Vector3(0,400,0),scene);camera.rotation.set(Math.PI/2,0,0);camera.mode=B.Camera.ORTHOGRAPHIC_CAMERA;
   const h=316,w=h*canvas.clientWidth/canvas.clientHeight;Object.assign(camera,{orthoLeft:-w/2,orthoRight:w/2,orthoTop:h/2,orthoBottom:-h/2});}
 else if(view==='mid')camera=eye(522,870,1.7,522,1010,0);
-else if(view==='bridge')camera=eye(215,900,4,180,1010,0);
+else if(view==='bridge')camera=eye(215,900,4,180,1010,0);\nelse if(view==='bridgeSouth')camera=eye(180,925,3.6,180,1000,.55);\nelse if(view==='bridgeNorth')camera=eye(180,1075,3.6,180,1000,.55);\nelse if(view==='cubesSouth')camera=eye(522,920,3.3,522,1000,.35);\nelse if(view==='cubesNorth')camera=eye(522,1080,3.3,522,1000,.35);
 else if(view==='lab')camera=eye(560,430,6,755,280,2);
-else if(view==='tunnel')camera=eye(800,890,3,855,1020,1);
+else if(view==='tunnel')camera=eye(800,890,3,855,1020,1);\nelse if(view==='tunnelSouth')camera=eye(851,915,3.7,851,1000,1.1);\nelse if(view==='tunnelNorth')camera=eye(851,1135,3.7,851,1000,1.1);
 else{camera=new B.ArcRotateCamera('iso',-Math.PI/2,.72,330,new B.Vector3(0,0,-15),scene);camera.attachControl(canvas,true);}
 scene.activeCamera=camera;
 engine.runRenderLoop(()=>scene.render());addEventListener('resize',()=>engine.resize());
