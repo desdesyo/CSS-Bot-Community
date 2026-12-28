@@ -8,6 +8,6 @@
 | PR-KB-04 | INTEGRATED | be58100 | 04_PHYSICS_BOTS_HAZARDS.md |
 | PR-KB-05 | INTEGRATED | dc9e327 | 05_VISUAL_PERFORMANCE.md |
 | PR-KB-06 | INTEGRATED | b644982 | 06_DEFECTS.md |
-| PR-KB-07 | PENDING | | |
+| PR-KB-07 | INTEGRATED | ae90e02 | 07_SOURCES_OPEN_QUESTIONS.md |
 
-Следующий: PR-KB-07.
+Все 8 пакетов перенесены. Дальше: этап 0 (аудит геометрии и transform) по POISON_RIVER_PROD.md.
