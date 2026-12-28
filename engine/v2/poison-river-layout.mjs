@@ -77,6 +77,12 @@ export function terrainHeight(x,z){
   const raised=Math.max(hill,crest);
   return raised>.001?Math.max(h,raised):h;
 }
+/** Подложка рельефа под тоннельным полом опущена ниже плиты, чтобы не было z-fighting. */
+export function renderTerrainHeight(x,z){
+  const t=CROSSINGS.tunnel,tx=crossingX(t);
+  if(Math.abs(x-tx)<=t.halfWidthM&&z>=t.z0&&z<=t.z1)return -.26;
+  return terrainHeight(x,z);
+}
 /** Высота пола для игрока: настил моста, пол тоннеля и крышки кубов лежат на Z=0. */
 export function walkHeight(x,z){
   const b=CROSSINGS.bridge,bx=crossingX(b);
