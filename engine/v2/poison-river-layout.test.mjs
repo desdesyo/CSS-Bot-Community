@@ -54,3 +54,20 @@ test('пеший маршрут по тропам пологий, лаборат
     }
   }
 });
+
+test('мост и тоннель имеют непрерывный сухой пол на Y=0 по всей ширине',()=>{
+  const bx=L.planToWorld(L.CROSSINGS.bridge.u,1000).x;
+  for(const z of [-9,-6,-3,0,3,6,9])for(const dx of [-1.7,0,1.7])
+    assert.equal(L.walkHeight(bx+dx,z),0,`мост x=${dx}, z=${z}`);
+  const tx=L.planToWorld(L.CROSSINGS.tunnel.u,1000).x;
+  for(const z of [-9,-4,0,8,16])for(const dx of [-2.4,0,2.4])
+    assert.equal(L.walkHeight(tx+dx,z),0,`тоннель x=${dx}, z=${z}`);
+});
+test('все четыре химических куба имеют верхнюю поверхность и walkHeight ровно на Y=0',()=>{
+  assert.equal(L.CUBES.length,4);
+  for(const [i,c] of L.CUBES.entries()){
+    assert.equal(c.top,0,'куб '+i+' top');
+    assert.equal(L.walkHeight(c.x,c.z),c.top,'куб '+i+' walkHeight');
+    assert.equal(L.walkHeight(c.x+c.size*.49,c.z),c.top,'куб '+i+' край');
+  }
+});
