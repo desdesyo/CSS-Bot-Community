@@ -79,8 +79,20 @@ export function terrainHeight(x,z){
 }
 /** Высота пола для игрока: настил моста, пол тоннеля и крышки кубов лежат на Z=0. */
 export function walkHeight(x,z){
-  const b=CROSSINGS.bridge;
-  if(Math.abs(x-crossingX(b))<=b.halfWidthM&&z>=b.z0&&z<=b.z1)return 0;
+  const b=CROSSINGS.bridge,bx=crossingX(b);
+  if(Math.abs(x-bx)<=b.halfWidthM){
+    if(z>=b.z0&&z<=b.z1)return 0;
+    // Short mapped approach ramps join the level deck to the existing bank without a step.
+    const approach=1.5;
+    if(z>=b.z0-approach&&z<b.z0){
+      const t=(z-(b.z0-approach))/approach;
+      return lerp(terrainHeight(x,b.z0-approach),0,t);
+    }
+    if(z>b.z1&&z<=b.z1+approach){
+      const t=(z-b.z1)/approach;
+      return lerp(0,terrainHeight(x,b.z1+approach),t);
+    }
+  }
   if(CUBES.some(c=>Math.abs(x-c.x)<=c.size/2&&Math.abs(z-c.z)<=c.size/2))return 0;
   return terrainHeight(x,z);
 }
