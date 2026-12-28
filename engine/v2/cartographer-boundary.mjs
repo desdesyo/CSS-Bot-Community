@@ -25,7 +25,7 @@ export function assertCartographerRoute(search = "") {
     if (FORBIDDEN_ROUTE_KEYS.has(key)) {
       throw new Error("Cartographer route blocked: standalone Modeler/model project routes are forbidden. Open individual models only in Modeler; place approved assets on a map.");
     }
-    if (key === "view" && FORBIDDEN_VIEW_VALUES.has(value)) {
+    if ((key === "view" && FORBIDDEN_VIEW_VALUES.has(value)) || /model|modeler/.test(key) || key === "projectid") {
       throw new Error("Cartographer route blocked: Modeler view is not available in the map editor.");
     }
   }
@@ -45,7 +45,6 @@ export function assertCartographerMapProject(data) {
     data.autonomousPlan ||
     Array.isArray(data.cartographyStructures) ||
     data.blueprint ||
-    Array.isArray(data.placements)
   );
   if (!hasMapContent) {
     throw new Error("Project rejected: no map/terrain content found. Cartographer cannot open a standalone model as a project.");
