@@ -14,11 +14,11 @@ const cylinder=(B,scene,name,x,y,z,diameter,height,material)=>{
   const m=B.MeshBuilder.CreateCylinder(name,{diameter,height,tessellation:10},scene);
   m.position.set(x,y,z);m.material=material;return m;
 };
-const customMesh=(B,scene,name,positions,indices,material)=>{
+const customMesh=(B,scene,name,positions,indices,material,doubleSided=true)=>{
   const m=new B.Mesh(name,scene),data=new B.VertexData(),normals=[];
   B.VertexData.ComputeNormals(positions,indices,normals);
   data.positions=positions;data.indices=indices;data.normals=normals;data.applyToMesh(m);
-  m.material=material;material.backFaceCulling=false;return m;
+  m.material=material;material.backFaceCulling=!doubleSided;return m;
 };
 
 function buildBridge(B,scene){
@@ -94,7 +94,7 @@ function buildChemicalCubes(B,scene){
   }
 }
 
-function archSurface(B,scene,name,cx,z0,z1,width,spring,rise,material){
+function archSurface(B,scene,name,cx,z0,z1,width,spring,rise,material,face='both'){
   const segments=32,positions=[],indices=[];
   for(let row=0;row<2;row++)for(let i=0;i<=segments;i++){
     const t=-1+2*i/segments,x=(width/2)*t;
@@ -128,8 +128,8 @@ function buildTunnel(B,scene){
   box(B,scene,'PR tunnel walk floor',x,-.12,zc,5,.24,len,floor);
   for(const side of [-1,1])box(B,scene,'PR tunnel side wall '+side,x+side*2.66,1.16,zc,.34,2.32,len,concrete);
   // Inner concrete arch (3.4 m clear height) and an earth-coloured outer crown below the mapped berm.
-  archSurface(B,scene,'PR tunnel inner concrete vault',x,z0,z1,5,2.25,1.15,concrete);
-  archSurface(B,scene,'PR tunnel earth crown',x,z0,z1,6,2.35,2.1,earth);
+  archSurface(B,scene,'PR tunnel inner concrete vault',x,z0,z1,5,2.25,1.15,concrete,'inside');
+  archSurface(B,scene,'PR tunnel earth crown',x,z0,z1,6,2.35,2.1,earth,'outside');
   for(const z of [z0,z1]){
     for(const side of [-1,1])box(B,scene,'PR tunnel portal pier '+z+' '+side,x+side*2.75,1.175,z,.5,2.35,.42,concreteEdge);
     portalRing(B,scene,'PR tunnel arched portal '+z,x,z,5,2.25,1.15,6,2.35,2.1,concreteEdge);
