@@ -7,7 +7,7 @@ concurrency:
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, claude/poison-river-build]
     paths:
       - "engine/v2/engine.js"
       - "engine/v2/engine.test.mjs"
