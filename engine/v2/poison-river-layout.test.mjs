@@ -1,0 +1,56 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import * as L from './poison-river-layout.mjs';
+
+test('план 1000×2000 и один обратимый масштаб по обеим осям',()=>{
+  assert.deepEqual(L.PLAN,{width:1000,length:2000});
+  for(const [u,v] of [[0,0],[1000,2000],[250,1500]]){
+    const w=L.planToWorld(u,v),p=L.worldToPlan(w.x,w.z);
+    assert.ok(Math.abs(p.u-u)<1e-9&&Math.abs(p.v-v)<1e-9);
+  }
+  assert.equal(L.planToWorld(1000,0).x-L.planToWorld(0,0).x,150);
+  assert.equal(L.planToWorld(0,2000).z-L.planToWorld(0,0).z,300);
+});
+test('квадранты чертежа: B сверху слева, CT сверху справа, T снизу слева, A снизу справа',()=>{
+  const c=n=>{const r=L.ZONES[n];return[(r.u0+r.u1)/2,(r.v0+r.v1)/2];};
+  for(const [name,left,top] of [['B',true,true],['CT',false,true],['T',true,false],['A',false,false]]){
+    assert.equal(c(name)[0]<500,left,name);assert.equal(c(name)[1]>1000,top,name);
+  }
+});
+test('тропы вместе с тремя переправами связывают T, CT, A и B',()=>{
+  const lines=Object.values(L.TRAILS).map(p=>p.map(q=>L.planToWorld(...q)));
+  const parent=lines.map((_,i)=>i),find=i=>parent[i]===i?i:(parent[i]=find(parent[i])),join=(a,b)=>parent[find(a)]=find(b);
+  const near=(p,line)=>line.slice(1).some((b,i)=>L.segmentDistance(p.x,p.z,line[i].x,line[i].z,b.x,b.z).distance<6);
+  lines.forEach((a,i)=>lines.forEach((b,j)=>{if(i!==j&&[a[0],a.at(-1)].some(p=>near(p,b)))join(i,j);}));
+  const names=Object.keys(L.TRAILS);
+  join(names.indexOf('b-to-bridge'),names.indexOf('bridge-to-south-fork'));
+  join(names.indexOf('fork-to-cubes'),names.indexOf('cubes-to-south'));
+  join(names.indexOf('fork-to-tunnel'),names.indexOf('tunnel-to-a'));
+  for(const zone of ['T','CT','A','B']){
+    const touching=lines.findIndex(l=>[l[0],l.at(-1)].some(p=>L.zoneDistance(zone,p.x,p.z)<4));
+    assert.ok(touching>=0,zone+' не связана с тропой');assert.equal(find(touching),find(0),zone);
+  }
+  assert.equal(new Set(lines.map((_,i)=>find(i))).size,1,'все тропы образуют одну сеть');
+});
+test('переправы сухие на Z=0, между ними токсичная река',()=>{
+  const x=u=>L.planToWorld(u,1000).x;
+  for(const z of [-7,-3,0,3,7]){
+    assert.equal(L.walkHeight(x(L.CROSSINGS.bridge.u),z),0);
+    assert.equal(L.walkHeight(x(L.CROSSINGS.tunnel.u),z),0);
+  }
+  for(const c of L.CUBES)assert.equal(L.walkHeight(c.x,c.z),0);
+  for(const u of [50,350,700,960])assert.equal(L.isToxicWater(x(u),L.riverCentreZ(x(u)),-1.2),true,'u='+u);
+});
+test('пеший маршрут по тропам пологий, лаборатория поднята на 2,5 м',()=>{
+  const a=L.planToWorld((L.ZONES.A.u0+L.ZONES.A.u1)/2,(L.ZONES.A.v0+L.ZONES.A.v1)/2);
+  assert.equal(L.terrainHeight(a.x,a.z),2.5);
+  for(const [name,points] of Object.entries(L.TRAILS))for(let i=1;i<points.length;i++){
+    const p=L.planToWorld(...points[i-1]),q=L.planToWorld(...points[i]),n=Math.ceil(Math.hypot(q.x-p.x,q.z-p.z)/.5);
+    for(let k=0;k<n;k++){
+      const at=t=>[p.x+(q.x-p.x)*t,p.z+(q.z-p.z)*t],[x0,z0]=at(k/n),[x1,z1]=at((k+1)/n);
+      if(Math.abs(z0)<9)continue; // переправы проверяются отдельно
+      const slope=Math.abs(L.terrainHeight(x1,z1)-L.terrainHeight(x0,z0))/Math.hypot(x1-x0,z1-z0);
+      assert.ok(slope<.4,`${name}: уклон ${slope.toFixed(2)} у ${x0.toFixed(1)},${z0.toFixed(1)}`);
+    }
+  }
+});
