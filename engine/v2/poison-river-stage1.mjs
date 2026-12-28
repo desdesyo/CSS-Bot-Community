@@ -15,7 +15,7 @@ export function buildTerrain(B,scene,{step=.75,margin=12}={}){
   const w=150+margin*2,len=300+margin*2,nx=Math.ceil(w/step)+1,nz=Math.ceil(len/step)+1;
   const positions=[],colors=[],indices=[];
   for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){
-    const x=-w/2+w*i/(nx-1),z=-len/2+len*j/(nz-1),y=L.terrainHeight(x,z);
+    const x=-w/2+w*i/(nx-1),z=-len/2+len*j/(nz-1),y=L.renderTerrainHeight(x,z);
     positions.push(x,y,z);
     const grain=.86+.22*noise(Math.round(x*1.7),Math.round(z*1.7))+.08*Math.sin(x*.31)*Math.cos(z*.23);
     let c=[.17,.25,.11];                                   // лесная подстилка
