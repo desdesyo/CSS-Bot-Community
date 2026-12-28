@@ -41,7 +41,7 @@ test("Cartographer rejects standalone Modeler projects and model-only payloads",
   assert.throws(() => assertCartographerMapProject({
     format: "worldforge-editor-project", version: 2, transforms: [], assets: [{ id: "only-model" }],
     placements: [{ assetId: "only-model", x: 0, y: 0, z: 0 }]
-  }), /no map\\/terrain content/);
+  }), /no map\/terrain content/);
   assert.throws(() => assertCartographerMapProject({
     format: "worldforge-editor-project", version: 2, terrain: {}, transforms: [], mode: "modeler"
   }), /standalone Modeler content/);
