@@ -63,6 +63,18 @@ test('мост и тоннель имеют непрерывный сухой п
   for(const z of [-9,-4,0,8,16])for(const dx of [-2.4,0,2.4])
     assert.equal(L.walkHeight(tx+dx,z),0,`тоннель x=${dx}, z=${z}`);
 });
+
+test('подходы к мосту без ступени соединяют настил Y=0 с берегом',()=>{
+  const bx=L.planToWorld(L.CROSSINGS.bridge.u,1000).x,b=L.CROSSINGS.bridge;
+  for(const dx of [-1.7,0,1.7]){
+    const x=bx+dx;
+    assert.equal(L.walkHeight(x,b.z0),0);
+    assert.equal(L.walkHeight(x,b.z1),0);
+    assert.equal(L.walkHeight(x,b.z0-1.5),L.terrainHeight(x,b.z0-1.5));
+    assert.equal(L.walkHeight(x,b.z1+1.5),L.terrainHeight(x,b.z1+1.5));
+    assert.ok(L.walkHeight(x,b.z0-.75)>=0&&L.walkHeight(x,b.z0-.75)<=L.terrainHeight(x,b.z0-1.5)+.001);
+  }
+});
 test('все четыре химических куба имеют верхнюю поверхность и walkHeight ровно на Y=0',()=>{
   assert.equal(L.CUBES.length,4);
   for(const [i,c] of L.CUBES.entries()){
