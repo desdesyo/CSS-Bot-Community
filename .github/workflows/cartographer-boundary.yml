@@ -6,6 +6,7 @@ on:
       - "engine/v2/cartographer-boundary.mjs"
       - "engine/v2/cartographer-boundary.test.mjs"
       - "engine/v2/worldforge.html"
+      - "tools/cartographer-boundary-live-smoke.mjs"
       - ".github/workflows/cartographer-boundary.yml"
   pull_request:
     branches: [main]
@@ -13,6 +14,7 @@ on:
       - "engine/v2/cartographer-boundary.mjs"
       - "engine/v2/cartographer-boundary.test.mjs"
       - "engine/v2/worldforge.html"
+      - "tools/cartographer-boundary-live-smoke.mjs"
       - ".github/workflows/cartographer-boundary.yml"
 
 permissions:
@@ -28,3 +30,21 @@ jobs:
           node-version: 22
       - name: Test Cartographer map-only route and project guard
         run: node --test engine/v2/cartographer-boundary.test.mjs
+      - name: Install Playwright browser
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+      - name: Serve Cartographer
+        run: |
+          nohup python3 -m http.server 4173 --bind 127.0.0.1 >/tmp/cartographer.log 2>&1 </dev/null &
+          for i in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:4173/engine/v2/worldforge.html >/dev/null; then
+              echo "Cartographer server ready"
+              exit 0
+            fi
+            sleep 1
+          done
+          cat /tmp/cartographer.log
+          exit 1
+      - name: Browser verify map route and reject standalone models
+        run: node tools/cartographer-boundary-live-smoke.mjs
