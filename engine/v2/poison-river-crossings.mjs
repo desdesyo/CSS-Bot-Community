@@ -21,7 +21,7 @@ const customMesh=(B,scene,name,positions,indices,material)=>{
   m.material=material;material.backFaceCulling=false;return m;
 };
 
-function buildBridge(B,scene,m){
+function buildBridge(B,scene){
   const c=L.CROSSINGS.bridge,x=L.planToWorld(c.u,1000).x,z0=c.z0,z1=c.z1,len=z1-z0,w=c.halfWidthM*2;
   const deckA=mat(B,scene,'PR bridge aged timber', [.34,.22,.11]);
   const deckB=mat(B,scene,'PR bridge alternate timber', [.40,.27,.14]);
@@ -56,7 +56,7 @@ function buildBridge(B,scene,m){
   for(const end of [z0,z1])box(B,scene,'PR bridge end threshold '+end,x,-.075,end,w,.15,.22,deckB);
 }
 
-function buildChemicalCubes(B,scene,m){
+function buildChemicalCubes(B,scene){
   const bodyMats=[
     mat(B,scene,'PR chemical tank muted amber',[.48,.39,.18]),
     mat(B,scene,'PR chemical tank faded olive',[.36,.39,.25]),
@@ -110,7 +110,7 @@ function portalRing(B,scene,name,cx,z,widthInner,springInner,riseInner,widthOute
   }
   return customMesh(B,scene,name,positions,indices,material);
 }
-function buildTunnel(B,scene,m){
+function buildTunnel(B,scene){
   const c=L.CROSSINGS.tunnel,x=L.planToWorld(c.u,1000).x,z0=c.z0,z1=c.z1,len=z1-z0,zc=(z0+z1)/2;
   const concrete=mat(B,scene,'PR tunnel aged concrete',[.34,.35,.33]);
   const concreteEdge=mat(B,scene,'PR tunnel portal concrete',[.43,.43,.40]);
@@ -131,9 +131,9 @@ function buildTunnel(B,scene,m){
 }
 
 export function buildCrossings(B,scene){
-  const created=[];
-  buildBridge(B,scene,created);
-  buildChemicalCubes(B,scene,created);
-  buildTunnel(B,scene,created);
-  return created;
+  const firstMesh=scene.meshes.length;
+  buildBridge(B,scene);
+  buildChemicalCubes(B,scene);
+  buildTunnel(B,scene);
+  return scene.meshes.slice(firstMesh);
 }
