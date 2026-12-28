@@ -52,7 +52,15 @@ function buildBridge(B,scene){
     box(B,scene,'PR bridge upper handrail '+side,rx,.93,(z0+z1)/2,.16,.14,len,rail);
     box(B,scene,'PR bridge lower handrail '+side,rx,.38,(z0+z1)/2,.12,.12,len,rail);
   }
-  // End threshold boards meet the mapped river banks without changing the crossing bounds.
+  // Timber approach wedges interpolate from the mapped bank to the exact Y=0 deck edge.
+  for(const [name,za,zb] of [['south',z0-1.5,z0],['north',z1,z1+1.5]]){
+    const positions=[
+      x-w/2,L.walkHeight(x-w/2,za),za, x+w/2,L.walkHeight(x+w/2,za),za,
+      x-w/2,L.walkHeight(x-w/2,zb),zb, x+w/2,L.walkHeight(x+w/2,zb),zb
+    ];
+    customMesh(B,scene,'PR bridge bank approach '+name,positions,[0,2,1,1,2,3],deckA);
+  }
+  // End threshold boards meet the deck edge without changing the authored crossing bounds.
   for(const end of [z0,z1])box(B,scene,'PR bridge end threshold '+end,x,-.075,end,w,.15,.22,deckB);
 }
 
