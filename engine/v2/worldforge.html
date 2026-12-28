@@ -74,7 +74,7 @@ import {applySurfaceBrush,applyTerrainHeightBrush,collectEditableGeometry,restor
 import {WORLDFORGE_MATERIAL_PRESETS,createProceduralMaterial,applyMaterialToMeshes,getPickUV,paintTextureAtUV,paintPbrChannelAtUV,captureTexturePixels,restoreTexturePixels,exportTextureDataUrl,createProceduralNormalTexture,createProceduralOrmTexture,createMaterialLayerStack,paintMaterialMaskAtUV,saveWorldForgeMaterial,listWorldForgeMaterials,getWorldForgeMaterial,createMaterialFromDataUrl} from './worldforge-material-authoring.mjs?v=2-material-library';
 import {listWorldForgeReferences,saveWorldForgeReferences,deleteWorldForgeReference,importWorldForgeReferenceFromUrl} from './worldforge-reference-store.mjs?v=2-github-drawing';
 import { buildAutonomousCartographyPlan, selectAuthoredAssetSlot, auditAutonomousCartographyPlan, repairAutonomousCartographyPlan } from './worldforge-autonomous-cartographer.mjs?v=3';
-import { assertCartographerRoute, assertCartographerMapProject } from './cartographer-boundary.mjs?v=2';
+import { assertCartographerRoute, assertCartographerMapProject } from './cartographer-boundary.mjs?v=3';
 import { cartographyPlanToBlueprint } from './worldforge-blueprint-adapters.mjs?v=1';
 import { createWorldForgeBlueprint, validateWorldForgeBlueprint, worldToAuthorPosition } from './worldforge-blueprint.mjs?v=1';
 import { registerBlueprintSource, linkBlueprintSource, addBlueprintParameterCandidate, reconcileBlueprintParameter, resolveBlueprintParameter, resolveBlueprintConflict, getBlueprintSourceAudit } from './worldforge-blueprint-sources.mjs?v=2-parameter-reconciliation';
