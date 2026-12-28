@@ -24,6 +24,11 @@ try {
     throw new Error('Standalone model route was not blocked at runtime: ' + JSON.stringify(routeErrors));
   }
 
+  await normal.waitForFunction(() => {
+    const input = document.querySelector('#projectFile');
+    return !!input && typeof input.onchange === 'function';
+  }, null, { timeout: 90000 });
+
   const payload = {
     format: 'worldforge-editor-project',
     version: 2,
