@@ -44,7 +44,7 @@ export function assertCartographerMapProject(data) {
     Array.isArray(data.terrainSamples) ||
     data.autonomousPlan ||
     Array.isArray(data.cartographyStructures) ||
-    data.blueprint ||
+    data.blueprint
   );
   if (!hasMapContent) {
     throw new Error("Project rejected: no map/terrain content found. Cartographer cannot open a standalone model as a project.");
