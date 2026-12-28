@@ -536,7 +536,15 @@ function openModel(modelId,{catGeometry=null}={}){
   $('assetLibraryStatus').textContent='Открыта модель: MP5A3 R4 · '+mp5Model.meshes.length+' авторских деталей';
   status.textContent='MP5A3 R4 открыта для осмотра. Это визуальная модель по четырёхракурсному референсу; вращай и приближай для проверки.';
  }else if(modelId==='ak74'){
-  ak74Model=createAK74Model(B,scene);activeModelRoot=ak74Model.root;camera.setTarget(new B.Vector3(0,.105,0));camera.alpha=-Math.PI/2+.18;camera.beta=1.12;camera.radius=1.65;
+  ak74Model=createAK74Model(B,scene);
+  // Run the same closed-shell repair used for imported WorldForge geometry
+  // on the actual AK-74 components before the first frame is rendered.
+  const geometryRepair=repairWorldForgeGeometry(B,ak74Model.meshes);
+  repairWorldForgeMaterials(ak74Model.meshes);
+  const materialAudit=inspectMaterialQuality(ak74Model.meshes,{environmentReady:true});
+  if(materialAudit.transparentCount)throw new Error('AK-74 opaque render gate failed: '+materialAudit.details.filter(item=>item.transparent).map(item=>item.name).join(', '));
+  ak74Model.metadata.renderAudit={geometryRepair,materialAudit,opaque:true};
+  activeModelRoot=ak74Model.root;camera.setTarget(new B.Vector3(0,.105,0));camera.alpha=-Math.PI/2+.18;camera.beta=1.12;camera.radius=1.65;
   setModelMetrics(ak74Model);
   $('assetLibraryStatus').textContent='Открыта авторская модель АК-74 · '+ak74Model.components.length+' внешних компонентов';
   status.textContent='АК-74 R2: объёмный корпус, полноценные деревянные детали и изогнутые объёмные приклад/магазин. Это нефункциональный игровой prop; осмотри все стороны и 14 ракурсов. Художественная приёмка ещё не пройдена.';
