@@ -4,8 +4,10 @@ on:
   push:
     branches: [claude/poison-river-build]
     paths:
-      - "engine/v2/poison-river-layout*.mjs"\n      - "engine/v2/poison-river-crossings.mjs"
-      - "engine/v2/poison-river-stage1.*"\n      - "engine/v2/poison-river-layout.test.mjs"
+      - "engine/v2/poison-river-layout*.mjs"
+      - "engine/v2/poison-river-crossings.mjs"
+      - "engine/v2/poison-river-stage1.*"
+      - "engine/v2/poison-river-layout.test.mjs"
       - "tools/poison-river-stage1-capture.mjs"
       - ".github/workflows/poison-river-stage1.yml"
 concurrency:
