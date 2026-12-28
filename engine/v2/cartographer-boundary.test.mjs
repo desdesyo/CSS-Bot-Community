@@ -39,3 +39,11 @@ test("Cartographer rejects standalone Modeler projects and model-only payloads",
     format: "worldforge-editor-project", version: 2, terrain: {}, transforms: [], mode: "modeler"
   }), /standalone Modeler content/);
 });
+
+import { readFileSync } from "node:fs";
+
+ test("Cartographer entrypoint wires the boundary before use", () => {
+  const entry = readFileSync(new URL("./worldforge.html", import.meta.url), "utf8");
+  assert.match(entry, /assertCartographerRoute\(location\.search\)/);
+  assert.match(entry, /assertCartographerMapProject\(data\)/);
+});
