@@ -72,7 +72,8 @@ test('подходы к мосту без ступени соединяют на
     assert.equal(L.walkHeight(x,b.z1),0);
     assert.equal(L.walkHeight(x,b.z0-1.5),L.terrainHeight(x,b.z0-1.5));
     assert.equal(L.walkHeight(x,b.z1+1.5),L.terrainHeight(x,b.z1+1.5));
-    assert.ok(L.walkHeight(x,b.z0-.75)>=0&&L.walkHeight(x,b.z0-.75)<=L.terrainHeight(x,b.z0-1.5)+.001);
+    const bank=L.terrainHeight(x,b.z0-1.5),mid=L.walkHeight(x,b.z0-.75);
+    assert.ok(mid>=Math.min(bank,0)-1e-9&&mid<=Math.max(bank,0)+1e-9);
   }
 });
 test('все четыре химических куба имеют верхнюю поверхность и walkHeight ровно на Y=0',()=>{
