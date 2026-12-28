@@ -46,8 +46,8 @@ try {
     });
     return {
       ...window.__CARTOGRAPHER_BOUNDARY_SMOKE__,
-      entrypointWiresRouteGuard: /assertCartographerRoute\\(location\\.search\\)/.test(source),
-      entrypointWiresProjectGuard: /assertCartographerMapProject\\(data\\)/.test(source)
+      entrypointWiresRouteGuard: /assertCartographerRoute\(location\.search\)/.test(source),
+      entrypointWiresProjectGuard: /assertCartographerMapProject\(data\)/.test(source)
     };
   }, base);
   if (result.normalRoute !== 'map-only' ||
