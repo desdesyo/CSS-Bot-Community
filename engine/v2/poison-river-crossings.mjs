@@ -102,8 +102,11 @@ function archSurface(B,scene,name,cx,z0,z1,width,spring,rise,material,face='both
     positions.push(cx+x,y,row?z1:z0);
   }
   const stride=segments+1;
-  for(let i=0;i<segments;i++)indices.push(i,i+1,stride+i,i+1,stride+i+1,stride+i);
-  return customMesh(B,scene,name,positions,indices,material);
+  for(let i=0;i<segments;i++){
+    if(face==='outside')indices.push(i,stride+i,i+1,i+1,stride+i,stride+i+1);
+    else indices.push(i,i+1,stride+i,i+1,stride+i+1,stride+i);
+  }
+  return customMesh(B,scene,name,positions,indices,material,face==='both');
 }
 function portalRing(B,scene,name,cx,z,widthInner,springInner,riseInner,widthOuter,springOuter,riseOuter,material){
   const segments=32,positions=[],indices=[];
