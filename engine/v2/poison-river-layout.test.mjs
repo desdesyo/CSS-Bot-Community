@@ -64,6 +64,13 @@ test('мост и тоннель имеют непрерывный сухой п
     assert.equal(L.walkHeight(tx+dx,z),0,`тоннель x=${dx}, z=${z}`);
 });
 
+test('тоннельный пол отделён от подложки и остаётся на Y=0',()=>{
+  const tx=L.planToWorld(L.CROSSINGS.tunnel.u,1000).x;
+  assert.equal(L.walkHeight(tx,0),0);
+  assert.equal(L.terrainHeight(tx,0),0);
+  assert.ok(L.renderTerrainHeight(tx,0)<-.24,'подложка должна быть ниже бетонной плиты');
+  assert.equal(L.renderTerrainHeight(tx+2.6,0),L.terrainHeight(tx+2.6,0),'вне тоннеля рельеф не меняется');
+});
 test('подходы к мосту без ступени соединяют настил Y=0 с берегом',()=>{
   const bx=L.planToWorld(L.CROSSINGS.bridge.u,1000).x,b=L.CROSSINGS.bridge;
   for(const dx of [-1.7,0,1.7]){
