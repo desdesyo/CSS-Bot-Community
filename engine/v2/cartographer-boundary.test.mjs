@@ -13,7 +13,10 @@ test("Cartographer blocks Modeler and standalone model routes", () => {
     "?view=modeler",
     "?project=ak74-classic-01",
     "?modelId=ak74-classic-01",
-    "?model_project=standalone"
+    "?model_project=standalone",
+    "?modelAssetId=standalone",
+    "?ProjectId=standalone",
+    "?view=MODEL"
   ]) assert.throws(() => assertCartographerRoute(route), /forbidden|not available/i);
 });
 
