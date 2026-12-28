@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Poison River — этап 1: рельеф и река</title>
+<title>Poison River — этапы 1–2: рельеф, река и переправы</title>
 <style>html,body{margin:0;height:100%;overflow:hidden;background:#8b979c}canvas{width:100%;height:100%;touch-action:none}</style></head>
 <body><canvas id="view"></canvas>
 <script src="https://cdn.babylonjs.com/babylon.js"></script>
@@ -24,6 +24,7 @@ else if(view==='mid')camera=eye(522,870,1.7,522,1010,0);
 else if(view==='bridge')camera=eye(215,900,4,180,1010,0);
 else if(view==='bridgeSouth')camera=eye(180,925,3.6,180,1000,.55);
 else if(view==='bridgeNorth')camera=eye(180,1075,3.6,180,1000,.55);
+else if(view==='bridgeSide')camera=eye(135,1000,2.1,180,1000,-.35);
 else if(view==='cubesSouth')camera=eye(522,920,3.3,522,1000,.35);
 else if(view==='cubesNorth')camera=eye(522,1080,3.3,522,1000,.35);
 else if(view==='lab')camera=eye(560,430,6,755,280,2);
