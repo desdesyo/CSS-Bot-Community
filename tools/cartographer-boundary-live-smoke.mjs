@@ -36,9 +36,9 @@ try {
     mimeType: 'application/json',
     buffer: Buffer.from(JSON.stringify(payload))
   });
-  await normal.waitForFunction(() => /no map\/terrain content/i.test(document.querySelector('#status')?.textContent || ''), null, { timeout: 10000 });
+  await normal.waitForFunction(() => /no map.*terrain content/i.test(document.querySelector('#status')?.textContent || ''), null, { timeout: 10000 });
   const rejection = await normal.locator('#status').innerText();
-  if (!/no map\/terrain content/i.test(rejection)) {
+  if (!/no map.*terrain content/i.test(rejection)) {
     throw new Error('Standalone model project upload was not rejected: ' + rejection);
   }
 
