@@ -1,7 +1,7 @@
 # TSBO — Unified Game Brain / Implementation Target
 
 **Date:** 2026-12-29  
-**Status:** READY_FOR_REVIEW — consolidated design target; not yet approved for unrestricted implementation.  
+**Status:** IMPLEMENTATION_AUTHORIZED — consolidated design and engineering contracts are ready for staged implementation.  
 **Project:** `desdesyo/CSS-Bot-Community`  
 **Branch:** `claude/tactical-smart-bots-overhaul-blueprint`
 
@@ -15,7 +15,7 @@ This document consolidates the systems discussed and recovered on 2026-12-29 int
 
 It is a systems contract and integration map, not a claim that the mechanics are implemented. User-confirmed requirements are marked **CONFIRMED**. Historical code/old contracts are **LEGACY EVIDENCE**. Suggestions and implementation details that still need a decision are **OPEN / PROPOSED**.
 
-**Implementation boundary:** Claude must first audit current MAIN, current runtime and existing systems, then publish an architecture proposal and conflict report. This document does not silently authorize a large rewrite or bypass the GitHub-first review loop. After review, the user can approve bounded implementation stages. Do not merge this feature branch into MAIN without explicit approval.
+**Implementation boundary:** ChatGPT has completed the baseline repository/PR audit and published the fixed architecture, data contracts, implementation backlog and executor handoff. Claude must implement the specified stages without redesigning or making gameplay decisions. Genuine blockers are reported to ChatGPT. Do not merge this feature branch into MAIN without explicit approval.
 
 ## 1. The central game-brain model
 
