@@ -49,16 +49,6 @@ export function planWorldForgeProduction({ prompt, referenceCount = 0, activeMod
   }
 
   const cognition = understandWorldForgeModelingIntent(request, { knownSpecialists: [...SPECIALISTS, {id:"cottage",subjectIds:["building"]}, {id:"navaja-negra-n85w",subjectIds:["knife"]}, {id:"tarrhun-bottle",subjectIds:["container"]}, {id:"gaming-monitor",subjectIds:["electronics"]}] });
-  // The cognitive layer must not route an unfamiliar object to a merely similar preset.
-  // Preserve the internal design model and block execution until a real specialist exists.
-  if (cognition?.intent === "create" && !cognition.execution.specialistAvailable) {
-    return {
-      status: "blocked", route: "cognitive-authoring-required", method: cognition.domain,
-      specialist: null, cognition, plan: [],
-      reason: "No dedicated authoring specialist is registered for this subject. The request has been interpreted internally; no substitute preset or primitive build will be executed."
-    };
-  }
-
   const p90Request = /\bp[ -]?90\b/i.test(request) || /пи[ -]?90/i.test(request);
   const geometryOperation = requestedMfgGeometryOperation(request);
   if (geometryOperation) {
@@ -112,6 +102,16 @@ export function planWorldForgeProduction({ prompt, referenceCount = 0, activeMod
       reason: "Один снимок не раскрывает заднюю сторону и внутреннюю конструкцию. Используй референс-мастерскую и вручную проверь недостающие стороны; автоматическая экструзия не считается полноценной 3D-моделью.",
       specialist: null,
       plan: []
+    };
+  }
+
+  // The cognitive layer must not route an unfamiliar object to a merely similar preset.
+  // Preserve the internal design model and block execution until a real specialist exists.
+  if (cognition?.intent === "create" && !cognition.execution.specialistAvailable) {
+    return {
+      status: "blocked", route: "cognitive-authoring-required", method: cognition.domain,
+      specialist: null, cognition, plan: [],
+      reason: "No dedicated authoring specialist is registered for this subject. The request has been interpreted internally; no substitute preset or primitive build will be executed."
     };
   }
 
