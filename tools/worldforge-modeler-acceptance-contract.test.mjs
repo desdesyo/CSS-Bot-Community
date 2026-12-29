@@ -13,8 +13,8 @@ const cartographerSmoke=readFileSync(new URL('tools/solo-ga-sign-smoke.mjs',root
 const publish=readFileSync(new URL('.github/workflows/publish-solo-engine-v2.yml',root),'utf8');
 
 test('AK-74 is retained as the only requested weapon asset and retired assets are absent',()=>{
-  assert.match(referencePage,/worldforge-ak74\.mjs/);
-  assert.match(referencePage,/ak74/);
+  assert.ok(existsSync(new URL('engine/v2/worldforge-ak74.mjs',root)),'AK-74 source must be retained');
+  assert.match(ak74Preview,/worldforge-ak74\.mjs/,'AK-74 preview must load the retained model');
   for(const path of [
     'engine/v2/worldforge-mp5a3-r4.mjs',
     'engine/v2/worldforge-mp5a3-r4.test.mjs',
