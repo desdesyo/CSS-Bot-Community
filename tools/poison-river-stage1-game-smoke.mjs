@@ -1,0 +1,64 @@
+import { chromium } from 'playwright';
+import fs from 'node:fs/promises';
+
+const out='artifacts/ui-audit';
+await fs.mkdir(out,{recursive:true});
+const browser=await chromium.launch({headless:true,args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-webgl','--ignore-gpu-blocklist']});
+const errors=[];
+const failedRequests=[];
+try{
+ const page=await browser.newPage({viewport:{width:1440,height:900},deviceScaleFactor:1});
+ page.on('pageerror',error=>errors.push(String(error?.stack||error)));
+ page.on('console',message=>{if(message.type()==='error')errors.push(message.text());});
+ page.on('requestfailed',request=>failedRequests.push({url:request.url(),error:request.failure()?.errorText||null}));
+ page.on('response',response=>{if(response.status()>=400)failedRequests.push({url:response.url(),status:response.status()});});
+ const url=new URL('http://127.0.0.1:4173/engine/v2/index.html');
+ url.searchParams.set('map','poison-river-stage1');
+ url.searchParams.set('qa','1');
+ url.searchParams.set('assets','skip');
+ await page.goto(url.href,{waitUntil:'domcontentloaded',timeout:60000});
+ await page.waitForFunction(()=>{const e=document.getElementById('overlay');return e&&['ready','error'].includes(e.dataset.engineState);},null,{timeout:180000});
+ const boot=await page.evaluate(()=>({
+  state:document.getElementById('overlay')?.dataset.engineState||null,
+  message:document.getElementById('loadState')?.textContent||null,
+  mapMode:window.__SOLO_MAP_MODE__||null,
+  stats:window.__SOLO_MAP_STATS__||null,
+  tDisabled:document.getElementById('selectT')?.disabled??null
+ }));
+ if(boot.state!=='ready')throw new Error('Stage 1 game bootstrap failed: '+JSON.stringify(boot));
+ if(boot.mapMode!=='poison-river-stage1'||boot.stats?.mapId!=='poison-river-stage1'||!(boot.stats?.meshCount>0))throw new Error('Stage 1 was not built inside the game scene: '+JSON.stringify({mapMode:boot.mapMode,stats:boot.stats}));
+ if(boot.tDisabled!==true)throw new Error('T team selection must be disabled on Stage 1');
+
+ const before=await page.evaluate(()=>window.__SOLO_RUNTIME_AUDIT__?.()||null);
+ if(!before||before.gameplay?.playerTeam!=='CT'||before.gameplay?.botAIEnabled!==true||before.bots?.length!==1||before.bots[0]?.faction!=='T'||before.bots[0]?.team!=='enemy') {
+  throw new Error('Stage 1 pre-round roster contract failed: '+JSON.stringify(before));
+ }
+ if(!(before.ak74MeshCount>0))throw new Error('Authored AK-74 viewmodel was not created: '+JSON.stringify({ak74MeshCount:before.ak74MeshCount,viewmodel:before.viewmodel}));
+ await page.screenshot({path:out+'/poison-river-stage1-menu.png',fullPage:false});
+
+ const start=page.locator('#start');
+ await start.waitFor({state:'visible',timeout:10000});
+ const rect=await start.boundingBox();
+ if(!rect||await start.isDisabled())throw new Error('Stage 1 START button is unavailable');
+ await page.mouse.click(rect.x+rect.width/2,rect.y+rect.height/2);
+ await page.waitForFunction(()=>window.__SOLO_RUNTIME_AUDIT__?.().gameplay?.started===true,null,{timeout:20000});
+ await page.keyboard.press('Escape');
+ const startAudit=await page.evaluate(()=>window.__SOLO_RUNTIME_AUDIT__?.()||null);
+ if(startAudit?.gameplay?.playerTeam!=='CT'||startAudit?.bots?.length!==1||startAudit?.bots?.[0]?.faction!=='T')throw new Error('Stage 1 live round roster changed unexpectedly: '+JSON.stringify(startAudit));
+ const weapon=await page.evaluate(()=>({name:document.getElementById('weaponName')?.textContent||'',ammo:document.getElementById('ammo')?.textContent||''}));
+ if(!weapon.name.includes('AK-74')||!weapon.ammo.includes('30'))throw new Error('Stage 1 did not start with the AK-74 and 30-round magazine: '+JSON.stringify(weapon));
+
+ const startPosition=startAudit.camera;
+ await page.keyboard.down('KeyW');
+ await page.waitForTimeout(500);
+ await page.keyboard.up('KeyW');
+ const moved=await page.evaluate(()=>window.__SOLO_RUNTIME_AUDIT__?.()||null);
+ const displacement=Math.hypot((moved?.camera?.x??startPosition.x)-startPosition.x,(moved?.camera?.z??startPosition.z)-startPosition.z);
+ if(!(displacement>.08))throw new Error('Stage 1 player movement did not change the live camera position: '+JSON.stringify({startPosition,endPosition:moved?.camera,displacement}));
+ await page.screenshot({path:out+'/poison-river-stage1-live.png',fullPage:false});
+
+ const result={ok:true,map:boot.mapMode,meshCount:boot.stats.meshCount,playerTeam:startAudit.gameplay.playerTeam,enemyCount:startAudit.bots.length,enemyFaction:startAudit.bots[0].faction,ak74MeshCount:before.ak74MeshCount,weapon,playerDisplacement:displacement,camera:moved.camera,errors,failedRequests};
+ await fs.writeFile(out+'/poison-river-stage1-runtime.json',JSON.stringify(result,null,2));
+ if(errors.length||failedRequests.length)throw new Error('Stage 1 browser errors or failed requests: '+JSON.stringify({errors,failedRequests}));
+ console.log(JSON.stringify(result,null,2));
+}finally{await browser.close();}
