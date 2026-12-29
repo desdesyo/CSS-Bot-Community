@@ -2368,7 +2368,7 @@ async function boot() {
     const safeSpawn=findSafePlayerSpawn(spawnCandidates,collisionBoxes,.36,1.72,spawnFootY)||selectedSpawn;
     const safeSpawnY=POISON_RIVER_MODE?activeMapWalkHeight(safeSpawn.x,safeSpawn.z):spawnFootY;
     playerSpawn={...safeSpawn,y:safeSpawnY};
-    camera.position.set(playerSpawn.x,safeSpawnY+1.72,playerSpawn.z);
+    camera.position.set(playerSpawn.x,safeSpawnY+1.72,playerSpawn.z);if(Number.isFinite(playerSpawn.yaw))camera.rotation.y=playerSpawn.yaw;
     if(BOT_SYSTEM_ENABLED){
       $('loadState').textContent='Загрузка 3D-бойцов и анимаций…';
       humanBotAssets=await loadHumanBotAssets(B,scene);publishBotAssetAudit();

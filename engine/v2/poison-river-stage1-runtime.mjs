@@ -19,7 +19,7 @@ export function buildPoisonRiverStage1Map(B,scene,mobile=false){
  const root=new B.TransformNode('poison-river-stage1-world-root',scene),firstMesh=scene.meshes.length;
  const terrain=buildTerrain(B,scene,{step:mobile?1.15:.75,margin:12}),water=buildRiver(B,scene);
  buildCrossings(B,scene);buildTactics(B,scene,{overlay:false});
- const created=scene.meshes.slice(firstMesh),solid=/PR (?:bridge (?:rail|post|upper handrail|lower handrail)|tunnel (?:side wall|portal pier|portal arched portal|inner concrete vault|mountain cap)|chemical cube (?:body|corner rib|front band|rear band|left band|right band|lid)|cover )/i;
+ const created=scene.meshes.slice(firstMesh),solid=/PR (?:bridge (?:rail post|upper handrail|lower handrail|longitudinal bearer|cross bearer|timber pile)|tunnel (?:side wall|portal pier|arched portal|inner concrete vault|mountain cap)|chemical cube (?:body|corner rib|front band|rear band|left band|right band|lid)|cover )/i;
  for(const mesh of created){mesh.parent=root;mesh.checkCollisions=solid.test(mesh.name);mesh.isPickable=false;if(mesh!==terrain&&mesh!==water)mesh.receiveShadows=!mobile;}
  root.metadata={mapId:POISON_RIVER_STAGE1_ID,source:'claude/poison-river-build',coordinateSystem:'Babylon XYZ; author plan mapped by poison-river-layout.mjs',meshCount:created.length};
  scene.metadata=scene.metadata||{};scene.metadata.poisonRiverStage1WorldRoot=root;
