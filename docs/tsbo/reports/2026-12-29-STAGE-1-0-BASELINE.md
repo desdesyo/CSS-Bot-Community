@@ -170,3 +170,14 @@ ChatGPT review: **APPROVED WITH THE GATES BELOW.** This breakdown preserves the 
 - No direct visual inspection of the 30-view artifact images.
 - No physical Redmi 12 FPS/thermal test.
 - No changes to `main`; no merge, deployment, release or substantive map edits.
+
+
+## 11. Dated execution correction — 2026-12-29
+
+The previous final instruction in section 9 (submit another 1.1 plan for review) is superseded. The Stage 1.0 report already contains the approved Parent Stage 1 breakdown; requiring Claude to restate it would waste limited Claude Free allowance.
+
+- The next task is now the executable, ChatGPT-approved [Stage 1.1A task](../STAGE_1_1A_EXECUTION_TASK.md).
+- The task fixes the terrain decisions and limits the change to the shared layout module and focused tests, with explicit commands, acceptance criteria and stop conditions.
+- The start brief and six-stage roadmap now direct Claude to execute the approved task directly rather than repeat the audit or publish another proposal.
+- Local state verification remains mandatory because GitHub cannot inspect Claude's local worktree. If it is dirty or unexplained, Claude must preserve it and publish a blocker report; otherwise it should implement the task in the same session.
+- This correction does not claim that Claude has implemented Stage 1.1A. No map source has been changed by this documentation correction.
