@@ -21,7 +21,7 @@ const HARD_SURFACE_STAGES = Object.freeze([
   { id: "acceptance", label: "Приёмка ассета", tool: "accept_artifact", evidence: "Все технические gates пройдены, а художественное сходство отдельно подтверждено пользователем." }
 ]);
 
-const HARD_SURFACE_MODEL_IDS = new Set(["p90", "tec9", "ak74", "mp5a3-r4"]);
+const HARD_SURFACE_MODEL_IDS = new Set(["p90", "tec9", "ak74"]);
 export function isMandatoryHardSurfaceModel(modelId) {
   const id = String(modelId || "").toLowerCase();
   return HARD_SURFACE_MODEL_IDS.has(id) || /(^|[-_])tec[-_]?9($|[-_])/.test(id);
