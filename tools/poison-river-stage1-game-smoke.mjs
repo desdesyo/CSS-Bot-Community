@@ -58,6 +58,7 @@ try{
  await page.keyboard.press('r');
  await page.waitForFunction(()=>document.getElementById('ammo')?.textContent?.startsWith('30 /'),null,{timeout:5000});
  const weaponCombat=await page.evaluate(()=>document.getElementById('ammo')?.textContent||'');
+ if(!weaponCombat.startsWith('30 / 179'))throw new Error('Stage 1 AK-74 reload did not refill the magazine and decrement reserve: '+weaponCombat);
 
 
  const botStart=startAudit.bots?.[0]?.position;
