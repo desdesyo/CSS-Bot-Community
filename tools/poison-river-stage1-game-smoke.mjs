@@ -50,14 +50,34 @@ try{
 
  const startPosition=startAudit.camera;
  await page.keyboard.down('w');
- await page.waitForTimeout(500);
- await page.keyboard.up('w');
+ try{await page.waitForFunction(start=>{const p=window.__SOLO_RUNTIME_AUDIT__?.()?.camera;return !!p&&Math.hypot(p.x-start.x,p.z-start.z)>.08;},{x:startPosition.x,z:startPosition.z},{timeout:3000});}
+ finally{await page.keyboard.up('w');}
  const moved=await page.evaluate(()=>window.__SOLO_RUNTIME_AUDIT__?.()||null);
  const displacement=Math.hypot((moved?.camera?.x??startPosition.x)-startPosition.x,(moved?.camera?.z??startPosition.z)-startPosition.z);
  if(!(displacement>.08))throw new Error('Stage 1 player movement did not change the live camera position: '+JSON.stringify({startPosition,endPosition:moved?.camera,displacement}));
  await page.screenshot({path:out+'/poison-river-stage1-live.png',fullPage:false});
 
- const result={ok:true,map:boot.mapMode,meshCount:boot.stats.meshCount,playerTeam:startAudit.gameplay.playerTeam,enemyCount:startAudit.bots.length,enemyFaction:startAudit.bots[0].faction,ak74MeshCount:before.ak74MeshCount,weapon,playerDisplacement:displacement,camera:moved.camera,errors,failedRequests};
+ const bridge=await page.evaluate(()=>window.__SOLO_BOT_TEST_HOOK__?.testBridgeTraversal?.()||null);
+ if(!bridge||bridge.pathLength<2)throw new Error('Stage 1 bridge navigation did not produce a path: '+JSON.stringify(bridge));
+ const bridgeInner=(bridge.gridSamples||[]).filter(s=>Math.abs(s.requestedZ)<=8);
+ if(bridgeInner.length<3||bridgeInner.some(s=>!s.gridWalkable||!s.terrainWalkable))throw new Error('Stage 1 bridge lane is not walkable in the navigation grid: '+JSON.stringify(bridge.gridSamples));
+ let bridgeStatus=null;
+ for(let i=0;i<4;i++){await page.evaluate(()=>window.__SOLO_BOT_TEST_HOOK__.step(240,.05));bridgeStatus=await page.evaluate(()=>window.__SOLO_BOT_TEST_HOOK__.bridgeTraversalStatus());if(bridgeStatus?.finished)break;}
+ if(!bridgeStatus?.finished)throw new Error('T bot did not complete the Stage 1 bridge traversal: '+JSON.stringify(bridgeStatus));
+
+ const tunnel=await page.evaluate(()=>window.__SOLO_BOT_TEST_HOOK__?.testTunnelTraversal?.()||null);
+ if(!tunnel)throw new Error('Stage 1 tunnel traversal hook is unavailable');
+ let tunnelStatus=null;
+ for(let i=0;i<5;i++){await page.evaluate(()=>window.__SOLO_BOT_TEST_HOOK__.step(240,.05));tunnelStatus=await page.evaluate(()=>window.__SOLO_BOT_TEST_HOOK__.tunnelTraversalStatus());if(tunnelStatus?.finished)break;}
+ if(!tunnelStatus?.finished)throw new Error('T bot did not complete the Stage 1 tunnel traversal: '+JSON.stringify(tunnelStatus));
+
+ const jump=await page.evaluate(()=>window.__SOLO_BOT_TEST_HOOK__?.testJumpTraversal?.()||null);
+ if(!jump||jump.route?.length!==5)throw new Error('Stage 1 cube jump route is not five linked hops: '+JSON.stringify(jump));
+ let jumpStatus=null;
+ for(let i=0;i<5;i++){await page.evaluate(()=>window.__SOLO_BOT_TEST_HOOK__.step(240,.05));jumpStatus=await page.evaluate(()=>window.__SOLO_BOT_TEST_HOOK__.jumpTraversalStatus());if(jumpStatus?.finished)break;}
+ if(!jumpStatus?.finished||jumpStatus.landings<5)throw new Error('T bot did not complete all Stage 1 chemical-cube jumps: '+JSON.stringify(jumpStatus));
+
+ const result={ok:true,map:boot.mapMode,meshCount:boot.stats.meshCount,playerTeam:startAudit.gameplay.playerTeam,enemyCount:startAudit.bots.length,enemyFaction:startAudit.bots[0].faction,ak74MeshCount:before.ak74MeshCount,weapon,playerDisplacement:displacement,camera:moved.camera,traversal:{bridge:bridgeStatus,tunnel:tunnelStatus,cubeJumps:jumpStatus},errors,failedRequests};
  await fs.writeFile(out+'/poison-river-stage1-runtime.json',JSON.stringify(result,null,2));
  if(errors.length||failedRequests.length)throw new Error('Stage 1 browser errors or failed requests: '+JSON.stringify({errors,failedRequests}));
  console.log(JSON.stringify(result,null,2));
