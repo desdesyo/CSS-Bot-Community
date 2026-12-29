@@ -6,7 +6,7 @@
 
 # Claude — TSBO implementation assignment (executor role)
 
-**Status:** IMPLEMENTATION_AUTHORIZED  
+**Status:** STAGE_1_PREFLIGHT_ONLY — no substantive map implementation until Stage 1.0 report and substage plan are reviewed and approved by ChatGPT  
 **Date:** 2026-12-29  
 **Role:** implementation executor only.  
 **Director:** user.  
@@ -35,7 +35,7 @@ The Engineering Architecture document fixes the module boundaries, data contract
 
 The preparation phase has already been completed by ChatGPT: current core/source ownership, relevant open PRs, architecture, data contracts, system boundaries, test gates and implementation order are documented. Do not redo this design work or ask the user to approve an alternative architecture.
 
-Implement the TSBO game brain in the exact staged order in TSBO_FIXED_IMPLEMENTATION_BACKLOG.md.
+Do not implement the TSBO game brain now. The TSBO backlog is a subordinate technical reference for Production Stage 5 only. Current authorized work is limited to Production Stage 1.0 baseline/source/runtime reconciliation and publishing its report plus proposed Stage 1 substage plan. Wait for ChatGPT's explicit approval before substantive Poison River map edits.
 
 Start at **Production Stage 1 — Poison River map** in the Six-Stage Director Roadmap. Do not start TSBO brain work until Production Stage 5. PR #1 and PR #302 remain relevant only when their systems enter the authorized production scope.
 
