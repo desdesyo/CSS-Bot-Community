@@ -1,3 +1,5 @@
+> **SUPERSEDED AS TOP-LEVEL SCHEDULE (2026-12-29):** Do not start or follow this ten-stage technical sequence as the project's production order. The controlling sequence is [SOLO:WG Six-Stage Director Roadmap](SOLOWG_SIX_STAGE_DIRECTOR_ROADMAP.md): map → visuals → optimization → arsenal/first battles → TSBO brain → director-selected Stage 6. This document is retained as a technical implementation reference for Production Stage 5 only. Its old Stage 0–10 numbering does not authorize work before Production Stage 5.
+
 # TSBO — Fixed Implementation Backlog for Claude
 
 **Date:** 2026-12-29  
