@@ -99,7 +99,7 @@ try{
  await page.setViewportSize({width:854,height:480});
  await page.waitForTimeout(2200);
  const performanceAudit=await page.evaluate(()=>{const a=window.__SOLO_RUNTIME_AUDIT__?.();return{viewport:{width:innerWidth,height:innerHeight},renderFps:a?.scene?.renderFps??null,engineResolution:a?.scene?.engine?{width:a.scene.engine.width,height:a.scene.engine.height}:null};});
- const result={ok:true,map:boot.mapMode,meshCount:boot.stats.meshCount,playerTeam:startAudit.gameplay.playerTeam,enemyCount:startAudit.bots.length,enemyFaction:startAudit.bots[0].faction,ak74MeshCount:before.ak74MeshCount,weapon,weaponCombat,botPatrol:{displacement:aiDisplacement,state:aiBot.state,waypoints:aiBot.waypointCount},playerDisplacement:displacement,camera:moved.camera,traversal:{bridge:bridgeStatus,tunnel:tunnelStatus,cubeJumps:jumpStatus},performance:performanceAudit,errors,failedRequests};
+ const result={ok:true,map:boot.mapMode,meshCount:boot.stats.meshCount,playerTeam:startAudit.gameplay.playerTeam,enemyCount:startAudit.bots.length,enemyFaction:startAudit.bots[0].faction,ak74MeshCount:before.ak74MeshCount,weapon,weaponCombat,atmosphere,projectileBlockers:before.collision.stage1ProjectileBlockerCount,botPatrol:{displacement:aiDisplacement,state:aiBot.state,waypoints:aiBot.waypointCount},playerDisplacement:displacement,camera:moved.camera,traversal:{bridge:bridgeStatus,tunnel:tunnelStatus,cubeJumps:jumpStatus},performance:performanceAudit,errors,failedRequests};
  await fs.writeFile(out+'/poison-river-stage1-runtime.json',JSON.stringify(result,null,2));
  if(errors.length||failedRequests.length)throw new Error('Stage 1 browser errors or failed requests: '+JSON.stringify({errors,failedRequests}));
  console.log(JSON.stringify(result,null,2));
