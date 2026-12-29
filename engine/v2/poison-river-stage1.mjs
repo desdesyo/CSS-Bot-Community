@@ -12,10 +12,13 @@ function mesh(B,scene,name,positions,indices,colors,material){
 const noise=(x,z)=>{const n=Math.sin(x*12.9898+z*78.233)*43758.5453;return n-Math.floor(n);};
 
 export function buildTerrain(B,scene,{step=.75,margin=12}={}){
-  const w=150+margin*2,len=300+margin*2,nx=Math.ceil(w/step)+1,nz=Math.ceil(len/step)+1;
+  const w=150+margin*2,len=300+margin*2,nz=Math.ceil(len/step)+1;
+  // Сетка по X получает линии точно по краям выемки тоннеля, иначе склоны «зубцами» лезут внутрь.
+  const tx=L.planToWorld(L.CROSSINGS.tunnel.u,1000).x,edges=[-2.68,-2.64,2.64,2.68].map(d=>tx+d);
+  const count=Math.ceil(w/step)+1,xs=[...Array.from({length:count},(_,i)=>-w/2+w*i/(count-1)).filter(x=>Math.abs(x-tx)>3),...edges,...[-2,-1,0,1,2].map(d=>tx+d)].sort((a,b)=>a-b),nx=xs.length;
   const positions=[],colors=[],indices=[];
   for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){
-    const x=-w/2+w*i/(nx-1),z=-len/2+len*j/(nz-1),y=L.renderTerrainHeight(x,z);
+    const x=xs[i],z=-len/2+len*j/(nz-1),y=L.renderTerrainHeight(x,z);
     positions.push(x,y,z);
     const grain=.86+.22*noise(Math.round(x*1.7),Math.round(z*1.7))+.08*Math.sin(x*.31)*Math.cos(z*.23);
     let c=[.17,.25,.11];                                   // лесная подстилка

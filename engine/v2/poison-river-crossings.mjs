@@ -18,7 +18,7 @@ const customMesh=(B,scene,name,positions,indices,material,doubleSided=true)=>{
   const m=new B.Mesh(name,scene),data=new B.VertexData(),normals=[];
   B.VertexData.ComputeNormals(positions,indices,normals);
   data.positions=positions;data.indices=indices;data.normals=normals;data.applyToMesh(m);
-  m.material=material;material.backFaceCulling=!doubleSided;return m;
+  m.material=material;material.backFaceCulling=!doubleSided;material.twoSidedLighting=doubleSided;return m;
 };
 
 function buildBridge(B,scene){
@@ -131,7 +131,7 @@ function buildTunnel(B,scene){
   box(B,scene,'PR tunnel walk floor',x,-.12,zc,5,.24,len,floor);
   for(const side of [-1,1])box(B,scene,'PR tunnel side wall '+side,x+side*2.66,1.16,zc,.34,2.32,len,concrete);
   // Inner concrete arch (3.4 m clear height) and an earth-coloured outer crown below the mapped berm.
-  archSurface(B,scene,'PR tunnel inner concrete vault',x,z0,z1,5,2.25,1.15,concrete,'inside');
+  archSurface(B,scene,'PR tunnel inner concrete vault',x,z0,z1,5,2.25,1.15,concrete,'both');
   archSurface(B,scene,'PR tunnel earth crown',x,z0,z1,6,2.35,2.1,earth,'both');
   for(const z of [z0,z1]){
     for(const side of [-1,1])box(B,scene,'PR tunnel portal pier '+z+' '+side,x+side*2.75,1.175,z,.5,2.35,.42,concreteEdge);

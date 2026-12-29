@@ -4,7 +4,7 @@ const dir='docs/poison-river-knowledge/evidence/stage1';
 await mkdir(dir,{recursive:true});
 const browser=await chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});
 const errors=[];
-for(const [view,width,height] of [['top',700,1400],['iso',1200,900],['mid',1200,700],['bridgeSouth',1200,700],['bridgeNorth',1200,700],['bridgeSide',1200,700],['cubesSouth',1200,700],['cubesNorth',1200,700],['tunnelSouth',1200,700],['tunnelNorth',1200,700],['lab',1200,700]]){
+for(const [view,width,height] of [['top',700,1400],['iso',1200,900],['mid',1200,700],['bridgeSouth',1200,700],['bridgeNorth',1200,700],['bridgeSide',1200,700],['cubesSouth',1200,700],['cubesNorth',1200,700],['tunnelSouth',1200,700],['tunnelNorth',1200,700],['tunnelInside',1200,700],['lab',1200,700]]){
   const page=await browser.newPage({viewport:{width,height}});
   page.on('pageerror',e=>errors.push(view+': '+e.message));
   page.on('console',m=>{if(m.type()==='error')errors.push(view+': '+m.text()+' '+m.location().url);});

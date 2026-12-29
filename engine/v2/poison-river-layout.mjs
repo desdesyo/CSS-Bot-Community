@@ -80,7 +80,8 @@ export function terrainHeight(x,z){
 /** Подложка рельефа под тоннельным полом опущена ниже плиты, чтобы не было z-fighting. */
 export function renderTerrainHeight(x,z){
   const t=CROSSINGS.tunnel,tx=crossingX(t);
-  if(Math.abs(x-tx)<=t.halfWidthM&&z>=t.z0&&z<=t.z1)return -.26;
+  // обрыв выемки (2,64…2,68 м) прячется внутри стен тоннеля (2,49…2,83 м)
+  if(Math.abs(x-tx)<=t.halfWidthM+.14&&z>=t.z0&&z<=t.z1)return -.26;
   return terrainHeight(x,z);
 }
 /** Высота пола для игрока: настил моста, пол тоннеля и крышки кубов лежат на Z=0. */

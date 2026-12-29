@@ -1283,3 +1283,8 @@
 - **Дополнительная проверка перед повтором:** сохранённая задача R4 pass3 содержит 30 команд при лимите контракта 24; её необходимо разделить на два последовательных checkpoint-task, не ослабляя валидатор.
 - **Проверка:** ожидаются WorldForge Pipeline и Error Intelligence validation на PR, затем реальный Direct Control run для TEC-9 R4. До успешного result JSON, GLB и project metadata операция не считается выполненной.
 - Record: `WORLDFORGE-CONTROL-CANCELLED-BY-CONCURRENCY-001`; incident: `INC-WORLDFORGE-CONTROL-CANCELLED-47877608745`.
+
+## 2026-12-29 — Poison River: smoke старой карты падает на рабочей ветке новой основы
+- Run: https://github.com/desdesyo/CSS-Bot-Community/actions/runs/52389357077 (ветка claude/poison-river-build), шаг «Run live Poison River gameplay, noclip and traversal smoke».
+- Обстоятельство: в триггер workflow старой карты добавили рабочую ветку и стали чинить старый runtime (растянутый корень) ради прохождения теста.
+- Решение: изменения старого runtime/engine/тестов откатаны к main; новая основа проверяется своим workflow «Poison River stage 1 preview». Сам smoke старой карты НЕ исправлен (статус: open); не считать verified-fixed.
