@@ -46,9 +46,7 @@ try{
  if(!rect||await start.isDisabled())throw new Error('Stage 1 START button is unavailable');
  await page.mouse.click(rect.x+rect.width/2,rect.y+rect.height/2);
  await page.waitForFunction(()=>window.__SOLO_RUNTIME_AUDIT__?.().gameplay?.started===true,null,{timeout:20000});
- await page.keyboard.press('Escape');
- await page.evaluate(()=>{if(document.pointerLockElement)document.exitPointerLock();});
- await page.waitForFunction(()=>!document.pointerLockElement,null,{timeout:3000});
+ await page.waitForFunction(()=>document.pointerLockElement===document.getElementById('renderCanvas'),null,{timeout:5000});
  const startAudit=await page.evaluate(()=>window.__SOLO_RUNTIME_AUDIT__?.()||null);
  if(startAudit?.gameplay?.playerTeam!=='CT'||startAudit?.bots?.length!==1||startAudit?.bots?.[0]?.faction!=='T')throw new Error('Stage 1 live round roster changed unexpectedly: '+JSON.stringify(startAudit));
  const weapon=await page.evaluate(()=>({name:document.getElementById('weaponName')?.textContent||'',ammo:document.getElementById('ammo')?.textContent||''}));
