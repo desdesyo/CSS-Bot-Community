@@ -1690,7 +1690,8 @@ test('daily mobile HUD, camera controls and grounded Poison River spawns are wir
  const engine=await readFile(new URL('./engine.js',import.meta.url),'utf8');
  const html=await readFile(new URL('./index.html',import.meta.url),'utf8');
  const hud=await readFile(new URL('./hud-v3.css',import.meta.url),'utf8');
- assert.match(engine,/if\(POISON_RIVER_STAGE1_MODE\)return getStage1Spawn\(team\)/);\n assert.match(engine,/const anchor=POISON_RIVER_SPEC\.spawnAnchors\[team\];const x=anchor\.x,z=anchor\.z;return\{x,z,y:activeMapWalkHeight\(x,z\)\}/);
+ assert.match(engine,/if\(POISON_RIVER_STAGE1_MODE\)return getStage1Spawn\(team\)/);
+ assert.match(engine,/const anchor=POISON_RIVER_SPEC\.spawnAnchors\[team\];const x=anchor\.x,z=anchor\.z;return\{x,z,y:activeMapWalkHeight\(x,z\)\}/);
  assert.doesNotMatch(engine,/z:59,y:5\.12/);
  assert.match(engine,/function installHudV3\(\)/);
  assert.match(engine,/installHudV3\(\)/);
