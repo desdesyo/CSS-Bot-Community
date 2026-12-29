@@ -105,7 +105,7 @@ try{
 
  await page.setViewportSize({width:854,height:480});
  await page.waitForTimeout(2200);
- const performanceAudit=await page.evaluate(()=>{const a=window.__SOLO_RUNTIME_AUDIT__?.();return{viewport:{width:innerWidth,height:innerHeight},renderFps:a?.scene?.renderFps??null,engineResolution:a?.scene?.engine?{width:a.scene.engine.width,height:a.scene.engine.height}:null};});
+ const performanceAudit=await page.evaluate(()=>{const a=window.__SOLO_RUNTIME_AUDIT__?.();return{viewport:{width:innerWidth,height:innerHeight},renderFps:a?.scene?.renderFps??null,engineResolution:a?.scene?.engine?{width:a.scene.engine.width,height:a.scene.engine.height}:null,renderer:a?.scene?.glInfo?.renderer??null,vendor:a?.scene?.glInfo?.vendor??null,webglVersion:a?.scene?.glInfo?.version??null};});
 
  const mobileContext=await browser.newContext({viewport:{width:844,height:390},deviceScaleFactor:2,isMobile:true,hasTouch:true});
  const mobilePage=await mobileContext.newPage();
