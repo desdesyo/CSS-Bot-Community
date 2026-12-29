@@ -103,7 +103,21 @@ try{
  await page.setViewportSize({width:854,height:480});
  await page.waitForTimeout(2200);
  const performanceAudit=await page.evaluate(()=>{const a=window.__SOLO_RUNTIME_AUDIT__?.();return{viewport:{width:innerWidth,height:innerHeight},renderFps:a?.scene?.renderFps??null,engineResolution:a?.scene?.engine?{width:a.scene.engine.width,height:a.scene.engine.height}:null};});
- const result={ok:true,map:boot.mapMode,meshCount:boot.stats.meshCount,playerTeam:startAudit.gameplay.playerTeam,enemyCount:startAudit.bots.length,enemyFaction:startAudit.bots[0].faction,ak74MeshCount:before.ak74MeshCount,weapon,weaponCombat,atmosphere,projectileBlockers:before.collision.stage1ProjectileBlockerCount,botPatrol:{displacement:aiDisplacement,state:aiBot.combatState,waypoints:aiBot.waypointCount},playerDisplacement:displacement,camera:moved.camera,traversal:{bridge:bridgeStatus,tunnel:tunnelStatus,cubeJumps:jumpStatus},performance:performanceAudit,errors,failedRequests};
+
+ const mobileContext=await browser.newContext({viewport:{width:844,height:390},deviceScaleFactor:2,isMobile:true,hasTouch:true});
+ const mobilePage=await mobileContext.newPage();
+ mobilePage.on('pageerror',error=>errors.push(String(error?.stack||error)));
+ mobilePage.on('console',message=>{if(message.type()==='error')errors.push('mobile: '+message.text());});
+ mobilePage.on('requestfailed',request=>failedRequests.push({url:request.url(),error:request.failure()?.errorText||null,mobile:true}));
+ const mobileUrl=new URL(url.href);
+ await mobilePage.goto(mobileUrl.href,{waitUntil:'domcontentloaded',timeout:60000});
+ await mobilePage.waitForFunction(()=>{const e=document.getElementById('overlay');return e&&['ready','error'].includes(e.dataset.engineState);},null,{timeout:180000});
+ await mobilePage.waitForFunction(()=>{const a=window.__SOLO_RUNTIME_AUDIT__?.();return !!a?.gameplay;},null,{timeout:10000});
+ const mobile=await mobilePage.evaluate(()=>{const a=window.__SOLO_RUNTIME_AUDIT__?.();const touch=document.getElementById('touch'),stick=document.getElementById('stick'),fire=document.getElementById('fire');return{state:document.getElementById('overlay')?.dataset.engineState||null,mapMode:window.__SOLO_MAP_MODE__||null,meshCount:window.__SOLO_MAP_STATS__?.meshCount||0,playerTeam:a?.gameplay?.playerTeam||null,enemyCount:a?.bots?.length||0,enemyFaction:a?.bots?.[0]?.faction||null,ak74MeshCount:a?.ak74MeshCount||0,tDisabled:document.getElementById('selectT')?.disabled??null,coarsePointer:matchMedia('(pointer:coarse)').matches,touchDisplay:touch?getComputedStyle(touch).display:'missing',stickDisplay:stick?getComputedStyle(stick).display:'missing',fireDisplay:fire?getComputedStyle(fire).display:'missing',viewport:{width:innerWidth,height:innerHeight},renderFps:a?.scene?.renderFps??null};});
+ if(mobile.state!=='ready'||mobile.mapMode!=='poison-river-stage1'||!(mobile.meshCount>0)||mobile.playerTeam!=='CT'||mobile.enemyCount!==1||mobile.enemyFaction!=='T'||!(mobile.ak74MeshCount>0)||mobile.tDisabled!==true||!mobile.coarsePointer||mobile.touchDisplay==='none'||mobile.stickDisplay==='none'||mobile.fireDisplay==='none')throw new Error('Stage 1 mobile runtime or touch controls failed: '+JSON.stringify(mobile));
+ await mobilePage.screenshot({path:out+'/poison-river-stage1-mobile.png',fullPage:false});
+ await mobileContext.close();
+ const result={ok:true,map:boot.mapMode,meshCount:boot.stats.meshCount,playerTeam:startAudit.gameplay.playerTeam,enemyCount:startAudit.bots.length,enemyFaction:startAudit.bots[0].faction,ak74MeshCount:before.ak74MeshCount,weapon,weaponCombat,atmosphere,projectileBlockers:before.collision.stage1ProjectileBlockerCount,botPatrol:{displacement:aiDisplacement,state:aiBot.combatState,waypoints:aiBot.waypointCount},playerDisplacement:displacement,camera:moved.camera,traversal:{bridge:bridgeStatus,tunnel:tunnelStatus,cubeJumps:jumpStatus},performance:performanceAudit,mobile,errors,failedRequests};
  await fs.writeFile(out+'/poison-river-stage1-runtime.json',JSON.stringify(result,null,2));
  if(errors.length||failedRequests.length)throw new Error('Stage 1 browser errors or failed requests: '+JSON.stringify({errors,failedRequests}));
  console.log(JSON.stringify(result,null,2));
