@@ -13,7 +13,6 @@ const SUBJECTS = [
   { id:"p90", label:"P90", domain:"hard-surface-prop", patterns:[/\bp[ -]?90\b/i,/пи[ -]?90/i] },
   { id:"tec9", label:"TEC-9", domain:"hard-surface-prop", patterns:[/\btec[ -]?9\b/i,/тек[ -]?9/i] },
   { id:"ak74", label:"АК-74", domain:"hard-surface-prop", patterns:[/\bak[ -]?74\b/i,/ак[ -]?74/i] },
-  { id:"mp5a3-r4", label:"MP5A3", domain:"hard-surface-prop", patterns:[/\bmp5(?:a3)?\b/i,/мп5/i] },
   { id:"rifle", label:"Винтовка", domain:"hard-surface-prop", patterns:[/винтовк[а-яё]*/i,/rifle/i] },
   { id:"pistol", label:"Пистолет", domain:"hard-surface-prop", patterns:[/пистолет[а-яё]*/i,/pistol/i] },
   { id:"knife", label:"Нож", domain:"hard-surface-prop", patterns:[/нож[а-яё]*/i,/knife/i] },
