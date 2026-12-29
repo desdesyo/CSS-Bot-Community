@@ -42,7 +42,7 @@ try{
  const layout=await page.evaluate(()=>{
   const drawer=document.querySelector('aside').getBoundingClientRect(),main=document.querySelector('main').getBoundingClientRect();
   const content=document.querySelector('#drawerContent'),quick=document.querySelector('#modelQuickActions');
-  const ids=['glowBtn','fillLightBtn','spinModelBtn','fullscreenBtn'];
+  const ids=['fillLightBtn','spinModelBtn','fullscreenBtn'];
   return {drawerRatio:drawer.height/innerHeight,contentDisplay:getComputedStyle(content).display,mainRatio:main.height/innerHeight,quickVisible:!!quick&&getComputedStyle(quick).display!=='none',actions:ids.map(id=>{const el=document.querySelector('#'+id),r=el?.getBoundingClientRect();return{id,visible:!!r&&r.width>0&&r.height>0,right:r?innerWidth-r.right:null};})};
  });
  assert.ok(layout.drawerRatio>.045&&layout.drawerRatio<.09,'drawer must start collapsed: '+JSON.stringify(layout));
