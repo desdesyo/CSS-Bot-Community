@@ -84,6 +84,22 @@ try{
  const moved=await page.evaluate(()=>window.__SOLO_RUNTIME_AUDIT__?.()||null);
  const displacement=Math.hypot((moved?.camera?.x??startPosition.x)-startPosition.x,(moved?.camera?.z??startPosition.z)-startPosition.z);
  if(!(displacement>.08))throw new Error('Stage 1 player movement did not change the live camera position: '+JSON.stringify({startPosition,endPosition:moved?.camera,displacement}));
+
+ // Verify the real player input path (Space), not only the motor unit test or bot jump route.
+ const jumpStartY=(await page.evaluate(()=>window.__SOLO_RUNTIME_AUDIT__?.()?.camera?.y))??null;
+ if(!Number.isFinite(jumpStartY))throw new Error('Stage 1 player camera height is unavailable before jump');
+ await page.evaluate(()=>{window.__SOLO_JUMP_TRACE__=[];const sample=()=>{const y=window.__SOLO_RUNTIME_AUDIT__?.()?.camera?.y;if(Number.isFinite(y))window.__SOLO_JUMP_TRACE__.push(y);if(window.__SOLO_JUMP_TRACE__.length<180)requestAnimationFrame(sample);};requestAnimationFrame(sample);});
+ await page.keyboard.down('Space');
+ try{await page.waitForFunction(start=>Math.max(...(window.__SOLO_JUMP_TRACE__||[start]))>start+.35,jumpStartY,{timeout:2500});}
+ catch(error){await page.keyboard.up('Space');const audit=await page.evaluate(()=>({camera:window.__SOLO_RUNTIME_AUDIT__?.()?.camera,trace:window.__SOLO_JUMP_TRACE__||[]}));throw new Error('Stage 1 player Space input did not produce a live jump: '+JSON.stringify({jumpStartY,audit}));}
+ await page.keyboard.up('Space');
+ const jumpTrace=await page.evaluate(()=>window.__SOLO_JUMP_TRACE__||[]);
+ const jumpPeakY=Math.max(...jumpTrace),jumpHeight=jumpPeakY-jumpStartY;
+ if(jumpHeight<.35||jumpHeight>.55)throw new Error('Stage 1 live player jump height is outside the expected 0.45 m range: '+JSON.stringify({jumpStartY,jumpPeakY,jumpHeight}));
+ try{await page.waitForFunction(start=>{const y=window.__SOLO_RUNTIME_AUDIT__?.()?.camera?.y;return Number.isFinite(y)&&y<=start+.08;},jumpStartY,{timeout:2500});}
+ catch(error){const audit=await page.evaluate(()=>window.__SOLO_RUNTIME_AUDIT__?.()||null);throw new Error('Stage 1 player did not land after the live jump: '+JSON.stringify({jumpStartY,jumpPeakY,jumpHeight,camera:audit?.camera}));}
+ const jumpLandedY=await page.evaluate(()=>window.__SOLO_RUNTIME_AUDIT__?.()?.camera?.y??null);
+ const playerJump={startY:jumpStartY,peakY:jumpPeakY,height:jumpHeight,landedY:jumpLandedY};
  await page.screenshot({path:out+'/poison-river-stage1-live.png',fullPage:false});
 
  const bridge=await page.evaluate(()=>window.__SOLO_BOT_TEST_HOOK__?.testBridgeTraversal?.()||null);
@@ -125,7 +141,7 @@ try{
  if(mobile.state!=='ready'||mobile.mapMode!=='poison-river-stage1'||!(mobile.meshCount>0)||mobile.playerTeam!=='CT'||mobile.enemyCount!==1||mobile.enemyFaction!=='T'||!(mobile.ak74MeshCount>0)||mobile.tDisabled!==true||!mobile.coarsePointer||mobile.touchDisplay==='none'||mobile.stickDisplay==='none'||mobile.fireDisplay==='none')throw new Error('Stage 1 mobile runtime or touch controls failed: '+JSON.stringify(mobile));
  await mobilePage.screenshot({path:out+'/poison-river-stage1-mobile.png',fullPage:false});
  await mobileContext.close();
- const result={ok:true,map:boot.mapMode,meshCount:boot.stats.meshCount,playerTeam:startAudit.gameplay.playerTeam,enemyCount:startAudit.bots.length,enemyFaction:startAudit.bots[0].faction,ak74MeshCount:before.ak74MeshCount,weapon,weaponCombat,atmosphere,projectileBlockers:before.collision.stage1ProjectileBlockerCount,botPatrol:{displacement:aiDisplacement,state:aiBot.combatState,waypoints:aiBot.waypointCount},playerDisplacement:displacement,camera:moved.camera,traversal:{bridge:bridgeStatus,tunnel:tunnelStatus,cubeJumps:jumpStatus},performance:performanceAudit,mobile,errors,failedRequests};
+ const result={ok:true,map:boot.mapMode,meshCount:boot.stats.meshCount,playerTeam:startAudit.gameplay.playerTeam,enemyCount:startAudit.bots.length,enemyFaction:startAudit.bots[0].faction,ak74MeshCount:before.ak74MeshCount,weapon,weaponCombat,atmosphere,projectileBlockers:before.collision.stage1ProjectileBlockerCount,botPatrol:{displacement:aiDisplacement,state:aiBot.combatState,waypoints:aiBot.waypointCount},playerDisplacement:displacement,playerJump,camera:moved.camera,traversal:{bridge:bridgeStatus,tunnel:tunnelStatus,cubeJumps:jumpStatus},performance:performanceAudit,mobile,errors,failedRequests};
  await fs.writeFile(out+'/poison-river-stage1-runtime.json',JSON.stringify(result,null,2));
  if(errors.length||failedRequests.length)throw new Error('Stage 1 browser errors or failed requests: '+JSON.stringify({errors,failedRequests}));
  console.log(JSON.stringify(result,null,2));
