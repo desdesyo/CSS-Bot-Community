@@ -1692,6 +1692,7 @@ test('daily mobile HUD, camera controls and grounded Poison River spawns are wir
  const hud=await readFile(new URL('./hud-v3.css',import.meta.url),'utf8');
  assert.match(engine,/if\(POISON_RIVER_STAGE1_MODE\)return getStage1Spawn\(team\)/);
  assert.match(engine,/const anchor=POISON_RIVER_SPEC\.spawnAnchors\[team\];const x=anchor\.x,z=anchor\.z;return\{x,z,y:activeMapWalkHeight\(x,z\)\}/);
+ assert.match(engine,/const anchor=POISON_RIVER_SPEC\.spawnAnchors\[team\];const x=anchor\.x,z=anchor\.z;return\{x,z,y:activeMapWalkHeight\(x,z\)\}/);
  assert.doesNotMatch(engine,/z:59,y:5\.12/);
  assert.match(engine,/function installHudV3\(\)/);
  assert.match(engine,/installHudV3\(\)/);
@@ -1935,18 +1936,21 @@ test('Poison River runtime imports the authored jump-link graph used by navigati
 
 test('Claude Stage 1 is wired into the live game with one hostile bot and the authored AK-74 viewmodel',async()=>{
  const engine=await readFile(new URL('./engine.js',import.meta.url),'utf8');
- const runtime=await readFile(new URL('./poison-river-stage1-runtime.mjs',import.meta.url),'utf8');
- const ak=await readFile(new URL('./worldforge-ak74.mjs',import.meta.url),'utf8');
+ const runtime=await import('./poison-river-stage1-runtime.mjs');
+ const ak=await import('./worldforge-ak74.mjs');
  const html=await readFile(new URL('./index.html',import.meta.url),'utf8');
  assert.match(engine,/POISON_RIVER_STAGE1_MODE\?buildPoisonRiverStage1Map/);
  assert.match(engine,/makeBot\(1,'enemy',spawn\.x,spawn\.z,route\);return/);
  assert.match(engine,/createAK74Model\(BABYLON,scene\)/);
  assert.match(engine,/AK-74 · 5\.45×39/);
- assert.match(runtime,/buildTerrain\(B,scene/);
- assert.match(runtime,/buildRiver\(B,scene/);
- assert.match(runtime,/buildCrossings\(B,scene/);
- assert.match(runtime,/buildTactics\(B,scene/);
- assert.match(ak,/export function createAK74Model/);
+ assert.equal(typeof runtime.buildPoisonRiverStage1Map,'function');
+ const tSpawn=runtime.getStage1Spawn('T'),ctSpawn=runtime.getStage1Spawn('CT');
+ assert.ok(Number.isFinite(tSpawn.x+tSpawn.y+tSpawn.z));
+ assert.ok(Number.isFinite(ctSpawn.x+ctSpawn.y+ctSpawn.z));
+ assert.ok(runtime.isStage1Walkable(tSpawn.x,tSpawn.z));
+ assert.ok(runtime.isStage1Walkable(ctSpawn.x,ctSpawn.z));
+ assert.ok(runtime.findStage1Route('T','CT',['bridge','tunnel','cubes'])?.length>1);
+ assert.equal(typeof ak.createAK74Model,'function');
  assert.match(html,/data-map-choice="poison-river-stage1"/);
 });
 
