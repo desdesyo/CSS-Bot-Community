@@ -24,8 +24,10 @@ permissions:
   issues: write
 
 jobs:
+  # SOLO.Chat is frozen by explicit owner decision. Keep this global orchestrator
+  # available for other projects, but do not drain/create SOLO.Chat feedback tasks.
   process-chat-feedback:
-    if: github.event_name == 'schedule'
+    if: false
     runs-on: ubuntu-latest
     steps:
       - name: Drain SOLO.Chat feedback inbox into queued agent tasks
@@ -72,7 +74,7 @@ jobs:
           else
             RUNS="$(gh api "repos/$SOURCE_REPO/actions/runs?per_page=100")"
           fi
-          jq -c '.workflow_runs[] | select(.status=="completed" and .conclusion=="failure" and ((.name=="GitHub Chat checks" and .head_branch=="github-chat-prototype") or (.name=="Deploy GitHub Chat to Cloudflare" and .head_branch=="github-chat-prototype") or (.name=="GitHub Chat live end-to-end test") or (.name=="CSSBC Core CI" and (.head_branch=="main" or .head_branch=="sdk-foundation"))))' <<<"$RUNS" | while IFS= read -r RUN; do
+          jq -c '.workflow_runs[] | select(.status=="completed" and .conclusion=="failure" and ((.name=="CSSBC Core CI" and (.head_branch=="main" or .head_branch=="sdk-foundation"))))' <<<"$RUNS" | while IFS= read -r RUN; do
             RUN_ID="$(jq -r .id <<<"$RUN")"
             RUN_NAME="$(jq -r .name <<<"$RUN")"
             RUN_BRANCH="$(jq -r .head_branch <<<"$RUN")"
@@ -97,7 +99,7 @@ jobs:
             echo "Queued $TARGET_REPO@$TARGET_BRANCH repair for run $RUN_ID: $URL"
           done
   queue-user-correction:
-    if: github.event_name == 'issue_comment' && github.event.action == 'created' && github.event.issue.pull_request == null && contains(github.event.issue.labels.*.name, 'agent-task') && (github.event.comment.author_association == 'OWNER' || github.event.comment.author_association == 'MEMBER' || github.event.comment.author_association == 'COLLABORATOR')
+    if: github.event_name == 'issue_comment' && github.event.action == 'created' && github.event.issue.pull_request == null && contains(github.event.issue.labels.*.name, 'agent-task') && !contains(github.event.issue.labels.*.name, 'agent-chat-runtime') && !contains(github.event.issue.labels.*.name, 'agent-feedback') && !contains(github.event.issue.body, 'Task-Key: CHAT-') && !contains(github.event.issue.body, 'Task-Key: AUTO-HEALTH') && !contains(github.event.issue.body, 'Task-Key: AUTO-MODEL') && (github.event.comment.author_association == 'OWNER' || github.event.comment.author_association == 'MEMBER' || github.event.comment.author_association == 'COLLABORATOR')
     runs-on: ubuntu-latest
     steps:
       - name: Re-queue corrected task for the serial builder
@@ -202,7 +204,7 @@ jobs:
           else
             # GitHub CLI on the hosted runner does not support --sort/--order for gh issue list.
             # Fetch the queued issues once and sort deterministically with jq instead.
-            QUEUED_ISSUES="$(gh api "repos/$SOURCE_REPO/issues?state=open&labels=agent-task,status%3Aqueued&per_page=100")"
+            QUEUED_ISSUES="$(gh api "repos/$SOURCE_REPO/issues?state=open&labels=agent-task,status%3Aqueued&per_page=100" | jq '[.[] | select((.labels | any(.name=="agent-chat-runtime" or .name=="agent-feedback")) | not) | select(((.body // "") | (contains("Task-Key: CHAT-") or contains("Task-Key: AUTO-HEALTH") or contains("Task-Key: AUTO-MODEL"))) | not)]')"
             ISSUE_NUMBER="$(jq -r '[.[] | select(.pull_request==null and any(.labels[]?; .name=="agent-health-alert"))] | sort_by(.created_at) | .[0].number // ""' <<<"$QUEUED_ISSUES")"
             # Prefer user-authored tasks over generated repair backlog; health alerts remain highest priority.
             if [[ -z "$ISSUE_NUMBER" ]]; then
