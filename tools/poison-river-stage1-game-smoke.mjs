@@ -28,6 +28,7 @@ try{
  if(boot.state!=='ready')throw new Error('Stage 1 game bootstrap failed: '+JSON.stringify(boot));
  if(boot.mapMode!=='poison-river-stage1'||boot.stats?.mapId!=='poison-river-stage1'||!(boot.stats?.meshCount>0))throw new Error('Stage 1 was not built inside the game scene: '+JSON.stringify({mapMode:boot.mapMode,stats:boot.stats}));
  if(boot.tDisabled!==true)throw new Error('T team selection must be disabled on Stage 1');
+ if(!Array.isArray(window.__SOLO_RUNTIME_AUDIT__?.()?.scene?.clearColor)||window.__SOLO_RUNTIME_AUDIT__().scene.clearColor.some((v,i)=>Math.abs(v-[.55,.6,.62][i])>.01)||window.__SOLO_RUNTIME_AUDIT__().scene.fogMode!==0)throw new Error('Stage 1 sky/fog must match the authored prototype atmosphere: '+JSON.stringify(window.__SOLO_RUNTIME_AUDIT__()?.scene));
 
  const before=await page.evaluate(()=>window.__SOLO_RUNTIME_AUDIT__?.()||null);
  if(!before||before.gameplay?.playerTeam!=='CT'||before.gameplay?.botAIEnabled!==true||before.bots?.length!==1||before.bots[0]?.faction!=='T'||before.bots[0]?.team!=='enemy') {
@@ -47,7 +48,22 @@ try{
  if(startAudit?.gameplay?.playerTeam!=='CT'||startAudit?.bots?.length!==1||startAudit?.bots?.[0]?.faction!=='T')throw new Error('Stage 1 live round roster changed unexpectedly: '+JSON.stringify(startAudit));
  const weapon=await page.evaluate(()=>({name:document.getElementById('weaponName')?.textContent||'',ammo:document.getElementById('ammo')?.textContent||''}));
  if(!weapon.name.includes('AK-74')||!weapon.ammo.includes('30'))throw new Error('Stage 1 did not start with the AK-74 and 30-round magazine: '+JSON.stringify(weapon));
+ await page.mouse.move(720,450);
+ await page.mouse.down();
+ await page.waitForTimeout(160);
+ await page.mouse.up();
+ await page.waitForFunction(()=>document.getElementById('ammo')?.textContent?.startsWith('29 /'),null,{timeout:4000});
+ await page.keyboard.press('r');
+ await page.waitForFunction(()=>document.getElementById('ammo')?.textContent?.startsWith('30 /'),null,{timeout:5000});
+ const weaponCombat=await page.evaluate(()=>document.getElementById('ammo')?.textContent||'');
 
+
+ const botStart=startAudit.bots?.[0]?.position;
+ if(!botStart||!(startAudit.bots?.[0]?.waypointCount>1))throw new Error('Stage 1 T bot has no authored patrol route: '+JSON.stringify(startAudit.bots));
+ await page.evaluate(()=>window.__SOLO_BOT_TEST_HOOK__.step(240,.05));
+ const aiAudit=await page.evaluate(()=>window.__SOLO_RUNTIME_AUDIT__?.()||null);
+ const aiBot=aiAudit?.bots?.[0],aiDisplacement=aiBot?.position?Math.hypot(aiBot.position.x-botStart.x,aiBot.position.z-botStart.z):0;
+ if(!(aiDisplacement>1)||aiBot?.combatState!=='patrol'||aiBot?.pathFailures>0)throw new Error('Stage 1 live T bot patrol did not progress: '+JSON.stringify({botStart,aiBot,aiDisplacement}));
  const startPosition=startAudit.camera;
  await page.keyboard.down('w');
  try{await page.waitForFunction(start=>{const p=window.__SOLO_RUNTIME_AUDIT__?.()?.camera;return !!p&&Math.hypot(p.x-start.x,p.z-start.z)>.08;},{x:startPosition.x,z:startPosition.z},{timeout:3000});}
@@ -77,7 +93,10 @@ try{
  for(let i=0;i<5;i++){await page.evaluate(()=>window.__SOLO_BOT_TEST_HOOK__.step(240,.05));jumpStatus=await page.evaluate(()=>window.__SOLO_BOT_TEST_HOOK__.jumpTraversalStatus());if(jumpStatus?.finished)break;}
  if(!jumpStatus?.finished||jumpStatus.landings<5)throw new Error('T bot did not complete all Stage 1 chemical-cube jumps: '+JSON.stringify(jumpStatus));
 
- const result={ok:true,map:boot.mapMode,meshCount:boot.stats.meshCount,playerTeam:startAudit.gameplay.playerTeam,enemyCount:startAudit.bots.length,enemyFaction:startAudit.bots[0].faction,ak74MeshCount:before.ak74MeshCount,weapon,playerDisplacement:displacement,camera:moved.camera,traversal:{bridge:bridgeStatus,tunnel:tunnelStatus,cubeJumps:jumpStatus},errors,failedRequests};
+ await page.setViewportSize({width:854,height:480});
+ await page.waitForTimeout(2200);
+ const performanceAudit=await page.evaluate(()=>{const a=window.__SOLO_RUNTIME_AUDIT__?.();return{viewport:{width:innerWidth,height:innerHeight},renderFps:a?.scene?.renderFps??null,engineResolution:a?.scene?.engine?{width:a.scene.engine.width,height:a.scene.engine.height}:null};});
+ const result={ok:true,map:boot.mapMode,meshCount:boot.stats.meshCount,playerTeam:startAudit.gameplay.playerTeam,enemyCount:startAudit.bots.length,enemyFaction:startAudit.bots[0].faction,ak74MeshCount:before.ak74MeshCount,weapon,weaponCombat,botPatrol:{displacement:aiDisplacement,state:aiBot.combatState,waypoints:aiBot.waypointCount},playerDisplacement:displacement,camera:moved.camera,traversal:{bridge:bridgeStatus,tunnel:tunnelStatus,cubeJumps:jumpStatus},performance:performanceAudit,errors,failedRequests};
  await fs.writeFile(out+'/poison-river-stage1-runtime.json',JSON.stringify(result,null,2));
  if(errors.length||failedRequests.length)throw new Error('Stage 1 browser errors or failed requests: '+JSON.stringify({errors,failedRequests}));
  console.log(JSON.stringify(result,null,2));
