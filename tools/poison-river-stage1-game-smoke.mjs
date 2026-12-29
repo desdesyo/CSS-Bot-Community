@@ -48,6 +48,24 @@ try{
  await page.waitForFunction(()=>window.__SOLO_RUNTIME_AUDIT__?.().gameplay?.started===true,null,{timeout:20000});
  const startAudit=await page.evaluate(()=>window.__SOLO_RUNTIME_AUDIT__?.()||null);
  if(startAudit?.gameplay?.playerTeam!=='CT'||startAudit?.bots?.length!==1||startAudit?.bots?.[0]?.faction!=='T')throw new Error('Stage 1 live round roster changed unexpectedly: '+JSON.stringify(startAudit));
+ // Verify the live player jump immediately after spawn, while the player is still protected
+ // and before weapon/bot QA can alter the player's state or position.
+ await page.waitForTimeout(300);
+ await page.evaluate(()=>{const canvas=document.getElementById('renderCanvas');if(canvas){canvas.tabIndex=0;canvas.focus();}});
+ const jumpStartY=(await page.evaluate(()=>window.__SOLO_RUNTIME_AUDIT__?.()?.camera?.y))??null;
+ if(!Number.isFinite(jumpStartY))throw new Error('Stage 1 player camera height is unavailable before jump');
+ await page.evaluate(()=>{window.__SOLO_JUMP_TRACE__=[];const sample=()=>{const y=window.__SOLO_RUNTIME_AUDIT__?.()?.camera?.y;if(Number.isFinite(y))window.__SOLO_JUMP_TRACE__.push(y);if(window.__SOLO_JUMP_TRACE__.length<180)requestAnimationFrame(sample);};requestAnimationFrame(sample);});
+ const keyAccepted=await page.evaluate(()=>{const down=new KeyboardEvent('keydown',{code:'Space',key:' ',bubbles:true,cancelable:true});const uncancelled=document.dispatchEvent(down);document.dispatchEvent(new KeyboardEvent('keyup',{code:'Space',key:' ',bubbles:true}));return !uncancelled;});
+ if(!keyAccepted)throw new Error('Stage 1 document keyboard handler did not consume the Space jump input');
+ try{await page.waitForFunction(start=>Math.max(...(window.__SOLO_JUMP_TRACE__||[start]))>start+.35,jumpStartY,{timeout:2500});}
+ catch(error){const audit=await page.evaluate(()=>({camera:window.__SOLO_RUNTIME_AUDIT__?.()?.camera,gameplay:window.__SOLO_RUNTIME_AUDIT__?.()?.gameplay,player:window.__SOLO_RUNTIME_AUDIT__?.()?.player,trace:window.__SOLO_JUMP_TRACE__||[]}));throw new Error('Stage 1 player Space input did not produce a live jump: '+JSON.stringify({jumpStartY,audit}));}
+ const jumpTrace=await page.evaluate(()=>window.__SOLO_JUMP_TRACE__||[]);
+ const jumpPeakY=Math.max(...jumpTrace),jumpHeight=jumpPeakY-jumpStartY;
+ if(jumpHeight<.35||jumpHeight>.55)throw new Error('Stage 1 live player jump height is outside the expected 0.45 m range: '+JSON.stringify({jumpStartY,jumpPeakY,jumpHeight}));
+ try{await page.waitForFunction(start=>{const y=window.__SOLO_RUNTIME_AUDIT__?.()?.camera?.y;return Number.isFinite(y)&&y<=start+.08;},jumpStartY,{timeout:2500});}
+ catch(error){const audit=await page.evaluate(()=>window.__SOLO_RUNTIME_AUDIT__?.()||null);throw new Error('Stage 1 player did not land after the live jump: '+JSON.stringify({jumpStartY,jumpPeakY,jumpHeight,camera:audit?.camera}));}
+ const jumpLandedY=await page.evaluate(()=>window.__SOLO_RUNTIME_AUDIT__?.()?.camera?.y??null);
+ const playerJump={startY:jumpStartY,peakY:jumpPeakY,height:jumpHeight,landedY:jumpLandedY};
  const weapon=await page.evaluate(()=>({name:document.getElementById('weaponName')?.textContent||'',ammo:document.getElementById('ammo')?.textContent||''}));
  if(!weapon.name.includes('AK-74')||!weapon.ammo.includes('30'))throw new Error('Stage 1 did not start with the AK-74 and 30-round magazine: '+JSON.stringify(weapon));
  const canvas=page.locator('#renderCanvas');
@@ -85,27 +103,6 @@ try{
  const displacement=Math.hypot((moved?.camera?.x??startPosition.x)-startPosition.x,(moved?.camera?.z??startPosition.z)-startPosition.z);
  if(!(displacement>.08))throw new Error('Stage 1 player movement did not change the live camera position: '+JSON.stringify({startPosition,endPosition:moved?.camera,displacement}));
 
- // Reset to the authored spawn so residual movement from the preceding movement check
- // cannot turn the landing-height assertion into a slope/terrain comparison.
- await page.keyboard.up('w');
- await page.evaluate(()=>window.__SOLO_BOT_TEST_HOOK__?.restorePlayerAfterHazard?.());
- await page.waitForTimeout(300);
- await page.evaluate(()=>{const canvas=document.getElementById('renderCanvas');if(canvas){canvas.tabIndex=0;canvas.focus();}});
- // Verify the real player input path (Space), not only the motor unit test or bot jump route.
- const jumpStartY=(await page.evaluate(()=>window.__SOLO_RUNTIME_AUDIT__?.()?.camera?.y))??null;
- if(!Number.isFinite(jumpStartY))throw new Error('Stage 1 player camera height is unavailable before jump');
- await page.evaluate(()=>{window.__SOLO_JUMP_TRACE__=[];const sample=()=>{const y=window.__SOLO_RUNTIME_AUDIT__?.()?.camera?.y;if(Number.isFinite(y))window.__SOLO_JUMP_TRACE__.push(y);if(window.__SOLO_JUMP_TRACE__.length<180)requestAnimationFrame(sample);};requestAnimationFrame(sample);});
- const keyAccepted=await page.evaluate(()=>{const down=new KeyboardEvent('keydown',{code:'Space',key:' ',bubbles:true,cancelable:true});const uncancelled=document.dispatchEvent(down);document.dispatchEvent(new KeyboardEvent('keyup',{code:'Space',key:' ',bubbles:true}));return !uncancelled;});
- if(!keyAccepted)throw new Error('Stage 1 document keyboard handler did not consume the Space jump input');
- try{await page.waitForFunction(start=>Math.max(...(window.__SOLO_JUMP_TRACE__||[start]))>start+.35,jumpStartY,{timeout:2500});}
- catch(error){const audit=await page.evaluate(()=>({camera:window.__SOLO_RUNTIME_AUDIT__?.()?.camera,gameplay:window.__SOLO_RUNTIME_AUDIT__?.()?.gameplay,trace:window.__SOLO_JUMP_TRACE__||[]}));throw new Error('Stage 1 player Space input did not produce a live jump: '+JSON.stringify({jumpStartY,audit}));}
- const jumpTrace=await page.evaluate(()=>window.__SOLO_JUMP_TRACE__||[]);
- const jumpPeakY=Math.max(...jumpTrace),jumpHeight=jumpPeakY-jumpStartY;
- if(jumpHeight<.35||jumpHeight>.55)throw new Error('Stage 1 live player jump height is outside the expected 0.45 m range: '+JSON.stringify({jumpStartY,jumpPeakY,jumpHeight}));
- try{await page.waitForFunction(start=>{const y=window.__SOLO_RUNTIME_AUDIT__?.()?.camera?.y;return Number.isFinite(y)&&y<=start+.08;},jumpStartY,{timeout:2500});}
- catch(error){const audit=await page.evaluate(()=>window.__SOLO_RUNTIME_AUDIT__?.()||null);throw new Error('Stage 1 player did not land after the live jump: '+JSON.stringify({jumpStartY,jumpPeakY,jumpHeight,camera:audit?.camera}));}
- const jumpLandedY=await page.evaluate(()=>window.__SOLO_RUNTIME_AUDIT__?.()?.camera?.y??null);
- const playerJump={startY:jumpStartY,peakY:jumpPeakY,height:jumpHeight,landedY:jumpLandedY};
  await page.screenshot({path:out+'/poison-river-stage1-live.png',fullPage:false});
 
  const bridge=await page.evaluate(()=>window.__SOLO_BOT_TEST_HOOK__?.testBridgeTraversal?.()||null);
