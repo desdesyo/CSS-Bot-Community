@@ -54,13 +54,12 @@ try{
  await page.evaluate(()=>{const canvas=document.getElementById('renderCanvas');if(canvas){canvas.tabIndex=0;canvas.focus();}});
  const jumpStartY=(await page.evaluate(()=>window.__SOLO_RUNTIME_AUDIT__?.()?.camera?.y))??null;
  if(!Number.isFinite(jumpStartY))throw new Error('Stage 1 player camera height is unavailable before jump');
- await page.evaluate(()=>{window.__SOLO_JUMP_TRACE__=[];const sample=()=>{const y=window.__SOLO_RUNTIME_AUDIT__?.()?.camera?.y;if(Number.isFinite(y))window.__SOLO_JUMP_TRACE__.push(y);if(window.__SOLO_JUMP_TRACE__.length<180)requestAnimationFrame(sample);};requestAnimationFrame(sample);});
  const keyAccepted=await page.evaluate(()=>{const down=new KeyboardEvent('keydown',{code:'Space',key:' ',bubbles:true,cancelable:true});const uncancelled=document.dispatchEvent(down);document.dispatchEvent(new KeyboardEvent('keyup',{code:'Space',key:' ',bubbles:true}));return !uncancelled;});
  if(!keyAccepted)throw new Error('Stage 1 document keyboard handler did not consume the Space jump input');
- try{await page.waitForFunction(start=>Math.max(...(window.__SOLO_JUMP_TRACE__||[start]))>start+.35,jumpStartY,{timeout:2500});}
- catch(error){const audit=await page.evaluate(()=>({camera:window.__SOLO_RUNTIME_AUDIT__?.()?.camera,gameplay:window.__SOLO_RUNTIME_AUDIT__?.()?.gameplay,player:window.__SOLO_RUNTIME_AUDIT__?.()?.player,trace:window.__SOLO_JUMP_TRACE__||[]}));throw new Error('Stage 1 player Space input did not produce a live jump: '+JSON.stringify({jumpStartY,audit}));}
- const jumpTrace=await page.evaluate(()=>window.__SOLO_JUMP_TRACE__||[]);
- const jumpPeakY=Math.max(...jumpTrace),jumpHeight=jumpPeakY-jumpStartY;
+ let jumpPeakY=jumpStartY;
+ try{await page.waitForFunction(start=>{const y=window.__SOLO_RUNTIME_AUDIT__?.()?.camera?.y;return Number.isFinite(y)&&y>start+.35;},jumpStartY,{timeout:2500,polling:50});jumpPeakY=await page.evaluate(()=>window.__SOLO_RUNTIME_AUDIT__?.()?.camera?.y??null);}
+ catch(error){const audit=await page.evaluate(()=>({camera:window.__SOLO_RUNTIME_AUDIT__?.()?.camera,gameplay:window.__SOLO_RUNTIME_AUDIT__?.()?.gameplay,player:window.__SOLO_RUNTIME_AUDIT__?.()?.player,playerMotor:window.__SOLO_RUNTIME_AUDIT__?.()?.playerMotor}));throw new Error('Stage 1 player Space input did not produce a live jump: '+JSON.stringify({jumpStartY,audit}));}
+ const jumpHeight=jumpPeakY-jumpStartY;
  if(jumpHeight<.35||jumpHeight>.55)throw new Error('Stage 1 live player jump height is outside the expected 0.45 m range: '+JSON.stringify({jumpStartY,jumpPeakY,jumpHeight}));
  try{await page.waitForFunction(start=>{const y=window.__SOLO_RUNTIME_AUDIT__?.()?.camera?.y;return Number.isFinite(y)&&y<=start+.08;},jumpStartY,{timeout:2500});}
  catch(error){const audit=await page.evaluate(()=>window.__SOLO_RUNTIME_AUDIT__?.()||null);throw new Error('Stage 1 player did not land after the live jump: '+JSON.stringify({jumpStartY,jumpPeakY,jumpHeight,camera:audit?.camera}));}
