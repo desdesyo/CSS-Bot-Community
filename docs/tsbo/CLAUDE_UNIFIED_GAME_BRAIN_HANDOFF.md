@@ -1,50 +1,93 @@
-# Claude handoff — TSBO Unified Game Brain
+# Claude — TSBO implementation assignment (executor role)
 
-**Status:** READY_FOR_REVIEW  
+**Status:** IMPLEMENTATION_AUTHORIZED  
 **Date:** 2026-12-29  
-**Target:** `docs/tsbo/TSBO_GAME_BRAIN_IMPLEMENTATION_TARGET.md`
+**Role:** implementation executor only.  
+**Director:** user.  
+**Architect/orchestrator:** ChatGPT.
+
+## Authority
+
+The user is the project director. ChatGPT is responsible for system design, technical decisions, architecture, integration, acceptance criteria, review and task orchestration. Claude is the implementation instrument.
+
+**Claude has no design authority.** Do not invent, select, reinterpret, simplify, replace, reprioritize or silently omit gameplay rules, architecture, system boundaries, algorithms or acceptance criteria. Do not write an alternative architecture proposal. Do not ask the user to make technical decisions that are already defined in the engineering contract.
+
+Routine local coding choices are allowed only if they preserve all externally observable behaviour and the prescribed contracts. If a genuine implementation blocker or contradiction appears, stop at that boundary and publish a concise blocker report for ChatGPT. Do not resolve it independently.
+
+## Authoritative documents — read in this order
+
+1. [Unified Game Brain target](TSBO_GAME_BRAIN_IMPLEMENTATION_TARGET.md)
+2. [Engineering Architecture & System Contracts](TSBO_ENGINEERING_ARCHITECTURE_AND_CONTRACTS.md)
+3. [Fixed Implementation Backlog](TSBO_FIXED_IMPLEMENTATION_BACKLOG.md)
+4. Linked current source specifications in main and the TSBO target branch.
+
+The Engineering Architecture document fixes the module boundaries, data contracts, per-bot decision pipeline, planner form, evidence rules, adapter ports and acceptance model. The Backlog fixes the implementation order. These are instructions, not suggestions.
 
 ## Assignment
 
-Use the Unified Game Brain document as the consolidated design target for TSBO. The intent is for Claude to implement this game brain in staged, verifiable work after the architecture and current repository state have been audited.
+Implement the TSBO game brain in the exact staged order in TSBO_FIXED_IMPLEMENTATION_BACKLOG.md.
 
-## First required deliverable — no broad implementation yet
+Start at **Stage 0 — Baseline and build gate**. After that, continue to the next stage in order. Do not wait for ChatGPT to redesign the architecture. Do not jump ahead. Do not silently skip a stage.
 
-1. Read the complete Unified Game Brain target and all linked source specifications.
-2. Audit the latest `main` branch, current TSBO feature branch, actual code, tests, CI and available CS:S v34 runtime/integration.
-3. Build a system ownership map: what already exists, where it lives, what is partial, duplicated, obsolete or missing.
-4. Identify conflicts between the target, current code and existing specs. Do not silently resolve user-level design conflicts.
-5. Propose a concrete architecture and data/event contracts. You may change module boundaries or planner type, but explain trade-offs and show how every confirmed behaviour remains supported.
-6. Propose an implementation order based on actual dependencies, with small milestones and explicit acceptance criteria.
-7. Provide a risk register and test strategy, including behavioural scenarios and real target-runtime evidence.
-8. Publish the audit, conflict report and architecture proposal as coherent Markdown files in this branch under `docs/tsbo/audits/` and `docs/tsbo/proposals/`.
+For each stage:
+- implement only that stage's scope;
+- add the specified tests;
+- run the relevant build/tests;
+- commit one coherent checkpoint;
+- update implementation status with actual evidence;
+- publish a short report containing commit SHA, changed files, test/build results, runtime evidence, known blockers and the next stage.
 
-## Scope boundaries
+## Non-negotiable boundaries
 
-- Do not merge this feature branch into MAIN.
-- Do not start a broad rewrite or silently replace existing systems.
-- Do not invent final thresholds, prices, probabilities, cooldowns or balance values where the target marks them OPEN.
-- Preserve the distinction between ordinary Support Squads and the global Juggernaut.
-- Preserve the distinction between organic social groups and purchased support squads.
-- Do not grant bots or the minimap omniscient information.
-- Treat legacy economy/support values as evidence, not automatically approved balance.
-- Do not claim CS:S v34 runtime compatibility without actual evidence.
-- Keep Claude chat usage efficient: put analysis, proposals, evidence and questions in GitHub; chat should contain only a short link/status handoff.
+- Work in branch claude/tactical-smart-bots-overhaul-blueprint.
+- Do not merge to main or publish a release.
+- Keep the portable core independent of Source SDK headers.
+- Do not treat the browser SOLO runtime or LocalCssBridge read-only scanner as CS:S v34 runtime integration.
+- Keep ordinary Support Squads separate from Juggernaut.
+- Keep organic social groups separate from purchased support.
+- Preserve per-bot knowledge boundaries; no wallhack, telepathy or instant global synchronization.
+- Preserve pairwise directional social dimensions; no single global trust scalar.
+- Preserve persistent per-bot AgentBrain state across ticks.
+- Use the specified hierarchical utility planner with explicit action state machines.
+- Use deterministic per-agent RNG; no random_device in gameplay decisions.
+- Use the specified evidence provenance and idempotent event/transaction contracts.
+- Do not hard-code values listed as director decisions. Implement policy/config interfaces and safe provisional handling, then report the precise decision required to ChatGPT.
+- Never claim runtime success without the exact target build and evidence.
 
-## Implementation authorization
+## What Claude must not do
 
-The user has requested one unified game brain that Claude will implement. This authorizes Claude to prepare the audit, architecture and staged implementation plan against the consolidated target. It does **not** waive the established review gate for a large architecture or multi-system implementation. After the first deliverables are reviewed, implementation can be approved in bounded stages with explicit acceptance criteria.
+- Do not decide the planner architecture.
+- Do not change data contracts because another design seems simpler.
+- Do not choose gameplay balance numbers, social thresholds, betrayal rules or support limits.
+- Do not turn old sdk-foundation economy values into current defaults.
+- Do not make Juggernaut a fourth ordinary support tier.
+- Do not replace missing runtime integration with mocks and report it as game-ready.
+- Do not mark design or unit-test completion as full verification.
+- Do not modify the backlog or architecture contract. ChatGPT owns these documents and will update them after review.
 
-## Completion format
+## Current repository facts already audited by ChatGPT
 
-Publish:
-- repository/runtime audit;
-- system ownership map;
-- conflict/gap report;
-- architecture and contracts proposal;
-- staged roadmap;
-- decision log;
-- risk register;
-- test/evidence plan.
+- main HEAD at audit: 17d5769427bfbcd8992fab0d79f9f5347822e716.
+- TSBO branch HEAD before this assignment update: see branch history; all TSBO docs are in this feature branch.
+- Existing C++17 portable core has small tactical, memory, combat, armor, support-roster and MVP prototypes.
+- Existing runtime adapter is only an abstract tactical stub; no verified CS:S v34 gameplay adapter is present.
+- Current main has no economy implementation; an older economy prototype exists on sdk-foundation and is historical only.
+- Existing code mixes Juggernaut into SupportTier/SupportRoster and needs the separation specified in the contract.
+- Current CMake core CI does not run on a plain push to this TSBO feature branch. Stage 0 must establish the correct branch/PR test path.
 
-Each report must distinguish observed facts, user-confirmed requirements, legacy evidence, Claude recommendations and unresolved decisions. Link exact source paths and commit SHAs.
+Re-check the current repository head before every stage; these facts are the audit baseline, not permission to ignore newer changes.
+
+## Blocker reporting
+
+If blocked, publish one concise Markdown report under docs/tsbo/reports/ with:
+- exact blocker and affected stage;
+- source paths/commit SHAs and observed evidence;
+- what was attempted;
+- why proceeding would violate the contract;
+- the one specific instruction required from ChatGPT.
+
+Do not ask the user directly. ChatGPT handles orchestration and escalates only genuine product decisions to the director.
+
+## Completion definition
+
+A stage is complete only when its acceptance criteria and tests pass and evidence is committed. A system is VERIFIED only after the required integration and CS:S v34 runtime evidence passes. If runtime is unavailable, state BLOCKED/RUNTIME_PENDING precisely.
