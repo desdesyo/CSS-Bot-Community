@@ -1,7 +1,7 @@
 # SOLO:WG Production Stage 1 — Claude start brief
 
 **Date:** 2026-12-29  
-**Status:** READY_FOR_CLAUDE_PREFLIGHT — implementation starts only after ChatGPT reviews the proposed substage plan  
+**Status:** STAGE_1_0_REVIEWED — next authorized work is the bounded Stage 1.1A execution task  
 **Parent stage:** 1 — Poison River map  
 **Director:** user  
 **Architect / reviewer:** ChatGPT  
@@ -9,6 +9,8 @@
 **Target repo / branch:** desdesyo/CSS-Bot-Community / claude/tactical-smart-bots-overhaul-blueprint
 
 ## Read first
+
+**Immediate execution instruction:** Stage 1.0 has already been reviewed and the Parent Stage 1 breakdown approved. Do not repeat the baseline audit, write another proposal, or wait for another routine plan review. Execute only the [Stage 1.1A terrain task](STAGE_1_1A_EXECUTION_TASK.md). It contains fixed decisions, exact file scope, commands, acceptance criteria and a stop point. If the local tree is unsafe or unexplained, preserve it and publish a blocker report instead of editing.
 
 1. [Six-stage director roadmap](SOLOWG_SIX_STAGE_DIRECTOR_ROADMAP.md) — controlling production order and review gates.
 2. [Poison River master contract](https://github.com/desdesyo/CSS-Bot-Community/blob/main/docs/POISON_RIVER_MASTER_SPEC.md) — authoritative map concept and object relationships.
@@ -21,9 +23,9 @@ Do not load the full historical Poison River archive. Follow links only when the
 
 Claude executes. Claude does not change the six-stage order, map concept, architecture, acceptance criteria or user decisions. ChatGPT reviews the technical plan, resolves conflicts and approves substage boundaries. Do not start Stage 2, Stage 3, Stage 4 or TSBO Stage 5.
 
-## First work unit — Stage 1.0: baseline and source/runtime reconciliation
+## Completed work unit — Stage 1.0: baseline and source/runtime reconciliation
 
-This is a bounded preflight substage. Its purpose is to establish what already exists and prevent duplicate or incorrect implementation.
+Stage 1.0 is checkpointed and reviewed in [the baseline report](reports/2026-12-29-STAGE-1-0-BASELINE.md). Do not repeat it. The next implementation task is Stage 1.1A.
 
 ### Required method
 
@@ -36,7 +38,7 @@ This is a bounded preflight substage. Its purpose is to establish what already e
 7. Record a small baseline: current game launch status, screenshots or video of the actual game route, current map state, relevant tests, known defects and whether player traversal/collision can be exercised. No synthetic viewer screenshot as proof of playable game.
 8. Propose the complete bounded substage breakdown for Parent Stage 1. For each substage state goal, dependencies, exact files/modules expected to change, method, test/evidence, checkpoint and allowance estimate. ChatGPT must approve this breakdown before substantive Stage 1 implementation.
 
-### Stage 1.0 deliverables
+### Stage 1.0 deliverables (already committed; do not regenerate)
 
 Commit a concise report under docs/tsbo/reports/ containing:
 - branch and exact baseline HEAD;
@@ -51,7 +53,7 @@ Commit a concise report under docs/tsbo/reports/ containing:
 - blockers and exact questions for ChatGPT;
 - Claude allowance-risk estimate and next bounded action.
 
-Stage 1.0 is complete only when this report is committed and ChatGPT has reviewed/approved the proposed breakdown. Do not treat it as map completion.
+Stage 1.0 is complete: the report is committed and ChatGPT approved the Parent Stage 1 breakdown. This does not mean the map is complete.
 
 ## Parent Stage 1 map target
 
