@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { planWorldForgeProduction } from './worldforge-production-agent.mjs';
 
 test('creation requests for supported authored specialists route through the guarded production pipeline', () => {
-  for (const [prompt, id] of [['Создай TEC-9', 'tec9'], ['Сделай новую модель АК-74', 'ak74'], ['Смоделируй коттедж с нуля', 'cottage']]) {
+  for (const [prompt, id] of [['Создай TEC-9', 'tec9'], ['Сделай новую модель АК-74', 'ak74'], ['Сделай новую модель АК-74', 'ak74']]) {
     const result = planWorldForgeProduction({ prompt });
     assert.equal(result.status, 'ready', prompt);
     assert.equal(result.route, 'create-authored-specialist', prompt);
@@ -12,7 +12,7 @@ test('creation requests for supported authored specialists route through the gua
     assert.ok(result.plan.some(step => step.tool === 'audit_mfg_pipeline'), prompt);
     assert.ok(result.plan.some(step => step.tool === 'audit_mfg_final'), prompt);
     assert.ok(result.plan.some(step => step.tool === 'accept_artifact'), prompt);
-    if (id !== 'cottage') {
+    {
       for (const tool of ['select_mfg_method','verify_mfg_references','verify_mfg_blockout','verify_mfg_high_poly','create_mfg_low_poly','inspect_mfg_topology','validate_mfg_uv','bake_mfg_textures','inspect_mfg_pbr']) {
         assert.ok(result.plan.some(step => step.tool === tool), prompt + ' missing ' + tool);
       }
@@ -103,10 +103,10 @@ test('shotgun request is understood as a non-functional visual prop but never ro
   assert.deepEqual(result.plan, []);
 });
 
-test('existing cottage specialist remains reachable through its semantic building class', () => {
-  const result = planWorldForgeProduction({ prompt: 'Смоделируй коттедж с нуля' });
-  assert.equal(result.status, 'ready');
-  assert.equal(result.route, 'create-authored-specialist');
-  assert.equal(result.specialist.id, 'cottage');
-  assert.equal(result.cognition.execution.specialistAvailable, true);
+test('retired MP5, cat and cottage requests are blocked instead of routed to a substitute', () => {
+  for (const prompt of ['Сделай MP5A3', 'Создай статуэтку кошки', 'Построй двухэтажный коттедж']) {
+    const result = planWorldForgeProduction({ prompt });
+    assert.equal(result.status, 'blocked', prompt);
+    assert.deepEqual(result.plan, [], prompt);
+  }
 });
