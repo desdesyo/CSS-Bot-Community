@@ -1,5 +1,6 @@
 /** Этап 2: настоящие переправы Poison River. Координаты и высоты только из layout. */
 import * as L from './poison-river-layout.mjs';
+import {slopeColour,linearColour} from './poison-river-stage1.mjs';
 
 const mat=(B,scene,name,rgb,roughness=.86)=>{
   const m=new B.PBRMaterial(name,scene);
@@ -123,7 +124,7 @@ function portalRing(B,scene,name,cx,z,widthInner,springInner,riseInner,widthOute
 }
 /** Массив горы над сводом: рельеф-сетка не умеет нависать, поэтому «крышка» — отдельный меш. */
 function buildMountainCap(B,scene,x,z0,z1,material){
-  const half=2.72,nx=8,nz=34,positions=[],indices=[];
+  const half=2.72,nx=12,nz=80,positions=[],indices=[];
   const px=i=>x-half+2*half*i/nx,pz=j=>z0+(z1-z0)*j/nz;
   for(let j=0;j<=nz;j++)for(let i=0;i<=nx;i++)positions.push(px(i),Math.max(4.4,L.mountainHeight(px(i),pz(j))),pz(j));
   for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){const a=j*(nx+1)+i;indices.push(a,a+nx+1,a+1,a+1,a+nx+1,a+nx+2);}
@@ -133,14 +134,17 @@ function buildMountainCap(B,scene,x,z0,z1,material){
     for(let i=0;i<=nx;i++){const fz=pz(j)+(j?-.07:.07);positions.push(px(i),3.35,fz,px(i),Math.max(4.4,L.mountainHeight(px(i),pz(j))),fz);}
     for(let i=0;i<nx;i++){const a=first+i*2;indices.push(a,a+1,a+2,a+1,a+3,a+2);}
   }
-  return customMesh(B,scene,'PR tunnel mountain cap',positions,indices,material);
+  const cap=customMesh(B,scene,'PR tunnel mountain cap',positions,indices,material),colors=[];
+  for(let i=0;i<positions.length;i+=3)colors.push(...linearColour(slopeColour(positions[i],positions[i+1],positions[i+2]),1));
+  cap.setVerticesData(B.VertexBuffer.ColorKind,colors);
+  return cap;
 }
 function buildTunnel(B,scene){
   const c=L.CROSSINGS.tunnel,x=L.planToWorld(c.u,1000).x,z0=c.z0,z1=c.z1,len=z1-z0,zc=(z0+z1)/2;
   const concrete=mat(B,scene,'PR tunnel aged concrete',[.34,.35,.33]);
   const concreteEdge=mat(B,scene,'PR tunnel portal concrete',[.43,.43,.40]);
   const floor=mat(B,scene,'PR tunnel worn floor',[.27,.28,.26]);
-  const earth=mat(B,scene,'PR tunnel earth-covered crown',[.135,.12,.095],.98);
+  const earth=mat(B,scene,'PR tunnel earth-covered crown',[1,1,1],.93);
   // Floor top is exactly Y=0; the corridor is already cut to these limits in layout.
   box(B,scene,'PR tunnel walk floor',x,-.12,zc,5,.24,len,floor);
   for(const side of [-1,1])box(B,scene,'PR tunnel side wall '+side,x+side*2.66,1.16,zc,.34,2.32,len,concrete);

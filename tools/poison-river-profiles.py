@@ -5,7 +5,7 @@ js = """import('./engine/v2/poison-river-layout.mjs').then(L=>{
 const x=n=>{const r=L.ZONES[n];return (r.u0+r.u1)/2*0.15-75},z=n=>{const r=L.ZONES[n];return (r.v0+r.v1)/2*0.15-150};
 const line=(a,b)=>Array.from({length:401},(_,i)=>{const t=i/400,px=a[0]+(b[0]-a[0])*t,pz=a[1]+(b[1]-a[1])*t;return L.walkHeight(px,pz)});
 console.log(JSON.stringify([
-['Along the river line (z=0): left gorge -> MID -> right mountain',line([-75,6.8],[75,6.8]),[]],
+['Along the river line (z=0): left gorge -> MID -> right mountain',line([-75,0],[75,0]),[]],
 ['T spawn -> B site (left side)',line([x('T'),z('T')],[x('B'),z('B')]),['T -10','B -10']],
 ['A site -> CT spawn (right side)',line([x('A'),z('A')],[x('CT'),z('CT')]),['A +10','CT +10']],
 ['T spawn -> A site (south)',line([x('T'),z('T')],[x('A'),z('A')]),['T -10','A +10']],

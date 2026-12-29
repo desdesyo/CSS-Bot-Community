@@ -11,9 +11,16 @@ function mesh(B,scene,name,positions,indices,colors,material){
 }
 const noise=(x,z)=>{const n=Math.sin(x*12.9898+z*78.233)*43758.5453;return n-Math.floor(n);};
 
+/** Цвет склона горы и ущелья: выходы скалы, осыпи, земля с мхом. */
+export function slopeColour(x,y,z){
+  const n=L.fbm(x*2.1+y*1.7,z*2.1+y*1.3),strata=.5+.5*Math.sin(y*2.4+n*5);
+  return n>.6?[.23,.27,.15]:n<.36?[.36,.29,.20]:[.29+.08*strata,.28+.07*strata,.25+.06*strata];
+}
+export const linearColour=(c,grain)=>[...c.map(v=>Math.pow(v*grain,1.8)),1]; // PBR ждёт линейный цвет
 export function buildTerrain(B,scene,{step=.75,margin=12}={}){
   const w=150+margin*2,len=300+margin*2,nz0=Math.ceil(len/step)+1;
-  const t=L.CROSSINGS.tunnel,zs=[...Array.from({length:nz0},(_,j)=>-len/2+len*j/(nz0-1)),t.z0-.05,t.z0,t.z1,t.z1+.05].sort((a,b)=>a-b),nz=zs.length;
+  const t=L.CROSSINGS.tunnel,zs=[...Array.from({length:nz0},(_,j)=>-len/2+len*j/(nz0-1)),t.z0-.05,t.z0,t.z1,t.z1+.05,
+    ...Array.from({length:32},(_,k)=>t.z0-10+.3*k+.11),...Array.from({length:32},(_,k)=>t.z1+.3*k+.11)].sort((a,b)=>a-b),nz=zs.length;
   // Сетка по X получает линии точно по краям выемки тоннеля, иначе склоны «зубцами» лезут внутрь.
   const tx=L.planToWorld(L.CROSSINGS.tunnel.u,1000).x,edges=[-2.68,-2.64,2.64,2.68].map(d=>tx+d);
   const count=Math.ceil(w/step)+1,xs=[...Array.from({length:count},(_,i)=>-w/2+w*i/(count-1)).filter(x=>Math.abs(x-tx)>3),...edges,...[-2,-1,0,1,2].map(d=>tx+d)].sort((a,b)=>a-b),nx=xs.length;
@@ -28,9 +35,7 @@ export function buildTerrain(B,scene,{step=.75,margin=12}={}){
     if(y<-.25&&Math.abs(z-L.riverCentreZ(x))<L.riverHalfWidth(x)+1)c=[.24,.21,.12];                             // мокрое русло
     const inGorge=Math.abs(z-L.riverCentreZ(x))<L.riverHalfWidth(x)&&x<L.RIVER.endX;
     if(L.mountainHeight(x,z)>1.2||(inGorge&&y<-1.2&&y>L.bedHeight(x)+.2)){
-      // склон: скальные выходы, осыпи и пятна земли с мхом
-      const n=L.fbm(x*2.1+y*1.7,z*2.1),strata=.5+.5*Math.sin(y*2.4+n*5);
-      c=n>.6?[.23,.27,.15]:n<.36?[.36,.29,.20]:[.29+.08*strata,.28+.07*strata,.25+.06*strata];
+      c=slopeColour(x,y,z);
     }
     const lin=v=>Math.pow(v*grain,1.8); // PBR ждёт линейный цвет
     colors.push(lin(c[0]),lin(c[1]),lin(c[2]),1);
