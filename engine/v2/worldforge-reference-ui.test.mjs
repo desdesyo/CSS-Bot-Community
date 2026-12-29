@@ -204,9 +204,10 @@ test('reference browser smoke uses the full metrics contract for every model fam
  const smoke=readFileSync(new URL('../../tools/worldforge-reference-smoke.mjs',import.meta.url),'utf8');
  for(const label of ['initial model','Diamond fork','gaming monitor','car wheel'])assert.ok(smoke.includes("waitForModelMetrics(page,'"+label+"'"),'missing full-metrics wait for '+label);
  assert.doesNotMatch(smoke,/verts · \\d\+ деталей/);
- const batchSmoke=readFileSync(new URL('../../tools/worldforge-offline-cat-smoke.mjs',import.meta.url),'utf8');
- assert.match(batchSmoke,/batch\.completed!==expectedModelCount/);
- assert.doesNotMatch(batchSmoke,/models\.length!==11/);
+  const offlineWorkflow=readFileSync(new URL('../../.github/workflows/worldforge-offline-assets-smoke.yml',import.meta.url),'utf8');
+  assert.match(offlineWorkflow,/worldforge-picker-smoke\\.mjs/);
+  assert.match(offlineWorkflow,/worldforge-natural-handoff-smoke\\.mjs/);
+  assert.doesNotMatch(offlineWorkflow,/mp5|cat|cottage/i);
 });
 
 
