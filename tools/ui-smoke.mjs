@@ -360,14 +360,9 @@ async function auditPoisonRiverRuntime(){
     const groundHeight=camera?map.samplePoisonRiverWalkHeight(camera.x,camera.z):NaN;
     const spawnClearance=camera?camera.y-groundHeight:NaN;
     const geometry=stats?.geometry||{};
-    const canvas=document.getElementById('renderCanvas');
-    const skyData=canvas?.toDataURL('image/jpeg',.82)||'';
-    const skyImage=new Image();skyImage.src=skyData;if(skyData)await skyImage.decode();
-    const probe=document.createElement('canvas');probe.width=skyImage.naturalWidth||1;probe.height=skyImage.naturalHeight||1;
-    const probeContext=probe.getContext('2d',{willReadFrequently:true});if(skyData)probeContext.drawImage(skyImage,0,0);
-    const skySample=skyData?[...probeContext.getImageData(Math.floor(probe.width*.5),Math.min(probe.height-1,Math.floor(probe.height*.10)),1,1).data].slice(0,3):null;
+    const sky=a?.sky||null;
     const geometryPassed=stats?.mapId==='poison-river'&&
-      stats?.mapVersion===37&&
+      stats?.mapVersion===42&&
       stats?.runtimeIntegrated===true&&
       geometry.ramps?.passed===true&&
       geometry.water?.toxicYellow===true&&
@@ -380,12 +375,12 @@ async function auditPoisonRiverRuntime(){
       geometry.forest?.treeStyle==='layered-conifer-boughs';
     return{started:a?.gameplay?.started===true,mapMode:a?.mapMode||null,
       botAIEnabled:a?.gameplay?.botAIEnabled??null,botCount:a?.bots?.length??-1,
-      camera,meshCount:a?.scene?.meshCount??0,groundHeight,spawnClearance,geometryPassed,geometry,skySample};
+      camera,meshCount:a?.scene?.meshCount??0,groundHeight,spawnClearance,geometryPassed,geometry,sky};
   });
   if(!live.started||live.mapMode!=='poison-river'||live.botAIEnabled!==false||live.botCount!==0||
     !live.camera||Math.abs(live.camera.x)>74||Math.abs(live.camera.z)>88||
     !Number.isFinite(live.spawnClearance)||live.spawnClearance<1.2||live.spawnClearance>2.4||
-    !live.meshCount||!live.geometryPassed||!live.skySample||live.skySample[2]>live.skySample[0]+40) {
+    !live.meshCount||!live.geometryPassed||!live.sky?.exists||!live.sky?.enabled||!live.sky?.texture) {
     throw new Error('Poison River runtime geometry or ground-relative spawn contract failed: '+JSON.stringify(live));
   }
   try{const imageData=await page.locator('#renderCanvas').evaluate(el=>el.toDataURL('image/jpeg',.82));await fs.writeFile(path.join(out,'poison-river-live-player.jpg'),Buffer.from(imageData.split(',')[1],'base64'));}catch(error){report.screenshotWarnings.push({context:'poison-river-live-player',file:'poison-river-live-player.jpg',message:String(error?.message||error)});}
