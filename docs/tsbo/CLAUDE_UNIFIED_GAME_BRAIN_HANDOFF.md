@@ -20,6 +20,7 @@ Routine local coding choices are allowed only if they preserve all externally ob
 1. [Unified Game Brain target](TSBO_GAME_BRAIN_IMPLEMENTATION_TARGET.md)
 2. [Engineering Architecture & System Contracts](TSBO_ENGINEERING_ARCHITECTURE_AND_CONTRACTS.md)
 3. [Fixed Implementation Backlog](TSBO_FIXED_IMPLEMENTATION_BACKLOG.md)
+4. [Director Decision Register](TSBO_DIRECTOR_DECISION_REGISTER.md) — ChatGPT recommendations and the few gameplay policies that must not be decided by Claude.
 4. Linked current source specifications in main and the TSBO target branch.
 
 The Engineering Architecture document fixes the module boundaries, data contracts, per-bot decision pipeline, planner form, evidence rules, adapter ports and acceptance model. The Backlog fixes the implementation order. These are instructions, not suggestions.
