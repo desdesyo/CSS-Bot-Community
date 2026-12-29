@@ -60,6 +60,9 @@ jobs:
       - name: Audit desktop/mobile game, manual camera QA and standalone workbench
         run: node tools/ui-smoke.mjs
 
+      - name: Verify Poison River Stage 1 in the actual game runtime
+        run: node tools/poison-river-stage1-game-smoke.mjs
+
       - name: Capture diagonal Poison River geometry views
         if: always() && steps.serve.outcome == 'success'
         run: node tools/poison-river-preview-capture.mjs
