@@ -2,9 +2,9 @@
 
 **Date:** 2026-12-29  
 **Status:** AUTHORITATIVE_PRODUCTION_SEQUENCE  
-**Director:** user  
-**Architect / orchestrator / reviewer:** ChatGPT  
-**Implementation executor:** Claude  
+**Product/design authority:** user  
+**Technical analysis and implementation:** Claude  
+**Task handoff and requirements verification:** ChatGPT  
 **Working branch:** `claude/tactical-smart-bots-overhaul-blueprint`
 
 This is the controlling production order. It supersedes the older ten-stage TSBO technical backlog as the top-level schedule. The older technical contracts remain subordinate references for Production Stage 5.
@@ -12,18 +12,18 @@ This is the controlling production order. It supersedes the older ten-stage TSBO
 ## 1. Authority and non-negotiable workflow
 
 - User is director and owns product/gameplay decisions.
-- ChatGPT owns architecture, technical planning, decomposition, acceptance criteria, review, integration and orchestration.
-- Claude is an implementation executor only. Claude must not redesign the game, reinterpret requirements, select gameplay policy, reorder phases, or start Stage 6.
-- For each numbered stage, ChatGPT publishes an approved, bounded execution task before Claude starts. That task is the implementation plan: exact objective, fixed decisions, file scope, sequence, tests, acceptance criteria and stop point. Claude must execute that task directly; do not spend a separate session reproducing it as another proposal. Claude records actual methods and deviations in the checkpoint report. ChatGPT reviews material deviations and completed evidence, not routine re-statements of an already approved plan.
-- Claude must publish progress through GitHub: task/checklist, commits, reports, test logs, screenshots/video where useful, performance captures and exact build identity. ChatGPT will inspect these artifacts and compare actual changes with the declared plan. Do not rely on verbal claims alone.
-- ChatGPT must track Claude's declared plan, actual commits, methods, deviations, blockers and evidence. At every check-in, compare planned vs implemented work and identify drift, duplication, unnecessary refactors and wasteful retries. Claude must not silently change its approach.
-- Claude cannot notify ChatGPT directly outside the shared GitHub handoff. User may relay a short instruction, but the durable plan, status and evidence must live in GitHub. Never imply Claude has started or that ChatGPT has observed progress until repository evidence confirms it.
+- The user defines the desired product/gameplay outcome and approves product/design direction.
+- Claude is the developer and owns technical analysis and implementation. Claude independently inspects the relevant project state, selects architecture, technologies and methods, makes technical decisions, and decides whether work should be split into bounded sessions. Claude must not silently change the user's desired outcome or the six-stage production order.
+- ChatGPT does not own architecture, technical planning, implementation decomposition, or technical decisions. Its role is to translate the user's requirements into clear GitHub handoffs and verify Claude's reports and results against those requirements. ChatGPT must not invent implementation details or turn its own assumptions into approved requirements.
+- Claude should make useful implementation progress in the same session where safely possible, rather than spending limited allowance on redundant plan-only work or repeated audits. If a task is too large, Claude explains the concrete dependency and defines a useful checkpoint boundary.
+- Claude publishes progress through GitHub: coherent commits, concise reports, actual test results, relevant evidence and exact build identity. ChatGPT checks these artifacts against the user's requirements; it does not direct Claude's technical approach.
+- The durable plan, status and evidence live in GitHub. Never imply Claude has started or that ChatGPT has observed progress until repository evidence confirms it.
 
 ## 2. Stage / substage / review rules
 
 - The six numbered stages are the only director review gates.
-- A stage may be split into internal substages or work packages whenever its scope is too large for Claude's available usage allowance or a single coherent implementation cycle.
-- ChatGPT owns and approves the substage breakdown before execution. Claude must not spend allowance proposing the same breakdown again. Each executable substage is issued as a concise task file with fixed decisions, exact file scope, commands, acceptance criteria and stop point. Substages must be small, dependency-ordered and collectively cover the entire parent stage. They cannot change the stage's goal or acceptance criteria.
+- A stage may be split into internal substages or work packages whenever its scope is too large for one coherent implementation cycle. Claude determines the technical breakdown and explains concrete dependencies; the breakdown must preserve the user's stage goal and product acceptance requirements.
+- Claude chooses the technical scope, files, methods and checks for each implementation unit. ChatGPT may clarify the user's desired outcome but must not prescribe technical details or approve its own invented implementation plan.
 - **No director gameplay review is requested between substages.** The director's formal review happens only after every substage of the parent stage is complete and the complete stage is runnable.
 - After every substage, save all work: commit source, assets, configuration, docs and tests; preserve a runnable checkpoint where possible; publish exact commit SHA, changed paths, completed checklist, tests, known issues and the next substage. Never leave important work only in Claude's transient context.
 - At substage boundaries Claude must stop cleanly before allowance exhaustion, commit and report. Next session resumes from the latest GitHub checkpoint and report; no reconstruction from memory. Do not create status-only commits or a separate plan-only commit when an approved task is ready to execute.
@@ -165,8 +165,20 @@ Every completed parent-stage report must additionally include a direct playable 
 - **Approved working XY source and scale (verified in desdesyo/pamyat MAIN.md, 2026-12-29):** the user accepted the 2026-12-06 digitization (CSS-Bot-Community/logs/IMG_20261206_133022.jpg), saved Claude grid traces/provenance and current layout dataset. Preserve the 35×70 grid candidate confidence of 0.85 and landmark-centre confidence 0.55–0.75; do not present uncertain landmarks as exact boundaries. Runtime scale is 1000×2000 plan units × 0.15 m/unit = 150×300 m. Do not compare authoring-grid units directly with physical metres.
 - **Supplementary drawing:** 2026-12-05 sheet is a supporting reference; do not use it to reopen the already accepted 2026-12-06 coordinate decision. 2026-12-04 sheet may clarify crossing/terrain semantics only where consistent with the master contract.
 - **Existing work and reports:** inspect the current target branch and relevant docs/poison-river-knowledge/ files before recreating anything. A preview or implementation on claude/poison-river-build is not automatically integrated or accepted; compare its commits, reports and code before deciding whether any work can be reused. Do not cherry-pick or overwrite blindly.
-- **Stage 1 baseline is complete:** see [Stage 1.0 report](reports/2026-12-29-STAGE-1-0-BASELINE.md). The breakdown is approved. The immediate next action is the bounded [Stage 1.1A terrain execution task](STAGE_1_1A_EXECUTION_TASK.md). Do not repeat discovery or ask for another plan approval. Verify local state, then execute the task; preserve and report any unexplained local work.
+- **Stage 1 baseline is recorded:** see [Stage 1.0 report](reports/2026-12-29-STAGE-1-0-BASELINE.md). Do not repeat its repository-wide audit. The prior [Stage 1.1A task](STAGE_1_1A_EXECUTION_TASK.md) is superseded and unauthorized because it contains unapproved ChatGPT-authored technical decisions. Claude must independently determine the next useful technical implementation unit from the user's requirements and current code, preserve local work, and record its own method and evidence.
 - [TSBO Unified Game Brain target](TSBO_GAME_BRAIN_IMPLEMENTATION_TARGET.md)
 - [TSBO Engineering Architecture & Contracts](TSBO_ENGINEERING_ARCHITECTURE_AND_CONTRACTS.md)
 - [TSBO Director Decision Register](TSBO_DIRECTOR_DECISION_REGISTER.md)
 - [Baseline repository audit](audits/TSBO_BASELINE_REPOSITORY_AUDIT_2026-12-29.md)
+
+
+## 12. Role-boundary correction — 2026-12-29
+
+This correction supersedes any conflicting instructions elsewhere in this roadmap or linked Stage 1 handoff documents.
+
+- User: owns the desired outcome and product/design decisions.
+- Claude: owns technical analysis, architecture, implementation choices, technical problem-solving, validation strategy, and decisions about splitting work into coherent sessions. Claude proposes its own technical solution when blocked.
+- ChatGPT: helps formulate and transmit the user's requirements through GitHub, then checks Claude's reports and delivered results against those requirements. ChatGPT does not lead development, invent technical decisions, assign arbitrary numerical design values, or prescribe architecture/file scope/test commands.
+- Protect Claude Free allowance: avoid redundant audits, plan-only loops, unnecessary preparatory stages, and repeated restatement of already recorded decisions. Claude should implement a useful bounded result in the current session when safe; Claude decides and explains when a split is genuinely necessary.
+- Every completed work session must leave a coherent commit, a concise report of actual work and state, actual test results, relevant evidence, and exact next step. Preserve all local/uncommitted work; never claim remote GitHub state proves Claude's local worktree is clean.
+- [Stage 1.1A](STAGE_1_1A_EXECUTION_TASK.md) is explicitly superseded and must not be executed. Its terrain values and technical prescriptions were invented by ChatGPT and were not approved by the user or independently chosen by Claude.
