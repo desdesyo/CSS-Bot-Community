@@ -13,6 +13,7 @@ on:
       - "tools/worldforge-picker-smoke.mjs"
       - "tools/worldforge-editor-smoke.mjs"
       - "tools/worldforge-mfg-smoke.mjs"
+      - "tools/worldforge-catalog-smoke.mjs"
       - ".github/workflows/worldforge-offline-assets-smoke.yml"
   push:
     branches: [main, cleanup/ak74-only-assets-20261229]
@@ -26,6 +27,7 @@ on:
       - "tools/worldforge-picker-smoke.mjs"
       - "tools/worldforge-editor-smoke.mjs"
       - "tools/worldforge-mfg-smoke.mjs"
+      - "tools/worldforge-catalog-smoke.mjs"
       - ".github/workflows/worldforge-offline-assets-smoke.yml"
 
 permissions:
@@ -95,6 +97,11 @@ jobs:
         env:
           SOLO_REFERENCE_URL: http://127.0.0.1:4173/engine/v2/worldforge-reference.html
         run: node tools/worldforge-mfg-smoke.mjs
+
+      - name: Verify retained non-weapon catalog props and wheel geometry
+        env:
+          SOLO_REFERENCE_URL: http://127.0.0.1:4173/engine/v2/worldforge-reference.html
+        run: node tools/worldforge-catalog-smoke.mjs
 
       - name: Generate natural grass and verify GLB category handoff from modeler to cartographer
         env:
