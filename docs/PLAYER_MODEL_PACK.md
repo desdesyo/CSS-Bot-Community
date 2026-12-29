@@ -1,17 +1,26 @@
 # CSSBC Player & Support Model Pack
 
-## Roster: 23 characters + Juggernaut
+## Accepted roster contract: 27 distinct models
 
-The source generator creates 24 separate model folders. The first 23 are the regular roster; Juggernaut is a separate special reinforcement.
+**User-approved design (recovered from the 2026-11-26 discussion): 27 distinct character models.** This contract supersedes the earlier 24-folder procedural generator inventory below. Do not treat generated folder counts as the agreed roster.
 
-| Group | Model IDs |
-|---|---|
-| Terrorists (10) | `t_raider`, `t_insurgent`, `t_saboteur`, `t_rifleman`, `t_breacher`, `t_scout`, `t_veteran`, `t_militia`, `t_operative`, `t_demolition` |
-| CT (10) | `ct_assault`, `ct_recon`, `ct_pointman`, `ct_engineer`, `ct_marksman`, `ct_riot`, `ct_urban`, `ct_desert`, `ct_naval`, `ct_veteran` |
-| Support (3) | `support_medic`, `support_sniper`, `support_heavy` |
-| Special (1) | `juggernaut` |
+| Group | Required models | Breakdown |
+|---|---:|---|
+| Terrorists (regular players) | 6 | Six distinct T player models |
+| CT (regular players) | 6 | Six distinct CT player models |
+| Support A | 4 | Per team: 2 shooters (2 T + 2 CT) |
+| Support B | 6 | Per team: 2 shooters + 1 sniper (4 shooters + 2 snipers total) |
+| Support C | 4 | Per team: 2 experienced fighters (2 T + 2 CT) |
+| Juggernaut | 1 | One distinct special model |
+| **Total** | **27** | **12 regular player models + 14 support models + 1 Juggernaut** |
 
-Each model has its own QC/SMD source folder, color palette selection, headgear and equipment silhouette. The Juggernaut uses a larger scale and reinforced armour silhouette; gameplay limits and reinforcement timing remain controlled by the bot/gameplay systems, not by the model asset itself.
+The 12 regular player models correspond to the 12 active match slots (6 T + 6 CT). Support A/B/C and Juggernaut are additional models and must not be counted as part of those 12 slots. Support groups are duplicated per team exactly as shown; do not collapse them into generic Medic/Sniper/Heavy roles.
+
+## Current generated inventory — incomplete and non-authoritative
+
+The existing procedural generator currently creates only 24 folders (10 T + 10 CT + 3 generic Support + 1 Juggernaut). This does **not** satisfy the accepted 27-model contract. The generator and generated assets must be expanded/reworked to the exact roster above before this pack can be accepted as complete.
+
+The models need distinct visual silhouettes, clothing/equipment variation and faction identity. Low-poly blockout source sets are not final-quality game character assets.
 
 ## Generate and validate
 
