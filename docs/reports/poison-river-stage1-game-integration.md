@@ -5,7 +5,8 @@
 **Implementation branch:** `codex/poison-river-stage1-game-integration`  
 **Implementation head:** `f52b061b1709942483e22f4e6fead46c7e792025`  
 **Merge commit:** `bc51359935b78fa347b05a00eca85fae19844ff3`  
-**Post-merge test-trigger correction:** `c3217db2a1347323d56468452bb38a2b7fbb98a0`
+**Post-merge test-trigger correction:** `c3217db2a1347323d56468452bb38a2b7fbb98a0`  
+**Runtime smoke report fix:** `2ff5ad14a396efcd647f4e2c6947b69b598435cb`
 
 ## Implemented
 
@@ -25,9 +26,9 @@
   https://github.com/desdesyo/CSS-Bot-Community/actions/runs/52482404348
 - **Report Storage Validation — SUCCESS:**  
   https://github.com/desdesyo/CSS-Bot-Community/actions/runs/52482404216
-- **Pages build/deploy — SUCCESS:** build and deploy jobs completed; published visualizer and blueprint live verification passed.  
-  https://github.com/desdesyo/CSS-Bot-Community/actions/runs/52482936342
-- **Poison River and City V3 Map Tests:** the first post-merge run exposed a stale assertion expecting only three map options. The test was corrected to require all four maps, explicitly including Stage 1. The workflow path filter was also expanded to include the map contract test files. The rerun's 219-test Node stage passed; browser capture and live traversal smoke were still running when this report was updated.  
+- **Pages build/deploy + post-deploy runtime QA — SUCCESS:** latest build, live game runtime/actor alignment/all three traversals, deploy, and published-page verification all passed.  
+  https://github.com/desdesyo/CSS-Bot-Community/actions/runs/52483606984
+- **Poison River and City V3 Map Tests:** the first post-merge run exposed a stale assertion expecting only three map options. The test was corrected to require all four maps, explicitly including Stage 1. The workflow path filter was also expanded to include the map contract test files. The rerun's 219-test Node stage passed and all 30 visual review captures completed; live traversal smoke was still running when this report was updated. The separate post-deploy runtime QA passed, including actor alignment and all three traversals.  
   Initial run: https://github.com/desdesyo/CSS-Bot-Community/actions/runs/52482936409  
   Rerun: https://github.com/desdesyo/CSS-Bot-Community/actions/runs/52483203795
 
