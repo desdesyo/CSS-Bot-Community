@@ -1959,6 +1959,7 @@ test('Claude Stage 1 is wired into the live game with one hostile bot and the au
  assert.match(engine,/playerTeam:state\.playerTeam/);
  assert.match(engine,/ak74MeshCount:ak74Viewmodel/);
  assert.match(engine,/waypointCount:b\.waypoints\?\.length\|\|0/);
+ assert.match(engine,/clearColor:\[fmt\(scene\.clearColor\?\.r,3\),fmt\(scene\.clearColor\?\.g,3\),fmt\(scene\.clearColor\?\.b,3\)\],fogMode:scene\.fogMode/);
  assert.equal(typeof runtime.buildPoisonRiverStage1Map,'function');
  const tSpawn=runtime.getStage1Spawn('T'),ctSpawn=runtime.getStage1Spawn('CT');
  assert.ok(Number.isFinite(tSpawn.x+tSpawn.y+tSpawn.z));
