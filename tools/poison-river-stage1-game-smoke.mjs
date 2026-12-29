@@ -85,6 +85,12 @@ try{
  const displacement=Math.hypot((moved?.camera?.x??startPosition.x)-startPosition.x,(moved?.camera?.z??startPosition.z)-startPosition.z);
  if(!(displacement>.08))throw new Error('Stage 1 player movement did not change the live camera position: '+JSON.stringify({startPosition,endPosition:moved?.camera,displacement}));
 
+ // Reset to the authored spawn so residual movement from the preceding movement check
+ // cannot turn the landing-height assertion into a slope/terrain comparison.
+ await page.keyboard.up('w');
+ await page.evaluate(()=>window.__SOLO_BOT_TEST_HOOK__?.restorePlayerAfterHazard?.());
+ await page.waitForTimeout(300);
+ await page.evaluate(()=>{const canvas=document.getElementById('renderCanvas');if(canvas){canvas.tabIndex=0;canvas.focus();}});
  // Verify the real player input path (Space), not only the motor unit test or bot jump route.
  const jumpStartY=(await page.evaluate(()=>window.__SOLO_RUNTIME_AUDIT__?.()?.camera?.y))??null;
  if(!Number.isFinite(jumpStartY))throw new Error('Stage 1 player camera height is unavailable before jump');
