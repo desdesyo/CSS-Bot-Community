@@ -49,7 +49,7 @@ try{
  if(!weapon.name.includes('AK-74')||!weapon.ammo.includes('30'))throw new Error('Stage 1 did not start with the AK-74 and 30-round magazine: '+JSON.stringify(weapon));
 
  const startPosition=startAudit.camera;
- await page.keyboard.down('KeyW');
+ await page.keyboard.down('w');
  await page.waitForTimeout(500);
  await page.keyboard.up('KeyW');
  const moved=await page.evaluate(()=>window.__SOLO_RUNTIME_AUDIT__?.()||null);
