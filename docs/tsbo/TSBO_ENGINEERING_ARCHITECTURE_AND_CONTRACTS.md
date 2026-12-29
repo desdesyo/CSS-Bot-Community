@@ -427,3 +427,13 @@ Everything else in this file is the engineering contract for Claude to implement
 - BLOCKED
 
 A system is VERIFIED only when all required automated, integration and target-runtime evidence passes. Never use VERIFIED for design-only or unit-test-only work.
+
+
+## 18. Existing integration work that must be reused/reviewed
+
+The baseline audit is recorded in [TSBO_BASELINE_REPOSITORY_AUDIT_2026-12-29.md](audits/TSBO_BASELINE_REPOSITORY_AUDIT_2026-12-29.md).
+
+- Open PR #1 (fix/core-build-and-v34-plugin, head 43aaf719f8ffeb1de87ce24b519eb7151f5bfd3f, base sdk-foundation) contains a native v34 adapter candidate, pinned source build pipeline and persistent per-slot BotBrain. It is not merged and exact local CS:S v34 runtime is not proven. It must be reviewed and used as the candidate adapter foundation in Stage 9, not blindly merged or ignored.
+- Open PR #302 (restore/juggernaut-standalone, head bfd1a46c2562714e5923a631107c4e26142333a6) contains isolated Juggernaut restoration documentation only. Preserve its separate-module direction; it does not prove a playable unit.
+- The PR #1 build script currently catches core CMake/CTest failures and continues to native DLL build. This must be corrected so the dedicated CI path fails when core validation fails or is skipped unexpectedly.
+- No current-main runtime adapter exists. The PR #1 adapter is a separate branch candidate and requires reconciliation with the new AgentBrain/port contracts before integration.
