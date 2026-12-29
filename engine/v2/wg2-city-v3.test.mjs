@@ -20,9 +20,11 @@ test('city v3 has separate urban blocks, frontage systems and street hierarchy',
 });
 test('map browser keeps City V3 default, Stable WG2 available and Poison River integrated',async()=>{
  const source=await readFile(new URL('./engine.js',import.meta.url),'utf8');
- assert.match(source,/const MAP_OPTIONS=\['city-v3','stable-wg2','poison-river'\]/);
+ assert.match(source,/const MAP_OPTIONS=\['city-v3','stable-wg2','poison-river','poison-river-stage1'\]/);
  assert.match(source,/buildPoisonRiverMap/);
- assert.match(source,/const POISON_RIVER_MODE=MAP_SELECTION==='poison-river'/);
+ assert.match(source,/buildPoisonRiverStage1Map/);
+ assert.match(source,/const POISON_RIVER_MODE=MAP_SELECTION==='poison-river'\|\|POISON_RIVER_STAGE1_MODE/);
+ assert.match(source,/const POISON_RIVER_STAGE1_MODE=MAP_SELECTION==='poison-river-stage1'/);
  assert.match(source,/const MAP_EDIT_MODE=false/);
  assert.match(source,/const CITY_V3_MODE=MAP_SELECTION==='city-v3'/);
  assert.match(source,/CITY_V3_MODE\?await buildWG2CityV3/);
