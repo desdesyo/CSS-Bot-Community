@@ -2,12 +2,14 @@ name: SOLO UI Acceptance
 
 on:
   workflow_dispatch:
+  pull_request:
+    branches: [main]
 
 permissions:
   contents: read
 
 concurrency:
-  group: solo-ui-acceptance-${{ github.event.pull_request.number }}
+  group: solo-ui-acceptance-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 jobs:
