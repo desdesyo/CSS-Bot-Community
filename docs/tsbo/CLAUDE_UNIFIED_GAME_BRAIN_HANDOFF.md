@@ -16,6 +16,7 @@ Routine local coding choices are allowed only if they preserve all externally ob
 
 ## Authoritative documents — read in this order
 
+0. [ChatGPT baseline repository audit](audits/TSBO_BASELINE_REPOSITORY_AUDIT_2026-12-29.md) — current core, PR #1 adapter candidate, PR #302 Juggernaut restoration and verified gaps.
 1. [Unified Game Brain target](TSBO_GAME_BRAIN_IMPLEMENTATION_TARGET.md)
 2. [Engineering Architecture & System Contracts](TSBO_ENGINEERING_ARCHITECTURE_AND_CONTRACTS.md)
 3. [Fixed Implementation Backlog](TSBO_FIXED_IMPLEMENTATION_BACKLOG.md)
@@ -25,9 +26,11 @@ The Engineering Architecture document fixes the module boundaries, data contract
 
 ## Assignment
 
+The preparation phase has already been completed by ChatGPT: current core/source ownership, relevant open PRs, architecture, data contracts, system boundaries, test gates and implementation order are documented. Do not redo this design work or ask the user to approve an alternative architecture.
+
 Implement the TSBO game brain in the exact staged order in TSBO_FIXED_IMPLEMENTATION_BACKLOG.md.
 
-Start at **Stage 0 — Baseline and build gate**. After that, continue to the next stage in order. Do not wait for ChatGPT to redesign the architecture. Do not jump ahead. Do not silently skip a stage.
+Start at **Stage 0 — Baseline and build gate**. After that, continue to the next stage in order. Do not wait for ChatGPT to redesign the architecture. Do not jump ahead. Do not silently skip a stage. Stage 9 must use PR #1 as the adapter candidate after contract reconciliation; Stage 8 must respect the isolated Juggernaut recovery work in PR #302.
 
 For each stage:
 - implement only that stage's scope;
