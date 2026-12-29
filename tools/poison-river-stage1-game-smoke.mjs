@@ -53,12 +53,16 @@ try{
  if(!weapon.name.includes('AK-74')||!weapon.ammo.includes('30'))throw new Error('Stage 1 did not start with the AK-74 and 30-round magazine: '+JSON.stringify(weapon));
  await page.mouse.move(720,450);
  await page.mouse.down();
- try{await page.waitForFunction(()=>document.getElementById('ammo')?.textContent?.startsWith('29 /'),null,{timeout:4000});}
+ try{await page.waitForFunction(()=>{const n=Number((document.getElementById('ammo')?.textContent||'').split('/')[0].trim());return Number.isFinite(n)&&n<30;},null,{timeout:4000});}
  finally{await page.mouse.up();}
+ const ammoAfterFire=await page.evaluate(()=>document.getElementById('ammo')?.textContent||'');
+ const magazineAfterFire=Number(ammoAfterFire.split('/')[0].trim()),shotsFired=30-magazineAfterFire;
+ if(!(shotsFired>=1&&shotsFired<=30))throw new Error('Stage 1 AK-74 did not expend ammunition when fired: '+ammoAfterFire);
  await page.keyboard.press('r');
  await page.waitForFunction(()=>document.getElementById('ammo')?.textContent?.startsWith('30 /'),null,{timeout:5000});
  const weaponCombat=await page.evaluate(()=>document.getElementById('ammo')?.textContent||'');
- if(!weaponCombat.startsWith('30 / 179'))throw new Error('Stage 1 AK-74 reload did not refill the magazine and decrement reserve: '+weaponCombat);
+ const reserveAfterReload=Number(weaponCombat.split('/')[1]?.trim());
+ if(!weaponCombat.startsWith('30 /')||reserveAfterReload!==180-shotsFired)throw new Error('Stage 1 AK-74 reload did not refill the magazine and decrement reserve by the fired rounds: '+JSON.stringify({ammoAfterFire,weaponCombat,shotsFired}));
 
 
  const botStart=startAudit.bots?.[0]?.position;
