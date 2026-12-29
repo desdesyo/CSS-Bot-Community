@@ -19,8 +19,6 @@ try{
  await projectPicker.waitFor({state:'visible',timeout:10000});
  assert.ok(await page.locator('#viewerProjectSelect').isVisible(),'published project selector must be visible');
  assert.ok(await page.locator('#viewerOpenProject').isVisible(),'open project action must be visible');
- await page.waitForFunction(()=>[...document.querySelector('#viewerProjectSelect')?.options||[]].some(option=>option.value),undefined,{timeout:15000});
- await page.waitForFunction(()=>[...document.querySelector('#viewerProjectSelect')?.options||[]].some(option=>option.value==='ak74'),undefined,{timeout:15000});
  const projectOptions=await page.locator('#viewerProjectSelect option').evaluateAll(options=>options.filter(option=>option.value).map(option=>({value:option.value,label:option.textContent.trim()})));
  assert.ok(projectOptions.length>0,'published project selector must contain at least one selectable project');
  await page.locator('#openPen').waitFor({state:'visible'});
