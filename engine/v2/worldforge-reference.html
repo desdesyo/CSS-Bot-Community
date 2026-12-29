@@ -159,7 +159,7 @@ const backendStatus=$('worldForgeBackendStatus');
 if(backendStatus)backendStatus.textContent='Ядро '+WORLDFORGE_EXECUTION_SCHEMA+' готово. Встроенный Babylon.js исполнитель работает без Blender и облачных сервисов. Внешние исполнители подключаются необязательно. Активно: '+worldForgeBackendRegistry.list().map(item=>item.label).join(', ')+'.';
 
 let worldForgeProjectStorePromise=null;
-let openedPen=null,activeModelRoot=null,activeModelId=null,activeUvBake=null,activeMfgLowPoly=null,activeMfgGeometryVariants=[],activeMfgLiveStack=null,activeMfgLiveSource=null,activeMfgSelectedModifier=null,activeMfgEvidence={},ak74Model=null,tec9Model=null,navajaModel=null,p90Model=null,diamondForkModel=null,tarrhunBottleModel=null,gamingMonitorModel=null,carWheelModel=null,
+let openedPen=null,activeModelRoot=null,activeModelId=null,activeUvBake=null,activeMfgLowPoly=null,activeMfgGeometryVariants=[],activeMfgLiveStack=null,activeMfgLiveSource=null,activeMfgSelectedModifier=null,activeMfgEvidence={},ak74Model=null,tec9Model=null,navajaModel=null,p90Model=null,diamondForkModel=null,tarrhunBottleModel=null,gamingMonitorModel=null,carWheelModel=null;
 async function getWorldForgeLearningStore(){if(!worldForgeLearningStorePromise)worldForgeLearningStorePromise=createWorldForgeLearningStore();return worldForgeLearningStorePromise;}
 async function refreshWorldForgeLearningPanel(){
  try{
