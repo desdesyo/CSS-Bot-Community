@@ -100,3 +100,60 @@ No director gameplay review between substages. The director reviews only after a
 - Stage 5 AgentBrain, social systems, minimap intelligence, economy, ordinary support squads and Juggernaut.
 - Stage 6 is reserved and must not be scoped or started.
 - Do not use the older gameplay-polish handoff as permission to pull all weapon, roster, bot, animation or combat defects into Stage 1. Those are retained as later-stage references unless a narrowly scoped map dependency is approved by ChatGPT.
+
+
+## Mandatory continuity journal and safe takeover protocol
+
+The GitHub record is the shared source of truth for development continuity. It must let ChatGPT or another authorized executor resume the exact work safely after a session ends, without relying on Claude's transient context or the user's memory.
+
+### Before any work session or handoff
+
+1. Read the latest committed handoff/journal and the approved plan for the active substage.
+2. Verify and record repository, branch, exact HEAD SHA, and current time/session identifier.
+3. Inspect the actual local working tree: `git status --short --branch`, tracked diff, staged diff, untracked files, and any active worktree/stash that may contain in-progress work. Record findings. A clean GitHub branch does not prove the local working tree is clean.
+4. Identify the exact last completed action, current in-progress action, files already modified, and the next safe action.
+5. If any uncommitted or unexplained work exists, preserve it and inspect it before changing anything. Never discard it to make the tree clean.
+
+### Required work journal
+
+Maintain a chronological, append-only report under `docs/tsbo/reports/` (one report per substage/session, linking to its predecessor) with:
+
+- approved plan and planned methods before execution;
+- actual action sequence and methods used;
+- exact files/assets/configuration touched and why;
+- commits and parent/base SHAs;
+- tests/checks actually run, exact commands, outputs and scope;
+- evidence links (screenshots, recordings, logs, build artifacts);
+- failed attempts and what was learned, without hiding or silently deleting them;
+- every deviation from the approved plan, its reason and approval status;
+- current known-good checkpoint and whether it is runnable;
+- unresolved defects, risks, blockers and assumptions;
+- exact completed/in-progress/not-started checklist;
+- exact next action and resume instructions for a fresh session;
+- allowance estimate and safe stopping point.
+
+Keep reports concise but sufficiently precise to reconstruct the work. Never rewrite history to make the process look cleaner. Corrections must be dated and linked.
+
+### Safe continuation / takeover by ChatGPT
+
+When ChatGPT resumes work, it must first inspect the latest journal, branch HEAD, relevant commits/diffs and current file state. It must map the actual state against the approved plan before editing. Continue from the exact checkpoint; do not restart, regenerate, replace or refactor completed work merely because a different implementation is preferred.
+
+ChatGPT must preserve all existing work and known-good checkpoints. No reset, clean, checkout-overwrite, rebase, force-push, mass replacement, asset substitution, branch rewrite or deletion of untracked/staged work. If the working state cannot be established confidently, stop and report the uncertainty instead of guessing.
+
+### Check discipline — prevent noisy or harmful work
+
+Run only checks that are directly relevant to the active change, its dependencies, or the stage acceptance criteria. Reuse recent valid evidence when the tested code and environment have not changed. Do not launch broad repository-wide audits, unrelated test suites, speculative compatibility checks, duplicate builds, or arbitrary experiments just to appear thorough. Before each check, state internally what risk or requirement it verifies; if there is no clear answer, do not run it.
+
+Never make a check destructive or allow it to overwrite source/assets, generated deliverables, user data or a known-good build. Prefer read-only inspection and isolated temporary output locations. Distinguish clearly between verified, inferred, not run and blocked.
+
+### Change-control and professional quality
+
+- No unapproved scope expansion, architecture redesign, unrelated cleanup or formatting churn.
+- No edits to files outside the active substage unless a documented dependency requires them and ChatGPT approves.
+- No invented results, placeholder evidence presented as real, fabricated screenshots, or claims that a viewer/mock proves the playable game.
+- No silent method changes: record the old and new method, reason, impact and approval.
+- Before committing, inspect the complete diff for unintended changes and confirm only intended files are included.
+- Keep commits small, coherent and recoverable. Never overwrite another executor's newer commit; re-fetch and reconcile if HEAD moved.
+- If ChatGPT takes over from Claude, its work must be logged with the same discipline and linked to Claude's last report, so the development history remains continuous.
+
+**Success means not only that the feature works, but that another executor can continue from the record without losing, damaging or duplicating prior work.**
