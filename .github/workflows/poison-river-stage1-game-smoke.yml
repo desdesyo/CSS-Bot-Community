@@ -28,6 +28,9 @@ jobs:
         with:
           node-version: 22
 
+      - name: Run original Stage 1 layout and tactics regression tests
+        run: node --test engine/v2/poison-river-layout.test.mjs engine/v2/poison-river-tactics.test.mjs
+
       - name: Install Babylon.js and browser automation
         shell: bash
         run: |
