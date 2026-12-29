@@ -3,7 +3,7 @@
 **Status:** IN PROGRESS — source integration and Node regression checks pass; browser/runtime acceptance remains open.  
 **PR:** https://github.com/desdesyo/CSS-Bot-Community/pull/301  
 **Branch:** `codex/poison-river-stage1-game-integration`  
-**Implementation head:** `2576c4e6f3bd2e8803f822764bb3800930da0d2c`  
+**Implementation head:** `62b20c41db77e184ded7ac963bd6120d12b1187c`  
 **Source:** `claude/poison-river-build` (read-only)
 
 ## Implemented
@@ -13,7 +13,7 @@
 - Added Stage 1 spawn/objective anchors, walk-height and walkability adapters, toxic-water sampling, and Stage 1 bridge/tunnel/cube traversal routes.
 - Added collision metadata for bridge rails/posts, tunnel side walls/portal piers, chemical cube components and cover objects. The terrain and river remain heightfield/water surfaces rather than giant AABB blockers.
 - Set Stage 1 to a solo match: CT player by default, exactly one hostile T bot, with bot mode toggles locked. The bot uses the bridge route for reliable pursuit; the authored cube jump chain is exposed to traversal QA.
-- Connected the authored AK-74 model to the first-person rifle slot. Stage 1 uses a 30-round magazine and 180 reserve rounds.
+- Connected the authored AK-74 model to the first-person rifle slot, with the muzzle flash aligned to the authored muzzle. Stage 1 uses a 30-round magazine and 180 reserve rounds.
 - Added the Stage 1 choice to the map selector and updated the engine cache key.
 
 ## Changed files
@@ -39,7 +39,7 @@ The existing `worldforge-ak74.mjs` asset is reused. Claude's source branch and t
   - Map-report regression suite passed.
 - The engine regression suite now imports the Stage 1 runtime adapter and checks T/CT spawn heights and walkability, route-graph connectivity, four cube platforms, five jump links, jump-pad lookup, toxic-water probe, single-hostile-bot wiring, and AK-74 integration.
 
-Run: https://github.com/desdesyo/CSS-Bot-Community/actions/runs/52456256523
+Run: https://github.com/desdesyo/CSS-Bot-Community/actions/runs/52456476116
 
 ## Remaining acceptance work
 
