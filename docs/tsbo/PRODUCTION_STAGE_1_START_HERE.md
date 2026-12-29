@@ -1,16 +1,16 @@
 # SOLO:WG Production Stage 1 — Claude start brief
 
 **Date:** 2026-12-29  
-**Status:** STAGE_1_0_REVIEWED — next authorized work is the bounded Stage 1.1A execution task  
+**Status:** STAGE_1_0_REVIEWED — previous ChatGPT-authored Stage 1.1A task is superseded and unauthorized  
 **Parent stage:** 1 — Poison River map  
-**Director:** user  
-**Architect / reviewer:** ChatGPT  
-**Executor:** Claude  
+**Product/design authority:** user  
+**Technical analysis and implementation:** Claude  
+**Task handoff and requirements verification:** ChatGPT  
 **Target repo / branch:** desdesyo/CSS-Bot-Community / claude/tactical-smart-bots-overhaul-blueprint
 
 ## Read first
 
-**Immediate execution instruction:** Stage 1.0 has already been reviewed and the Parent Stage 1 breakdown approved. Do not repeat the baseline audit, write another proposal, or wait for another routine plan review. Execute only the [Stage 1.1A terrain task](STAGE_1_1A_EXECUTION_TASK.md). It contains fixed decisions, exact file scope, commands, acceptance criteria and a stop point. If the local tree is unsafe or unexplained, preserve it and publish a blocker report instead of editing.
+**Immediate instruction:** Do not execute [the superseded Stage 1.1A task](STAGE_1_1A_EXECUTION_TASK.md); it contains unapproved ChatGPT-invented technical decisions. Stage 1.0's recorded findings and the user's approved product direction remain useful; do not repeat the repository-wide baseline audit. Claude must independently assess only the technical details needed for the next useful implementation unit, choose the approach and appropriate scope, and proceed where safe. If a material product/design ambiguity requires the user's decision, ask only that specific question. If the work is too large for one coherent session, Claude decides how to split it and explains the dependency. Preserve unexplained local work.
 
 1. [Six-stage director roadmap](SOLOWG_SIX_STAGE_DIRECTOR_ROADMAP.md) — controlling production order and review gates.
 2. [Poison River master contract](https://github.com/desdesyo/CSS-Bot-Community/blob/main/docs/POISON_RIVER_MASTER_SPEC.md) — authoritative map concept and object relationships.
@@ -21,7 +21,7 @@ Do not load the full historical Poison River archive. Follow links only when the
 
 ## Authority
 
-Claude executes. Claude does not change the six-stage order, map concept, architecture, acceptance criteria or user decisions. ChatGPT reviews the technical plan, resolves conflicts and approves substage boundaries. Do not start Stage 2, Stage 3, Stage 4 or TSBO Stage 5.
+The user defines the desired product/gameplay result and approves product/design direction. Claude is the developer: Claude independently analyzes the existing project, selects architecture, technologies and implementation methods, makes technical decisions, and decides when work needs splitting. Claude must not silently change the user's desired outcome. ChatGPT's role is limited to translating the user's requirements into clear GitHub handoffs and checking Claude's reports and results against those requirements; ChatGPT does not direct implementation or invent technical decisions. If Claude encounters a technical issue, Claude proposes and evaluates its own solution. Do not start Stage 2, Stage 3, Stage 4 or TSBO Stage 5.
 
 ## Completed work unit — Stage 1.0: baseline and source/runtime reconciliation
 
