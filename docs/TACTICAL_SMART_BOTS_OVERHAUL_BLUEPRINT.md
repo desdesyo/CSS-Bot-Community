@@ -733,3 +733,96 @@ Claude должен собрать их в decision log, предложить в
 - В отчёте всегда указывать: commit/PR, изменённые файлы, тесты, сборку, runtime evidence, известные ограничения и следующий безопасный шаг.
 
 **Итоговая цель:** построить не набор разрозненных фич, а согласованную систему Tactical Smart Bots, где экономика влияет на решения, отношения влияют на добровольную помощь и координацию, лидерство возникает естественно, а тактика остаётся индивидуальной и основанной на доступной информации.
+
+
+## 16. GitHub-first collaboration protocol — mandatory
+
+**Claude must not spend its limited chat allowance on long explanations, repeated summaries or conversational walkthroughs. GitHub is the primary handoff channel between Claude and ChatGPT.**
+
+### 16.1. Claude → GitHub → ChatGPT → user
+
+When Claude has an architectural proposal, alternative, concern, audit result, unresolved question or implementation recommendation:
+
+1. Write it as a clear Markdown file in the shared repository, in the active TSBO working branch.
+2. Keep the document self-contained: context, problem, evidence/paths, proposal, alternatives, trade-offs, affected systems, risks, tests and exact decisions needed.
+3. Link relevant source files, commits, PRs, logs and screenshots. Separate observed facts from assumptions and recommendations.
+4. Commit the file and verify that it is readable from GitHub.
+5. In chat, send only a short handoff: document path/link, commit SHA, and whether ChatGPT/user action is needed. Do not spend the chat limit narrating the whole proposal.
+
+Suggested locations:
+- `docs/tsbo/proposals/` — architecture and mechanic proposals;
+- `docs/tsbo/audits/` — repository/runtime audits and conflict reports;
+- `docs/tsbo/decisions/` — decision records after discussion;
+- `docs/tsbo/reviews/` — responses to ChatGPT/user feedback;
+- `docs/tsbo/reports/` — completed work and verification evidence.
+
+Use descriptive filenames, for example:
+- `2026-12-29-architecture-proposal.md`
+- `2026-12-29-economy-model-options.md`
+- `2026-12-29-social-tactical-integration-audit.md`
+
+These are conventions, not mandatory names. Avoid creating many tiny files when one coherent proposal is clearer.
+
+### 16.2. ChatGPT/user review loop
+
+After Claude publishes a proposal:
+1. ChatGPT retrieves the exact GitHub file and relevant linked source/evidence.
+2. ChatGPT independently analyses consistency with existing requirements, current MAIN, prior decisions and other TSBO systems.
+3. ChatGPT explains the important trade-offs to the user in concise language and identifies what needs a decision.
+4. User and ChatGPT discuss and adjust the proposal.
+5. ChatGPT writes the consolidated feedback, corrections and next task into a GitHub Markdown file in the active TSBO branch.
+6. Claude reads that file, revises the proposal or implements the agreed scope, and publishes the next evidence/report back to GitHub.
+
+The user should not need to copy large text blocks between assistants. Use repository links and file paths as the handoff.
+
+### 16.3. ChatGPT → GitHub → Claude
+
+ChatGPT should publish one coherent task/review file for Claude, rather than asking the user to paste a long conversational brief.
+
+Each handoff should state:
+- source proposal/report being reviewed;
+- decisions made by the user;
+- accepted requirements;
+- rejected options and reasons;
+- corrections and unresolved questions;
+- exact requested changes;
+- acceptance criteria;
+- scope boundaries and files/systems that must not be changed;
+- required tests/evidence;
+- whether Claude should only revise the design or may begin implementation.
+
+Claude must treat the newest explicit review/task file as the active instruction for that work item, while preserving higher-level confirmed requirements. If two files conflict, do not silently choose: document the conflict and request a decision.
+
+### 16.4. File naming and status
+
+Every proposal/task/report should have a visible status near the top:
+- `DRAFT` — author's initial proposal;
+- `READY_FOR_REVIEW` — complete and awaiting ChatGPT/user review;
+- `CHANGES_REQUESTED` — returned for revision;
+- `APPROVED_FOR_IMPLEMENTATION` — user-approved scope may be implemented;
+- `IMPLEMENTED_PENDING_VERIFICATION` — code exists but acceptance evidence is incomplete;
+- `VERIFIED` — required automated and target-runtime evidence is attached;
+- `SUPERSEDED` — replaced by a newer document; link the replacement.
+
+Do not mark a proposal approved merely because ChatGPT reviewed it. User approval is required for material design choices and implementation scope.
+
+### 16.5. Keep chat minimal
+
+Chat messages are for:
+- notifying that a GitHub artifact is ready;
+- pointing to the exact file/commit;
+- asking one genuinely blocking question;
+- communicating a short urgent warning.
+
+The actual reasoning, alternatives, detailed analysis, implementation plan, test report and evidence belong in GitHub files. This protects Claude's chat allowance and creates a durable project history.
+
+### 16.6. No silent implementation
+
+A proposal is not permission to implement. Unless the task file explicitly says `APPROVED_FOR_IMPLEMENTATION` or clearly authorizes a bounded implementation task, Claude should stop after publishing the proposal and wait for review.
+
+For an approved implementation, Claude should:
+- work in the assigned branch;
+- keep changes within the task scope;
+- commit coherent checkpoints;
+- publish a report with changed files, tests, build results, runtime evidence, known limitations and next step;
+- never claim runtime verification without actual target-runtime evidence.
