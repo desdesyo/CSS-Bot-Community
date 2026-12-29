@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { planWorldForgeProduction } from './worldforge-production-agent.mjs';
 
 test('creation requests for supported authored specialists route through the guarded production pipeline', () => {
-  for (const [prompt, id] of [['Создай TEC-9', 'tec9'], ['Сделай новую модель АК-74', 'ak74'], ['Сделай новую модель АК-74', 'ak74']]) {
+  for (const [prompt, id] of [['Создай TEC-9', 'tec9'], ['Сделай новую модель АК-74', 'ak74']]) {
     const result = planWorldForgeProduction({ prompt });
     assert.equal(result.status, 'ready', prompt);
     assert.equal(result.route, 'create-authored-specialist', prompt);
