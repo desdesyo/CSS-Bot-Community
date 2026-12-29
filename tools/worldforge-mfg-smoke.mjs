@@ -87,5 +87,6 @@ try{
  assert.ok(pbrAudit.materialCount>0,'MFG PBR inspection must inspect actual materials');
  await mfgPage.screenshot({path:'artifacts/worldforge-reference-audit/ak74-mfg-workbench.png'});
  await mfgPage.close();
+ assert.deepEqual(errors,[],'MFG browser errors: '+errors.join(' | '));
  console.log(JSON.stringify({ok:true,model:'AK-74',mfg:true,browserErrors:errors},null,2));
 }finally{await browser.close();}
