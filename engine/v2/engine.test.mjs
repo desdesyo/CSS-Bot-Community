@@ -1934,6 +1934,15 @@ test('Poison River runtime imports the authored jump-link graph used by navigati
 
 
 
+test('Stage 1 solid collision meshes are pickable projectile blockers',async()=>{
+ const runtime=await readFile(new URL('./poison-river-stage1-runtime.mjs',import.meta.url),'utf8');
+ const engine=await readFile(new URL('./engine.js',import.meta.url),'utf8');
+ assert.match(runtime,/mesh\.isPickable=mesh\.checkCollisions/);
+ assert.match(runtime,/soloProjectileBlocker:true/);
+ assert.match(engine,/m\.metadata\?\.soloProjectileBlocker===true/);
+ assert.match(engine,/stage1UnpickableColliderCount/);
+});
+
 test('Claude Stage 1 is wired into the live game with one hostile bot and the authored AK-74 viewmodel',async()=>{
  const engine=await readFile(new URL('./engine.js',import.meta.url),'utf8');
  const runtime=await import('./poison-river-stage1-runtime.mjs');
