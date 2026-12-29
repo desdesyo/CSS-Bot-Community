@@ -95,10 +95,10 @@ try{
  const jumpStartY=(await page.evaluate(()=>window.__SOLO_RUNTIME_AUDIT__?.()?.camera?.y))??null;
  if(!Number.isFinite(jumpStartY))throw new Error('Stage 1 player camera height is unavailable before jump');
  await page.evaluate(()=>{window.__SOLO_JUMP_TRACE__=[];const sample=()=>{const y=window.__SOLO_RUNTIME_AUDIT__?.()?.camera?.y;if(Number.isFinite(y))window.__SOLO_JUMP_TRACE__.push(y);if(window.__SOLO_JUMP_TRACE__.length<180)requestAnimationFrame(sample);};requestAnimationFrame(sample);});
- await page.keyboard.down('Space');
+ const keyAccepted=await page.evaluate(()=>{const down=new KeyboardEvent('keydown',{code:'Space',key:' ',bubbles:true,cancelable:true});const uncancelled=document.dispatchEvent(down);document.dispatchEvent(new KeyboardEvent('keyup',{code:'Space',key:' ',bubbles:true}));return !uncancelled;});
+ if(!keyAccepted)throw new Error('Stage 1 document keyboard handler did not consume the Space jump input');
  try{await page.waitForFunction(start=>Math.max(...(window.__SOLO_JUMP_TRACE__||[start]))>start+.35,jumpStartY,{timeout:2500});}
- catch(error){await page.keyboard.up('Space');const audit=await page.evaluate(()=>({camera:window.__SOLO_RUNTIME_AUDIT__?.()?.camera,trace:window.__SOLO_JUMP_TRACE__||[]}));throw new Error('Stage 1 player Space input did not produce a live jump: '+JSON.stringify({jumpStartY,audit}));}
- await page.keyboard.up('Space');
+ catch(error){const audit=await page.evaluate(()=>({camera:window.__SOLO_RUNTIME_AUDIT__?.()?.camera,gameplay:window.__SOLO_RUNTIME_AUDIT__?.()?.gameplay,trace:window.__SOLO_JUMP_TRACE__||[]}));throw new Error('Stage 1 player Space input did not produce a live jump: '+JSON.stringify({jumpStartY,audit}));}
  const jumpTrace=await page.evaluate(()=>window.__SOLO_JUMP_TRACE__||[]);
  const jumpPeakY=Math.max(...jumpTrace),jumpHeight=jumpPeakY-jumpStartY;
  if(jumpHeight<.35||jumpHeight>.55)throw new Error('Stage 1 live player jump height is outside the expected 0.45 m range: '+JSON.stringify({jumpStartY,jumpPeakY,jumpHeight}));
