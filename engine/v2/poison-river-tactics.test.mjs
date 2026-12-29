@@ -44,5 +44,5 @@ test('AWP-линии T–A и CT–B не перекрыты рельефом и
 });
 test('укрытия стоят вне троп и воды',()=>{
   assert.ok(T.COVER.length>=20,'укрытий: '+T.COVER.length);
-  for(const c of T.COVER){assert.ok(L.trailDistance(c.x,c.z)-c.width/2*Math.SQRT2>1.2);assert.ok(Math.abs(c.z-L.riverCentreZ(c.x))>8);}
+  for(const c of T.COVER){assert.ok(L.trailDistance(c.x,c.z)-c.width/2*Math.SQRT2>1.2);assert.ok(Math.abs(c.z-L.riverCentreZ(c.x))>8&&L.isWalkableAt(c.x,c.z));}
 });

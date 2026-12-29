@@ -39,7 +39,7 @@ function buildBridge(B,scene){
   for(const dx of [-1.34,0,1.34])box(B,scene,'PR bridge longitudinal bearer '+dx,x+dx,-.32,(z0+z1)/2,.24,.32,len,beam);
   for(const z of [-5.4,0,5.4]){
     box(B,scene,'PR bridge cross bearer '+z,x,-.32,z,w,.28,.3,beam);
-    for(const dx of [-1.34,1.34])cylinder(B,scene,'PR bridge timber pile '+z+' '+dx,x+dx,-.91,z,.28,1.42,piers);
+    for(const dx of [-1.34,1.34]){const depth=-L.bedHeight(x)-.3;cylinder(B,scene,'PR bridge timber pile '+z+' '+dx,x+dx,-.4-depth/2,z,.34,depth,piers);}
   }
   // Guard rails on both sides, with repeated uprights and two rails.
   for(const side of [-1,1]){
@@ -121,18 +121,32 @@ function portalRing(B,scene,name,cx,z,widthInner,springInner,riseInner,widthOute
   }
   return customMesh(B,scene,name,positions,indices,material);
 }
+/** Массив горы над сводом: рельеф-сетка не умеет нависать, поэтому «крышка» — отдельный меш. */
+function buildMountainCap(B,scene,x,z0,z1,material){
+  const half=2.72,nx=8,nz=34,positions=[],indices=[];
+  const px=i=>x-half+2*half*i/nx,pz=j=>z0+(z1-z0)*j/nz;
+  for(let j=0;j<=nz;j++)for(let i=0;i<=nx;i++)positions.push(px(i),Math.max(4.4,L.mountainHeight(px(i),pz(j))),pz(j));
+  for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){const a=j*(nx+1)+i;indices.push(a,a+nx+1,a+1,a+1,a+nx+1,a+nx+2);}
+  // торцы над порталами
+  for(const j of [0,nz]){
+    const first=positions.length/3;
+    for(let i=0;i<=nx;i++)positions.push(px(i),3.35,pz(j),px(i),Math.max(4.4,L.mountainHeight(px(i),pz(j))),pz(j));
+    for(let i=0;i<nx;i++){const a=first+i*2;indices.push(a,a+1,a+2,a+1,a+3,a+2);}
+  }
+  return customMesh(B,scene,'PR tunnel mountain cap',positions,indices,material);
+}
 function buildTunnel(B,scene){
   const c=L.CROSSINGS.tunnel,x=L.planToWorld(c.u,1000).x,z0=c.z0,z1=c.z1,len=z1-z0,zc=(z0+z1)/2;
   const concrete=mat(B,scene,'PR tunnel aged concrete',[.34,.35,.33]);
   const concreteEdge=mat(B,scene,'PR tunnel portal concrete',[.43,.43,.40]);
   const floor=mat(B,scene,'PR tunnel worn floor',[.27,.28,.26]);
-  const earth=mat(B,scene,'PR tunnel earth-covered crown',[.25,.17,.09],.98);
+  const earth=mat(B,scene,'PR tunnel earth-covered crown',[.09,.08,.065],.98);
   // Floor top is exactly Y=0; the corridor is already cut to these limits in layout.
   box(B,scene,'PR tunnel walk floor',x,-.12,zc,5,.24,len,floor);
   for(const side of [-1,1])box(B,scene,'PR tunnel side wall '+side,x+side*2.66,1.16,zc,.34,2.32,len,concrete);
   // Inner concrete arch (3.4 m clear height) and an earth-coloured outer crown below the mapped berm.
   archSurface(B,scene,'PR tunnel inner concrete vault',x,z0,z1,5,2.25,1.15,concrete,'both');
-  archSurface(B,scene,'PR tunnel earth crown',x,z0,z1,6,2.35,2.1,earth,'both');
+  buildMountainCap(B,scene,x,z0,z1,earth);
   for(const z of [z0,z1]){
     for(const side of [-1,1])box(B,scene,'PR tunnel portal pier '+z+' '+side,x+side*2.75,1.175,z,.5,2.35,.42,concreteEdge);
     portalRing(B,scene,'PR tunnel arched portal '+z,x,z,5,2.25,1.15,6,2.35,2.1,concreteEdge);

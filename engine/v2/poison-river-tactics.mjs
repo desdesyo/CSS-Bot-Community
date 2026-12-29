@@ -31,7 +31,7 @@ for(const line of lines)for(const end of [line[0],line.at(-1)])for(const other o
 }
 const at=(u,v)=>nodeAt(L.planToWorld(u,v));
 const cubesX=L.planToWorld(L.CROSSINGS.cubes.u,1000).x,tunnelX=L.planToWorld(L.CROSSINGS.tunnel.u,1000).x;
-link(at(180,1062),at(180,938),'bridge');
+link(at(180,1072),at(180,928),'bridge');
 const cubeChain=[at(522,1062),...[...L.CUBES].reverse().map(c=>nodeAt(c)),at(522,938)];
 for(let i=1;i<cubeChain.length;i++)link(cubeChain[i-1],cubeChain[i],'cubes');
 const north=nodeAt({x:tunnelX,z:L.CROSSINGS.tunnel.z1+1}),south=nodeAt({x:tunnelX,z:L.CROSSINGS.tunnel.z0-1});
@@ -75,7 +75,7 @@ export const AWP_LINES=Object.freeze({'T-A':[edgeToward('T','A'),edgeToward('A',
 
 // ── укрытия ──────────────────────────────────────────────────────────────────
 const clearOfAwp=p=>Object.values(AWP_LINES).every(([a,b])=>L.segmentDistance(p.x,p.z,a.x,a.z,b.x,b.z).distance>1.6);
-const fits=(p,list)=>L.trailDistance(p.x,p.z)>=2.4&&Math.abs(p.z-L.riverCentreZ(p.x))>L.RIVER.bankHalfWidthM+1
+const fits=(p,list)=>L.trailDistance(p.x,p.z)>=2.4&&Math.abs(p.z-L.riverCentreZ(p.x))>11&&L.isWalkableAt(p.x,p.z)
   &&L.zoneDistance('T',p.x,p.z)>.8&&L.zoneDistance('CT',p.x,p.z)>.8
   &&L.zoneDistance('A',p.x,p.z)>1.5&&L.zoneDistance('B',p.x,p.z)>1.5&&clearOfAwp(p)&&list.every(q=>Math.hypot(q.x-p.x,q.z-p.z)>6);
 /** Ящики у обочины через заданные метры пути: ближе к тропе не ставятся, чтобы не перекрывать проход. */

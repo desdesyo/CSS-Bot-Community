@@ -21,9 +21,9 @@ export const TRAILS=Object.freeze({
   'b-fork':[[372,1735],[428,1751],[485,1707],[517,1630],[563,1588],[636,1569]],
   'fork-to-cubes':[[636,1569],[599,1519],[604,1420],[639,1370],[711,1331],[732,1287],[705,1232],[643,1193],[570,1182],[534,1149],[526,1110],[522,1062]],
   'fork-to-tunnel':[[636,1569],[701,1522],[810,1495],[877,1448],[896,1365],[894,1243],[874,1155],[856,1077],[846,1050]],
-  'b-to-bridge':[[250,1652],[223,1586],[232,1530],[294,1497],[371,1464],[391,1409],[377,1365],[304,1343],[199,1320],[168,1276],[184,1232],[245,1188],[252,1144],[231,1094],[180,1062]],
+  'b-to-bridge':[[250,1652],[223,1586],[232,1530],[294,1497],[371,1464],[391,1409],[377,1365],[304,1343],[199,1320],[168,1276],[184,1232],[245,1188],[252,1144],[231,1094],[180,1072]],
   'west-to-cubes':[[194,1307],[273,1334],[347,1346],[434,1309],[523,1254],[560,1199],[551,1179]],
-  'bridge-to-south-fork':[[180,938],[223,904],[294,877],[325,844],[339,790]],
+  'bridge-to-south-fork':[[180,928],[223,904],[294,877],[325,844],[339,790]],
   'cubes-to-south':[[522,938],[513,896],[525,823],[551,786],[542,760],[533,693],[504,667],[464,669],[419,719],[347,781]],
   'cubes-to-east':[[525,823],[567,776],[635,766],[709,752],[783,742],[840,729]],
   'tunnel-to-residential':[[839,990],[835,906],[836,818],[812,776],[771,766],[709,752]],
@@ -32,13 +32,15 @@ export const TRAILS=Object.freeze({
   't-to-a':[[113,481],[163,529],[254,550],[359,531],[414,488],[435,396],[448,302],[501,240],[584,206],[658,250]]
 });
 export const CROSSINGS=Object.freeze({
-  bridge:{u:180,halfWidthM:1.75,z0:-9,z1:9},
+  bridge:{u:180,halfWidthM:1.75,z0:-10,z1:10},
   cubes:{u:522,halfWidthM:4,z0:-9,z1:9},
   tunnel:{u:851,halfWidthM:2.5,z0:-9,z1:16}
 });
 export const LANDMARKS=Object.freeze({ruins:[397, 1227],residential:[665, 885],ridge:[[635, 1050],[988, 1304]]});
-export const RIVER=Object.freeze({waterHalfWidthM:5.5,bankHalfWidthM:8,bedY:-1.6,waterY:-0.7});
-export const HEIGHTS=Object.freeze({laboratoryRiseM:2.5,laboratoryRampM:12,tunnelHillM:4.5});
+/** Профиль преграды по 04.12: гора справа → снижение к ровному MID → спуск в ущелье слева. Высоты — выбор Claude. */
+export const RIVER=Object.freeze({bedHalfWidthM:4.6,rimHalfWidthM:5.6,gorgeRimHalfWidthM:9,bedY:-2.6,waterAboveBedM:1.9,gorgeDepthM:8,endX:40});
+export const HEIGHTS=Object.freeze({laboratoryRiseM:2.5,laboratoryRampM:12,mountainM:12,mountainFromX:12,mountainFaceM:5});
+export const BOUNDS=Object.freeze({halfX:75,halfZ:150});
 
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const smooth=t=>{t=clamp(t,0,1);return t*t*(3-2*t);};
@@ -61,48 +63,65 @@ const crossingX=c=>planToWorld(c.u,1000).x;
 const nearestCrossing=x=>Math.min(...Object.values(CROSSINGS).map(c=>Math.abs(x-crossingX(c))));
 /** Осевая линия реки: лёгкий изгиб, у переправ — строго на MID. */
 export const riverCentreZ=x=>1.4*Math.sin(x/11)*smooth((nearestCrossing(x)-4)/8);
+/** 0 на MID и правее, 1 на полной глубине ущелья слева. */
+export const gorgeFactor=x=>smooth((-6-x)/36);
+export const riverHalfWidth=x=>lerp(RIVER.rimHalfWidthM,RIVER.gorgeRimHalfWidthM,gorgeFactor(x));
+export const bedHeight=x=>RIVER.bedY-RIVER.gorgeDepthM*gorgeFactor(x);
+export const waterHeight=x=>bedHeight(x)+RIVER.waterAboveBedM;
+const tunnelX=()=>crossingX(CROSSINGS.tunnel);
+/** Гребень горы: от нуля у MID плавно растёт вправо до полной высоты над тоннелем. */
+export const mountainCrest=x=>HEIGHTS.mountainM*smooth((x-HEIGHTS.mountainFromX)/(tunnelX()-6-HEIGHTS.mountainFromX));
+/** Высота массива горы без выемки тоннеля (нужна и для «крышки» над сводом). */
+export function mountainHeight(x,z){
+  const t=CROSSINGS.tunnel,outside=Math.max(t.z0-z,0,z-t.z1);
+  // перед порталами — ровная выемка шириной 8 м
+  if(outside>0&&Math.abs(x-tunnelX())<4)return 0;
+  const face=1-smooth(outside/HEIGHTS.mountainFaceM),rough=1+.07*Math.sin(x*.55+z*.31)*Math.cos(z*.47);
+  return mountainCrest(x)*face*(outside>0?rough:1);
+}
+export const inTunnelCut=(x,z,extra=0)=>Math.abs(x-tunnelX())<=CROSSINGS.tunnel.halfWidthM+extra&&z>=CROSSINGS.tunnel.z0&&z<=CROSSINGS.tunnel.z1;
 
 export function terrainHeight(x,z){
+  if(inTunnelCut(x,z))return 0;
   const flat=Math.min(...Object.keys(ZONES).map(n=>zoneDistance(n,x,z)));
   let h=(.16*Math.sin(x*.11+z*.047)+.12*Math.cos(z*.093-x*.061))*smooth(flat/8);
   h=lerp(HEIGHTS.laboratoryRiseM,h,smooth((zoneDistance('A',x,z)-1)/HEIGHTS.laboratoryRampM));
-  const d=Math.abs(z-riverCentreZ(x));
-  if(d<RIVER.bankHalfWidthM)h=lerp(RIVER.bedY,h,smooth((d-4)/(RIVER.bankHalfWidthM-4)));
-  // Холм над тоннелем и гряда «гора» от середины к правому краю.
-  const tunnel=CROSSINGS.tunnel,tx=crossingX(tunnel),corridor=Math.abs(x-tx)<=tunnel.halfWidthM&&z>=tunnel.z0&&z<=tunnel.z1;
-  if(corridor)return 0;
-  const hill=HEIGHTS.tunnelHillM*(1-smooth((Math.hypot((x-tx)*.8,z-4)-5)/7));
+  // Гряда «гора» с листа 06.12: от середины к правому краю.
   const [r0,r1]=LANDMARKS.ridge.map(p=>planToWorld(...p)),ridge=segmentDistance(x,z,r0.x,r0.z,r1.x,r1.z);
   const crest=2.4*smooth(ridge.t/.35)*(1-smooth((ridge.distance-2)/7))*smooth((trailDistance(x,z)-2.5)/4);
-  const raised=Math.max(hill,crest);
-  return raised>.001?Math.max(h,raised):h;
+  if(crest>.001)h=Math.max(h,crest);
+  const d=Math.abs(z-riverCentreZ(x)),half=riverHalfWidth(x);
+  // Правее endX река уходит под гору.
+  if(x<RIVER.endX&&d<half)h=lerp(bedHeight(x),h,smooth((d-RIVER.bedHalfWidthM)/(half-RIVER.bedHalfWidthM)));
+  const m=mountainHeight(x,z);
+  if(x>=RIVER.endX)return m>.001?Math.max(h,m):h;
+  return m>.001&&d>=half?Math.max(h,m):h;
 }
-/** Подложка рельефа под тоннельным полом опущена ниже плиты, чтобы не было z-fighting. */
-export function renderTerrainHeight(x,z){
-  const t=CROSSINGS.tunnel,tx=crossingX(t);
-  // обрыв выемки (2,64…2,68 м) прячется внутри стен тоннеля (2,49…2,83 м)
-  if(Math.abs(x-tx)<=t.halfWidthM+.16&&z>=t.z0&&z<=t.z1)return -.26;
-  return terrainHeight(x,z);
-}
+/** Подложка под тоннельным полом опущена; обрыв выемки прячется внутри стен (2,49…2,83 м). */
+export function renderTerrainHeight(x,z){return inTunnelCut(x,z,.16)?-.26:terrainHeight(x,z);}
 /** Высота пола для игрока: настил моста, пол тоннеля и крышки кубов лежат на Z=0. */
 export function walkHeight(x,z){
   const b=CROSSINGS.bridge,bx=crossingX(b);
   if(Math.abs(x-bx)<=b.halfWidthM){
     if(z>=b.z0&&z<=b.z1)return 0;
-    // Short mapped approach ramps join the level deck to the existing bank without a step.
     const approach=1.5;
-    if(z>=b.z0-approach&&z<b.z0){
-      const t=(z-(b.z0-approach))/approach;
-      return lerp(terrainHeight(x,b.z0-approach),0,t);
-    }
-    if(z>b.z1&&z<=b.z1+approach){
-      const t=(z-b.z1)/approach;
-      return lerp(0,terrainHeight(x,b.z1+approach),t);
-    }
+    if(z>=b.z0-approach&&z<b.z0)return lerp(terrainHeight(x,b.z0-approach),0,(z-(b.z0-approach))/approach);
+    if(z>b.z1&&z<=b.z1+approach)return lerp(0,terrainHeight(x,b.z1+approach),(z-b.z1)/approach);
   }
   if(CUBES.some(c=>Math.abs(x-c.x)<=c.size/2&&Math.abs(z-c.z)<=c.size/2))return 0;
   return terrainHeight(x,z);
 }
+/** Где можно стоять. Река, склоны ущелья и гора закрыты; пройти можно только по трём переправам. */
+export function isWalkableAt(x,z,allow=['bridge','cubes','tunnel']){
+  if(Math.abs(x)>BOUNDS.halfX||Math.abs(z)>BOUNDS.halfZ)return false;
+  const b=CROSSINGS.bridge,t=CROSSINGS.tunnel;
+  if(allow.includes('bridge')&&Math.abs(x-crossingX(b))<=b.halfWidthM&&z>=b.z0-1.5&&z<=b.z1+1.5)return true;
+  if(allow.includes('tunnel')&&inTunnelCut(x,z,-.1))return true;
+  if(allow.includes('cubes')&&CUBES.some(c=>Math.abs(x-c.x)<=c.size/2&&Math.abs(z-c.z)<=c.size/2))return true;
+  if(x<RIVER.endX&&Math.abs(z-riverCentreZ(x))<riverHalfWidth(x))return false;
+  if(inTunnelCut(x,z,.5))return false;
+  return mountainHeight(x,z)<=1.2;
+}
 /** Четыре куба зигзагом: пять прыжков с берега на берег. */
 export const CUBES=Object.freeze([-3.6,-1.2,1.2,3.6].map((z,i)=>Object.freeze({x:planToWorld(CROSSINGS.cubes.u,1000).x+(i%2?.55:-.55),z,size:1.3,top:0})));
-export const isToxicWater=(x,z,footY)=>footY<-.2&&Math.abs(z-riverCentreZ(x))<RIVER.waterHalfWidthM&&terrainHeight(x,z)<RIVER.waterY;
+export const isToxicWater=(x,z,footY)=>x<RIVER.endX&&footY<waterHeight(x)+.5&&Math.abs(z-riverCentreZ(x))<riverHalfWidth(x)&&terrainHeight(x,z)<waterHeight(x);
