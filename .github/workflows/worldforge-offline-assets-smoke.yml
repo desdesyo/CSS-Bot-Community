@@ -11,6 +11,8 @@ on:
       - "tools/worldforge-control-project-smoke.mjs"
       - "tools/worldforge-natural-handoff-smoke.mjs"
       - "tools/worldforge-picker-smoke.mjs"
+      - "tools/worldforge-editor-smoke.mjs"
+      - "tools/worldforge-mfg-smoke.mjs"
       - ".github/workflows/worldforge-offline-assets-smoke.yml"
   push:
     branches: [main]
@@ -22,6 +24,8 @@ on:
       - "tools/worldforge-control-project-smoke.mjs"
       - "tools/worldforge-natural-handoff-smoke.mjs"
       - "tools/worldforge-picker-smoke.mjs"
+      - "tools/worldforge-editor-smoke.mjs"
+      - "tools/worldforge-mfg-smoke.mjs"
       - ".github/workflows/worldforge-offline-assets-smoke.yml"
 
 permissions:
@@ -81,6 +85,16 @@ jobs:
         env:
           SOLO_REFERENCE_URL: http://127.0.0.1:4173/engine/v2/worldforge-reference.html
         run: node tools/worldforge-picker-smoke.mjs
+
+      - name: Verify WorldForge editor controls, UV bake, materials, AK-74 and GitHub screenshot upload
+        env:
+          SOLO_REFERENCE_URL: http://127.0.0.1:4173/engine/v2/worldforge-reference.html
+        run: node tools/worldforge-editor-smoke.mjs
+
+      - name: Verify MFG geometry workflow on the retained AK-74 model
+        env:
+          SOLO_REFERENCE_URL: http://127.0.0.1:4173/engine/v2/worldforge-reference.html
+        run: node tools/worldforge-mfg-smoke.mjs
 
       - name: Generate natural grass and verify GLB category handoff from modeler to cartographer
         env:
