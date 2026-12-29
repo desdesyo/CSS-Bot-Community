@@ -22,6 +22,7 @@ try{
  await mfgPage.waitForFunction(()=>document.querySelector('aside')?.classList.contains('open'),undefined,{timeout:5000});
  await mfgPage.locator('#openPen').waitFor({state:'visible',timeout:10000});
  await mfgPage.locator('#openPen').click();
+ await mfgPage.locator('#modelMenu.open').waitFor({state:'visible',timeout:5000});
  await mfgPage.locator('#modelMenu [data-model="ak74"]').click();
  await waitForModelMetrics(mfgPage,'AK-74 MFG workbench selection',20000);
  await mfgPage.waitForFunction(()=>document.querySelector('#assetLibraryStatus')?.textContent.includes('AK-74'),undefined,{timeout:10000});
