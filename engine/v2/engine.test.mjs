@@ -939,7 +939,7 @@ test('soldier GLBs load from the MIT source roots with a 30-second timeout and b
 test('engine cache-busts the corrected soldier asset loader module', async () => {
   const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
   assert.ok(engine.includes('./human-bots.mjs?v=20261204-head-hitbox-r3'));
-  assert.ok(engine.includes('./weapon-viewmodel.mjs?v=20261202-mp5a3-r4-default-r1'));
+  assert.ok(engine.includes('./weapon-viewmodel.mjs?v=20261229-muzzle-flash-r1'));
   assert.ok(engine.includes('botAssetAudit:window.__SOLO_BOT_ASSET_AUDIT__||null'));
 });
 
@@ -971,7 +971,7 @@ test('soldier animation fix invalidates both HTML and engine module caches', asy
   const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
   assert.match(html, /engine\.js\?v=[^'"]+/);
   assert.ok(engine.includes('./human-bots.mjs?v=20261204-head-hitbox-r3'));
-  assert.ok(engine.includes('./weapon-viewmodel.mjs?v=20261202-mp5a3-r4-default-r1'));
+  assert.ok(engine.includes('./weapon-viewmodel.mjs?v=20261229-muzzle-flash-r1'));
 });
 
 

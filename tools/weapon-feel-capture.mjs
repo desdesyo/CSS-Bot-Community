@@ -29,9 +29,9 @@ try{
     await page.waitForTimeout(Math.max(0,at-(Date.now()-started)));await shot(name);
   }
   await page.waitForTimeout(1500);await shot('09-ready');
-  log.beforeJump=(await audit()).position.y;
+  log.beforeJump=(await audit()).y;
   await page.keyboard.press('Space');
-  const heights=[];for(let i=0;i<14;i++){heights.push((await audit()).position.y);await page.waitForTimeout(60);}
+  const heights=[];for(let i=0;i<14;i++){heights.push((await audit()).y);await page.waitForTimeout(60);}
   log.jumpHeights=heights;
 }finally{
   log.errors=errors;await fs.writeFile(`${out}/capture.json`,JSON.stringify(log,null,2));
