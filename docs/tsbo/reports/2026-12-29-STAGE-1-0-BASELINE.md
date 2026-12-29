@@ -172,12 +172,21 @@ ChatGPT review: **APPROVED WITH THE GATES BELOW.** This breakdown preserves the 
 - No changes to `main`; no merge, deployment, release or substantive map edits.
 
 
-## 11. Dated execution correction — 2026-12-29
+## 11. Dated execution correction — 2026-12-29 (SUPERSEDED)
 
-The previous final instruction in section 9 (submit another 1.1 plan for review) is superseded. The Stage 1.0 report already contains the approved Parent Stage 1 breakdown; requiring Claude to restate it would waste limited Claude Free allowance.
+The earlier instruction in this section claiming that the ChatGPT-authored Stage 1.1A task was approved is withdrawn. That task contained technical terrain values, implementation scope and test prescriptions invented by ChatGPT without user approval or independent Claude analysis. It was not authorized and must not be executed. See the dated correction below.
 
-- The next task is now the executable, ChatGPT-approved [Stage 1.1A task](../STAGE_1_1A_EXECUTION_TASK.md).
-- The task fixes the terrain decisions and limits the change to the shared layout module and focused tests, with explicit commands, acceptance criteria and stop conditions.
-- The start brief and six-stage roadmap now direct Claude to execute the approved task directly rather than repeat the audit or publish another proposal.
-- Local state verification remains mandatory because GitHub cannot inspect Claude's local worktree. If it is dirty or unexplained, Claude must preserve it and publish a blocker report; otherwise it should implement the task in the same session.
-- This correction does not claim that Claude has implemented Stage 1.1A. No map source has been changed by this documentation correction.
+
+## 12. Role-boundary and authorization correction — 2026-12-29
+
+This correction is authoritative and supersedes Sections 8, 9 and the earlier Section 11 wherever they conflict.
+
+- The Stage 1.1A task at [STAGE_1_1A_EXECUTION_TASK.md](../STAGE_1_1A_EXECUTION_TASK.md) is **SUPERSEDED / NOT AUTHORIZED**. Its numerical terrain values, technical choices, file scope and prescribed tests were authored by ChatGPT and were not approved by the user or independently selected by Claude. Do not execute or treat them as requirements.
+- User owns the desired map outcome and product/design decisions. The master contract and the user's explicit instructions are the product/design source of truth.
+- Claude owns technical analysis and implementation: inspect relevant current code, choose architecture/technologies/methods, resolve technical issues, choose relevant checks, and decide whether the work should be split into coherent sessions. Claude proposes its own technical solution when encountering a technical problem.
+- ChatGPT's role is limited to translating the user's requirements into GitHub handoffs and checking Claude's reports/results against those requirements. ChatGPT must not direct development, invent technical values, prescribe implementation details, or represent its own assumptions as user/Claude decisions.
+- Preserve the useful Stage 1.0 findings above; do not repeat the repository-wide audit. Before edits, Claude must inspect its actual local branch/HEAD and working tree and preserve all local/uncommitted work. Remote GitHub state cannot establish local cleanliness.
+- Protect Claude Free allowance: avoid redundant plan-only sessions, unnecessary preparatory stages, repeated audits and restating approved requirements. Claude should make a useful implementation result in one session when safe; if scope genuinely exceeds one session, Claude decides the split and records the concrete dependency and checkpoint.
+- Every completed session must leave a coherent commit, concise report of actual actions and state, exact test commands/results, relevant evidence and a clear next step. No invented results or unsupported completion claims.
+
+No map source implementation was performed by the ChatGPT documentation corrections recorded in this report.
