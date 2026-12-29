@@ -1598,7 +1598,7 @@ test('Poison River runtime and geometry imports bust stale browser caches',async
  assert.match(engine,/faction:z<0\?'T':'CT'/);
  assert.match(engine,/headshot\?100:34/);
  assert.match(engine,/right mountain tunnel/);
- assert.match(index,/engine\.js\?v=20261229-poison-river-stage1-r2/);
+ assert.match(index,/engine\.js\?v=20261229-weapon-feel-r1/);
  assert.match(workbench,/poison-river-worldforge\.mjs\?v=blueprint-iteration-01-r7&iteration=01/);
  assert.ok(blueprint.includes('logs/IMG_20261205_193101.jpg'),"the authoritative blueprint register must retain the user's topology reference");
  assert.match(blueprint,/role: 'topology-reference'/);
@@ -1773,7 +1773,7 @@ test('HUD repair r2 keeps the FPS rail, ammo counter and weapon controls in thei
   assert.match(css, /#weaponPrev,#weaponNext\{\s*left:22px!important;\s*bottom:/);
   assert.match(css, /#weaponNext\{left:calc\(22px \+ 118px - 34px\)!important\}/);
   assert.match(html, /hud-v3\.css\?v=20261205-noclip-camera-r1/);
-  assert.match(html, /engine\.js\?v=20261229-poison-river-stage1-r2/);
+  assert.match(html, /engine\.js\?v=20261229-weapon-feel-r1/);
 });
 
 
@@ -1951,8 +1951,10 @@ test('Claude Stage 1 is wired into the live game with one hostile bot and the au
  const html=await readFile(new URL('./index.html',import.meta.url),'utf8');
  assert.match(engine,/POISON_RIVER_STAGE1_MODE\?buildPoisonRiverStage1Map/);
  assert.match(engine,/makeBot\(1,'enemy',spawn\.x,spawn\.z,route\);return/);
- assert.match(engine,/createAK74Model\(BABYLON,scene\)/);
- assert.match(engine,/muzzleFlash\.parent=weaponRoot;muzzleFlash\.position\.set\(0,\.197,\.554\)/);
+ assert.match(engine,/createAK74Viewmodel\(BABYLON,scene,camera\)/);
+ const viewmodel=await readFile(new URL('./ak74-viewmodel.mjs',import.meta.url),'utf8');
+ assert.match(viewmodel,/createAK74Model\(B,scene\)/);
+ assert.match(viewmodel,/flash\.position\.set\(-\.515,\.171,0\)/);
  assert.match(engine,/AK-74 · 5\.45×39/);
  assert.match(engine,/POISON_RIVER_STAGE1_MODE\s*&&\s*team!=='CT'/);
  assert.match(engine,/tButton\.disabled=true/);

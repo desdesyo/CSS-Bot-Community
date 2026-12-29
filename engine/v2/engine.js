@@ -11,7 +11,7 @@ import { createSiteHoldRoute, getBotTacticalRole, getBotCombatPlan } from './bot
 import { chooseBotCoverPosition } from './bot-cover.mjs?v=20261201-cover-r1';
 import { selectSquadSuppressionTarget } from './bot-suppression.mjs?v=20261201-suppression-r1';
 import { loadHumanBotAssets, createHumanBot, animateHumanBot, stopHumanBot, classifyBotHitZone } from './human-bots.mjs?v=20261204-head-hitbox-r3';
-import { createWeaponViewmodel } from './weapon-viewmodel.mjs?v=20261202-mp5a3-r4-default-r1';
+import { createWeaponViewmodel } from './weapon-viewmodel.mjs?v=20261229-muzzle-flash-r1';
 import { createAudioEngine } from './audio/audio-engine.mjs?v=20261130-audio-echo-r3';
 import { SOLO_AUDIO_ASSETS } from './audio/audio-assets.mjs?v=solo-audio-release-r1';
 import { buildIssueLogAttachment } from './gameplay-log-session.mjs';
@@ -20,7 +20,10 @@ import { buildMapSnapshotGrid, validateMapSnapshotPoints, uploadReportFile } fro
 import { buildWG2Map } from './wg2-map.mjs?v=wg2-city-backdrop-3d-20261129';
 import { buildWG2CityV3 } from './wg2-city-v3.mjs?v=wg2-city-v3-authored-blocks-r7';
 import { buildPoisonRiverStage1Map, getStage1Spawn, getStage1Objective, sampleStage1WalkHeight, isStage1Walkable, isStage1WaterAt, isStage1ChannelAt, isStage1TunnelAt, findStage1Route, getStage1JumpRoute, findStage1JumpPadAt, getStage1WaterProbe, getStage1BridgeRoute, getStage1TunnelRoute } from './poison-river-stage1-runtime.mjs?v=stage1-runtime-r2';
-import { createAK74Model } from './worldforge-ak74.mjs?v=ak74-exterior-r2';
+import { createAK74Viewmodel } from './ak74-viewmodel.mjs?v=weapon-feel-r1';
+import { RELOAD_SECONDS } from './ak74-animation.mjs';
+import { createPlayerMotor } from './player-physics.mjs?v=weight-r1';
+import { addTracerStreak, spawnBulletMark } from './weapon-effects.mjs';
 import { buildPoisonRiverMap, samplePoisonRiverWalkHeight, POISON_RIVER_JUMP_PLATFORMS, findPoisonRiverJumpPadAt, POISON_RIVER_JUMP_LINKS, POISON_RIVER_SPEC, isPoisonRiverWalkableAt, isPoisonRiverChannelAt, isPoisonRiverWaterAt, isPoisonRiverTunnelAt, poisonRiverChannelToWorld, advancePoisonRiverExposure } from './poison-river-worldforge.mjs?v=worldforge-iteration-01-r53';
 const MAP_OPTIONS=['city-v3','stable-wg2','poison-river','poison-river-stage1'];
 const requestedMap=new URLSearchParams(location.search).get('map');
@@ -355,12 +358,20 @@ async function setBotMode(enabled){
   controls.forEach(button=>button.disabled=false);if(start)start.disabled=false;
  }
 }
-let weaponRoot, muzzleFlash, weaponViewmodel, ak74Viewmodel=null;
+let weaponRoot, muzzleFlash, weaponViewmodel, ak74Viewmodel=null, stowedWeaponRoot=null;
+// Stage 1: автомат показывает отдельный вид с руками; пистолет и нож остаются в старом.
+function syncStage1Weapon(){
+  if(!ak74Viewmodel)return;
+  const rifle=state.weaponSlot==='rifle',parent=rifle?stowedWeaponRoot:camera;
+  if(weaponRoot.parent!==parent)weaponRoot.parent=parent;
+  const shown=rifle&&weaponRoot.isEnabled(false);
+  if(ak74Viewmodel.root.isEnabled(false)!==shown)ak74Viewmodel.setEnabled(shown);
+}
 function buildPlayerWeapon(){
   weaponViewmodel=createWeaponViewmodel(BABYLON,scene,camera,mobile);
   weaponRoot=weaponViewmodel.root;
   muzzleFlash=weaponViewmodel.muzzleFlash;
-  if(POISON_RIVER_STAGE1_MODE){const ak74=createAK74Model(BABYLON,scene);ak74.root.parent=weaponRoot;ak74.root.position.set(0,0,0);ak74.root.rotation.y=Math.PI/2;ak74.root.scaling.setAll(1.15);ak74Viewmodel=ak74;rifleRoot=ak74.root;weaponViewmodel.rifle.setEnabled(false);muzzleFlash.parent=weaponRoot;muzzleFlash.position.set(0,.197,.554);muzzleFlash.scaling.set(.12,.12,.20);}else rifleRoot=weaponViewmodel.rifle;
+  if(POISON_RIVER_STAGE1_MODE){ak74Viewmodel=createAK74Viewmodel(BABYLON,scene,camera);muzzleFlash=ak74Viewmodel.muzzle;rifleRoot=ak74Viewmodel.root;stowedWeaponRoot=new BABYLON.TransformNode('stowed-weapon-root',scene);stowedWeaponRoot.setEnabled(false);syncStage1Weapon();}else rifleRoot=weaponViewmodel.rifle;
   pistolRoot=weaponViewmodel.pistol;
   knifeRoot=weaponViewmodel.knife;
   const oldWeaponBar=$('weaponBar');
@@ -381,7 +392,7 @@ function selectWeapon(slot,source='unknown'){
   $('ammo').textContent=slot==='knife'?'MELEE':state.weaponAmmo[slot]+' / '+state.weaponReserve[slot];
   for(const button of document.querySelectorAll('#weaponBar [data-weapon]')){const active=button.dataset.weapon===slot;button.classList.toggle('selected',active);button.setAttribute('aria-pressed',String(active));}
   $('weaponName').textContent=slot==='rifle'?(POISON_RIVER_STAGE1_MODE?'AK-74 · 5.45×39':'MP5A3 · 9×19'):slot==='pistol'?'9MM PISTOL':'COMBAT KNIFE';
-  try{weaponViewmodel?.select(slot);if(POISON_RIVER_STAGE1_MODE)weaponViewmodel?.rifle?.setEnabled(false);rifleRoot?.setEnabled(slot==='rifle');ak74Viewmodel?.root?.setEnabled(POISON_RIVER_STAGE1_MODE&&slot==='rifle');pistolRoot?.setEnabled(slot==='pistol');knifeRoot?.setEnabled(slot==='knife');}
+  try{weaponViewmodel?.select(slot);rifleRoot?.setEnabled(slot==='rifle');pistolRoot?.setEnabled(slot==='pistol');knifeRoot?.setEnabled(slot==='knife');syncStage1Weapon();}
   catch(error){gameLogEvent('weapon-viewmodel-error',{slot,message:String(error?.message||error)});console.error('Weapon viewmodel switch failed',error);}
   gameLogEvent('weapon-select',{from:previous,to:slot,source,changed:previous!==slot,confirmed:state.weaponSlot===slot});
   return true;
@@ -761,7 +772,8 @@ function spawnProjectile(origin,direction,ownerTeam,speed,ownerId=null,damage=34
     mesh.rotationQuaternion=BABYLON.Quaternion.RotationAxis(axis,Math.acos(BABYLON.Scalar.Clamp(BABYLON.Vector3.Dot(BABYLON.Axis.Y,dir),-1,1)));
   }else if(dir.y<0)mesh.rotation.x=Math.PI;
   mesh.material=projectileMaterial;mesh.position.copyFrom(origin);mesh.isPickable=false;
-  state.projectiles.push({mesh,velocity:dir.scale(speed),life:1.7,ownerTeam,ownerId,damage,gravity:ownerId==='player'?0:(speed<60?1.35:9.81)});
+  const streak=addTracerStreak(BABYLON,scene,mesh);
+  state.projectiles.push({mesh,streak,velocity:dir.scale(speed),life:1.7,ownerTeam,ownerId,damage,gravity:ownerId==='player'?0:(speed<60?1.35:9.81)});
 }
 function isMetalImpactSurface(mesh){
   if(!mesh)return false;
@@ -833,6 +845,7 @@ function resolvePlayerHitscan(slot) {
   }
   const mesh=hit.pickedMesh;
   const bot=findBotForHitMesh(mesh);
+  if(!bot)spawnBulletMark(BABYLON,scene,hit.pickedPoint,hit.getNormal?.(true));
   if(bot?.alive&&bot.team==='enemy'){
     const headshot=isBotHeadHit(mesh,bot);
     const damage=headshot?100:34;
@@ -844,7 +857,7 @@ function resolvePlayerHitscan(slot) {
 }
 function updateBulletPhysics(dt) {
   for(let i=state.projectiles.length-1;i>=0;i--) {
-    const p=state.projectiles[i];p.life-=dt;p.velocity.y-=(p.gravity??9.81)*dt;
+    const p=state.projectiles[i];p.life-=dt;if(p.life<1.66)p.streak?.setEnabled(true);p.velocity.y-=(p.gravity??9.81)*dt;
     const from=p.mesh.position.clone(),to=from.add(p.velocity.scale(dt)),segment=to.subtract(p.mesh.position),distance=segment.length();
     let hit=null;
     if(distance>.0001){
@@ -893,12 +906,13 @@ function fire() {
   if(gameAudioReady){audioEngine.play(slot==='rifle'?'rifle-shot':'pistol-shot');window.__SOLO_AUDIO_DIAGNOSTICS__=audioEngine.getDiagnostics();}
   gameLogEvent('shot-fired',{source:state.fireInputSource||'loop',slot,ammo:state.weaponAmmo[slot],yaw:+camera.rotation.y.toFixed(3),pitch:+camera.rotation.x.toFixed(3)});
   const ray=camera.getForwardRay(1);
-  const muzzleNode=slot==='rifle'?weaponViewmodel?.muzzleFlash:weaponViewmodel?.pistolFlash;
+  const muzzleNode=slot==='rifle'?(ak74Viewmodel?.muzzle||weaponViewmodel?.muzzleFlash):weaponViewmodel?.pistolFlash;
   const origin=muzzleNode?.getAbsolutePosition().clone()||camera.position.add(ray.direction.scale(.7));
   resolvePlayerHitscan(slot);
   // Tracer only: damage is applied once by the center-screen hitscan above.
   spawnProjectile(origin,ray.direction,'ally',slot==='rifle'?125:105,'player',0);
   weaponViewmodel?.fire();
+  if(ak74Viewmodel&&slot==='rifle'){ak74Viewmodel.fire();camera.rotation.x=Math.max(-1.45,camera.rotation.x-.0065);camera.rotation.y+=(Math.random()-.5)*.004;}
   $('ammo').textContent=state.weaponAmmo[slot]+' / '+state.weaponReserve[slot];
 }
 function resolvePlayerMeleeImpact(){
@@ -915,13 +929,14 @@ function reload(){
   if(MAP_EDIT_MODE)return;
   const slot=state.weaponSlot,max=slot==='rifle'?RIFLE_MAG_SIZE:12;
   if(!state.started||state.reloading||slot==='knife'||state.weaponAmmo[slot]===max||state.weaponReserve[slot]===0||state.playerDead)return;
-  state.reloading=true;weaponViewmodel?.beginReload(1.25);$('reload').disabled=true;$('reload').textContent='RELOADING…';
+  const longReload=ak74Viewmodel&&slot==='rifle',empty=state.weaponAmmo[slot]===0,seconds=longReload?RELOAD_SECONDS[empty?'empty':'tactical']:1.25;
+  state.reloading=true;weaponViewmodel?.beginReload(seconds);if(longReload)ak74Viewmodel.beginReload(seconds,empty);$('reload').disabled=true;$('reload').textContent='RELOADING…';
   window.setTimeout(()=>{
-    if(!state.started){state.reloading=false;weaponViewmodel?.completeReload();$('reload').disabled=false;$('reload').textContent='RELOAD · R';return;}
+    if(!state.started){state.reloading=false;weaponViewmodel?.completeReload();ak74Viewmodel?.completeReload();$('reload').disabled=false;$('reload').textContent='RELOAD · R';return;}
     const max=slot==='rifle'?RIFLE_MAG_SIZE:12,n=Math.min(max-state.weaponAmmo[slot],state.weaponReserve[slot]);
-    state.weaponAmmo[slot]+=n;state.weaponReserve[slot]-=n;state.reloading=false;weaponViewmodel?.completeReload();
+    state.weaponAmmo[slot]+=n;state.weaponReserve[slot]-=n;state.reloading=false;weaponViewmodel?.completeReload();ak74Viewmodel?.completeReload();
     $('ammo').textContent=state.weaponAmmo[slot]+' / '+state.weaponReserve[slot];$('reload').disabled=false;$('reload').textContent='RELOAD · R';
-  },1250);
+  },seconds*1000);
 }
 
 const CONTROL_LAYOUT_KEY='solo_control_layout_v1';
@@ -1386,7 +1401,7 @@ function installHudV3(){
  const prev=$('weaponPrev'),next=$('weaponNext'),slots=['rifle','pistol','knife'];
  const cycle=direction=>{const index=slots.indexOf(state.weaponSlot);selectWeapon(slots[(index+direction+slots.length)%slots.length],'touch-arrow');};
  prev?.addEventListener('click',()=>cycle(-1));next?.addEventListener('click',()=>cycle(1));
- const jump=()=>{if(state.cameraMode)return;if(state.started&&!state.playerDead&&state.jumpVelocity===0&&camera.position.y<=state.jumpGroundY+.03){state.jumpVelocity=POISON_RIVER_STAGE1_MODE?12.5:POISON_RIVER_MODE?9.5:6.2;gameLogEvent('player-jump',{source:'input',map:MAP_SELECTION});}};
+ const jump=()=>{if(state.cameraMode)return;if(POISON_RIVER_STAGE1_MODE){if(state.started&&!state.playerDead&&motor.jump())gameLogEvent('player-jump',{source:'input',map:MAP_SELECTION});return;}if(state.started&&!state.playerDead&&state.jumpVelocity===0&&camera.position.y<=state.jumpGroundY+.03){state.jumpVelocity=POISON_RIVER_MODE?9.5:6.2;gameLogEvent('player-jump',{source:'input',map:MAP_SELECTION});}};
  $('jumpButton')?.addEventListener('pointerdown',event=>{event.preventDefault();jump();});
  $('cameraRise')?.addEventListener('pointerdown',event=>{event.preventDefault();state.cameraFlyVertical=1;});
  $('cameraDescend')?.addEventListener('pointerdown',event=>{event.preventDefault();state.cameraFlyVertical=-1;});
@@ -1444,6 +1459,7 @@ function updatePlayer(dt) {
     if(state.playerHitbox)state.playerHitbox.position.copyFrom(camera.position).addInPlace(new BABYLON.Vector3(0,-.38,0));
     return;
   }
+  if(POISON_RIVER_STAGE1_MODE){updateStage1Player(dt);return;}
   if(POISON_RIVER_MODE){const floorY=activeMapWalkHeight(camera.position.x,camera.position.z)+1.72;if(state.jumpVelocity!==0){state.jumpVelocity-=26*dt;camera.position.y+=state.jumpVelocity*dt;if(state.jumpVelocity<0&&camera.position.y<=floorY){camera.position.y=floorY;state.jumpVelocity=0;state.jumpGroundY=floorY;}}}else if(state.jumpVelocity!==0||camera.position.y>state.jumpGroundY){state.jumpVelocity-=18*dt;camera.position.y+=state.jumpVelocity*dt;if(camera.position.y<=state.jumpGroundY){camera.position.y=state.jumpGroundY;state.jumpVelocity=0;}}
   const forward=(state.keys.has('KeyW')?1:0)-(state.keys.has('KeyS')?1:0)-state.joy.y-state.gamepadMove.y;
   const strafe=(state.keys.has('KeyD')?1:0)-(state.keys.has('KeyA')?1:0)+state.joy.x+state.gamepadMove.x;
@@ -1465,6 +1481,37 @@ function updatePlayer(dt) {
   state.lastMoveWasBlocked=!!(resolved.blockedX||resolved.blockedZ);
   camera.position.x=Math.max(POISON_RIVER_MODE?-74:-53,Math.min(POISON_RIVER_MODE?74:53,camera.position.x));const mapMinZ=POISON_RIVER_MODE?(POISON_RIVER_STAGE1_MODE?-148:-88):-42,mapMaxZ=POISON_RIVER_MODE?(POISON_RIVER_STAGE1_MODE?148:88):42;camera.position.z=Math.max(mapMinZ,Math.min(mapMaxZ,camera.position.z));
   if(state.playerHitbox)state.playerHitbox.position.copyFrom(camera.position).addInPlace(new BABYLON.Vector3(0,-.38,0));
+}
+const motor=createPlayerMotor(),motorEye={x:NaN,y:NaN,z:NaN};
+let motorFrame={speed:0,grounded:true,vy:0,offset:0};
+const stage1World={
+  floor:activeMapWalkHeight,standable:activeMapWalkable,channel:activeMapChannelAt,wet:activeMapWaterAt,
+  move(eye,delta){
+    const to={x:eye.x+delta.x,z:eye.z+delta.z},deck=Math.abs(eye.y-1.72)<.5;
+    const bridgeLane=deck&&Math.abs(eye.x+48)<=1.4&&Math.abs(to.x+48)<=1.4&&Math.abs(eye.z)<=12&&Math.abs(to.z)<=12;
+    if(bridgeLane||(activeMapTunnelAt(eye.x,eye.z)&&activeMapTunnelAt(to.x,to.z)))return to;
+    return moveWithAabbCollisions(eye,delta,collisionBoxes,.36,1.72,.10,collisionIndex);
+  }
+};
+function updateStage1Player(dt){
+  const eye=camera.position;
+  // камеру переставили извне (спавн, свободная камера, QA) — начинаем с новой точки
+  if(!(Math.hypot(eye.x-motorEye.x,eye.y-motorEye.y,eye.z-motorEye.z)<.01))motor.reset(eye.x,eye.y-1.72,eye.z);
+  const forward=(state.keys.has('KeyW')?1:0)-(state.keys.has('KeyS')?1:0)-state.joy.y-state.gamepadMove.y;
+  const strafe=(state.keys.has('KeyD')?1:0)-(state.keys.has('KeyA')?1:0)+state.joy.x+state.gamepadMove.x;
+  const ahead=cameraForwardOnMap(),side={x:ahead.z,z:-ahead.x};
+  const wish={x:ahead.x*forward+side.x*strafe,z:ahead.z*forward+side.z*strafe,sprint:state.keys.has('ShiftLeft')||state.keys.has('ShiftRight')};
+  const before={x:motor.state.x,z:motor.state.z};
+  motorFrame=motor.update(dt,wish,stage1World);
+  const body=motor.state;
+  body.x=Math.max(-74,Math.min(74,body.x));body.z=Math.max(-148,Math.min(148,body.z));
+  eye.x=motorEye.x=body.x;eye.y=motorEye.y=motorFrame.eyeY;eye.z=motorEye.z=body.z;
+  state.jumpVelocity=motorFrame.grounded?0:(motorFrame.vy||-.001);state.jumpGroundY=motorFrame.feet+1.72;
+  updatePlayerToxicWaterExposure(dt);
+  state.lastMove={requested:{x:+wish.x.toFixed(4),z:+wish.z.toFixed(4)},actual:{x:+(body.x-before.x).toFixed(4),z:+(body.z-before.z).toFixed(4)},blockedX:motorFrame.blocked,blockedZ:motorFrame.blocked,blockedBy:[]};
+  if(motorFrame.blocked&&!state.lastMoveWasBlocked)gameLogEvent('player-collision',state.lastMove);
+  state.lastMoveWasBlocked=motorFrame.blocked;
+  if(state.playerHitbox)state.playerHitbox.position.copyFrom(eye).addInPlace(new BABYLON.Vector3(0,-.38,0));
 }
 async function restoreFullscreenLandscapeAfterReport(){
   if(!mobile)return;
@@ -2441,9 +2488,10 @@ async function boot() {
       const now=performance.now(),rawDt=Math.max(0,(now-last)/1000),dt=Math.min(.05,rawDt);last=now;
       if(state.started&&BOT_SYSTEM_ENABLED)sampleBotWalkLocations(now);
       const updateStarted=performance.now();
+      syncStage1Weapon();
       pollGamepadInput(dt);
       if(state.started) {
-        updatePlayer(dt);weaponViewmodel?.update(dt,Math.max(Math.hypot(state.joy.x,state.joy.y),Math.hypot(state.gamepadMove.x,state.gamepadMove.y),state.keys.has('KeyW')||state.keys.has('KeyA')||state.keys.has('KeyS')||state.keys.has('KeyD')?1:0,(state.keys.has('ShiftLeft')||state.keys.has('ShiftRight'))?1.25:0));resolvePlayerMeleeImpact();updateBulletPhysics(dt);if(BOT_SYSTEM_ENABLED){updateBotMotion(dt);updateAimAssist(dt);state.aiAccumulator+=dt;state.roundTime-=dt;}state.simTime+=dt;
+        updatePlayer(dt);weaponViewmodel?.update(dt,Math.max(Math.hypot(state.joy.x,state.joy.y),Math.hypot(state.gamepadMove.x,state.gamepadMove.y),state.keys.has('KeyW')||state.keys.has('KeyA')||state.keys.has('KeyS')||state.keys.has('KeyD')?1:0,(state.keys.has('ShiftLeft')||state.keys.has('ShiftRight'))?1.25:0));resolvePlayerMeleeImpact();updateBulletPhysics(dt);if(ak74Viewmodel)ak74Viewmodel.update(dt,{speed:motorFrame.speed,grounded:motorFrame.grounded,vy:motorFrame.vy,dip:motorFrame.offset});if(BOT_SYSTEM_ENABLED){updateBotMotion(dt);updateAimAssist(dt);state.aiAccumulator+=dt;state.roundTime-=dt;}state.simTime+=dt;
         if(!MAP_EDIT_MODE&&state.firing&&now-state.lastShot>=105)fire();
         if(now-state.lastHud>=250){
           $('timer').textContent=String(Math.max(0,Math.ceil(state.roundTime/60))).padStart(2,'0')+':'+String(Math.max(0,Math.ceil(state.roundTime%60))).padStart(2,'0');

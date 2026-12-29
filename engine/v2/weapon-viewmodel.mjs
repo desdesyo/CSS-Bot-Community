@@ -1,4 +1,5 @@
 import { createMP5A3R4Meshes } from './worldforge-mp5a3-r4.mjs?v=20261202-mp5a3-r4';
+import { createMuzzleFlash } from './weapon-effects.mjs';
 // First-person weapon viewmodel for SOLO Engine V2 (Babylon.js).
 // Procedural, self-contained asset: no external model downloads or texture requests.
 export function createWeaponViewmodel(B, scene, camera, mobile = false) {
@@ -375,8 +376,8 @@ export function createWeaponViewmodel(B, scene, camera, mobile = false) {
   box('front sling QD',rifle,[0,.06,.39],[.09,.025,.025],m.metalDark);
   box('rear sling QD',rifle,[0,.035,.46],[.07,.018,.025],m.metalDark);
 
-  const muzzleFlash = sphere('rifle-muzzle-flash', rifle, [0,.018,-.84], [.18,.15,.26], m.flash, 8);
-  muzzleFlash.isVisible = false;
+  const muzzleFlash = createMuzzleFlash(B,scene,'rifle-muzzle-flash');
+  muzzleFlash.parent=rifle;muzzleFlash.position.set(0,.018,-.84);muzzleFlash.rotation.y=Math.PI;
 
   // MP5 R4 is the default rifle viewmodel. Keep the previous M4 assembly intact
   // but disabled as a reversible fallback; the accepted R4 geometry is not rebuilt
@@ -394,9 +395,9 @@ export function createWeaponViewmodel(B, scene, camera, mobile = false) {
     if(/^magazine(?:-|$)/.test(mesh.name))mesh.parent=mp5MagazinePivot;
   }
   mp5MagazinePivot.setEnabled(true);
-  muzzleFlash.parent=mp5;
+  muzzleFlash.parent=mp5;muzzleFlash.rotation.y=0;
   muzzleFlash.position.set(0,.14,.49);
-  muzzleFlash.scaling.set(.12,.12,.20);
+  muzzleFlash.scaling.set(.9,.9,.9);
   // Detailed compact 9mm service pistol: frame, moving slide, controls and magazine.
   const pistol = node('9mm-service-pistol');
   pistol.rotation.y=Math.PI;
@@ -460,7 +461,7 @@ export function createWeaponViewmodel(B, scene, camera, mobile = false) {
   cylinder('pistol trigger-guard left rail',pistolFrame,[-.02,-.125,.045],[-.02,-.184,.045],.008,.008,m.metalDark,12);
   cylinder('pistol trigger-guard right rail',pistolFrame,[.05,-.125,.045],[.05,-.184,.045],.008,.008,m.metalDark,12);
   cylinder('pistol trigger-guard lower bow',pistolFrame,[-.02,-.184,.045],[.05,-.184,.045],.008,.008,m.metalDark,12);
-  const pistolFlash=sphere('pistol-muzzle-flash',pistol,[.015,.002,-.30],[.10,.09,.16],m.flash,8);
+  const pistolFlash=createMuzzleFlash(B,scene,'pistol-muzzle-flash');pistolFlash.parent=pistol;pistolFlash.position.set(.015,.002,-.30);pistolFlash.rotation.y=Math.PI;pistolFlash.scaling.set(.6,.6,.6);
   pistolFlash.isVisible=false;
 
   // Full-tang tactical knife with guard, textured scales, pommel and faceted point.
