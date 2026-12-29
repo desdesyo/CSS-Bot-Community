@@ -7,6 +7,7 @@
 <script type="module">
 import {buildTerrain,buildRiver} from './poison-river-stage1.mjs';
 import {buildCrossings} from './poison-river-crossings.mjs';
+import {buildTactics} from './poison-river-tactics-view.mjs';
 import * as L from './poison-river-layout.mjs';
 const B=window.BABYLON,canvas=document.getElementById('view');
 const engine=new B.Engine(canvas,true,{preserveDrawingBuffer:true});
@@ -18,7 +19,8 @@ const view=new URLSearchParams(location.search).get('view')||'iso';
 const eye=(u,v,h,tu,tv,th=1)=>{const a=L.planToWorld(u,v),b=L.planToWorld(tu,tv);
   const c=new B.FreeCamera('eye',new B.Vector3(a.x,L.walkHeight(a.x,a.z)+h,a.z),scene);c.setTarget(new B.Vector3(b.x,th,b.z));c.fov=1.05;c.minZ=.2;return c;};
 let camera;
-if(view==='top'){camera=new B.FreeCamera('top',new B.Vector3(0,400,0),scene);camera.rotation.set(Math.PI/2,0,0);camera.mode=B.Camera.ORTHOGRAPHIC_CAMERA;
+buildTactics(B,scene,{overlay:view==='routes'});
+if(view==='top'||view==='routes'){camera=new B.FreeCamera('top',new B.Vector3(0,400,0),scene);camera.rotation.set(Math.PI/2,0,0);camera.mode=B.Camera.ORTHOGRAPHIC_CAMERA;
   const h=316,w=h*canvas.clientWidth/canvas.clientHeight;Object.assign(camera,{orthoLeft:-w/2,orthoRight:w/2,orthoTop:h/2,orthoBottom:-h/2});}
 else if(view==='mid')camera=eye(522,870,1.7,522,1010,0);
 else if(view==='bridge')camera=eye(215,900,4,180,1010,0);
@@ -28,6 +30,8 @@ else if(view==='bridgeSide')camera=eye(135,1000,2.1,180,1000,-.35);
 else if(view==='cubesSouth')camera=eye(522,920,3.3,522,1000,.35);
 else if(view==='cubesNorth')camera=eye(522,1080,3.3,522,1000,.35);
 else if(view==='tunnelInside')camera=eye(852,975,1.7,852,1100,1.6);
+else if(view==='awpT')camera=eye(150,150,1.7,755,278,1.2);
+else if(view==='siteA')camera=eye(880,520,9,755,278,1);
 else if(view==='lab')camera=eye(560,430,6,755,280,2);
 else if(view==='tunnel')camera=eye(800,890,3,855,1020,1);
 else if(view==='tunnelSouth')camera=eye(851,915,1.7,851,1000,1.6);
