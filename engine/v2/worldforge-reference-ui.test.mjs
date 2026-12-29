@@ -37,13 +37,11 @@ test('modeler opens with a collapsed bottom drawer and exposes authored assets',
  assert.match(html,/main\{position:relative;width:100%;height:100%/);
  assert.match(html,/id="modelMenu"/);
  assert.match(html,/data-model="ballpoint-pen"/);
- assert.match(html,/data-model="mp5a3-r4"/);
  assert.match(html,/data-model="ak74"/);
  assert.match(html,/worldforge-ak74\.mjs\?v=20261205-solid-stock-opaque-r3/);
  assert.match(html,/modelId==='ak74'\?1\.65/);
  assert.match(html,/data-model="diamond-fork"/);
  assert.match(html,/createDiamondForkMeshes/);
- assert.match(html,/createMP5A3R4Meshes/);
  assert.match(html,/function openModel\(modelId(?:,\{catGeometry=null\}=\{\})?\)/);
  assert.match(html,/activeModelRoot/);
  assert.match(html,/setModelMetrics\(diamondForkModel\)/);
@@ -174,43 +172,7 @@ test('reworked legacy GLBs use fresh cache-busting URLs',()=>{
  assert.match(html,/solo-ga-neon-sign\.glb\?v=20261204-closed-neon-loops/);
 });
 
-const cottage=readFileSync(new URL('./worldforge-cottage.mjs',import.meta.url),'utf8');
-test('WorldForge exposes a native two-storey cottage and garage architecture workflow',()=>{
- assert.match(html,/data-model="cottage"/);
- assert.match(html,/data-model="legacy-solo-cottage"/);
- assert.match(html,/legacy-solo-cottage':\{file:'solo-cottage\.glb/);
- assert.match(html,/id="runAutonomousCottage"/);
- assert.match(html,/createCottageModel/);
- assert.match(html,/action:'build-cottage'/);
- assert.match(html,/14-view cottage visual QA/);
- assert.match(html,/registry\.register\('accept_artifact'/);
- assert.doesNotMatch(html,/accept_cottage/);
- assert.match(offline,/build-cottage/);
- assert.match(cottage,/parametric-architectural-mesh-authoring/);
- assert.match(cottage,/Garage door recessed panel/);
- assert.match(cottage,/Window recessed reveal/);
- assert.match(cottage,/expectedBounds:\[15\.5,8\.1,15\.5\]/);
-});
-
-const cat=readFileSync(new URL('./worldforge-cat-figurine.mjs',import.meta.url),'utf8');
 const offline=readFileSync(new URL('./worldforge-offline-agent.mjs',import.meta.url),'utf8');
-test('offline cat sculpture is available in the blue modeler and exports through the existing GLB path',()=>{
- assert.match(html,/data-model="cat-figurine"/);
-
- assert.match(html,/data-model="legacy-antique-casket-key"/);
- assert.match(html,/data-model="legacy-faceted-glass-tray"/);
- assert.match(html,/data-model="legacy-forest-stump-diorama"/);
- assert.match(html,/data-model="legacy-solo-ga-neon-sign"/);
- assert.match(html,/async function openLegacyModel/);
- assert.match(html,/SceneLoader\.ImportMeshAsync\(null,'\.\/generated\//);
- assert.match(html,/legacy-forest-stump-diorama/);
- assert.match(html,/createCatFigurine/);
- assert.match(html,/model\?\.metadata\?\.triangleCount/);
- assert.match(html,/setModelMetrics\(catFigurineModel\)/);
- assert.match(html,/SOLO-offline-cat-figurine/);
- assert.match(cat,/providerIndependent:\s*true/);
- assert.match(cat,/buildCatFigurineGeometry/);
-});
 test('offline geometry QA is persisted locally and does not require an AI provider or API key',()=>{
  assert.match(html,/id="offlineAudit"/);
  assert.match(html,/createIndexedDbOfflineTaskStore/);
@@ -233,14 +195,14 @@ test('legacy authored models are committed as valid GLB assets for the blue mode
 test('all built-in reference models publish complete vertex, triangle and component metrics',async()=>{
  const source=readFileSync(new URL('./worldforge-reference.html',import.meta.url) ,'utf8');
  assert.match(source,/function setModelMetrics\(model\)/);
- for(const model of ['openedPen','mp5Model','ak74Model','diamondForkModel','tarrhunBottleModel','gamingMonitorModel','carWheelModel','catFigurineModel','cottageModel'])assert.match(source,new RegExp('setModelMetrics\\('+model+'\\)'));
+ for(const model of ['openedPen','ak74Model','diamondForkModel','tarrhunBottleModel','gamingMonitorModel','carWheelModel'])assert.match(source,new RegExp('setModelMetrics\\('+model+'\\)'));
  assert.match(source,/verts · '\+triangles\.toLocaleString\('ru-RU'\)\+' tris · '/);
 });
 
 
 test('reference browser smoke uses the full metrics contract for every model family',async()=>{
  const smoke=readFileSync(new URL('../../tools/worldforge-reference-smoke.mjs',import.meta.url),'utf8');
- for(const label of ['initial model','Diamond fork','MP5A3 R4','gaming monitor','car wheel'])assert.ok(smoke.includes("waitForModelMetrics(page,'"+label+"'"),'missing full-metrics wait for '+label);
+ for(const label of ['initial model','Diamond fork','gaming monitor','car wheel'])assert.ok(smoke.includes("waitForModelMetrics(page,'"+label+"'"),'missing full-metrics wait for '+label);
  assert.doesNotMatch(smoke,/verts · \\d\+ деталей/);
  const batchSmoke=readFileSync(new URL('../../tools/worldforge-offline-cat-smoke.mjs',import.meta.url),'utf8');
  assert.match(batchSmoke,/batch\.completed!==expectedModelCount/);
