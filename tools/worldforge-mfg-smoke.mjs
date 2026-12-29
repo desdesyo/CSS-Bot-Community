@@ -85,7 +85,7 @@ try{
  await mfgPage.waitForFunction(()=>Boolean(window.__WORLDFORGE_MFG_EVIDENCE__?.pbrAudit),undefined,{timeout:15000});
  const pbrAudit=await mfgPage.evaluate(()=>window.__WORLDFORGE_MFG_EVIDENCE__.pbrAudit);
  assert.ok(pbrAudit.materialCount>0,'MFG PBR inspection must inspect actual materials');
- await mfgPage.screenshot({path:'artifacts/worldforge-reference-audit/ak74-mfg-workbench.png'});
+ await mfgPage.screenshot({path:'artifacts/worldforge-mfg-audit/ak74-mfg-workbench.png'});
  await mfgPage.close();
  assert.deepEqual(errors,[],'MFG browser errors: '+errors.join(' | '));
  console.log(JSON.stringify({ok:true,model:'AK-74',mfg:true,browserErrors:errors},null,2));
