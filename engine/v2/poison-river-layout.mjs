@@ -81,7 +81,7 @@ export function terrainHeight(x,z){
 export function renderTerrainHeight(x,z){
   const t=CROSSINGS.tunnel,tx=crossingX(t);
   // обрыв выемки (2,64…2,68 м) прячется внутри стен тоннеля (2,49…2,83 м)
-  if(Math.abs(x-tx)<=t.halfWidthM+.14&&z>=t.z0&&z<=t.z1)return -.26;
+  if(Math.abs(x-tx)<=t.halfWidthM+.16&&z>=t.z0&&z<=t.z1)return -.26;
   return terrainHeight(x,z);
 }
 /** Высота пола для игрока: настил моста, пол тоннеля и крышки кубов лежат на Z=0. */

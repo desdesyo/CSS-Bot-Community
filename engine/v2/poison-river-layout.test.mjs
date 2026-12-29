@@ -91,3 +91,7 @@ test('все четыре химических куба имеют верхню�
     assert.equal(L.walkHeight(c.x+c.size*.49,c.z),c.top,'куб '+i+' край');
   }
 });
+test('на краю выемки (2,64 м) подложка опущена, чтобы земля не лезла в тоннель',()=>{
+  const tx=L.planToWorld(L.CROSSINGS.tunnel.u,1000).x;
+  for(const d of [-2.64,2.64])for(const z of [-8,0,8])assert.equal(L.renderTerrainHeight(tx+d,z),-.26);
+});
