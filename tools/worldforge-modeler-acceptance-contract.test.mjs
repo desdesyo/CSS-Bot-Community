@@ -5,6 +5,7 @@ import {planWorldForgeProduction,getWorldForgeSpecialists} from '../engine/v2/wo
 
 const root=new URL('../',import.meta.url);
 const referencePage=readFileSync(new URL('engine/v2/worldforge-reference.html',root),'utf8');
+const ak74Preview=readFileSync(new URL('engine/v2/worldforge-ak74-preview.html',root),'utf8');
 const multiViewPage=readFileSync(new URL('engine/v2/worldforge-multiview.html',root),'utf8');
 const worldforgePage=readFileSync(new URL('engine/v2/worldforge.html',root),'utf8');
 const uvBaker=readFileSync(new URL('engine/v2/worldforge-uv-baker.mjs',root),'utf8');
