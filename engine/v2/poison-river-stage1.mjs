@@ -26,8 +26,12 @@ export function buildTerrain(B,scene,{step=.75,margin=12}={}){
     if(L.trailDistance(x,z)<2.4)c=[.40,.30,.18];           // грунтовая тропа
     if(Object.keys(L.ZONES).some(n=>L.zoneDistance(n,x,z)<.5))c=[.38,.36,.31]; // площадка объекта
     if(y<-.25&&Math.abs(z-L.riverCentreZ(x))<L.riverHalfWidth(x)+1)c=[.24,.21,.12];                             // мокрое русло
-    if(y>.9&&L.zoneDistance('A',x,z)>L.HEIGHTS.laboratoryRampM)c=[.27,.27,.19]; // склон холма
-    if(L.mountainHeight(x,z)>1.2||(y<-1.2&&y>L.bedHeight(x)+.2))c=[.33,.31,.27]; // скала горы и стенок ущелья
+    const inGorge=Math.abs(z-L.riverCentreZ(x))<L.riverHalfWidth(x)&&x<L.RIVER.endX;
+    if(L.mountainHeight(x,z)>1.2||(inGorge&&y<-1.2&&y>L.bedHeight(x)+.2)){
+      // склон: скальные выходы, осыпи и пятна земли с мхом
+      const n=L.fbm(x*2.1+y*1.7,z*2.1),strata=.5+.5*Math.sin(y*2.4+n*5);
+      c=n>.6?[.23,.27,.15]:n<.36?[.36,.29,.20]:[.29+.08*strata,.28+.07*strata,.25+.06*strata];
+    }
     const lin=v=>Math.pow(v*grain,1.8); // PBR ждёт линейный цвет
     colors.push(lin(c[0]),lin(c[1]),lin(c[2]),1);
   }

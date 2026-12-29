@@ -39,7 +39,9 @@ export const CROSSINGS=Object.freeze({
 export const LANDMARKS=Object.freeze({ruins:[397, 1227],residential:[665, 885],ridge:[[635, 1050],[988, 1304]]});
 /** Профиль преграды по 04.12: гора справа → снижение к ровному MID → спуск в ущелье слева. Высоты — выбор Claude. */
 export const RIVER=Object.freeze({bedHalfWidthM:4.6,rimHalfWidthM:5.6,gorgeRimHalfWidthM:9,bedY:-2.6,waterAboveBedM:1.9,gorgeDepthM:8,endX:40});
-export const HEIGHTS=Object.freeze({laboratoryRiseM:2.5,laboratoryRampM:12,mountainM:12,mountainFromX:12,mountainFaceM:5});
+export const HEIGHTS=Object.freeze({mountainM:12,mountainFromX:12,mountainFaceM:5});
+/** Отметки площадок (прямые уточнения пользователя), MID = 0. */
+export const ELEVATIONS=Object.freeze({MID:0,T:-10,CT:10,A:10,B:-10});
 export const BOUNDS=Object.freeze({halfX:75,halfZ:150});
 
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -61,6 +63,23 @@ export function zoneDistance(name,x,z){
 }
 const crossingX=c=>planToWorld(c.u,1000).x;
 const nearestCrossing=x=>Math.min(...Object.values(CROSSINGS).map(c=>Math.abs(x-crossingX(c))));
+const hash=(i,j)=>{const n=Math.sin(i*127.1+j*311.7)*43758.5453;return n-Math.floor(n);};
+function valueNoise(x,z){
+  const i=Math.floor(x),j=Math.floor(z),a=smooth(x-i),b=smooth(z-j);
+  return lerp(lerp(hash(i,j),hash(i+1,j),a),lerp(hash(i,j+1),hash(i+1,j+1),a),b);
+}
+/** Многомасштабный шум 0…1: крупные плечи, средние уступы, мелкая скальная неровность. */
+export const fbm=(x,z)=>.55*valueNoise(x/13,z/13)+.3*valueNoise(x/5.5,z/5.5)+.15*valueNoise(x/2.3,z/2.3);
+/** Общий подъём местности: у переправ 0, влево к T и B −10 м, вправо к A и CT +10 м. */
+export function baseHeight(x,z){
+  // ровный уклон (без S-образного перегиба), чтобы AWP-линии не перекрывались горбом
+  const side=-10+20*clamp((x+(z<0?45:15))/(z<0?72:70),0,1);
+  return side*smooth((Math.abs(z)-18)/72);
+}
+const zoneCentre=n=>{const r=ZONES[n];return planToWorld((r.u0+r.u1)/2,(r.v0+r.v1)/2);};
+const edgeToward=(n,m)=>{const a=zoneCentre(n),b=zoneCentre(m),d=Math.hypot(b.x-a.x,b.z-a.z);return{x:a.x+(b.x-a.x)/d*18,z:a.z+(b.z-a.z)/d*18};};
+/** Только две заданные AWP-линии; рельеф под ними ровный, без горба. */
+export const AWP_LINES=Object.freeze({'T-A':[edgeToward('T','A'),edgeToward('A','T')],'CT-B':[edgeToward('CT','B'),edgeToward('B','CT')]});
 /** Осевая линия реки: лёгкий изгиб, у переправ — строго на MID. */
 export const riverCentreZ=x=>1.4*Math.sin(x/11)*smooth((nearestCrossing(x)-4)/8);
 /** 0 на MID и правее, 1 на полной глубине ущелья слева. */
@@ -73,26 +92,45 @@ const tunnelX=()=>crossingX(CROSSINGS.tunnel);
 export const mountainCrest=x=>HEIGHTS.mountainM*smooth((x-HEIGHTS.mountainFromX)/(tunnelX()-6-HEIGHTS.mountainFromX));
 /** Высота массива горы без выемки тоннеля (нужна и для «крышки» над сводом). */
 export function mountainHeight(x,z){
-  const t=CROSSINGS.tunnel,outside=Math.max(t.z0-z,0,z-t.z1);
+  const t=CROSSINGS.tunnel,outside=Math.max(t.z0-z,0,z-t.z1),crest=mountainCrest(x);
+  if(crest<=0)return 0;
   // перед порталами — ровная выемка шириной 8 м
   if(outside>0&&Math.abs(x-tunnelX())<4)return 0;
-  const face=1-smooth(outside/HEIGHTS.mountainFaceM),rough=1+.07*Math.sin(x*.55+z*.31)*Math.cos(z*.47);
-  return mountainCrest(x)*face*(outside>0?rough:1);
+  // плечи и отроги: ширина склона меняется от места к месту, поверх — ложбины и скальные выходы
+  const width=HEIGHTS.mountainFaceM*(.7+1.6*valueNoise(x/8.5,z>4?7.3:2.1));
+  if(outside>=width)return 0;
+  const q=outside/width,face=(1-smooth(q))*.6+(1-q)*.4;
+  const summit=Math.max(0,1-Math.abs(z-(3+5*Math.sin(x/17)))/15);
+  const relief=.78+.2*summit+.34*(fbm(x+40,z+11)-.35);
+  const gully=1-.3*Math.max(0,Math.sin(x*.47+2.3*valueNoise(x/6,z/6)))*Math.sin(Math.PI*q);
+  return Math.max(0,crest*face*relief*gully);
 }
 export const inTunnelCut=(x,z,extra=0)=>Math.abs(x-tunnelX())<=CROSSINGS.tunnel.halfWidthM+extra&&z>=CROSSINGS.tunnel.z0&&z<=CROSSINGS.tunnel.z1;
 
 export function terrainHeight(x,z){
   if(inTunnelCut(x,z))return 0;
   const flat=Math.min(...Object.keys(ZONES).map(n=>zoneDistance(n,x,z)));
-  let h=(.16*Math.sin(x*.11+z*.047)+.12*Math.cos(z*.093-x*.061))*smooth(flat/8);
-  h=lerp(HEIGHTS.laboratoryRiseM,h,smooth((zoneDistance('A',x,z)-1)/HEIGHTS.laboratoryRampM));
+  let h=baseHeight(x,z)+(.16*Math.sin(x*.11+z*.047)+.12*Math.cos(z*.093-x*.061))*smooth(flat/8);
   // Гряда «гора» с листа 06.12: от середины к правому краю.
   const [r0,r1]=LANDMARKS.ridge.map(p=>planToWorld(...p)),ridge=segmentDistance(x,z,r0.x,r0.z,r1.x,r1.z);
-  const crest=2.4*smooth(ridge.t/.35)*(1-smooth((ridge.distance-2)/7))*smooth((trailDistance(x,z)-2.5)/4);
-  if(crest>.001)h=Math.max(h,crest);
+  h+=2.4*smooth(ridge.t/.35)*(1-smooth((ridge.distance-2)/7))*smooth((trailDistance(x,z)-2.5)/4)*(.6+.8*fbm(x,z));
+  // Площадки спавнов и целей лежат точно на заданных отметках.
+  for(const name of Object.keys(ZONES)){
+    const dz=zoneDistance(name,x,z);if(dz<12)h=lerp(ELEVATIONS[name],h,smooth((dz-.5)/11.5));
+  }
+  for(const [name,[a,b]] of Object.entries(AWP_LINES)){
+    const hit=segmentDistance(x,z,a.x,a.z,b.x,b.z),[from,to]=name.split('-');
+    if(hit.distance<10)h=lerp(lerp(ELEVATIONS[from],ELEVATIONS[to],hit.t),h,smooth((hit.distance-1.5)/8.5));
+  }
   const d=Math.abs(z-riverCentreZ(x)),half=riverHalfWidth(x);
   // Правее endX река уходит под гору.
-  if(x<RIVER.endX&&d<half)h=lerp(bedHeight(x),h,smooth((d-RIVER.bedHalfWidthM)/(half-RIVER.bedHalfWidthM)));
+  if(x<RIVER.endX&&d<half){
+    // неровный борт: уступы и осыпи только внутрь русла, у моста — ровно
+    const wild=gorgeFactor(x)*smooth((Math.abs(x-crossingX(CROSSINGS.bridge))-3)/5);
+    let q=clamp((d+1.4*wild*fbm(x*1.7,z*1.7)-RIVER.bedHalfWidthM)/(half-RIVER.bedHalfWidthM),0,1);
+    q=smooth(q)+.07*wild*Math.sin(q*Math.PI*4);
+    h=lerp(bedHeight(x),h,clamp(q,0,1));
+  }
   const m=mountainHeight(x,z);
   if(x>=RIVER.endX)return m>.001?Math.max(h,m):h;
   return m>.001&&d>=half?Math.max(h,m):h;

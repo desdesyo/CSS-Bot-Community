@@ -29,7 +29,7 @@ test('спавны: по 6 мест, на ровной земле своей б�
   for(const team of ['T','CT']){
     assert.equal(T.SPAWNS[team].length,6);
     T.SPAWNS[team].forEach((p,i)=>{
-      assert.equal(L.zoneDistance(team,p.x,p.z),0);assert.equal(L.terrainHeight(p.x,p.z),0);
+      assert.equal(L.zoneDistance(team,p.x,p.z),0);assert.equal(L.terrainHeight(p.x,p.z),L.ELEVATIONS[team]);
       T.SPAWNS[team].slice(i+1).forEach(q=>assert.ok(Math.hypot(p.x-q.x,p.z-q.z)>1.5));
     });
   }

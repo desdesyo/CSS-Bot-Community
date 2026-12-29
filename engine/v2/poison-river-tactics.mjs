@@ -69,9 +69,7 @@ export const ROUTES=Object.freeze({
   'T-B-cubes':findRoute('T','B',['cubes'])
 });
 
-/** Только две заданные AWP-линии. Лес на этапе 5 обязан оставить их свободными. */
-const edgeToward=(n,m)=>{const a=centre(n),b=centre(m),d=Math.hypot(b.x-a.x,b.z-a.z);return{x:a.x+(b.x-a.x)/d*13,z:a.z+(b.z-a.z)/d*13};};
-export const AWP_LINES=Object.freeze({'T-A':[edgeToward('T','A'),edgeToward('A','T')],'CT-B':[edgeToward('CT','B'),edgeToward('B','CT')]});
+export const AWP_LINES=L.AWP_LINES;
 
 // ── укрытия ──────────────────────────────────────────────────────────────────
 const clearOfAwp=p=>Object.values(AWP_LINES).every(([a,b])=>L.segmentDistance(p.x,p.z,a.x,a.z,b.x,b.z).distance>1.6);

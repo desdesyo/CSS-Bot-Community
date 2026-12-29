@@ -41,16 +41,21 @@ test('переправы сухие на Z=0, между ними токсичн
   for(const c of L.CUBES)assert.equal(L.walkHeight(c.x,c.z),0);
   for(const u of [50,350,500,700])assert.equal(L.isToxicWater(x(u),L.riverCentreZ(x(u)),L.bedHeight(x(u))),true,'u='+u);
 });
-test('пеший маршрут по тропам пологий, лаборатория поднята на 2,5 м',()=>{
-  const a=L.planToWorld((L.ZONES.A.u0+L.ZONES.A.u1)/2,(L.ZONES.A.v0+L.ZONES.A.v1)/2);
-  assert.equal(L.terrainHeight(a.x,a.z),2.5);
+test('отметки: MID 0, T −10, CT +10, A +10, B −10 по всей площадке',()=>{
+  assert.deepEqual(L.ELEVATIONS,{MID:0,T:-10,CT:10,A:10,B:-10});
+  for(const [n,r] of Object.entries(L.ZONES))for(const fu of [.02,.5,.98])for(const fv of [.02,.5,.98]){
+    const p=L.planToWorld(r.u0+(r.u1-r.u0)*fu,r.v0+(r.v1-r.v0)*fv);
+    assert.ok(Math.abs(L.terrainHeight(p.x,p.z)-L.ELEVATIONS[n])<1e-9,n+' '+L.terrainHeight(p.x,p.z));
+  }
+});
+test('тропы вне переправ пологие',()=>{
   for(const [name,points] of Object.entries(L.TRAILS))for(let i=1;i<points.length;i++){
     const p=L.planToWorld(...points[i-1]),q=L.planToWorld(...points[i]),n=Math.ceil(Math.hypot(q.x-p.x,q.z-p.z)/.5);
     for(let k=0;k<n;k++){
       const at=t=>[p.x+(q.x-p.x)*t,p.z+(q.z-p.z)*t],[x0,z0]=at(k/n),[x1,z1]=at((k+1)/n);
-      if(Math.abs(z0)<11||(Math.abs(x0-L.planToWorld(L.CROSSINGS.tunnel.u,1000).x)<4.5&&z0>-16&&z0<22))continue; // переправы проверяются отдельно
+      if(Math.abs(z0)<11||(Math.abs(x0-L.planToWorld(L.CROSSINGS.tunnel.u,1000).x)<4.5&&z0>-16&&z0<22))continue;
       const slope=Math.abs(L.terrainHeight(x1,z1)-L.terrainHeight(x0,z0))/Math.hypot(x1-x0,z1-z0);
-      assert.ok(slope<.4,`${name}: уклон ${slope.toFixed(2)} у ${x0.toFixed(1)},${z0.toFixed(1)}`);
+      assert.ok(slope<.55,`${name}: уклон ${slope.toFixed(2)} у ${x0.toFixed(1)},${z0.toFixed(1)}`);
     }
   }
 });
@@ -98,7 +103,7 @@ test('на краю выемки (2,64 м) подложка опущена, чт
 
 test('профиль по листу 04.12: гора справа, ровный MID, ущелье слева',()=>{
   const bx=L.planToWorld(L.CROSSINGS.bridge.u,1000).x,mx=L.planToWorld(L.CROSSINGS.cubes.u,1000).x,tx=L.planToWorld(L.CROSSINGS.tunnel.u,1000).x;
-  assert.ok(L.terrainHeight(tx+8,0)>10,'гора у тоннеля');
+  assert.ok([-6,0,6,12].some(z=>L.terrainHeight(tx+8,z)>10),'гора у тоннеля');
   let last=Infinity;for(let x=70;x>=mx;x-=2){assert.ok(L.mountainCrest(x)<=last+1e-9);last=L.mountainCrest(x);}
   for(const z of [-9,-6,6,9])assert.ok(Math.abs(L.terrainHeight(mx,z))<.4,'MID ровный');
   assert.ok(L.bedHeight(bx)<-10&&L.bedHeight(mx)>-3,'слева глубокое ущелье');

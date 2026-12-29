@@ -15,6 +15,6 @@ export function buildTactics(B,scene,{overlay=false}={}){
   Object.entries(colours).forEach(([name,rgb],i)=>line(name,T.ROUTES[name].points,rgb,.6+i*.1,.7));
   for(const [name,points] of Object.entries(T.AWP_LINES))line('AWP '+name,points,[1,1,1],4,.45);
   for(const [team,rgb] of [['T',[1,.1,.1]],['CT',[.1,.3,1]]])T.SPAWNS[team].forEach((p,i)=>{
-    const post=B.MeshBuilder.CreateCylinder('spawn '+team+i,{diameter:1.6,height:2},scene);post.position.set(p.x,1,p.z);post.material=flat('spawn '+team+i,rgb,true);
+    const post=B.MeshBuilder.CreateCylinder('spawn '+team+i,{diameter:1.6,height:2},scene);post.position.set(p.x,L.terrainHeight(p.x,p.z)+1,p.z);post.material=flat('spawn '+team+i,rgb,true);
   });
 }
