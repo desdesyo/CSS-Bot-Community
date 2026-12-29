@@ -14,11 +14,12 @@ Claude must execute the stages in this order. It may not reorder, merge, skip or
 
 Tasks:
 1. Confirm the current main and TSBO branch heads and capture them in the report.
-2. Build the current C++17 core with CMake and run both existing CTest targets.
-3. Record warnings, test results and exact compiler/toolchain.
-4. Add a branch/PR CI path for the TSBO implementation branch. Preserve existing main/sdK-foundation behaviour; do not broaden triggers to unrelated workflows.
-5. Add a small deterministic test harness utility for fixed match/bot/round seeds.
-6. Do not modify gameplay logic in this stage.
+2. Read the ChatGPT baseline audit, including open PR #1 (v34 adapter candidate) and PR #302 (Juggernaut restoration notes). Do not merge either PR or blindly transplant code.
+3. Build the current C++17 core with CMake and run both existing CTest targets.
+4. Record warnings, test results and exact compiler/toolchain.
+5. Add a branch/PR CI path for the TSBO implementation branch. Preserve existing main/sdK-foundation behaviour; do not broaden triggers to unrelated workflows.
+6. Add a small deterministic test harness utility for fixed match/bot/round seeds.
+7. Do not modify gameplay logic in this stage.
 
 Acceptance:
 - clean configure/build;
@@ -201,13 +202,14 @@ Acceptance:
 **Goal:** connect portable core to a verified CS:S v34-compatible game-side environment.
 
 Tasks:
-1. First prove which exact game-side SDK/fork/runtime can build and load against the user's CS:S v34 installation.
-2. Implement the adapter ports defined in TSBO_ENGINEERING_ARCHITECTURE_AND_CONTRACTS.md.
-3. Translate actual Source perception, radio, money, round, death, navigation, entity slots and actions into core contracts.
-4. Implement bot-specific visibility/occlusion and ensure hidden server state is not exposed to AgentBrain.
-5. Implement actual support/Juggernaut spawn, model assignment, owner binding, navigation and lifecycle.
-6. Capture repeatable in-game scenarios and structured logs.
-7. If a compatible v34 game-side integration cannot be proven, stop and report the exact blocker. Do not substitute browser game or read-only LocalCssBridge.
+1. Start from the adapter candidate in PR #1 (fix/core-build-and-v34-plugin), inspect its full diff and pinned SDK rights/build assumptions, and reconcile it with the AgentBrain contracts. Do not cherry-pick or merge the PR wholesale.
+2. First prove which exact game-side SDK/fork/runtime can build and load against the user's CS:S v34 installation.
+3. Implement the adapter ports defined in TSBO_ENGINEERING_ARCHITECTURE_AND_CONTRACTS.md.
+4. Translate actual Source perception, radio, money, round, death, navigation, entity slots and actions into core contracts.
+5. Implement bot-specific visibility/occlusion and ensure hidden server state is not exposed to AgentBrain.
+6. Implement actual support/Juggernaut spawn, model assignment, owner binding, navigation and lifecycle.
+7. Capture repeatable in-game scenarios and structured logs.
+8. If a compatible v34 game-side integration cannot be proven, stop and report the exact blocker. Do not substitute browser game or read-only LocalCssBridge.
 
 Acceptance:
 - adapter compiles and loads in the exact target;
@@ -245,3 +247,10 @@ Acceptance:
 - Report changed paths, commit SHA, tests, build, runtime evidence, known blockers and next stage.
 - Do not mark later stages complete because earlier foundations compile.
 - Claude does not change this backlog. ChatGPT updates it after user direction or evidence review.
+
+
+## Additional mandatory source reuse
+
+- PR #1 is the reviewed candidate for the native v34 adapter. It already contains integration/cssv34/CSSBC_GameAdapter.cpp, native build scripts and a pinned source revision. Stage 9 must reuse/repair this foundation where possible, not create a parallel adapter.
+- PR #302 is the isolated Juggernaut restoration branch. Stage 8 must preserve its separate-module direction and reconcile the documentation with the newer confirmed gates. Do not treat PR #302 as implemented gameplay.
+- The PR #1 build script's catch-and-continue behaviour around CMake/CTest must be fixed before its CI can be trusted as a strict acceptance gate.
