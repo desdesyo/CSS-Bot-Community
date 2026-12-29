@@ -65,7 +65,7 @@ jobs:
         run: node tools/poison-river-stage1-game-smoke.mjs
 
       - name: Capture diagonal Poison River geometry views
-        if: always() && steps.serve.outcome == 'success'
+        if: success() && steps.serve.outcome == 'success'
         run: node tools/poison-river-preview-capture.mjs
 
       - name: Upload browser screenshots and report
