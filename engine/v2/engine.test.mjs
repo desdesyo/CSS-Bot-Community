@@ -1289,7 +1289,7 @@ test('gamepad input is polled every render frame and maps standard axes and butt
 test('WG 2.0 bot mode is selectable, visible and gates bot AI at runtime', async () => {
  const engine=await readFile(new URL('./engine.js',import.meta.url),'utf8');
  const html=await readFile(new URL('./index.html',import.meta.url),'utf8');
- assert.match(engine,/let BOT_SYSTEM_ENABLED=\(\(\)=>\{try\{return localStorage\.getItem\('solo_bots_enabled_v1'\)!=='false'\}catch\{return true\}\}\)\(\)/);
+ assert.match(engine,/let BOT_SYSTEM_ENABLED=POISON_RIVER_STAGE1_MODE\?true:\(\(\)=>\{try\{return localStorage\.getItem\('solo_bots_enabled_v1'\)!=='false'\}catch\{return true\}\}\)\(\)/);
  assert.match(engine,/const BOT_VISUALS_ENABLED=true/);
  assert.match(engine,/async function setBotMode\(enabled\)/);
  assert.match(engine,/if\(state\.started\|\|state\.paused\|\|state\.playerDead\|\|MAP_EDIT_MODE\|\|POISON_RIVER_STAGE1_MODE\)return false/);
@@ -1598,7 +1598,7 @@ test('Poison River runtime and geometry imports bust stale browser caches',async
  assert.match(engine,/faction:z<0\?'T':'CT'/);
  assert.match(engine,/headshot\?100:34/);
  assert.match(engine,/right mountain tunnel/);
- assert.match(index,/engine\.js\?v=20261208-poison-water-runtime-r53/);
+ assert.match(index,/engine\.js\?v=20261229-poison-river-stage1-r2/);
  assert.match(workbench,/poison-river-worldforge\.mjs\?v=blueprint-iteration-01-r7&iteration=01/);
  assert.ok(blueprint.includes('logs/IMG_20261205_193101.jpg'),"the authoritative blueprint register must retain the user's topology reference");
  assert.match(blueprint,/role: 'topology-reference'/);
@@ -1773,7 +1773,7 @@ test('HUD repair r2 keeps the FPS rail, ammo counter and weapon controls in thei
   assert.match(css, /#weaponPrev,#weaponNext\{\s*left:22px!important;\s*bottom:/);
   assert.match(css, /#weaponNext\{left:calc\(22px \+ 118px - 34px\)!important\}/);
   assert.match(html, /hud-v3\.css\?v=20261205-noclip-camera-r1/);
-  assert.match(html, /engine\.js\?v=20261208-poison-water-runtime-r53/);
+  assert.match(html, /engine\.js\?v=20261229-poison-river-stage1-r2/);
 });
 
 
@@ -1923,7 +1923,7 @@ test('Poison River runtime imports the authored jump-link graph used by navigati
  const {POISON_RIVER_JUMP_LINKS,POISON_RIVER_JUMP_PLATFORMS}=await import('./poison-river-worldforge.mjs');
  const mapImport=engine.split('\\n').find(line=>line.includes("from './poison-river-worldforge.mjs?"));
  assert.ok(mapImport?.includes('POISON_RIVER_JUMP_LINKS'),'runtime must import the jump-link graph from the WorldForge Poison River map module');
- assert.match(engine,/jumpLinks:POISON_RIVER_STAGE1_MODE\?\[\]:POISON_RIVER_JUMP_LINKS/);
+ assert.match(engine,/jumpLinks:POISON_RIVER_STAGE1_MODE\?getStage1JumpRoute\(\)\.links:POISON_RIVER_JUMP_LINKS/);
  assert.equal(POISON_RIVER_JUMP_PLATFORMS.length,4);
  assert.equal(POISON_RIVER_JUMP_LINKS.length,5);
  assert.ok(mapImport?.includes('isPoisonRiverWalkableAt'),'runtime must import the Poison River walkability predicate');
@@ -1949,7 +1949,7 @@ test('Claude Stage 1 is wired into the live game with one hostile bot and the au
  assert.ok(Number.isFinite(ctSpawn.x+ctSpawn.y+ctSpawn.z));
  assert.ok(runtime.isStage1Walkable(tSpawn.x,tSpawn.z));
  assert.ok(runtime.isStage1Walkable(ctSpawn.x,ctSpawn.z));
- assert.ok(runtime.findStage1Route('T','CT',['bridge','tunnel','cubes'])?.length>1);
+ assert.ok(runtime.findStage1Route('T','CT',['bridge'])?.length>1);
  const jump=runtime.getStage1JumpRoute();assert.equal(jump.platforms.length,4);assert.equal(jump.links.length,5);assert.ok(runtime.findStage1JumpPadAt(jump.platforms[0].x,jump.platforms[0].z)>=0);
  assert.ok(runtime.isStage1WaterAt(runtime.getStage1WaterProbe().x,runtime.getStage1WaterProbe().z,runtime.getStage1WaterProbe().y));
  assert.equal(typeof ak.createAK74Model,'function');

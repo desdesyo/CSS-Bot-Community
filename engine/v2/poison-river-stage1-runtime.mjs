@@ -13,7 +13,7 @@ export const isStage1Walkable=(x,z)=>L.isWalkableAt(x,z);
 export const isStage1ChannelAt=(x,z)=>x<L.RIVER.endX&&Math.abs(z-L.riverCentreZ(x))<L.riverHalfWidth(x);
 export const isStage1WaterAt=(x,z,footY=0)=>L.isToxicWater(x,z,footY);
 export const isStage1TunnelAt=(x,z)=>L.inTunnelCut(x,z,-.1);
-export function getStage1JumpRoute(){const c=L.CROSSINGS.cubes,x=L.planToWorld(c.u,1000).x,platforms=[...L.CUBES].sort((a,b)=>a.z-b.z).map(p=>({...p,halfWidth:p.size/2,halfDepth:p.size/2})),start={x,z:c.z0-2},end={x,z:c.z1+2},nodes=[start,...platforms,end];return{start,end,platforms,links:nodes.slice(1).map((p,i)=>[nodes[i],p])};}
+export function getStage1JumpRoute(){const c=L.CROSSINGS.cubes,x=L.planToWorld(c.u,1000).x,platforms=[...L.CUBES].sort((a,b)=>a.z-b.z).map(p=>({...p,halfWidth:p.size/2,halfDepth:p.size/2})),start={x,z:c.z0-.5},end={x,z:c.z1+.5},nodes=[start,...platforms,end];return{start,end,platforms,links:nodes.slice(1).map((p,i)=>[nodes[i],p])};}
 export function findStage1JumpPadAt(x,z,margin=.35){if(!Number.isFinite(x+z))return -1;return L.CUBES.findIndex(p=>Math.abs(x-p.x)<=Math.max(.05,p.size/2-margin)&&Math.abs(z-p.z)<=Math.max(.05,p.size/2-margin));}
 export function getStage1WaterProbe(){const x=0,z=L.riverCentreZ(0);return{x,z,y:L.walkHeight(x,z)};}
 export function getStage1BridgeRoute(){const c=L.CROSSINGS.bridge,x=L.planToWorld(c.u,1000).x;return{from:{x,z:c.z0-2},to:{x,z:c.z1+2}};}
