@@ -5,6 +5,10 @@
 **Project:** `desdesyo/CSS-Bot-Community`  
 **Branch:** `claude/tactical-smart-bots-overhaul-blueprint`
 
+**Engineering contract:** [TSBO_ENGINEERING_ARCHITECTURE_AND_CONTRACTS.md](TSBO_ENGINEERING_ARCHITECTURE_AND_CONTRACTS.md)  
+**Fixed implementation sequence:** [TSBO_FIXED_IMPLEMENTATION_BACKLOG.md](TSBO_FIXED_IMPLEMENTATION_BACKLOG.md)  
+**Claude execution handoff:** [CLAUDE_UNIFIED_GAME_BRAIN_HANDOFF.md](CLAUDE_UNIFIED_GAME_BRAIN_HANDOFF.md)
+
 ## 0. Purpose and authority
 
 This document consolidates the systems discussed and recovered on 2026-12-29 into one coherent game-brain target for Claude.
