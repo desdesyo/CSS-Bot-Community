@@ -130,7 +130,7 @@ function buildMountainCap(B,scene,x,z0,z1,material){
   // торцы над порталами
   for(const j of [0,nz]){
     const first=positions.length/3;
-    for(let i=0;i<=nx;i++)positions.push(px(i),3.35,pz(j),px(i),Math.max(4.4,L.mountainHeight(px(i),pz(j))),pz(j));
+    for(let i=0;i<=nx;i++){const fz=pz(j)+(j?-.07:.07);positions.push(px(i),3.35,fz,px(i),Math.max(4.4,L.mountainHeight(px(i),pz(j))),fz);}
     for(let i=0;i<nx;i++){const a=first+i*2;indices.push(a,a+1,a+2,a+1,a+3,a+2);}
   }
   return customMesh(B,scene,'PR tunnel mountain cap',positions,indices,material);
@@ -140,7 +140,7 @@ function buildTunnel(B,scene){
   const concrete=mat(B,scene,'PR tunnel aged concrete',[.34,.35,.33]);
   const concreteEdge=mat(B,scene,'PR tunnel portal concrete',[.43,.43,.40]);
   const floor=mat(B,scene,'PR tunnel worn floor',[.27,.28,.26]);
-  const earth=mat(B,scene,'PR tunnel earth-covered crown',[.09,.08,.065],.98);
+  const earth=mat(B,scene,'PR tunnel earth-covered crown',[.135,.12,.095],.98);
   // Floor top is exactly Y=0; the corridor is already cut to these limits in layout.
   box(B,scene,'PR tunnel walk floor',x,-.12,zc,5,.24,len,floor);
   for(const side of [-1,1])box(B,scene,'PR tunnel side wall '+side,x+side*2.66,1.16,zc,.34,2.32,len,concrete);
