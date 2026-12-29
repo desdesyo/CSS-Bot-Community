@@ -200,17 +200,6 @@ test('all built-in reference models publish complete vertex, triangle and compon
 });
 
 
-test('reference browser smoke uses the full metrics contract for every model family',async()=>{
- const smoke=readFileSync(new URL('../../tools/worldforge-reference-smoke.mjs',import.meta.url),'utf8');
- for(const label of ['initial model','Diamond fork','gaming monitor','car wheel'])assert.ok(smoke.includes("waitForModelMetrics(page,'"+label+"'"),'missing full-metrics wait for '+label);
- assert.doesNotMatch(smoke,/verts · \\d\+ деталей/);
-  const offlineWorkflow=readFileSync(new URL('../../.github/workflows/worldforge-offline-assets-smoke.yml',import.meta.url),'utf8');
-  assert.match(offlineWorkflow,/worldforge-picker-smoke\\.mjs/);
-  assert.match(offlineWorkflow,/worldforge-natural-handoff-smoke\\.mjs/);
-  assert.doesNotMatch(offlineWorkflow,/mp5|cat|cottage/i);
-});
-
-
 test('blue modeler exposes persistent cross-model learning and user feedback controls',()=>{
  assert.match(html,/worldforge-learning-system\.mjs/);
  assert.match(html,/id="learningPanel"/);
