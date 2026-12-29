@@ -1942,6 +1942,7 @@ test('Claude Stage 1 is wired into the live game with one hostile bot and the au
  assert.match(engine,/POISON_RIVER_STAGE1_MODE\?buildPoisonRiverStage1Map/);
  assert.match(engine,/makeBot\(1,'enemy',spawn\.x,spawn\.z,route\);return/);
  assert.match(engine,/createAK74Model\(BABYLON,scene\)/);
+ assert.match(engine,/muzzleFlash\.parent=weaponRoot;muzzleFlash\.position\.set\(0,\.197,\.554\)/);
  assert.match(engine,/AK-74 · 5\.45×39/);
  assert.equal(typeof runtime.buildPoisonRiverStage1Map,'function');
  const tSpawn=runtime.getStage1Spawn('T'),ctSpawn=runtime.getStage1Spawn('CT');

@@ -360,7 +360,7 @@ function buildPlayerWeapon(){
   weaponViewmodel=createWeaponViewmodel(BABYLON,scene,camera,mobile);
   weaponRoot=weaponViewmodel.root;
   muzzleFlash=weaponViewmodel.muzzleFlash;
-  if(POISON_RIVER_STAGE1_MODE){const ak74=createAK74Model(BABYLON,scene);ak74.root.parent=weaponRoot;ak74.root.position.set(0,0,0);ak74.root.rotation.y=Math.PI/2;ak74.root.scaling.setAll(1.15);ak74Viewmodel=ak74;rifleRoot=ak74.root;weaponViewmodel.rifle.setEnabled(false);}else rifleRoot=weaponViewmodel.rifle;
+  if(POISON_RIVER_STAGE1_MODE){const ak74=createAK74Model(BABYLON,scene);ak74.root.parent=weaponRoot;ak74.root.position.set(0,0,0);ak74.root.rotation.y=Math.PI/2;ak74.root.scaling.setAll(1.15);ak74Viewmodel=ak74;rifleRoot=ak74.root;weaponViewmodel.rifle.setEnabled(false);muzzleFlash.parent=weaponRoot;muzzleFlash.position.set(0,.197,.554);muzzleFlash.scaling.set(.12,.12,.20);}else rifleRoot=weaponViewmodel.rifle;
   pistolRoot=weaponViewmodel.pistol;
   knifeRoot=weaponViewmodel.knife;
   const oldWeaponBar=$('weaponBar');
