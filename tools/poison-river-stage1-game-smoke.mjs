@@ -51,7 +51,7 @@ try{
  const startPosition=startAudit.camera;
  await page.keyboard.down('w');
  await page.waitForTimeout(500);
- await page.keyboard.up('KeyW');
+ await page.keyboard.up('w');
  const moved=await page.evaluate(()=>window.__SOLO_RUNTIME_AUDIT__?.()||null);
  const displacement=Math.hypot((moved?.camera?.x??startPosition.x)-startPosition.x,(moved?.camera?.z??startPosition.z)-startPosition.z);
  if(!(displacement>.08))throw new Error('Stage 1 player movement did not change the live camera position: '+JSON.stringify({startPosition,endPosition:moved?.camera,displacement}));
