@@ -1937,7 +1937,8 @@ test('Poison River runtime imports the authored jump-link graph used by navigati
 test('Stage 1 solid collision meshes are pickable projectile blockers',async()=>{
  const runtime=await readFile(new URL('./poison-river-stage1-runtime.mjs',import.meta.url),'utf8');
  const engine=await readFile(new URL('./engine.js',import.meta.url),'utf8');
- assert.match(runtime,/mesh\.isPickable=mesh\.checkCollisions/);
+ assert.match(runtime,/mesh\.isPickable=mesh\.checkCollisions\|\|projectileSolid\.test\(mesh\.name\)/);
+ assert.match(runtime,/projectileSolid=\/PR \(\?:bridge \(\?:deck plank/);
  assert.match(runtime,/soloProjectileBlocker:true/);
  assert.match(engine,/m\.metadata\?\.soloProjectileBlocker===true/);
  assert.match(engine,/stage1UnpickableColliderCount/);
