@@ -53,10 +53,8 @@ try{
  if(!weapon.name.includes('AK-74')||!weapon.ammo.includes('30'))throw new Error('Stage 1 did not start with the AK-74 and 30-round magazine: '+JSON.stringify(weapon));
  const canvasRect=await page.locator('#renderCanvas').boundingBox();
  if(!canvasRect)throw new Error('Stage 1 render canvas is unavailable for weapon input');
- await page.mouse.move(canvasRect.x+canvasRect.width/2,canvasRect.y+canvasRect.height/2);
- await page.mouse.down();
- try{await page.waitForFunction(()=>{const n=Number((document.getElementById('ammo')?.textContent||'').split('/')[0].trim());return Number.isFinite(n)&&n<30;},null,{timeout:4000});}
- finally{await page.mouse.up();}
+ await page.locator('#renderCanvas').click({position:{x:canvasRect.width/2,y:canvasRect.height/2},force:true});
+ await page.waitForFunction(()=>{const n=Number((document.getElementById('ammo')?.textContent||'').split('/')[0].trim());return Number.isFinite(n)&&n<30;},null,{timeout:4000});
  const ammoAfterFire=await page.evaluate(()=>document.getElementById('ammo')?.textContent||'');
  const magazineAfterFire=Number(ammoAfterFire.split('/')[0].trim()),shotsFired=30-magazineAfterFire;
  if(!(shotsFired>=1&&shotsFired<=30))throw new Error('Stage 1 AK-74 did not expend ammunition when fired: '+ammoAfterFire);
