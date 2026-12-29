@@ -38,3 +38,9 @@ Screenshots (ground-level views from both sides of each crossing):
 3. No MAIN change, merge, Pages deployment, 30-camera final QA, bot test, or Redmi 12 performance test was performed.
 
 **Next safe action:** resolve the Stage 0 drawing/coordinate confidence noted above, then continue Stage 3 in order. Keep the current crossing positions unchanged unless the 05.12 comparison provides a documented reason to move them.
+
+## Проверка Claude 29.12 (снимки `evidence/stage1/`)
+- Исправлено: свод тоннеля не был виден, земля заходила внутрь тоннеля.
+- Изменения старого растянутого runtime (engine.js, poison-river-worldforge.mjs, его тесты и workflow) откатаны к main.
+- Мост, кубы и тоннель видны в превью. В игру не подключено; проход игроком и прыжки не проверялись; пользователь не принимал.
+- Следующее: этап 3 (спавны, зоны, укрытия) на новой основе, затем подключение к игре вместо старой карты.
