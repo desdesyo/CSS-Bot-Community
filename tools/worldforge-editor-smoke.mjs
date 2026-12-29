@@ -34,6 +34,11 @@ try{
  assert.ok(initial.meshes>0&&initial.triangles>0,'AK-74 must create real visible geometry: '+JSON.stringify(initial));
  assert.equal(initial.spin,true,'AK-74 must start with its turntable enabled');
 
+ const viewportContract=await page.evaluate(()=>{
+  const metrics=document.querySelector('#metrics'),background=document.querySelector('#backgroundMode'),inspection=document.querySelector('#inspectionPanel');
+  return{metrics:!!metrics,background:!!background,inspection:!!inspection,screenshotInsideInspection:inspection?.contains(document.querySelector('#takeScreenshot'))===true};
+ });
+ assert.ok(viewportContract.metrics&&viewportContract.background&&viewportContract.inspection&&viewportContract.screenshotInsideInspection,'metrics, background, inspection and GitHub screenshot controls must remain in their intended panels: '+JSON.stringify(viewportContract));
  const layout=await page.evaluate(()=>{
   const drawer=document.querySelector('aside').getBoundingClientRect(),main=document.querySelector('main').getBoundingClientRect();
   const content=document.querySelector('#drawerContent'),quick=document.querySelector('#modelQuickActions');
@@ -169,5 +174,5 @@ try{
  assert.ok(!modelerHtml.includes("a.download='worldforge-cutout.png'"),'cutout PNG must not have a local download handler');
  assert.ok(modelerHtml.includes('ОТПРАВИТЬ ВЫРЕЗАННЫЙ PNG В GITHUB'),'cutout PNG action must explicitly upload to GitHub');
  assert.deepEqual(errors,[],'browser errors: '+errors.join('\n'));
- console.log(JSON.stringify({ok:true,layout,initial,ak74,baked,restored,lathe,material:{libraryInfo,maskPaint,materialPaint},githubUpload:{branch:uploadPayload.branch,bytes:uploadPayload.content.length,downloadCount},browserErrors:errors},null,2));
+ console.log(JSON.stringify({ok:true,viewportContract,layout,initial,ak74,baked,restored,lathe,material:{libraryInfo,maskPaint,materialPaint},githubUpload:{branch:uploadPayload.branch,bytes:uploadPayload.content.length,downloadCount},browserErrors:errors},null,2));
 }finally{await browser.close();}
