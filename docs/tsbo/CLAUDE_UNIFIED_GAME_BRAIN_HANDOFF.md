@@ -1,3 +1,5 @@
+> **SUPERSEDING DIRECTOR ORDER (2026-12-29):** The top-level production sequence is now [SOLO:WG Six-Stage Director Roadmap](SOLOWG_SIX_STAGE_DIRECTOR_ROADMAP.md). It overrides the previous instruction below to start TSBO Stage 0 immediately. Claude must start with **Production Stage 1 — Poison River map**, not bot-brain engineering. After each production stage, stop and wait for director review and ChatGPT's explicit authorization. Do not begin Stage 2 until Stage 1 is reviewed/accepted; do not begin Stage 6 until the director personally accepts Stage 5 and chooses Stage 6's scope. The previous technical TSBO backlog and architecture are subordinate references for Production Stage 5 only.
+
 # Claude — TSBO implementation assignment (executor role)
 
 **Status:** IMPLEMENTATION_AUTHORIZED  
@@ -31,7 +33,7 @@ The preparation phase has already been completed by ChatGPT: current core/source
 
 Implement the TSBO game brain in the exact staged order in TSBO_FIXED_IMPLEMENTATION_BACKLOG.md.
 
-Start at **Stage 0 — Baseline and build gate**. After that, continue to the next stage in order. Do not wait for ChatGPT to redesign the architecture. Do not jump ahead. Do not silently skip a stage. Stage 9 must use PR #1 as the adapter candidate after contract reconciliation; Stage 8 must respect the isolated Juggernaut recovery work in PR #302.
+Start at **Production Stage 1 — Poison River map** in the Six-Stage Director Roadmap. Do not start TSBO brain work until Production Stage 5. PR #1 and PR #302 remain relevant only when their systems enter the authorized production scope.
 
 For each stage:
 - implement only that stage's scope;
