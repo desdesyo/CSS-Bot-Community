@@ -56,6 +56,7 @@ try{
  if(!Number.isFinite(jumpStartY))throw new Error('Stage 1 player camera height is unavailable before jump');
  const keyAccepted=await page.evaluate(()=>{const down=new KeyboardEvent('keydown',{code:'Space',key:' ',bubbles:true,cancelable:true});const uncancelled=document.dispatchEvent(down);document.dispatchEvent(new KeyboardEvent('keyup',{code:'Space',key:' ',bubbles:true}));return !uncancelled;});
  if(!keyAccepted)throw new Error('Stage 1 document keyboard handler did not consume the Space jump input');
+ // SwiftShader/headless frames can advance slowly; allow the full physical hop to reach its apex.
  let jumpPeakY=jumpStartY;
  try{await page.waitForFunction(start=>{const y=window.__SOLO_RUNTIME_AUDIT__?.()?.camera?.y;return Number.isFinite(y)&&y>start+.35;},jumpStartY,{timeout:10000});jumpPeakY=await page.evaluate(()=>window.__SOLO_RUNTIME_AUDIT__?.()?.camera?.y??null);}
  catch(error){const audit=await page.evaluate(()=>({camera:window.__SOLO_RUNTIME_AUDIT__?.()?.camera,gameplay:window.__SOLO_RUNTIME_AUDIT__?.()?.gameplay,player:window.__SOLO_RUNTIME_AUDIT__?.()?.player,playerMotor:window.__SOLO_RUNTIME_AUDIT__?.()?.playerMotor}));throw new Error('Stage 1 player Space input did not produce a live jump: '+JSON.stringify({jumpStartY,audit}));}
