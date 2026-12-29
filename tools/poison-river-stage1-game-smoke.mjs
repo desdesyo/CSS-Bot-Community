@@ -28,6 +28,7 @@ try{
  if(boot.state!=='ready')throw new Error('Stage 1 game bootstrap failed: '+JSON.stringify(boot));
  if(boot.mapMode!=='poison-river-stage1'||boot.stats?.mapId!=='poison-river-stage1'||!(boot.stats?.meshCount>0))throw new Error('Stage 1 was not built inside the game scene: '+JSON.stringify({mapMode:boot.mapMode,stats:boot.stats}));
  if(boot.tDisabled!==true)throw new Error('T team selection must be disabled on Stage 1');
+ await page.waitForFunction(()=>{const scene=window.__SOLO_RUNTIME_AUDIT__?.()?.scene;return Array.isArray(scene?.clearColor)&&Number.isFinite(scene?.fogMode);},null,{timeout:10000});
  const atmosphere=await page.evaluate(()=>{const scene=window.__SOLO_RUNTIME_AUDIT__?.()?.scene;return{clearColor:scene?.clearColor||null,fogMode:scene?.fogMode??null};});
  if(!Array.isArray(atmosphere.clearColor)||atmosphere.clearColor.some((v,i)=>Math.abs(v-[.55,.6,.62][i])>.01)||atmosphere.fogMode!==0)throw new Error('Stage 1 sky/fog must match the authored prototype atmosphere: '+JSON.stringify(atmosphere));
 
