@@ -10,7 +10,7 @@ Community tactical AI and support systems for a Counter-Strike: Source-compatibl
 
 ## Core systems
 
-- Support tiers: $1k / $3k / $9k squad / $16k Juggernaut (NPC support tiers are design targets; squad spawning is not implemented).
+- Support tiers: $1k Recon / $3k Tactical / $9k Squad / $16k Juggernaut. Ordinary support squads and Juggernaut have separate specifications: [docs/SUPPORT_SQUADS.md](docs/SUPPORT_SQUADS.md) and [docs/JUGGERNAUT_SUPPORT.md](docs/JUGGERNAUT_SUPPORT.md).
 - Juggernaut purchase and health configuration.
 - Six individually damageable armor plates (core/design stage; not wired to CS:S player entities).
 - **Juggernaut requirements and behavior:** see [docs/JUGGERNAUT_SUPPORT.md](docs/JUGGERNAUT_SUPPORT.md) for summon gates, shared cooldown, map-aware arrival, armor, adaptive bot AI, and implementation/validation requirements.
