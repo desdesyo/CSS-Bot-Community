@@ -58,7 +58,10 @@ try{
  const ammoAfterFire=await page.evaluate(()=>document.getElementById('ammo')?.textContent||'');
  const magazineAfterFire=Number(ammoAfterFire.split('/')[0].trim()),shotsFired=30-magazineAfterFire;
  if(!(shotsFired>=1&&shotsFired<=30))throw new Error('Stage 1 AK-74 did not expend ammunition when fired: '+ammoAfterFire);
- await page.keyboard.press('r');
+ await page.evaluate(()=>{if(document.pointerLockElement)document.exitPointerLock();});
+ await page.waitForFunction(()=>!document.pointerLockElement,null,{timeout:3000});
+ await page.locator('#reload').click({force:true});
+ await page.waitForFunction(()=>document.getElementById('reload')?.textContent==='RELOADING…',null,{timeout:1000});
  await page.waitForFunction(()=>document.getElementById('ammo')?.textContent?.startsWith('30 /'),null,{timeout:5000});
  const weaponCombat=await page.evaluate(()=>document.getElementById('ammo')?.textContent||'');
  const reserveAfterReload=Number(weaponCombat.split('/')[1]?.trim());
