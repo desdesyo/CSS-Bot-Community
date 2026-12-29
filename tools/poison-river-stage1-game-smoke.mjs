@@ -53,7 +53,9 @@ try{
  if(startAudit?.gameplay?.playerTeam!=='CT'||startAudit?.bots?.length!==1||startAudit?.bots?.[0]?.faction!=='T')throw new Error('Stage 1 live round roster changed unexpectedly: '+JSON.stringify(startAudit));
  const weapon=await page.evaluate(()=>({name:document.getElementById('weaponName')?.textContent||'',ammo:document.getElementById('ammo')?.textContent||''}));
  if(!weapon.name.includes('AK-74')||!weapon.ammo.includes('30'))throw new Error('Stage 1 did not start with the AK-74 and 30-round magazine: '+JSON.stringify(weapon));
- await page.mouse.move(720,450);
+ const canvasRect=await page.locator('#renderCanvas').boundingBox();
+ if(!canvasRect)throw new Error('Stage 1 render canvas is unavailable for weapon input');
+ await page.mouse.move(canvasRect.x+canvasRect.width/2,canvasRect.y+canvasRect.height/2);
  await page.mouse.down();
  try{await page.waitForFunction(()=>{const n=Number((document.getElementById('ammo')?.textContent||'').split('/')[0].trim());return Number.isFinite(n)&&n<30;},null,{timeout:4000});}
  finally{await page.mouse.up();}
