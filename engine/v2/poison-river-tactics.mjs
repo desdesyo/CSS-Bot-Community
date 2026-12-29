@@ -76,7 +76,8 @@ export const AWP_LINES=Object.freeze({'T-A':[edgeToward('T','A'),edgeToward('A',
 // ── укрытия ──────────────────────────────────────────────────────────────────
 const clearOfAwp=p=>Object.values(AWP_LINES).every(([a,b])=>L.segmentDistance(p.x,p.z,a.x,a.z,b.x,b.z).distance>1.6);
 const fits=(p,list)=>L.trailDistance(p.x,p.z)>=2.4&&Math.abs(p.z-L.riverCentreZ(p.x))>L.RIVER.bankHalfWidthM+1
-  &&L.zoneDistance('T',p.x,p.z)>.8&&L.zoneDistance('CT',p.x,p.z)>.8&&clearOfAwp(p)&&list.every(q=>Math.hypot(q.x-p.x,q.z-p.z)>6);
+  &&L.zoneDistance('T',p.x,p.z)>.8&&L.zoneDistance('CT',p.x,p.z)>.8
+  &&L.zoneDistance('A',p.x,p.z)>1.5&&L.zoneDistance('B',p.x,p.z)>1.5&&clearOfAwp(p)&&list.every(q=>Math.hypot(q.x-p.x,q.z-p.z)>6);
 /** Ящики у обочины через заданные метры пути: ближе к тропе не ставятся, чтобы не перекрывать проход. */
 function buildCover(){
   const list=[];
