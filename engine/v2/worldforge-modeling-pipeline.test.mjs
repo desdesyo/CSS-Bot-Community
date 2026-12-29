@@ -32,10 +32,10 @@ test("hard-surface production plan uses the same mandatory stage order", () => {
 });
 
 test("unsupported model types are guided, not falsely marked as hard-surface gates", () => {
-  const pipeline = getMandatoryModelingPipeline("cat-figurine");
+  const pipeline = getMandatoryModelingPipeline("generic-asset");
   assert.equal(pipeline.enforcement, "guided");
   assert.ok(pipeline.stages.every(stage => !stage.required));
-  assert.deepEqual(getMandatoryMfgExecutionSteps("cat-figurine"), []);
+  assert.deepEqual(getMandatoryMfgExecutionSteps("generic-asset"), []);
 });
 
 test("hard-surface pipeline audit uses a real blocking comparison", () => {
