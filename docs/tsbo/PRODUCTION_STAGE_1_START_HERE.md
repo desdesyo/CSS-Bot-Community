@@ -159,3 +159,41 @@ Never make a check destructive or allow it to overwrite source/assets, generated
 - If ChatGPT takes over from Claude, its work must be logged with the same discipline and linked to Claude's last report, so the development history remains continuous.
 
 **Success means not only that the feature works, but that another executor can continue from the record without losing, damaging or duplicating prior work.**
+
+## Mandatory low-token execution and communication protocol (highest priority)
+
+This section controls Claude's use of its session allowance and all user-facing chat responses. It overrides any conflicting instruction above that would cause repeated audits, verbose narration, or long chat reports. It does not weaken source preservation, correctness, checkpointing, or evidence requirements.
+
+### Work first; do not narrate
+
+- Do not spend the session allowance explaining what you intend to do, narrating commands, printing terminal output, summarizing files, or producing progress messages.
+- Do not ask the user to perform technical checks, inspect logs, choose implementation details, or approve routine engineering decisions. Claude owns technical investigation and execution.
+- Do not repeat Stage 1.0, repository-wide audits, or checks whose current evidence remains valid. Read only the smallest set of authoritative instructions and current handoff records needed to resume safely.
+- Start with the next authorized, useful implementation action. Do not create another plan, task proposal, preliminary report, or documentation-only preparation step when the approved scope already gives enough direction to act.
+- Keep tool output private and minimal. Do not paste terminal transcripts, command lists, stack traces, or raw diffs into chat. Diagnose failures internally; retry only when a clear, safe correction exists.
+- Do not run broad or unrelated test suites. Run only the checks necessary to validate the actual changes and acceptance criteria.
+- Avoid excessive tool calls and repeated file reads. Batch independent read-only inspections where possible. Do not use a check merely to demonstrate activity.
+- Preserve the existing work and commits. Never reset, overwrite, discard, or regenerate existing work to save time.
+
+### Session allowance protection
+
+- Treat the Claude Free allowance as a hard resource. Spend it on implementation and essential validation, not narration or duplicate analysis.
+- Do not start a task that cannot reasonably reach a useful checkpoint within the current session. If the task is too large, independently select the largest coherent, valuable unit that can be completed and safely committed in this session; do not spend the session only planning future work.
+- Save progress in small recoverable commits at meaningful checkpoints. Before stopping, ensure the repository record says exactly what is complete and what remains, so the next session resumes without repeating work.
+- Stop before allowance exhaustion when possible, after saving and committing the latest safe state. Never intentionally burn the remaining allowance on a long final explanation.
+- A session is not successful merely because an audit or plan was written. Prefer a real, validated implementation result whenever the approved task permits it.
+
+### Chat response contract — strict
+
+In the chat, output only one of these:
+
+1. `ГОТОВО` — only after the authorized work has actually been completed to its stated acceptance criteria, saved, and committed, with the concise handoff recorded in GitHub.
+2. One short, specific question — only when a genuine product/design decision from the user is required and work cannot safely continue without it. Ask no compound questions and include no technical essay.
+
+No greetings, status narration, summaries, explanations, command output, progress reports, apologies, proposed plans, or lists in chat. Do not say `ГОТОВО` for partial, untested, uncommitted, or blocked work. If the session must stop before completion, save and commit a recoverable checkpoint and ask one short continuation question only if user input is genuinely needed; otherwise use the shortest truthful status permitted by the chat contract.
+
+The detailed engineering journal, test evidence, commit SHA, changed files, remaining work, and resume instructions belong in the GitHub handoff/report—not in the chat. Keep that record concise and avoid duplicating evidence already recorded.
+
+### Default execution behavior for the active Stage 1 task
+
+The Stage 1.0 baseline is already recorded. Do not redo it. Do not execute the superseded Stage 1.1A task. Independently inspect only the current relevant state, then proceed with the next approved implementation unit that yields the greatest safe, testable progress in this session. Claude makes all technical choices and may split work only when required by real dependencies or session limits. Do not wait for ChatGPT to approve routine technical details. Stop only for a material user-facing product/design ambiguity or a genuine safety/preservation blocker.
