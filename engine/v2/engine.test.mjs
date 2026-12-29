@@ -1950,6 +1950,8 @@ test('Claude Stage 1 is wired into the live game with one hostile bot and the au
  assert.ok(runtime.isStage1Walkable(tSpawn.x,tSpawn.z));
  assert.ok(runtime.isStage1Walkable(ctSpawn.x,ctSpawn.z));
  assert.ok(runtime.findStage1Route('T','CT',['bridge','tunnel','cubes'])?.length>1);
+ const jump=runtime.getStage1JumpRoute();assert.equal(jump.platforms.length,4);assert.equal(jump.links.length,5);assert.ok(runtime.findStage1JumpPadAt(jump.platforms[0].x,jump.platforms[0].z)>=0);
+ assert.ok(runtime.isStage1WaterAt(runtime.getStage1WaterProbe().x,runtime.getStage1WaterProbe().z,runtime.getStage1WaterProbe().y));
  assert.equal(typeof ak.createAK74Model,'function');
  assert.match(html,/data-map-choice="poison-river-stage1"/);
 });
