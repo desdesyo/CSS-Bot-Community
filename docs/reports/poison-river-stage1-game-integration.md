@@ -28,7 +28,7 @@
   https://github.com/desdesyo/CSS-Bot-Community/actions/runs/52482404216
 - **Pages build/deploy + post-deploy runtime QA — SUCCESS:** latest build, live game runtime/actor alignment/all three traversals, deploy, and published-page verification all passed.  
   https://github.com/desdesyo/CSS-Bot-Community/actions/runs/52483606984
-- **Poison River and City V3 Map Tests:** the first post-merge run exposed a stale assertion expecting only three map options. The test was corrected to require all four maps, explicitly including Stage 1. The workflow path filter was also expanded to include the map contract test files. The rerun's 219-test Node stage passed and all 30 visual review captures completed; live traversal smoke was still running when this report was updated. The separate post-deploy runtime QA passed, including actor alignment and all three traversals.  
+- **Poison River and City V3 Map Tests:** the first post-merge run exposed a stale assertion expecting only three map options. The test was corrected to require all four maps, explicitly including Stage 1. The workflow path filter was also expanded to include the map contract test files. The rerun completed successfully: 219 Node tests passed, all 30 visual review captures completed, and live gameplay/noclip/traversal smoke passed. Evidence artifact: [poison-river-browser-evidence-676](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/52483607066). The separate post-deploy runtime QA also passed, including actor alignment and all three traversals.  
   Initial run: https://github.com/desdesyo/CSS-Bot-Community/actions/runs/52482936409  
   Rerun: https://github.com/desdesyo/CSS-Bot-Community/actions/runs/52483203795
 
