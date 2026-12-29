@@ -101,3 +101,20 @@ Do not ask the user directly. ChatGPT handles orchestration and escalates only g
 ## Completion definition
 
 A stage is complete only when its acceptance criteria and tests pass and evidence is committed. A system is VERIFIED only after the required integration and CS:S v34 runtime evidence passes. If runtime is unavailable, state BLOCKED/RUNTIME_PENDING precisely.
+
+
+## Mandatory continuity, safe takeover and check discipline
+
+The GitHub journal is the shared, authoritative development memory. It must preserve the full chain from approved plan and intended methods to actual actions, diffs, commits, checks, evidence, deviations, failures and next steps. It must allow ChatGPT or another authorized executor to continue exactly where Claude stopped, without damaging or duplicating completed work.
+
+Before each session, inspect the latest handoff/report, exact branch HEAD, local working-tree status, staged and unstaged diffs, untracked files, active worktrees/stashes and the last known-good checkpoint. A clean remote branch does not prove the local tree is clean. Preserve unexplained or uncommitted work; never discard it for convenience.
+
+Maintain an append-only, chronological per-substage/session journal under `docs/tsbo/reports/`, linked to its predecessor. Record the approved plan and methods, actual action sequence, touched paths and reasons, commit/base SHAs, exact check commands/results, evidence links, failed attempts, deviations and their approval, checkpoint/runnable status, known issues, remaining work, precise resume instruction and allowance-safe stopping point. Correct history with dated addenda; do not rewrite it to conceal mistakes.
+
+ChatGPT takeover protocol: read the journal and relevant diffs first; reconstruct actual state; compare it with the approved plan; continue from the exact checkpoint. Do not restart or replace working implementation merely to prefer another approach. If state is uncertain, stop and report rather than guess.
+
+Check discipline: run only targeted checks that verify a concrete risk, dependency or acceptance criterion of the active change. Reuse still-valid recent evidence. Do not run broad, unrelated, speculative, repetitive or destructive checks. Prefer read-only inspection and isolated output locations. Never let a test/build overwrite source, assets, user data or known-good artifacts. Label results as verified, inferred, not run or blocked.
+
+Change control: no unapproved scope expansion, architecture redesign, unrelated cleanup, formatting churn, silent method change or edits outside active scope. Inspect the full diff before commit. Never reset, clean, rebase, force-push, overwrite newer work, replace assets or delete untracked/staged work without explicit authorization and verified necessity. Log ChatGPT's own changes in the same journal so continuity is preserved.
+
+The objective is a safe, professional continuation chain—not merely a final feature. Another executor must be able to resume without losing, corrupting, duplicating or misrepresenting prior work.
