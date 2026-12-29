@@ -15,8 +15,8 @@ import { selectSquadSuppressionTarget } from './bot-suppression.mjs';
 test('City V3 is the release default and the legacy Wet Ground map is not loaded by the runtime', async () => {
   const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
   assert.match(engine, /import \{ buildWG2CityV3 \} from '\.\/wg2-city-v3\.mjs/);
-  assert.match(engine, /const MAP_OPTIONS=\['city-v3','stable-wg2','poison-river'\]/);
-  assert.match(engine, /const POISON_RIVER_MODE=MAP_SELECTION==='poison-river'/);
+  assert.match(engine, /const MAP_OPTIONS=\['city-v3','stable-wg2','poison-river','poison-river-stage1'\]/);
+  assert.match(engine, /const POISON_RIVER_MODE=MAP_SELECTION==='poison-river'\|\|POISON_RIVER_STAGE1_MODE/);
   assert.match(engine, /const MAP_EDIT_MODE=false/);
   assert.match(engine, /const CITY_V3_MODE=MAP_SELECTION==='city-v3'/);
   assert.match(engine, /POISON_RIVER_MODE\?buildPoisonRiverMap/);
@@ -316,7 +316,7 @@ test('renderer explicitly binds the FPS camera and initializes the minimap befor
   const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
   assert.ok(engine.includes('scene.activeCamera=camera;scene.activeCameras=null;camera.layerMask=0x0FFFFFFF'));
   assert.ok(engine.includes('buildPlayerWeapon();initInput();drawMinimap();'));
-  assert.match(engine, /let BOT_SYSTEM_ENABLED=/);
+ assert.match(engine,/let BOT_SYSTEM_ENABLED=POISON_RIVER_STAGE1_MODE\?true:\(\(\)=>\{try\{return localStorage\.getItem\('solo_bots_enabled_v1'\)!=='false'\}catch\{return true\}\}\)\(\)/);
   assert.match(engine, /if\(!BOT_SYSTEM_ENABLED\)\{state\.bots\.length=0;return;\}/);
 });
 test('mobile HUD controls stay above the look touch surface', async () => {
@@ -939,7 +939,7 @@ test('soldier GLBs load from the MIT source roots with a 30-second timeout and b
 test('engine cache-busts the corrected soldier asset loader module', async () => {
   const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
   assert.ok(engine.includes('./human-bots.mjs?v=20261204-head-hitbox-r3'));
-  assert.ok(engine.includes('./weapon-viewmodel.mjs?v=20261202-mp5a3-r4-default-r1'));
+  assert.ok(engine.includes('./weapon-viewmodel.mjs?v=20261229-muzzle-flash-r1'));
   assert.ok(engine.includes('botAssetAudit:window.__SOLO_BOT_ASSET_AUDIT__||null'));
 });
 
@@ -971,7 +971,7 @@ test('soldier animation fix invalidates both HTML and engine module caches', asy
   const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
   assert.match(html, /engine\.js\?v=[^'"]+/);
   assert.ok(engine.includes('./human-bots.mjs?v=20261204-head-hitbox-r3'));
-  assert.ok(engine.includes('./weapon-viewmodel.mjs?v=20261202-mp5a3-r4-default-r1'));
+  assert.ok(engine.includes('./weapon-viewmodel.mjs?v=20261229-muzzle-flash-r1'));
 });
 
 
@@ -984,7 +984,7 @@ test('soldier GLB roots are grounded from measured mesh bounds', async () => {
   const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
   assert.match(bots, /mesh\.isDescendantOf\(root\)/);
   assert.match(bots, /const floorOffset = computeGroundingOffset\(modelMinY\)/);
-  assert.match(engine, /root\.position\.set\(x,\(POISON_RIVER_MODE\?samplePoisonRiverWalkHeight\(x,z\):0\)\+human\.floorOffset,z\)/);
+  assert.match(engine, /root\.position\.set\(x,\(POISON_RIVER_MODE\?activeMapWalkHeight\(x,z\):0\)\+human\.floorOffset,z\)/);
 });
 
 test('movement stick does not pointer-capture the first touch and keeps independent multi-touch controls reachable', async () => {
@@ -1008,7 +1008,7 @@ test('mobile weapon selection uses previous/next controls and keeps the three-bu
  const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
  const html = await readFile(new URL('./index.html', import.meta.url), 'utf8');
  const hud = await readFile(new URL('./hud-v3.css', import.meta.url), 'utf8');
- assert.match(engine, /const RIFLE_MAG_SIZE=24,RIFLE_START_RESERVE=168/);
+ assert.match(engine, /const RIFLE_MAG_SIZE=POISON_RIVER_STAGE1_MODE\?30:24,RIFLE_START_RESERVE=POISON_RIVER_STAGE1_MODE\?180:168/);
  assert.match(engine, /weaponAmmo:\{rifle:RIFLE_MAG_SIZE,pistol:12\}, weaponReserve:\{rifle:RIFLE_START_RESERVE,pistol:48\}/);
  assert.match(engine, /const slot=state\.weaponSlot,max=slot==='rifle'\?RIFLE_MAG_SIZE:12/);
  assert.match(engine, /state\.weaponAmmo=\{rifle:RIFLE_MAG_SIZE,pistol:12\};state\.weaponReserve=\{rifle:RIFLE_START_RESERVE,pistol:48\}/);
@@ -1289,11 +1289,11 @@ test('gamepad input is polled every render frame and maps standard axes and butt
 test('WG 2.0 bot mode is selectable, visible and gates bot AI at runtime', async () => {
  const engine=await readFile(new URL('./engine.js',import.meta.url),'utf8');
  const html=await readFile(new URL('./index.html',import.meta.url),'utf8');
- assert.match(engine,/let BOT_SYSTEM_ENABLED=\(\(\)=>\{try\{return localStorage\.getItem\('solo_bots_enabled_v1'\)!=='false'\}catch\{return true\}\}\)\(\)/);
+ assert.match(engine,/let BOT_SYSTEM_ENABLED=POISON_RIVER_STAGE1_MODE\?true:\(\(\)=>\{try\{return localStorage\.getItem\('solo_bots_enabled_v1'\)!=='false'\}catch\{return true\}\}\)\(\)/);
  assert.match(engine,/const BOT_VISUALS_ENABLED=true/);
  assert.match(engine,/async function setBotMode\(enabled\)/);
- assert.match(engine,/if\(state\.started\|\|state\.paused\|\|state\.playerDead\|\|MAP_EDIT_MODE\)return false/);
- assert.match(engine,/const locked=state\.started\|\|state\.paused\|\|state\.playerDead/);
+ assert.match(engine,/if\(state\.started\|\|state\.paused\|\|state\.playerDead\|\|MAP_EDIT_MODE\|\|POISON_RIVER_STAGE1_MODE\)return false/);
+ assert.match(engine,/const locked=state\.started\|\|state\.paused\|\|state\.playerDead\|\|POISON_RIVER_STAGE1_MODE/);
  assert.match(engine,/function updateBotModeMenu\(\)/);
  assert.match(engine,/if\(!BOT_SYSTEM_ENABLED\)\{state\.bots\.length=0;return;\}/);
  assert.match(engine,/if\(BOT_SYSTEM_ENABLED\)\{[\s\S]*?humanBotAssets=await loadHumanBotAssets\(B,scene\);[\s\S]*?buildBots\(\)/);
@@ -1442,7 +1442,7 @@ test('mobile controls retain absolute lower-corner placement and orange glow', a
 test('bot round reset preserves the model-derived floor offset', async () => {
  const engine=await readFile(new URL('./engine.js',import.meta.url),'utf8');
  assert.match(engine,/spawn:\{x,z\},floorOffset:human\.floorOffset/);
- assert.match(engine,/bot\.root\.position\.set\(bot\.spawn\.x,\(POISON_RIVER_MODE\?samplePoisonRiverWalkHeight\(bot\.spawn\.x,bot\.spawn\.z\):0\)\+bot\.floorOffset,bot\.spawn\.z\)/);
+  assert.match(engine,/bot\.root\.position\.set\(bot\.spawn\.x,\(POISON_RIVER_MODE\?activeMapWalkHeight\(bot\.spawn\.x,bot\.spawn\.z\):0\)\+bot\.floorOffset,bot\.spawn\.z\)/);
 });
 
 
@@ -1598,7 +1598,7 @@ test('Poison River runtime and geometry imports bust stale browser caches',async
  assert.match(engine,/faction:z<0\?'T':'CT'/);
  assert.match(engine,/headshot\?100:34/);
  assert.match(engine,/right mountain tunnel/);
- assert.match(index,/engine\.js\?v=20261208-poison-water-runtime-r53/);
+ assert.match(index,/engine\.js\?v=20261229-weapon-feel-r1/);
  assert.match(workbench,/poison-river-worldforge\.mjs\?v=blueprint-iteration-01-r7&iteration=01/);
  assert.ok(blueprint.includes('logs/IMG_20261205_193101.jpg'),"the authoritative blueprint register must retain the user's topology reference");
  assert.match(blueprint,/role: 'topology-reference'/);
@@ -1690,7 +1690,9 @@ test('daily mobile HUD, camera controls and grounded Poison River spawns are wir
  const engine=await readFile(new URL('./engine.js',import.meta.url),'utf8');
  const html=await readFile(new URL('./index.html',import.meta.url),'utf8');
  const hud=await readFile(new URL('./hud-v3.css',import.meta.url),'utf8');
- assert.match(engine,/const anchor=POISON_RIVER_SPEC\.spawnAnchors\[team\];const x=anchor\.x,z=anchor\.z;return\{x,z,y:samplePoisonRiverWalkHeight\(x,z\)\}/);
+ assert.match(engine,/if\(POISON_RIVER_STAGE1_MODE\)return getStage1Spawn\(team\)/);
+ assert.match(engine,/const anchor=POISON_RIVER_SPEC\.spawnAnchors\[team\];const x=anchor\.x,z=anchor\.z;return\{x,z,y:activeMapWalkHeight\(x,z\)\}/);
+ assert.match(engine,/const anchor=POISON_RIVER_SPEC\.spawnAnchors\[team\];const x=anchor\.x,z=anchor\.z;return\{x,z,y:activeMapWalkHeight\(x,z\)\}/);
  assert.doesNotMatch(engine,/z:59,y:5\.12/);
  assert.match(engine,/function installHudV3\(\)/);
  assert.match(engine,/installHudV3\(\)/);
@@ -1771,7 +1773,7 @@ test('HUD repair r2 keeps the FPS rail, ammo counter and weapon controls in thei
   assert.match(css, /#weaponPrev,#weaponNext\{\s*left:22px!important;\s*bottom:/);
   assert.match(css, /#weaponNext\{left:calc\(22px \+ 118px - 34px\)!important\}/);
   assert.match(html, /hud-v3\.css\?v=20261205-noclip-camera-r1/);
-  assert.match(html, /engine\.js\?v=20261208-poison-water-runtime-r53/);
+  assert.match(html, /engine\.js\?v=20261229-weapon-feel-r1/);
 });
 
 
@@ -1921,15 +1923,59 @@ test('Poison River runtime imports the authored jump-link graph used by navigati
  const {POISON_RIVER_JUMP_LINKS,POISON_RIVER_JUMP_PLATFORMS}=await import('./poison-river-worldforge.mjs');
  const mapImport=engine.split('\\n').find(line=>line.includes("from './poison-river-worldforge.mjs?"));
  assert.ok(mapImport?.includes('POISON_RIVER_JUMP_LINKS'),'runtime must import the jump-link graph from the WorldForge Poison River map module');
- assert.match(engine,/jumpLinks:POISON_RIVER_JUMP_LINKS/);
+ assert.match(engine,/jumpLinks:POISON_RIVER_STAGE1_MODE\?getStage1JumpRoute\(\)\.links:POISON_RIVER_JUMP_LINKS/);
  assert.equal(POISON_RIVER_JUMP_PLATFORMS.length,4);
  assert.equal(POISON_RIVER_JUMP_LINKS.length,5);
  assert.ok(mapImport?.includes('isPoisonRiverWalkableAt'),'runtime must import the Poison River walkability predicate');
- assert.match(engine,/return !POISON_RIVER_MODE\|\|isPoisonRiverWalkableAt\(x,z\)/);
-  assert.match(engine,/isPoisonRiverTunnelAt\(startX,startZ\)/);
+ assert.match(engine,/return !POISON_RIVER_MODE\|\|\(POISON_RIVER_STAGE1_MODE\?isStage1Walkable\(x,z\):isPoisonRiverWalkableAt\(x,z\)\)/);
+ assert.match(engine,/activeMapTunnelAt\(startX,startZ\)/);
  assert.equal(typeof (await import('./poison-river-worldforge.mjs')).isPoisonRiverWalkableAt,'function');
 });
 
+
+
+test('Stage 1 solid collision meshes are pickable projectile blockers',async()=>{
+ const runtime=await readFile(new URL('./poison-river-stage1-runtime.mjs',import.meta.url),'utf8');
+ const engine=await readFile(new URL('./engine.js',import.meta.url),'utf8');
+ assert.match(runtime,/mesh\.isPickable=mesh\.checkCollisions\|\|projectileSolid\.test\(mesh\.name\)/);
+ assert.match(runtime,/projectileSolid=\/PR \(\?:bridge \(\?:deck plank/);
+ assert.match(runtime,/soloProjectileBlocker:true/);
+ assert.match(engine,/m\.metadata\?\.soloProjectileBlocker===true/);
+ assert.match(engine,/stage1UnpickableColliderCount/);
+});
+
+test('Claude Stage 1 is wired into the live game with one hostile bot and the authored AK-74 viewmodel',async()=>{
+ const engine=await readFile(new URL('./engine.js',import.meta.url),'utf8');
+ const runtime=await import('./poison-river-stage1-runtime.mjs');
+ const ak=await import('./worldforge-ak74.mjs');
+ const html=await readFile(new URL('./index.html',import.meta.url),'utf8');
+ assert.match(engine,/POISON_RIVER_STAGE1_MODE\?buildPoisonRiverStage1Map/);
+ assert.match(engine,/makeBot\(1,'enemy',spawn\.x,spawn\.z,route\);return/);
+ assert.match(engine,/createAK74Viewmodel\(BABYLON,scene,camera\)/);
+ const viewmodel=await readFile(new URL('./ak74-viewmodel.mjs',import.meta.url),'utf8');
+ assert.match(viewmodel,/createAK74Model\(B,scene\)/);
+ assert.match(viewmodel,/flash\.position\.set\(-\.515,\.171,0\)/);
+ assert.match(engine,/AK-74 · 5\.45×39/);
+ assert.match(engine,/POISON_RIVER_STAGE1_MODE\s*&&\s*team!=='CT'/);
+ assert.match(engine,/tButton\.disabled=true/);
+ assert.match(engine,/playerTeam:state\.playerTeam/);
+ assert.match(engine,/ak74MeshCount:ak74Viewmodel/);
+ assert.match(engine,/waypointCount:b\.waypoints\?\.length\|\|0/);
+ assert.match(engine,/clearColor:\[fmt\(scene\.clearColor\?\.r,3\),fmt\(scene\.clearColor\?\.g,3\),fmt\(scene\.clearColor\?\.b,3\)\],fogMode:scene\.fogMode/);
+ assert.match(engine,/renderFps:Math\.round\(engine\.getFps\?\.\(\)\|\|0\),engine:\{width:engine\.getRenderWidth\(\),height:engine\.getRenderHeight\(\),hardwareScaling:engine\.getHardwareScalingLevel\(\)\}/);
+ assert.match(engine,/glInfo:engine\.getGlInfo\?\.\(\)\|\|null/);
+ assert.equal(typeof runtime.buildPoisonRiverStage1Map,'function');
+ const tSpawn=runtime.getStage1Spawn('T'),ctSpawn=runtime.getStage1Spawn('CT');
+ assert.ok(Number.isFinite(tSpawn.x+tSpawn.y+tSpawn.z));
+ assert.ok(Number.isFinite(ctSpawn.x+ctSpawn.y+ctSpawn.z));
+ assert.ok(runtime.isStage1Walkable(tSpawn.x,tSpawn.z));
+ assert.ok(runtime.isStage1Walkable(ctSpawn.x,ctSpawn.z));
+ assert.ok(runtime.findStage1Route('T','CT',['bridge'])?.length>1);
+ const jump=runtime.getStage1JumpRoute();assert.equal(jump.platforms.length,4);assert.equal(jump.links.length,5);assert.ok(runtime.findStage1JumpPadAt(jump.platforms[0].x,jump.platforms[0].z)>=0);
+ assert.ok(runtime.isStage1WaterAt(runtime.getStage1WaterProbe().x,runtime.getStage1WaterProbe().z,runtime.getStage1WaterProbe().y));
+ assert.equal(typeof ak.createAK74Model,'function');
+ assert.match(html,/data-map-choice="poison-river-stage1"/);
+});
 
 test('City V3 always restores its minimap and publishes road/building features for the radar',async()=>{
  const engine=await readFile(new URL('./engine.js',import.meta.url),'utf8');

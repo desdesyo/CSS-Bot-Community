@@ -117,10 +117,11 @@ test('Poison River uses continuous walkable terrain and exposes a real noclip ca
  assert.match(mapSource,/PR WorldForge understory shrub lobe/);
  assert.doesNotMatch(mapSource,/Math\.floor\(x\*127\.1\)/);
  assert.match(mapSource,/samplePoisonRiverTerrainSlope/);
- assert.match(engineSource,/camera\.position\.y=samplePoisonRiverWalkHeight\(resolved\.x,resolved\.z\)\+1\.72/);
+ assert.match(engineSource,/function activeMapWalkHeight\(x,z\)\{return POISON_RIVER_STAGE1_MODE\?sampleStage1WalkHeight\(x,z\):samplePoisonRiverWalkHeight\(x,z\);\}/);
+ assert.match(engineSource,/camera\.position\.y=activeMapWalkHeight\(resolved\.x,resolved\.z\)\+1\.72/);
 });
 
-test('Poison River workbench smoke checks the City V3 camera-following sky mesh by its real scene name',()=>{
-  assert.match(uiSmoke,/sky:!!p\.scene\.getMeshByName\('PR City V3 sunset sky atmosphere'\)/);
+test('Poison River workbench smoke checks the PR overcast sky mesh by its real scene name',()=>{
+  assert.match(uiSmoke,/sky:!!p\.scene\.getMeshByName\('PR overcast sky'\)/);
   assert.doesNotMatch(uiSmoke,/getMeshByName\('PR workbench sky'\)/);
 });
