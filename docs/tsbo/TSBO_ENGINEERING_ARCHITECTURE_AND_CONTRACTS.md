@@ -437,3 +437,8 @@ The baseline audit is recorded in [TSBO_BASELINE_REPOSITORY_AUDIT_2026-12-29.md]
 - Open PR #302 (restore/juggernaut-standalone, head bfd1a46c2562714e5923a631107c4e26142333a6) contains isolated Juggernaut restoration documentation only. Preserve its separate-module direction; it does not prove a playable unit.
 - The PR #1 build script currently catches core CMake/CTest failures and continues to native DLL build. This must be corrected so the dedicated CI path fails when core validation fails or is skipped unexpectedly.
 - No current-main runtime adapter exists. The PR #1 adapter is a separate branch candidate and requires reconciliation with the new AgentBrain/port contracts before integration.
+
+
+## 19. Director decision register
+
+The only unresolved product-policy items are listed with ChatGPT recommendations in [TSBO_DIRECTOR_DECISION_REGISTER.md](TSBO_DIRECTOR_DECISION_REGISTER.md). Claude must not decide them. Build configurable infrastructure where possible and pause only when a specific gameplay policy is required.
