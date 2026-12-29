@@ -1,0 +1,88 @@
+name: WorldForge Offline Assets Smoke
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "engine/v2/worldforge-*"
+      - "engine/v2/forest-stump-statue-viewer.html"
+      - "engine/v2/solo-ga-neon-sign-viewer.html"
+      - "engine/v2/WORLDFORGE_*"
+      - "tools/worldforge-control-project-smoke.mjs"
+      - "tools/worldforge-natural-handoff-smoke.mjs"
+      - "tools/worldforge-picker-smoke.mjs"
+      - ".github/workflows/worldforge-offline-assets-smoke.yml"
+  push:
+    branches: [main]
+    paths:
+      - "engine/v2/worldforge-*"
+      - "engine/v2/forest-stump-statue-viewer.html"
+      - "engine/v2/solo-ga-neon-sign-viewer.html"
+      - "engine/v2/WORLDFORGE_*"
+      - "tools/worldforge-control-project-smoke.mjs"
+      - "tools/worldforge-natural-handoff-smoke.mjs"
+      - "tools/worldforge-picker-smoke.mjs"
+      - ".github/workflows/worldforge-offline-assets-smoke.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: worldforge-offline-assets-smoke-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  offline-assets:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install Babylon.js and browser automation
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm install --no-save playwright babylonjs@7.54.3 babylonjs-loaders@7.54.3 babylonjs-serializers@7.54.3
+          mkdir -p engine/v2/vendor
+          cp node_modules/babylonjs/babylon.js engine/v2/vendor/babylon.js
+          cp node_modules/babylonjs-loaders/babylonjs.loaders.min.js engine/v2/vendor/babylonjs.loaders.min.js
+          cp node_modules/babylonjs-serializers/babylonjs.serializers.min.js engine/v2/vendor/babylonjs.serializers.min.js
+          npx playwright install --with-deps chromium
+
+      - name: Serve repository
+        shell: bash
+        run: |
+          set -euo pipefail
+          nohup python3 -m http.server 4173 --bind 127.0.0.1 >/tmp/worldforge-server.log 2>&1 </dev/null &
+          echo $! >/tmp/worldforge-server.pid
+          for i in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:4173/engine/v2/worldforge-reference.html >/dev/null; then
+              echo "WorldForge server ready (pid $(cat /tmp/worldforge-server.pid))"
+              exit 0
+            fi
+            sleep 1
+          done
+          cat /tmp/worldforge-server.log
+          exit 1
+
+      - name: Render natural categories on a mobile control landscape and capture live telemetry
+        run: node tools/worldforge-control-project-smoke.mjs
+
+      - name: Syntax-check natural GLB handoff smoke
+        run: node --check tools/worldforge-natural-handoff-smoke.mjs
+
+      - name: Verify canonical WorldForge project and model picker on mobile
+        env:
+          SOLO_REFERENCE_URL: http://127.0.0.1:4173/engine/v2/worldforge-reference.html
+        run: node tools/worldforge-picker-smoke.mjs
+
+      - name: Generate natural grass and verify GLB category handoff from modeler to cartographer
+        env:
+          SOLO_BASE_URL: http://127.0.0.1:4173
+        run: node tools/worldforge-natural-handoff-smoke.mjs
