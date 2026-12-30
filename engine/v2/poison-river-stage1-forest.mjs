@@ -118,7 +118,9 @@ export function buildStage1Forest(B,scene,mobile=false){
     }
   }
   shrubs.forEach((mesh,k)=>{mesh.thinInstanceSetBuffer('matrix',new Float32Array(lobes[k]),16,true);mesh.isVisible=true;mesh.metadata={soloStage1Forest:{kind:'understory-shrub-lobes',clusters:plan.shrubCount}};});
+  const treeColliders=[];
+  plan.trees.forEach((p,i)=>{const collider=B.MeshBuilder.CreateCylinder('PR forest tree collider '+i,{height:p.scale*6.2,diameter:p.scale*.62,tessellation:6},scene);collider.position.set(p.x,p.y+p.scale*3.1,p.z);collider.visibility=0;collider.isVisible=true;collider.checkCollisions=true;collider.isPickable=false;collider.metadata={soloStage1ForestCollider:true,treeIndex:i};treeColliders.push(collider);});
   scene.metadata=scene.metadata||{};
-  scene.metadata.poisonRiverStage1Forest={treeCount:plan.treeCount,shrubCount:plan.shrubCount,style:'dense-layered-spruce',instanced:true,seed:plan.seed,clearOfAuthoredRoutes:true,colliders:false,sampleTrees:plan.trees.slice(0,8).map(({x,y,z,scale})=>({x,y,z,scale}))};
+  scene.metadata.poisonRiverStage1Forest={treeCount:plan.treeCount,shrubCount:plan.shrubCount,style:'dense-layered-spruce',instanced:true,seed:plan.seed,clearOfAuthoredRoutes:true,colliders:true,colliderCount:treeColliders.length,sampleTrees:plan.trees.slice(0,8).map(({x,y,z,scale})=>({x,y,z,scale}))};
   return scene.metadata.poisonRiverStage1Forest;
 }
