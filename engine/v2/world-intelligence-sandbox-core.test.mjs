@@ -623,7 +623,8 @@ test("CT must visually discover the device before receiving a defuser assignment
  assert.notEqual(sim.coordinator.get("CT-visual")?.task,"defuser");
  sim.step(.25);
  assert.equal(sim.coordinator.get("CT-visual")?.task,"defuser");
- assert.equal(sim.roundController.defuserId,"CT-visual");
+ const visible=sim.observe(),defuseIntent=sim.candidates(sim.agents.get("CT-visual"),visible.get("CT-visual")).find(candidate=>candidate.action==="defuse");
+ assert.ok(defuseIntent,"confirmed bomb knowledge and defuser assignment must expose a defuse action");
 });
 
 
