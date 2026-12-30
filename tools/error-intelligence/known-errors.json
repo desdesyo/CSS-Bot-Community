@@ -4294,6 +4294,63 @@
         }
       ],
       "updatedAt": "2026-12-30T13:01:12Z"
+    },
+    {
+      "id": "SOLO-PLAYER-JUMP-SMOKE-SIMTIME-001",
+      "category": "gameplay-qa/browser-smoke",
+      "fingerprint": "solo-stage1-player-jump:headless-timeout-before-apex",
+      "title": "Stage 1 player jump smoke times out before the observed jump reaches its expected apex",
+      "signature": [
+        "Stage 1 player Space input did not produce a live jump",
+        "jumpHeight must exceed 0.35",
+        "playerMotor.grounded=false",
+        "vy:2.481",
+        "simTime:0.15"
+      ],
+      "severity": "medium",
+      "status": "new-needs-research",
+      "rootCause": "Not confirmed. At the 10-second wall-clock timeout the runtime audit still showed the player airborne with positive vertical velocity and the camera already 0.136 m above its start height, while game simulation time was only 0.15 s. This indicates the smoke observed a jump in progress but did not observe the required 0.35 m apex before timeout. The evidence does not establish whether the game simulation stalled, headless event/frame timing was abnormal, or the test's wait/clock assumptions are wrong.",
+      "diagnosis": "Run 52755379825, job 163282494640, current PR head dff7aa81c6b026d8c838b260c088807b03e07891. The Stage 1 roster/layout and pre-jump checks passed. The failure occurred in tools/poison-river-stage1-game-smoke.mjs at the player Space jump wait. Audit at timeout: camera y 11.856 vs start y 11.72; playerMotor grounded false, vy 2.481; gameplay started true, paused false, simTime 0.15, FPS 19. The new World Intelligence core is not imported by engine.js and this PR does not modify the jump handler or smoke script.",
+      "safeNextSteps": [
+        "Compare this exact smoke against a baseline run on the same base commit without the World Intelligence PR",
+        "Inspect simulation-clock advancement and requestAnimationFrame progress during the 10-second wall-clock wait",
+        "Verify whether the synthetic document-level Space event reaches the same input path as a real user key press",
+        "Use a real browser/manual jump and a focused runtime hook to distinguish test false-negative from a real physics/input defect"
+      ],
+      "doNotDo": [
+        "Do not weaken the expected jump-height contract just to make CI green",
+        "Do not alter player jump physics or input handling as part of the World Intelligence core PR",
+        "Do not claim the player jump is broken based only on this headless timeout; the audit shows positive vertical velocity and an airborne state",
+        "Do not claim the smoke passed or hide this failure"
+      ],
+      "sources": [
+        "https://github.com/desdesyo/CSS-Bot-Community/actions/runs/52755379825",
+        "https://github.com/desdesyo/CSS-Bot-Community/blob/main/tools/poison-river-stage1-game-smoke.mjs"
+      ],
+      "validation": "Research against a same-base baseline and a real-browser jump observation. Keep this record open until the test and live jump behavior are independently explained.",
+      "occurrences": 1,
+      "attempts": 1,
+      "successfulResolutions": 0,
+      "observedCases": [
+        {
+          "runId": 52755379825,
+          "jobId": 163282494640,
+          "headSha": "dff7aa81c6b026d8c838b260c088807b03e07891",
+          "branch": "feat/solo-world-intelligence-core",
+          "workflow": "Poison River Stage 1 Game Smoke",
+          "step": "Verify the actual Stage 1 game runtime",
+          "conclusion": "failure",
+          "evidence": {
+            "jumpStartY": 11.72,
+            "cameraY": 11.856,
+            "playerVy": 2.481,
+            "grounded": false,
+            "simTime": 0.15,
+            "fps": 19
+          }
+        }
+      ],
+      "updatedAt": "2026-12-30T13:03:11Z"
     }
   ]
 }
