@@ -10,6 +10,7 @@ on:
     branches: [main]
     paths:
       - "engine/v2/engine.js"
+      - "engine/v2/engine-core.mjs"
       - "engine/v2/engine.test.mjs"
       - "engine/v2/poison-river-map.test.mjs"
       - "engine/v2/poison-river-layout.mjs"
