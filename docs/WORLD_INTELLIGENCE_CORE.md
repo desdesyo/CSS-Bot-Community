@@ -84,3 +84,10 @@ Current implementation status: team assignments and demolition lifecycle are int
 ## Tactical ordnance ownership
 
 The public sandbox's TacticalOrdnance service is a simulation-only resolver for timed HE/smoke/flash effects. It consumes per-agent inventory and emits outcomes; it does not become a second agent brain. The adapter boundary remains authoritative for real projectile trajectories, collision, line-of-sight, damage, sensory effects and friendly-fire. Live SOLO:WG integration must translate AgentBrain's typed throw intent into existing game-owned execution and report the confirmed result back to the same runtime.
+
+
+## Live Team Tactical Coordinator shadow integration
+
+The existing Babylon game adapter now creates per-team TeamTacticalCoordinator instances when live bots acquire visible contacts. It records contact-lead/support-cover/flank/reserve/observer tasks with separated target offsets and 2.5-second target hysteresis. Assignments are isolated by team and exposed as diagnostics through engine.js events named bot-world-intelligence-team-shadow.
+
+This stage is intentionally shadow-only: it does not replace or override legacy movement, navigation, weapons, cover or projectile execution. The purpose is to compare proposed team roles/targets against actual game behaviour before staged activation. It does not yet connect the sandbox's A/B bomb-round controller or grenade effects to live gameplay.
