@@ -55,6 +55,8 @@ async function measure(variant){
       const B=window.BABYLON,engine=B.EngineStore.LastCreatedEngine,scene=B.EngineStore.LastCreatedScene,camera=scene.activeCamera,gl=engine._gl,pixel=new Uint8Array(4);
       camera.position.set(view.x,view.y,view.z);camera.rotation.set(view.pitch,view.yaw,0);camera.fov=80*Math.PI/180;
       const instrumentation=window.__perf||(window.__perf=Object.assign(new B.SceneInstrumentation(scene),{captureActiveMeshesEvaluationTime:true,captureRenderTime:true}));
+      // Без запущенной игры узлы оружия не пересчитываются сами; в игре это происходит каждый кадр.
+      for(const node of camera.getDescendants(false))node.computeWorldMatrix?.(true);
       const frame=()=>{engine.beginFrame();scene.render();engine.endFrame();};
       const sync=()=>gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,pixel);
       const median=a=>a.sort((x,y)=>x-y)[a.length>>1];
