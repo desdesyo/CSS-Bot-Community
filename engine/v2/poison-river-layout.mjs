@@ -39,7 +39,7 @@ export const CROSSINGS=Object.freeze({
 export const LANDMARKS=Object.freeze({ruins:[397, 1227],residential:[665, 885],ridge:[[635, 1050],[988, 1304]]});
 /** Профиль преграды по 04.12: гора справа → снижение к ровному MID → спуск в ущелье слева. Высоты — выбор Claude. */
 export const RIVER=Object.freeze({bedHalfWidthM:4.6,rimHalfWidthM:5.6,gorgeRimHalfWidthM:9,bedY:-2.6,waterAboveBedM:1.9,gorgeDepthM:8,endX:40});
-export const HEIGHTS=Object.freeze({mountainM:12,mountainFromX:12,mountainFaceM:5});
+export const HEIGHTS=Object.freeze({mountainM:48,mountainFromX:12,mountainFaceM:8.5});
 /** Отметки площадок (прямые уточнения пользователя), MID = 0. */
 export const ELEVATIONS=Object.freeze({MID:0,T:-10,CT:10,A:10,B:-10});
 export const BOUNDS=Object.freeze({halfX:75,halfZ:150});
@@ -94,9 +94,9 @@ export const mountainCrest=x=>HEIGHTS.mountainM*smooth((x-HEIGHTS.mountainFromX)
 export function mountainHeight(x,z){
   const t=CROSSINGS.tunnel,outside=Math.max(t.z0-z,0,z-t.z1),crest=mountainCrest(x);
   if(crest<=0)return 0;
-  // перед порталами — ровная выемка шириной 8 м
+  // Сохраняем открытые порталы: боковые склоны не затягивают выемку тоннеля.
   if(outside>0&&Math.abs(x-tunnelX())<4)return 0;
-  // плечи и отроги: ширина склона меняется от места к месту, поверх — ложбины и скальные выходы
+  // Широкий скальный массив с выраженными плечами, уступами и естественными ложбинами.
   const width=HEIGHTS.mountainFaceM*(.7+1.6*valueNoise(x/8.5,z>4?7.3:2.1));
   if(outside>=width)return 0;
   const q=outside/width,face=(1-smooth(q))*.6+(1-q)*.4;
@@ -105,6 +105,33 @@ export function mountainHeight(x,z){
   const gully=1-.3*Math.max(0,Math.sin(x*.47+2.3*valueNoise(x/6,z/6)))*Math.sin(Math.PI*q);
   return Math.max(0,crest*face*relief*gully);
 }
+const SOURCE_STREAM_START_X=tunnelX()-3.8;
+const SOURCE_STREAM_END_X=RIVER.endX+.35;
+const SOURCE_STREAM_START_Z=3+5*Math.sin(SOURCE_STREAM_START_X/17);
+const SOURCE_STREAM_END_Z=riverCentreZ(SOURCE_STREAM_END_X);
+export const SOURCE_STREAM=Object.freeze({
+  width:1.55,channelHalfWidth:1.45,channelDepth:.42,waterfallWidth:1.8,
+  startX:SOURCE_STREAM_START_X,endX:SOURCE_STREAM_END_X,
+  startZ:SOURCE_STREAM_START_Z,endZ:SOURCE_STREAM_END_Z,
+  riverJoinX:RIVER.endX-.22
+});
+export function sourceStreamPointAt(t){
+  const q=clamp(Number(t)||0,0,1);
+  return {x:lerp(SOURCE_STREAM.startX,SOURCE_STREAM.endX,q),
+    z:lerp(SOURCE_STREAM.startZ,SOURCE_STREAM.endZ,q)+.28*Math.sin(Math.PI*q)};
+}
+export function sourceStreamProjection(x,z){
+  let best={distance:Infinity,t:0,x:SOURCE_STREAM.startX,z:SOURCE_STREAM.startZ};
+  const segments=8;
+  for(let i=0;i<segments;i++){
+    const a=sourceStreamPointAt(i/segments),b=sourceStreamPointAt((i+1)/segments),hit=segmentDistance(x,z,a.x,a.z,b.x,b.z);
+    if(hit.distance<best.distance)best={distance:hit.distance,t:(i+hit.t)/segments,
+      x:lerp(a.x,b.x,hit.t),z:lerp(a.z,b.z,hit.t)};
+  }
+  return best;
+}
+export const sourceStreamDistance=(x,z)=>sourceStreamProjection(x,z).distance;
+export const sourceStreamWaterHeightAt=(x,z)=>terrainHeight(x,z)+.12;
 export const inTunnelCut=(x,z,extra=0)=>Math.abs(x-tunnelX())<=CROSSINGS.tunnel.halfWidthM+extra&&z>=CROSSINGS.tunnel.z0&&z<=CROSSINGS.tunnel.z1;
 
 export function terrainHeight(x,z){
@@ -132,8 +159,14 @@ export function terrainHeight(x,z){
     h=lerp(bedHeight(x),h,clamp(q,0,1));
   }
   const m=mountainHeight(x,z);
-  if(x>=RIVER.endX)return m>.001?Math.max(h,m):h;
-  return m>.001&&d>=half?Math.max(h,m):h;
+  if(x>=RIVER.endX){if(m>.001)h=Math.max(h,m);}
+  else if(m>.001&&d>=half)h=Math.max(h,m);
+  // Неглубокое русло прорезает поверхность горы и ведёт воду к уступу над главной рекой.
+  if(x>=SOURCE_STREAM.endX-1&&x<=SOURCE_STREAM.startX+1){
+    const distance=sourceStreamDistance(x,z);
+    if(distance<SOURCE_STREAM.channelHalfWidth)h-=SOURCE_STREAM.channelDepth*(1-smooth(distance/SOURCE_STREAM.channelHalfWidth));
+  }
+  return h;
 }
 /** Подложка под тоннельным полом опущена; обрыв выемки прячется внутри стен (2,49…2,83 м). */
 export function renderTerrainHeight(x,z){return inTunnelCut(x,z,.16)?-.26:terrainHeight(x,z);}
