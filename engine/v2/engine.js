@@ -11,6 +11,7 @@ import { moveToward, createTeamRoster, cameraRelativeMovement, minimapArrowCanva
 import { createSiteHoldRoute, getBotTacticalRole, getBotCombatPlan } from './bot-tactics.mjs?v=20261201-role-hold-r2';
 import { chooseBotCoverPosition } from './bot-cover.mjs?v=20261201-cover-r1';
 import { selectSquadSuppressionTarget } from './bot-suppression.mjs?v=20261201-suppression-r1';
+import { WorldIntelligenceGameAdapter } from './world-intelligence-game-adapter.mjs?v=20261230-gamebrain-r1';
 import { loadHumanBotAssets, createHumanBot, animateHumanBot, stopHumanBot, classifyBotHitZone } from './human-bots.mjs?v=20261204-head-hitbox-r3';
 import { createWeaponViewmodel } from './weapon-viewmodel.mjs?v=20261229-muzzle-flash-r1';
 import { createAudioEngine } from './audio/audio-engine.mjs?v=20261130-audio-echo-r3';
@@ -58,6 +59,7 @@ async function initializeGameAudio(){
 
 const RIFLE_MAG_SIZE=POISON_RIVER_STAGE1_MODE?30:24,RIFLE_START_RESERVE=POISON_RIVER_STAGE1_MODE?180:168;
 const state = { started:false, paused:false, playerTeam:'CT', hp:100, ammo:RIFLE_MAG_SIZE, reserve:RIFLE_START_RESERVE, fps:0, scale:mobile?1:1, frameSamples:[], lastP95:null, sampleAt:performance.now(), browserStalls:0, aiAccumulator:0, simTime:0, bots:[], keys:new Set(), joy:{x:0,y:0}, look:{x:0,y:0}, lastShot:0, lastHud:0, firing:false, reloading:false, playerDead:false, kills:0, roundTime:180, projectiles:[], weaponSlot:'rifle', weaponAmmo:{rifle:RIFLE_MAG_SIZE,pistol:12}, weaponReserve:{rifle:RIFLE_START_RESERVE,pistol:48}, lastMove:null, lastMoveWasBlocked:false, lastRenderMs:0, lastUpdateMs:0, aimTargetId:null, fireStick:{x:0,y:0}, gamepadMove:{x:0,y:0}, gamepadLook:{x:0,y:0}, gamepadButtons:[], gamepadIndex:null, gamepadId:null, gamepadFire:false, playerHitbox:null, spawnProtectedUntil:0, minimapAt:0, lookSensitivity:1, roundNumber:1, roundEnding:false, roundEndAt:0, spectatorBotId:null, poisonExposureSeconds:0, cameraMode:false, cameraFlyVertical:0 };
+const worldIntelligenceGameAdapter=new WorldIntelligenceGameAdapter({seed:20261230});
 const status = $('loadState'), startButton = $('start'), overlay = $('overlay');
 function mat(name, color, roughness=0.8, metallic=0) {
   const tint=BABYLON.Color3.FromHexString(color);
@@ -260,6 +262,7 @@ function makeBot(id, team, x,z, waypoints) {
   return root;
 }
 function buildBots() {
+  worldIntelligenceGameAdapter.reset();
   if(POISON_RIVER_STAGE1_MODE){
     if(!humanBotAssets){state.bots.length=0;return;}
     const enemyTeam='T',spawn=getStage1Spawn(enemyTeam),route=findStage1Route('T','CT',['bridge'])||[[spawn.x,spawn.z],[playerSpawn.x,playerSpawn.z]];
@@ -518,6 +521,7 @@ function updateSpectatorCamera(){
 }
 function updateBotAI() {
   const now=performance.now();
+  worldIntelligenceGameAdapter.beginFrame(state.bots,now/1000);
   for(const bot of state.bots) {
     if(!bot.alive)continue;
     if(bot.jumpTestActive)continue;
@@ -532,14 +536,29 @@ function updateBotAI() {
     for(const other of state.bots)if(other.alive&&other.team!==bot.team)candidates.push({kind:'bot',bot:other,position:other.root.position});
     candidates.sort((a,b)=>BABYLON.Vector3.Distance(bot.root.position,a.position)-BABYLON.Vector3.Distance(bot.root.position,b.position));
     let chosen=null,chosenDistance=Infinity;
+    const visibleCandidates=[];
     for(const candidate of candidates){
       const origin=bot.root.position.add(new BABYLON.Vector3(0,1.48,0));
       const aim=candidate.kind==='player'?candidate.position.add(new BABYLON.Vector3(0,-.25,0)):candidate.position.add(new BABYLON.Vector3(0,1.28,0));
       const delta=aim.subtract(origin),distance=delta.length();
       if(distance<1.25||distance>40)continue;
       const visible=hasBotLineOfSight(origin,aim);
-      if(visible){chosen={...candidate,visible:true};chosenDistance=distance;break;}
+      if(visible)visibleCandidates.push({...candidate,visible:true,id:candidate.kind==='player'?'player':'bot-'+candidate.bot.id});
     }
+    if(visibleCandidates.length){
+      try{
+        const selection=worldIntelligenceGameAdapter.selectVisibleTarget(bot,visibleCandidates,state.bots,now/1000);
+        chosen=selection?.target||visibleCandidates[0];
+        if(selection?.intent){
+          const selectedId=chosen.id|| (chosen.kind==='player'?'player':'bot-'+chosen.bot.id);
+          if(bot.worldBrainLastTargetId!==selectedId){bot.worldBrainLastTargetId=selectedId;gameLogEvent('bot-world-intelligence-target',{id:bot.id,team:bot.team,targetId:selectedId,reasonCodes:selection.intent.reasonCodes||[]});}
+        }
+      }catch(error){
+        chosen=visibleCandidates[0];
+        gameLogEvent('bot-world-intelligence-error',{id:bot.id,message:String(error?.message||error).slice(0,180)});
+      }
+      chosenDistance=BABYLON.Vector3.Distance(bot.root.position,chosen.position);
+    }else bot.worldBrainLastTargetId=null;
     if(!chosen&&!bot.coverGoal){
       const report=selectSquadSuppressionTarget({bot:{id:bot.id,team:bot.team,position:{x:bot.root.position.x,z:bot.root.position.z}},teammates:state.bots,now,maxAge:2400,maxDistance:24});
       if(report&&report.distance>=2.5){chosen={kind:'suppression',position:new BABYLON.Vector3(report.position.x,report.position.y,report.position.z),visible:true,threatId:report.threatId,sourceAllyId:report.sourceAllyId};chosenDistance=BABYLON.Vector3.Distance(bot.root.position,chosen.position);if(bot.suppressionThreatId!==report.threatId){bot.suppressionThreatId=report.threatId;gameLogEvent('bot-suppression-acquired',{id:bot.id,team:bot.team,threatId:report.threatId,sourceAllyId:report.sourceAllyId,age:report.age,distance:+report.distance.toFixed(2)});}}
