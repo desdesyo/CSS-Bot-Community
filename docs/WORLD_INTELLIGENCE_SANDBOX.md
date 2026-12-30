@@ -177,3 +177,8 @@ This closes a prior information-boundary leak in which all CT bots received the 
 ## Incendiary ordnance and hazard-aware routing
 
 The sandbox now includes incendiary grenades alongside HE, smoke and flash. An incendiary grenade creates a persistent seven-second area hazard that applies repeated damage and suppression to enemies inside its radius. Friendly-risk veto prevents throws when a teammate is inside the impact radius, and the effect does not damage the thrower's team. Tactical pathfinding adds a hazard cost and detours around active fire instead of selecting a straight route through it. The public inspector and map render the incendiary inventory and active fire area. This remains a deterministic 2D gameplay model, not full 3D flame simulation or live Babylon projectile integration.
+
+
+## Navigation progress recovery
+
+Movement intents now track their active target, time without progress and repeated navigation failures. After a sustained stall the sandbox emits one navigation-stalled event, retries pathfinding with a finer grid and reduced clearance, and clears the stall state as soon as movement resumes. The public agent inspector exposes the no-progress timer and failure count. This is a deterministic recovery layer; it does not change the accepted Poison River geometry.
