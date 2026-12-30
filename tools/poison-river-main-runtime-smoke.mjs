@@ -77,6 +77,8 @@ try{
     const stream=before.mapStats.sourceStream;
     if(!(stream?.source?.y>35&&stream?.outlet?.y>stream?.riverJoin?.y+20&&stream?.drop>12&&stream?.meshes?.includes('PR mountain source spring pool')&&stream?.meshes?.includes('PR mountain source stream')&&stream?.meshes?.includes('PR mountain source waterfall')&&stream?.renderAudit?.length===3&&stream.renderAudit.every(m=>m.visible&&m.visibility>0&&m.vertices>0&&m.max.y>m.min.y)))throw new Error('The mountain spring is not integrated into the active game scene or does not reach the toxic river: '+JSON.stringify(stream));
     if(!before.runtime.sky?.exists)throw new Error('Poison River atmosphere is missing from the live scene: '+JSON.stringify(before.runtime.sky));
+     const forest=before.mapStats.forest;
+     if(!forest?.instanced||forest.treeCount!==280||forest.shrubCount!==90||forest.style!=='layered-conifer-boughs')throw new Error('Stage 1 forest is missing from the active game scene: '+JSON.stringify(forest));
   }else{
     if(!before.mapStats?.geometry?.terrain?.visible)throw new Error('Poison River terrain surface is not visible in the live scene: '+JSON.stringify(before.mapStats?.geometry?.terrain));
     if(!before.mapStats?.geometry?.ramps?.passed)throw new Error('Walkable Poison River ramps still appear in the solid collision audit: '+JSON.stringify(before.mapStats?.geometry?.ramps));
@@ -101,6 +103,8 @@ try{
     const westCamera={x:stream.riverJoin.x-18,y:stream.outlet.y*.48,z:stream.riverJoin.z-9};
     const fallDx=fallTarget.x-westCamera.x,fallDy=fallTarget.y-westCamera.y,fallDz=fallTarget.z-westCamera.z;
     await setView({...westCamera,pitch:Math.atan2(-fallDy,Math.hypot(fallDx,fallDz)),yaw:Math.atan2(fallDx,fallDz)},'poison-river-waterfall-river-join.png');
+     const tree=forest.sampleTrees?.[0];
+     if(tree){const tx=tree.x,ty=tree.y+4,tz=tree.z,fx=tx+14,fy=tree.y+8,fz=tz+14,dx=tx-fx,dy=ty-fy,dz=tz-fz;await setView({x:fx,y:fy,z:fz,pitch:Math.atan2(-dy,Math.hypot(dx,dz)),yaw:Math.atan2(dx,dz)},'poison-river-forest-overview.png');}
     await page.evaluate(view=>window.__SOLO_SET_QA_CAMERA__({...view,walk:true}),{x:original.x,y:original.y,z:original.z,pitch:original.rotation?.x||0,yaw:original.rotation?.y||0});
   }
   const startedImmediately=await page.evaluate(()=>window.__SOLO_RUNTIME_AUDIT__?.()?.gameplay?.started===true);
