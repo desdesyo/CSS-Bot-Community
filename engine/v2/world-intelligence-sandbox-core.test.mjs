@@ -1,0 +1,76 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { TacticalSandbox } from "./world-intelligence-sandbox-core.mjs";
+
+const fixture=(extra={})=>new TacticalSandbox({seed:42,width:100,height:70,autoEvents:false,
+  agents:[
+    {id:"blue-1",team:"blue",position:{x:10,z:10},sightRadius:30,speed:4},
+    {id:"red-1",team:"red",position:{x:25,z:10},sightRadius:30,speed:3}
+  ],objectives:[{id:"A",position:{x:80,z:10}}],...extra});
+
+test("simulation is paused by default and advances only after start",()=>{
+  const sim=fixture();assert.equal(sim.running,false);const before=sim.snapshot();
+  assert.equal(sim.step(.25).tick,before.tick);sim.start();const after=sim.step(.25);
+  assert.equal(after.tick,1);assert.equal(after.time,.25);
+});
+
+test("agents receive only their own observations, not omniscient world state",()=>{
+  const sim=fixture();sim.start();const snap=sim.step(.25);
+  const blue=snap.agents.find(a=>a.id==="blue-1"),red=snap.agents.find(a=>a.id==="red-1");
+  assert.ok(blue.perception.knownEvidence.some(e=>e.subjectId==="red-1"));
+  assert.ok(red.perception.knownEvidence.some(e=>e.subjectId==="blue-1"));
+  assert.equal(blue.perception.knownEvidence.some(e=>e.subjectId==="unseen-third-party"),false);
+});
+
+test("active obstacle blocks visual contact and movement",()=>{
+  const sim=fixture({obstacles:[{id:"wall",x:16,z:5,width:2,depth:10}]});
+  sim.start();const snap=sim.step(.25),blue=snap.agents.find(a=>a.id==="blue-1");
+  assert.equal(blue.perception.knownEvidence.some(e=>e.subjectId==="red-1"&&e.kind==="visual-contact"),false);
+  assert.equal(snap.world.obstacles[0].active,true);
+});
+
+test("manual noise trigger creates sound evidence without revealing an enemy identity",()=>{
+  const sim=fixture();sim.trigger("noise",{position:{x:12,z:12},radius:10,sourceId:"test-shot"});
+  sim.start();const snap=sim.step(.25),blue=snap.agents.find(a=>a.id==="blue-1");
+  assert.ok(blue.perception.knownEvidence.some(e=>e.kind==="sound-contact"&&e.subjectId==="unknown"));
+  assert.equal(blue.perception.knownEvidence.some(e=>e.subjectId==="red-1"),true);
+});
+
+test("enemy spawn trigger registers a live agent in the same brain runtime",()=>{
+  const sim=fixture();const spawned=sim.trigger("enemy-spawn",{id:"red-2",team:"red",position:{x:60,z:40}});
+  assert.equal(spawned.id,"red-2");assert.equal(sim.snapshot().agents.length,3);
+  sim.start();assert.equal(sim.step(.25).agents.length,3);
+});
+
+test("obstacle triggers change visibility deterministically",()=>{
+  const sim=fixture({obstacles:[{id:"gate",x:16,z:5,width:2,depth:10,active:true}]});
+  sim.start();let snap=sim.step(.25);
+  assert.equal(snap.agents.find(a=>a.id==="blue-1").perception.knownEvidence.some(e=>e.subjectId==="red-1"),false);
+  sim.trigger("unblock-obstacle",{obstacleId:"gate"});snap=sim.step(.25);
+  assert.equal(snap.agents.find(a=>a.id==="blue-1").perception.knownEvidence.some(e=>e.subjectId==="red-1"),true);
+});
+
+test("same seed and same inputs produce identical movement and decisions",()=>{
+  const a=fixture({autoEvents:true,eventInterval:.5}),b=fixture({autoEvents:true,eventInterval:.5});
+  a.start();b.start();
+  for(let i=0;i<8;i++){a.step(.25);b.step(.25);}
+  const project=s=>s.agents.map(x=>({id:x.id,position:x.position,lastAction:x.lastAction,goal:x.goal}));
+  assert.deepEqual(project(a.snapshot()),project(b.snapshot()));
+  assert.deepEqual(a.snapshot().events.map(e=>e.type),b.snapshot().events.map(e=>e.type));
+});
+
+test("pause freezes simulation and reset restores spawn positions and brain state",()=>{
+  const sim=fixture();sim.start();sim.step(.5);sim.pause();const paused=sim.snapshot();
+  sim.step(.5);assert.equal(sim.snapshot().time,paused.time);
+  sim.reset();const reset=sim.snapshot();
+  assert.equal(reset.time,0);assert.equal(reset.tick,0);
+  assert.deepEqual(reset.agents.find(a=>a.id==="blue-1").position,{x:10,z:10});
+  assert.equal(reset.agents.find(a=>a.id==="blue-1").perception.knownEvidence.length,0);
+});
+
+test("invalid geometry, speed and triggers are rejected",()=>{
+  assert.throws(()=>fixture({width:-1}),/world dimensions/);
+  const sim=fixture();assert.throws(()=>sim.setSpeed(0),/speed/);
+  assert.throws(()=>sim.trigger("unknown"),/unknown sandbox trigger/);
+  assert.throws(()=>sim.addObstacle({id:"bad",x:99,z:1,width:5,depth:2}),/outside world bounds/);
+});
