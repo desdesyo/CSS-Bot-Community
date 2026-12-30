@@ -5,7 +5,7 @@ import { readFile } from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import { buildIssueLogAttachment } from './gameplay-log-session.mjs';
 import { partitionSurfaceRects } from './surface-grid.mjs';
-import { adaptiveScale, moveToward, createTeamRoster, cameraRelativeMovement, minimapArrowCanvasAngle, findPathAStar, TEAM_SPAWNS, BOMB_SITE, aimCandidateScore, getPlayerSpawn, advancePatrolIndex, selectNextLivingBot, configureBotVisuals, buildCollisionSpatialIndex, queryCollisionSpatialIndex } from './engine-core.mjs';
+import { adaptiveScale, moveToward, createTeamRoster, cameraRelativeMovement, minimapArrowCanvasAngle, findPathAStar, TEAM_SPAWNS, BOMB_SITE, aimCandidateScore, getPlayerSpawn, advancePatrolIndex, selectNextLivingBot, configureBotVisuals, buildCollisionSpatialIndex, queryCollisionSpatialIndex, buildNavigationGrid } from './engine-core.mjs';
 import { createSiteHoldRoute, getBotTacticalRole, getBotCombatPlan } from './bot-tactics.mjs';
 import { chooseBotCoverPosition } from './bot-cover.mjs';
 import { selectSquadSuppressionTarget } from './bot-suppression.mjs';
@@ -765,6 +765,27 @@ test('spatial collision index returns only nearby blockers without duplicates', 
 });
 
 
+test('navigation grid spatial broadphase preserves exact walkability with dense collider fields',()=>{
+  const colliders=Array.from({length:400},(_,i)=>{
+    const x=-10+(i%20),z=-10+Math.floor(i/20);
+    return{name:'tree '+i,minX:x-.25,maxX:x+.25,minY:0,maxY:6.2,minZ:z-.25,maxZ:z+.25};
+  });
+  colliders.push({name:'overhead',minX:-.3,maxX:.3,minY:2.2,maxY:4,minZ:-.3,maxZ:.3},{name:'ground decal',minX:-.3,maxX:.3,minY:-.1,maxY:.02,minZ:-.3,maxZ:.3});
+  const options={minX:-12,maxX:12,minZ:-12,maxZ:12,groundHeightAt:()=>0,isWalkableAt:(x,z)=>Math.hypot(x,z)>1.2};
+  const radius=.38,cellSize=.8,grid=buildNavigationGrid(colliders,radius,cellSize,options),expected=[];
+  for(let z=0;z<grid.height;z++)for(let x=0;x<grid.width;x++){
+    const px=options.minX+x*cellSize,pz=options.minZ+z*cellSize;let clear=options.isWalkableAt(px,pz,0);
+    if(clear)for(const b of colliders){
+      if(b.maxY<=.04||b.minY>=1.68)continue;
+      const nx=Math.max(b.minX,Math.min(px,b.maxX)),nz=Math.max(b.minZ,Math.min(pz,b.maxZ));
+      const dx=px-nx,dz=pz-nz;
+      if(dx*dx+dz*dz<(radius+.10)*(radius+.10)){clear=false;break;}
+    }
+    expected.push(clear?1:0);
+  }
+  assert.deepEqual([...grid.walkable],expected);
+});
+ 
 test('mobile scene batches late-authored static map details without dropping dynamic effects', async () => {
   const source = await readFile(new URL('./wet-ground-map.mjs', import.meta.url), 'utf8');
   assert.match(source, /lateStaticStart/);
