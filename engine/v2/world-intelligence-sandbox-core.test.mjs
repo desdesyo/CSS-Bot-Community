@@ -832,3 +832,18 @@ test("plant and grenade initiation alone do not create misleading positive learn
  assert.equal(sim.learningReward(agent,{action:"defuse"},{success:true,actualResult:{success:true}},agent.position,.25),null);
  assert.equal(sim.learningReward(agent,{action:"throw-grenade"},{success:true,actualResult:{success:true}},agent.position,.25),null);
 });
+
+
+test("completed rounds deliver delayed team-outcome feedback to each agent policy",()=>{
+ const sim=new TacticalSandbox({seed:101,width:100,height:64,autoEvents:false,roundMode:"demolition",
+  agents:[{id:"T-last",team:"T",position:{x:10,z:10}},{id:"CT-last",team:"CT",position:{x:90,z:10}}],
+  objectives:[{id:"A",position:{x:50,z:8}},{id:"B",position:{x:50,z:56}}]});
+ sim.start();sim.step(.25);
+ const before=new Map([...sim.agents.keys()].map(id=>[id,sim.runtime.getAgent(id).learning.samples]));
+ sim.roundController.tick=()=>({phase:"defused",winner:"CT",reason:"verified-test"});
+ sim.step(.25);
+ const updates=sim.events.filter(event=>event.type==="agent-learning-updated"&&event.data.source==="verified-round-outcome");
+ assert.equal(updates.length,2);
+ assert.ok(updates.every(event=>event.data.reward===(event.data.agentId==="CT-last"?.45:-.45)));
+ for(const id of sim.agents.keys())assert.equal(sim.runtime.getAgent(id).learning.samples,before.get(id)+1);
+});
