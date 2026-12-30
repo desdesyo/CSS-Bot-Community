@@ -267,6 +267,7 @@ export class TacticalSandbox {
       }
     }
     const riskAt=p=>threats.reduce((sum,t)=>sum+Math.max(0,1-distance(p,t.position)/t.range)*t.weight,0);
+    const bombRunner=Boolean(riskAgent&&this.roundController&&["planted","defusing"].includes(this.roundController.phase)&&this.coordinator?.get(riskAgent.id)?.task==="defuser"),riskScale=bombRunner?5.6:2.4;
     const coverAt=p=>this.obstacles.filter(o=>o.active&&o.cover>0).reduce((best,o)=>{
       const dx=Math.max(o.x-p.x,0,p.x-(o.x+o.width)),dz=Math.max(o.z-p.z,0,p.z-(o.z+o.depth));
       const d=Math.hypot(dx,dz);return d<5?Math.max(best,o.cover*(1-d/5)):best;
@@ -301,7 +302,7 @@ export class TacticalSandbox {
       for(const [dx,dz,cost] of dirs){
         const nx=c.x+dx,nz=c.z+dz;if(blocked(nx,nz))continue;
         if(dx&&dz&&(blocked(c.x+dx,c.z)||blocked(c.x,c.z+dz)))continue;
-        const next=index(nx,nz),p=center(nx,nz),riskPenalty=riskAgent?riskAt(p)*2.4:0,hazardPenalty=hazardAt(p)*12,coverDiscount=riskAgent?coverAt(p)*.22:0,tentative=(g.get(current)??Infinity)+cost+riskPenalty+hazardPenalty-coverDiscount;
+        const next=index(nx,nz),p=center(nx,nz),riskPenalty=riskAgent?riskAt(p)*riskScale:0,hazardPenalty=hazardAt(p)*12,coverDiscount=riskAgent?coverAt(p)*.22:0,tentative=(g.get(current)??Infinity)+cost+riskPenalty+hazardPenalty-coverDiscount;
         if(tentative>=(g.get(next)??Infinity))continue;
         came.set(next,current);g.set(next,tentative);
         fScore.set(next,tentative+Math.hypot(to.x-nx,to.z-nz));
@@ -478,7 +479,7 @@ export class TacticalSandbox {
     if(objective)candidates.push({id:"capture:"+objective.id,action:"capture",goalId:objective.id,target:objective.position,plan:{id:"objective-control:"+objective.id,steps:[{id:"approach-control-point",action:"capture",target:objective.position},{id:"hold-control-point",action:"capture",target:objective.position}]},scores:{objective:profile.objective,route:profile.route,role:profile.role,coordination:profile.coordination,commitment:.65},reasonCodes:["capture-control-point","objective:"+objective.id,"role:"+agent.role]});
     if(sound&&!confirmedPlantSound&&(!nearest||!nearest.visible)&&this.time-sound.receivedAt<=10)candidates.push({id:"investigate-sound:"+sound.evidenceId,action:"investigate",goalId:"unknown-sound",target:sound.position,scores:{objective:.15,information:1,route:1,threat:.65,survival:.8,role:profile.role,coordination:.6,commitment:.75},reasonCodes:["sound-only-evidence","uncertain-source","investigate-last-known-sound"]});
     if(nearest) {
-      const retreatNeeded=danger>=.72||(healthRatio<=.35&&nearestDistance<=26),emergencyRetreat=danger>=.92||healthRatio<=.12;
+      const retreatNeeded=danger>=.72||(healthRatio<=.35&&nearestDistance<=26),emergencyRetreat=danger>=.92||healthRatio<=.12||(defuserDuty&&nearest.visible&&nearestDistance<=18);
       if((!defuserDuty&&retreatNeeded)||(defuserDuty&&emergencyRetreat)) {
         const awayX=agent.position.x-nearest.position.x,awayZ=agent.position.z-nearest.position.z,awayLength=Math.hypot(awayX,awayZ)||1;
         const ax=awayX/awayLength,az=awayZ/awayLength,px=-az,pz=ax;
@@ -501,7 +502,7 @@ export class TacticalSandbox {
           .sort((a,b)=>b.value-a.value);
         if(safeRetreats.length) {
           const target=safeRetreats[0].target;
-          candidates.push({id:"retreat-from:"+nearest.enemy.id,action:"retreat",goalId:nearest.enemy.id,target,urgent:danger>=.78||healthRatio<=.22,
+          candidates.push({id:"retreat-from:"+nearest.enemy.id,action:"retreat",goalId:nearest.enemy.id,target,urgent:danger>=.78||healthRatio<=.22||(defuserDuty&&nearest.visible&&nearestDistance<=18),
             scores:{survival:1,threat:danger,resources:1-healthRatio,route:1,role:profile.cover,coordination:.9,commitment:1},
             reasonCodes:["enemy-contact","danger-assessment","retreat-to-safer-position",...(healthRatio<=.35?["low-health-under-contact"]:[]),...(enemyAdvantage>0?["outnumbered-by-known-enemies"]:[])]});
         }
