@@ -69,6 +69,10 @@ The decoder reads the recursive Git tree, fetches each JPG through the Git Blobs
 
 The separate SOLO: WG 2.0 browser prototype is maintained in [engine/v2/](engine/v2/). Its release contract, default City V3 map, menu-only three-category weapon selection, 30 approved street views, articulated procedural arms as the active default with the rigged GLB available in preview, and audio echo requirements are recorded in [docs/RELEASE_CHANNELS.md](docs/RELEASE_CHANNELS.md) and [engine/v2/release-manifest.json](engine/v2/release-manifest.json). Only main is a publishing branch; feature, fix, backup, rollback and preview branches are not release sources.
 
+### SOLO:WG tactical intelligence sandbox
+
+The interactive [Tactical Intelligence Sandbox](https://desdesyo.github.io/CSS-Bot-Community/engine/v2/world-intelligence-sandbox.html) runs the same World Intelligence Core used by SOLO:WG agents. It includes miniature street/crossfire/warehouse scenarios, live CT/T movement, perception halos, observer-specific last-known threat markers, event history, obstacle and gate triggers, and a per-agent decision inspector. Its simulation contract and limits are documented in [docs/WORLD_INTELLIGENCE_SANDBOX.md](docs/WORLD_INTELLIGENCE_SANDBOX.md).
+
 ## Persistent development protocol
 
 All SOLO:WG and WorldForge work must follow [docs/DEVELOPMENT_PROTOCOL.md](docs/DEVELOPMENT_PROTOCOL.md). Restore project state from [docs/PROJECT_STATE.md](docs/PROJECT_STATE.md), take the next task from [docs/NEXT_TASK.md](docs/NEXT_TASK.md), and keep [docs/TEST_STATUS.md](docs/TEST_STATUS.md), [docs/DECISIONS.md](docs/DECISIONS.md), and the detailed progress journal current. main is the single source of truth; never report completion without evidence.
