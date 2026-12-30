@@ -67,6 +67,13 @@ jobs:
         run: node tools/poison-river-preview-capture.mjs
       - name: Run live Poison River gameplay, noclip and traversal smoke
         run: node tools/poison-river-main-runtime-smoke.mjs
+      - name: Preserve primary author drawings with map review evidence
+        if: always()
+        run: |
+          mkdir -p artifacts/poison-river-source-drawings
+          cp logs/IMG_20261205_193101.jpg artifacts/poison-river-source-drawings/primary-layout-2026-12-05.jpg
+          cp logs/IMG_20261204_215920.jpg artifacts/poison-river-source-drawings/supporting-crossings-2026-12-04.jpg
+          cp docs/poison-river-knowledge/evidence/stage0/trace-0612.jpg artifacts/poison-river-source-drawings/provisional-grid-2026-12-06.jpg
       - name: Upload Poison River browser evidence
         if: always()
         uses: actions/upload-artifact@v4
