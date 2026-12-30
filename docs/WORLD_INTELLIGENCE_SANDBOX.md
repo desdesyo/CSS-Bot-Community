@@ -224,3 +224,16 @@ The sandbox now feeds verified execution outcomes back into the same shared Agen
 - The public inspector displays each agent's learned action values/sample counts; the status panel displays accumulated feedback samples and trained profile counts.
 
 This is a first feedback-learning slice. It improves preferences for actions with attributable feedback; it does not yet learn full team strategy, personality, social relationships, map topology or long-horizon counterfactual plans. It does not guarantee every match is better than the previous one. Progress must be measured with fixed-seed baseline/candidate batches, objective completion, movement/spacing, combat efficiency, route failures, deadlocks and explainable decision traces. Live SOLO:WG adapters can use the same exported/imported profile contract, but persistent learning in live matches is not claimed until that adapter is wired and validated.
+
+## Individual tactical reasoning and defensive contact coordination — 2026-12-31
+
+The shared Intelligent Core now makes individual combat decisions from evidence available to that agent, then uses verified round context to prioritize objective-critical duties.
+
+- Threat-cluster size is derived from the agent's known visual/relayed contacts, never from unseen live enemy positions. Danger combines known distance, local numerical pressure, health and suppression.
+- Retreat is offered only when a reachable position is protected from every currently known threat; a healthy agent does not abandon a manageable position, and a wounded agent does not flee into open ground or another enemy's firing lane.
+- A visible opponent outside weapon range can create a flank maneuver. Cover candidates are suppressed after the agent is already occluded from the last-known threat, preventing repeated cover-to-cover camping.
+- A confirmed single defuser receives an urgent device route and does not abandon it for a generic flank. Under concentrated visible pressure, the defuser can place a smoke screen across the firing lane, then resume the device route. AgentBrain now preserves ordnance type metadata from candidate selection into the action adapter so smoke/flash/HE choices execute as intended.
+- During the attack/plant phases, a confirmed defender contact near either site activates the coordinator's contact roles (lead, support-cover, flank, reserve, observer). This is a bounded response to evidence already observed or relayed by teammates; it does not reveal hidden enemies. Contact assignment updates defender roles without erasing the attacker's bomb-carrier assignment.
+- If a carrier is transferred during planting, the round records the interrupted plant before the replacement can retry. Whole-round acceptance counts authoritative round-history interruptions rather than treating a legitimate interrupted retry as a duplicate interaction.
+
+Validation on the public sandbox: World Intelligence Core unit/regression suites, seeded round and agent-behavior batches, and the Chromium public-sandbox acceptance all passed on the same PR head. The browser acceptance exercised cover selection, smoke execution, simulation controls, contact-driven team coordination, and autonomous rounds on both sites. This remains sandbox behavior; it does not claim that production Game runtime bots are already integrated.
