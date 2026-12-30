@@ -326,3 +326,17 @@ test("invalid control-point capture settings are rejected",()=>{
   assert.throws(()=>fixture({objectives:[{id:"bad",position:{x:10,z:10},captureRadius:0}]}),/capture radius and time/);
   assert.throws(()=>fixture({objectives:[{id:"bad",position:{x:10,z:10},captureTime:Infinity}]}),/capture radius and time/);
 });
+
+
+test("reset restores initial objective ownership and clears capture progress",()=>{
+  const sim=fixture({agents:[
+    {id:"blue-1",team:"blue",position:{x:50,z:30}},
+    {id:"red-1",team:"red",position:{x:85,z:60}}
+  ],objectives:[{id:"A",position:{x:50,z:30},captureTime:1}]});
+  sim.start();sim.advance(1,{stepSeconds:.25});
+  assert.equal(sim.objectives[0].ownerTeam,"blue");
+  sim.reset();
+  assert.equal(sim.objectives[0].ownerTeam,null);
+  assert.deepEqual(sim.objectives[0].progress,{});
+  assert.equal(sim.objectives[0].contested,false);
+});
