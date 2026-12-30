@@ -26,9 +26,21 @@ export function createAK74Model(B, scene) {
   const material = (name, color, metallic, roughness, coat = 0) => {
     const m = new B.PBRMaterial("AK-74 " + name, scene);
     m.albedoColor = B.Color3.FromHexString(color);
+    // AK-74 is an entirely opaque exterior prop. Set the complete Babylon
+    // material contract explicitly; alpha=1 alone does not guarantee depth writes
+    // or disable every texture/mesh-level transparency path.
     m.alpha = 1;
     m.transparencyMode = B.PBRMaterial.PBRMATERIAL_OPAQUE;
+    m.backFaceCulling = true;
+    m.twoSidedLighting = false;
+    m.forceDepthWrite = true;
+    m.disableDepthWrite = false;
+    m.needDepthPrePass = false;
+    m.separateCullingPass = false;
     m.useAlphaFromAlbedoTexture = false;
+    m.useAlphaFromDiffuseTexture = false;
+    m.opacityTexture = null;
+    m.albedoColor.a = 1;
     m.metallic = metallic; m.roughness = roughness;
     m.environmentIntensity = 0.85;
     m.clearCoat.isEnabled = coat > 0;
@@ -69,8 +81,11 @@ export function createAK74Model(B, scene) {
 
   const attach = (mesh, name, key) => {
     mesh.name = name; mesh.material = materials[key]; mesh.parent = root;
+    // No AK-74 component may contribute blended or vertex-alpha rendering.
+    mesh.visibility = 1;
+    mesh.hasVertexAlpha = false;
     mesh.isPickable = false;
-    mesh.metadata = { worldForge: { modelId: AK74_MODEL_ID, visualOnly: true, component: name } };
+    mesh.metadata = { worldForge: { modelId: AK74_MODEL_ID, visualOnly: true, component: name, renderContract: "opaque-depth-writing-backface-culled" } };
     meshes.push(mesh);
     return mesh;
   };
@@ -240,6 +255,27 @@ export function createAK74Model(B, scene) {
   roundedBox("receiver maker plate", [-.022, .237, .0368], [.052, .006, .0015], "darkSteel", .001);
   for (let i = 0; i < 4; i++) roundedBox("maker plate mark " + i,
     [-.040 + i * .011, .238, .038], [.003, .001, .0008], "marking", .0004);
+
+  // Final model-level guard: enforce the opaque render contract on every
+  // material and mesh, including future components added above.
+  for (const mesh of meshes) {
+    const m = mesh.material;
+    if (!m) throw new Error("AK-74 component has no material: " + mesh.name);
+    m.alpha = 1;
+    m.transparencyMode = B.PBRMaterial.PBRMATERIAL_OPAQUE;
+    m.backFaceCulling = true;
+    m.twoSidedLighting = false;
+    m.forceDepthWrite = true;
+    m.disableDepthWrite = false;
+    m.needDepthPrePass = false;
+    m.separateCullingPass = false;
+    m.useAlphaFromAlbedoTexture = false;
+    m.useAlphaFromDiffuseTexture = false;
+    m.opacityTexture = null;
+    if (m.albedoColor) m.albedoColor.a = 1;
+    mesh.visibility = 1;
+    mesh.hasVertexAlpha = false;
+  }
 
   // Keep the authored prop inside its 940 mm length envelope.
   root.scaling.x = .95;
