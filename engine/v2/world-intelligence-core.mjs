@@ -141,7 +141,7 @@ export class AgentBrain{
   const best=feasible[0];
   const committed=this.goalCommitment&&this.goalCommitment.until>now?feasible.find(x=>x.goalKey===this.goalCommitment.goalKey):null;
   const urgent=x=>Boolean(x?.candidate.interrupt||x?.candidate.urgent||["engage","plant","defuse","reload","throw-grenade"].includes(x?.candidate.action));
-  const held=committed&&!urgent(best)&&best.score<committed.score+this.config.decision.switchMargin?committed:null;
+  const held=committed&&committed.failurePenalty<this.config.decision.failurePenalty&&!urgent(best)&&best.score<committed.score+this.config.decision.switchMargin?committed:null;
   const preferred=held??best;
   let teamResponse="independent",proposalScore=null,requested=null;
   if(teamProposal&&teamProposal.senderId!=null){
