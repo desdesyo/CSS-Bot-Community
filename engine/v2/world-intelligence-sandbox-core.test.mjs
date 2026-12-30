@@ -96,3 +96,11 @@ test("obstacle kinds have distinct sight, movement, water and elevation semantic
   assert.equal(sim.obstacles.find(o=>o.id==="gate").open,false);
   assert.throws(()=>sim.trigger("open-obstacle",{obstacleId:"water"}),/only doors and gates/);
 });
+
+test("agents, objectives, noise and obstacle flags stay inside validated world boundaries",()=>{
+  const sim=fixture();
+  assert.throws(()=>sim.addAgent({id:"outside",team:"blue",position:{x:101,z:10}}),/outside world bounds/);
+  assert.throws(()=>sim.addObjective({id:"outside-objective",position:{x:10,z:71}}),/outside world bounds/);
+  assert.throws(()=>sim.trigger("noise",{position:{x:-1,z:5}}),/outside world bounds/);
+  assert.throws(()=>sim.addObstacle({id:"bad-flags",kind:"wall",x:2,z:2,width:2,depth:2,blocksSight:"yes"}),/blocking flags must be boolean/);
+});
