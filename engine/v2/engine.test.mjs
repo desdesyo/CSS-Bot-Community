@@ -1934,12 +1934,15 @@ test('Poison River runtime imports the authored jump-link graph used by navigati
 
 
 
-test('Stage 1 solid collision meshes are pickable projectile blockers',async()=>{
+test('Stage 1 solid meshes stay pickable while forest trunk proxies remain invisible collision blockers',async()=>{
  const runtime=await readFile(new URL('./poison-river-stage1-runtime.mjs',import.meta.url),'utf8');
+ const forest=await readFile(new URL('./poison-river-stage1-forest.mjs',import.meta.url),'utf8');
  const engine=await readFile(new URL('./engine.js',import.meta.url),'utf8');
- assert.match(runtime,/mesh\.isPickable=mesh\.checkCollisions\|\|projectileSolid\.test\(mesh\.name\)/);
+ assert.match(runtime,/mesh\.isPickable=\(mesh\.checkCollisions&&!mesh\.metadata\?\.soloStage1ForestCollider\)\|\|projectileSolid\.test\(mesh\.name\)/);
  assert.match(runtime,/projectileSolid=\/PR \(\?:bridge \(\?:deck plank/);
  assert.match(runtime,/soloProjectileBlocker:true/);
+ assert.match(forest,/soloStage1ForestCollider:true/);
+ assert.match(engine,/m&&m\.checkCollisions&&m\.isEnabled\(\)&&\(m\.isVisible\|\|m\.metadata\?\.soloStage1ForestCollider===true\)/);
  assert.match(engine,/m\.metadata\?\.soloProjectileBlocker===true/);
  assert.match(engine,/stage1UnpickableColliderCount/);
 });
