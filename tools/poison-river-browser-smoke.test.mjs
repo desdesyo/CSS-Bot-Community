@@ -9,6 +9,7 @@ const workbench=readFileSync(new URL('engine/v2/poison-river-workbench.html',roo
 const uiSmoke=readFileSync(new URL('tools/ui-smoke.mjs',root),'utf8');
 const engineSource=readFileSync(new URL('engine/v2/engine.js',root),'utf8');
 const releaseWorkflow=readFileSync(new URL('.github/workflows/publish-solo-engine-v2.yml',root),'utf8');
+const sandboxWorkflow=readFileSync(new URL('.github/workflows/world-intelligence-core.yml',root),'utf8');
 const mapSource=readFileSync(new URL('../engine/v2/poison-river-worldforge.mjs',import.meta.url),'utf8');
 const workbenchSmoke=readFileSync(new URL('tools/poison-river-workbench-smoke.mjs',root),'utf8');
 
@@ -94,12 +95,17 @@ test('Poison River visual acceptance requires toxic-yellow water, an overcast sk
 });
 
 
-test('cancelled Pages releases cannot keep the publication concurrency lock alive',()=>{
+test('game Pages releases are isolated from sandbox CI and do not cancel active deploys',()=>{
   assert.match(releaseWorkflow,/group:\s*solo-engine-pages-v2/);
-  assert.match(releaseWorkflow,/cancel-in-progress:\s*true/);
+  assert.match(releaseWorkflow,/cancel-in-progress:\s*false/);
   assert.doesNotMatch(releaseWorkflow,/if:\s*always\(\)/);
   assert.match(releaseWorkflow,/!cancelled\(\)/);
-  assert.match(releaseWorkflow,/timeout-minutes:\s*8/);
+  assert.match(releaseWorkflow,/timeout-minutes:\s*15/);
+  assert.match(releaseWorkflow,/url=\.\/engine\/v2\/index\.html\?map=poison-river/);
+  assert.doesNotMatch(releaseWorkflow,/world-intelligence-sandbox|world-intelligence-sandbox-smoke/);
+  assert.match(sandboxWorkflow,/world-intelligence-sandbox-core\.test\.mjs/);
+  assert.match(sandboxWorkflow,/world-intelligence-sandbox-ui\.test\.mjs/);
+  assert.match(sandboxWorkflow,/world-intelligence-sandbox-smoke\.mjs/);
 });
 
 test('Poison River uses continuous walkable terrain and exposes a real noclip camera mode',()=>{
