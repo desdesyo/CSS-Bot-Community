@@ -58,7 +58,8 @@ function normalizeAgent(input) {
   if(!["rifle","entry","support","anchor","scout"].includes(role))throw new RangeError("unsupported agent role: "+role);
   if(!profile)throw new RangeError("unsupported weapon: "+weapon);
   if(!finite(maxHealth)||maxHealth<=0||!finite(health)||health<0||health>maxHealth||!Number.isInteger(ammo)||ammo<0||ammo>profile.magazine)throw new RangeError("agent health or ammunition is invalid");
-  return {id,team,position,spawnPosition:{...position},sightRadius,speed,ordnance:{he:input.ordnance?.he??1,smoke:input.ordnance?.smoke??1,flash:input.ordnance?.flash??1},flashRemaining:0,alive:input.alive!==false&&health>0,role,weapon,health,maxHealth,ammo,fireCooldown:0,reloadRemaining:0,suppression:0,lastAction:"spawn",lastIntentId:null,knownThreats:[],observedAt:0,goal:null,route:[]};
+  if(Object.values(ordnance).some(value=>!Number.isInteger(value)||value<0||value>5))throw new RangeError("agent ordnance inventory must contain integer counts from 0 to 5");
+  return {id,team,position,spawnPosition:{...position},sightRadius,speed,ordnance,flashRemaining:0,alive:input.alive!==false&&health>0,role,weapon,health,maxHealth,ammo,fireCooldown:0,reloadRemaining:0,suppression:0,lastAction:"spawn",lastIntentId:null,knownThreats:[],observedAt:0,goal:null,route:[]};
 }
 
 export class TacticalSandbox {
