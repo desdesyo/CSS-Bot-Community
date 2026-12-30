@@ -6,11 +6,13 @@ import {
 } from './poison-river-layout.mjs';
 
 test('Poison River mountain is a large continuous massif above the right tunnel',()=>{
-  assert.equal(HEIGHTS.mountainM,48);
+  assert.equal(HEIGHTS.mountainM,40);
   const tunnelX=(851-500)*.15;
-  assert.ok(mountainCrest(tunnelX-2)>40);
-  assert.ok(mountainHeight(tunnelX-5,4)>35,'mountain shoulder must rise above the tunnel approach');
-  assert.ok(mountainHeight(tunnelX+7,4)>40,'mountain continues beyond the tunnel instead of ending as a short berm');
+  assert.ok(mountainHeight(tunnelX,4)>24,'huge mountain above the tunnel');
+  assert.ok(mountainHeight(tunnelX+10,4)>26&&mountainHeight(tunnelX+30,4)>18,'massif continues beyond the tunnel');
+  // broad volume, not a needle: wide at half height and no deep slot along the river mouth
+  assert.ok(mountainHeight(tunnelX+18,-12)>9&&mountainHeight(tunnelX+18,20)>9);
+  assert.ok(mountainHeight(30,14)<6&&mountainHeight(30,-10)<6,'no tall walls around the open river');
   assert.ok(inTunnelCut(tunnelX,-12)&&inTunnelCut(tunnelX,19),'both tunnel portals need open approach aprons through the mountain foot');
 });
 
@@ -21,7 +23,7 @@ test('mountain spring follows the mountain surface downhill into the existing to
   assert.ok(start.x<SOURCE_STREAM.startX+.001&&start.x>RIVER.endX);
   assert.ok(start.x<tunnelX-2.5&&!inTunnelCut(start.x,start.z),'the spring must begin outside the tunnel excavation on the upper mountain flank');
   assert.ok(Math.abs(SOURCE_STREAM.startZ-(3+5*Math.sin(SOURCE_STREAM.startX/17)))<.05,'the source must begin on the mountain crown, not emerge from the river wall');
-  assert.ok(startY>35,'spring must visibly begin on the mountain surface, y='+startY.toFixed(2));
+  assert.ok(startY>22,'spring must visibly begin on the mountain surface, y='+startY.toFixed(2));
   assert.ok(end.x>RIVER.endX&&end.x<SOURCE_STREAM.startX);
   assert.ok(Math.abs(end.z-riverCentreZ(end.x))<.1,'stream outlet must point into the main river axis');
   assert.ok(startY>endY+4,'the surface channel must descend along the mountain');

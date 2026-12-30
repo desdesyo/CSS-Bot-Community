@@ -134,6 +134,15 @@ function buildMountainCap(B,scene,x,z0,z1,material){
     for(let i=0;i<=nx;i++){const fz=pz(j)+(j?-.07:.07);positions.push(px(i),3.35,fz,px(i),Math.max(4.4,L.mountainHeight(px(i),pz(j))),fz);}
     for(let i=0;i<nx;i++){const a=first+i*2;indices.push(a,a+1,a+2,a+1,a+3,a+2);}
   }
+  // Натуральная поверхность отсекает задние грани: верх смотрит вверх, торцы — наружу.
+  for(let i=0;i<indices.length;i+=3){
+    const [a,b,c]=[0,1,2].map(k=>positions.slice(indices[i+k]*3,indices[i+k]*3+3));
+    const u=b.map((v,k)=>v-a[k]),w=c.map((v,k)=>v-a[k]);
+    const ny=u[2]*w[0]-u[0]*w[2],nz3=u[0]*w[1]-u[1]*w[0],top=i<nx*nz*6;
+    const outward=top?ny:nz3*((a[2]+b[2]+c[2])/3<(z0+z1)/2?-1:1);
+    // ComputeNormals в Babylon даёт нормаль, противоположную u×w
+    if(outward>0)[indices[i+1],indices[i+2]]=[indices[i+2],indices[i+1]];
+  }
   const cap=customMesh(B,scene,'PR tunnel mountain cap',positions,indices,material),colors=[];
   for(let i=0;i<positions.length;i+=3)colors.push(...linearColour(slopeColour(positions[i],positions[i+1],positions[i+2]),1));
   cap.setVerticesData(B.VertexBuffer.ColorKind,colors);

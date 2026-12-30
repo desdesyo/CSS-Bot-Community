@@ -1,0 +1,26 @@
+{
+  "walk": [
+    {
+      "name": "south-to-north",
+      "x": 52.65,
+      "y": 1.711,
+      "z": 6.091,
+      "passed": false
+    },
+    {
+      "name": "north-to-south",
+      "x": 52.65,
+      "y": 1.722,
+      "z": -0.002,
+      "passed": false
+    }
+  ],
+  "fps": 27,
+  "meshes": 1809,
+  "active": 148,
+  "errors": [
+    "BJS - [21:38:33]: Babylon.js v7.54.3 - WebGL2",
+    "WebGL: INVALID_OPERATION: texParameter: no texture bound to target",
+    "WebGL: INVALID_OPERATION: texParameter: no texture bound to target"
+  ]
+}

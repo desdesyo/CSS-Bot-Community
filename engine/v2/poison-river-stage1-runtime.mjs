@@ -1,7 +1,7 @@
 /** Claude Stage 1 prototype adapter for the existing SOLO Babylon.js game scene. */
-import * as L from './poison-river-layout.mjs?v=stage1-sky-water-20261231';
-import { buildTerrain, buildRiver, buildSourceStream, buildOvercastSky } from './poison-river-stage1.mjs?v=stage1-sky-water-20261231';
-import { buildCrossings } from './poison-river-crossings.mjs';
+import * as L from './poison-river-layout.mjs?v=stage1-mountain-r4';
+import { buildTerrain, buildRiver, buildSourceStream, buildOvercastSky } from './poison-river-stage1.mjs?v=stage1-mountain-r4';
+import { buildCrossings } from './poison-river-crossings.mjs?v=stage1-mountain-r4';
 import { buildTactics } from './poison-river-tactics-view.mjs';
 import { applyNaturalGround } from './poison-river-ground.mjs';
 import { buildBuildings } from './poison-river-buildings-view.mjs';
