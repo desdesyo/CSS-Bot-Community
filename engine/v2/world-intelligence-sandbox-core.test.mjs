@@ -520,7 +520,7 @@ test("planted-site response creates one CT defuse intent while teammates cover s
       {id:"CT-3",team:"CT",position:{x:80,z:30}}
     ],objectives:[{id:"A",position:{x:50,z:8}},{id:"B",position:{x:50,z:56}}]});
   const site=sim.objectives.find(o=>o.id===sim.roundController.siteId),carrier=sim.agents.get(sim.roundController.carrierId);
-  carrier.position={...site.position};
+  carrier.position={...site.position};sim.agents.get("CT-1").position={...site.position};
   assert.equal(sim.roundController.startPlant(carrier,site,0).success,true);
   sim.roundController.tick(1,1);
   sim.coordinator.assignPostPlant([...sim.agents.values()],site,1);sim.applyTeamAssignments();
