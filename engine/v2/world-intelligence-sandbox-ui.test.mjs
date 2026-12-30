@@ -31,5 +31,9 @@ test("sandbox UI includes deterministic scenario presets and perception renderin
   assert.match(moduleScript, /evidence\.position/);
   assert.match(moduleScript, /reasonCodes/);
   assert.match(moduleScript, /a\.role/);
+  assert.match(moduleScript, /a\.health\/a\.maxHealth/);
+  assert.match(moduleScript, /a\.weapon/);
+  assert.match(moduleScript, /a\.suppression/);
+  assert.match(moduleScript, /ПОПАДАНИЕ/);
   assert.match(moduleScript, /sim\.advance/);
 });
