@@ -4,13 +4,19 @@ on:
   workflow_dispatch:
   pull_request:
     branches: [main]
+    paths:
+      - "engine/v2/**"
+      - "tools/poison-river-browser-smoke.test.mjs"
+      - "tools/solo-map-photo-audit-contract.test.mjs"
+      - "tools/ui-smoke.mjs"
+      - "tools/poison-river-preview-capture.mjs"
 
 permissions:
   contents: read
 
 concurrency:
   group: solo-ui-acceptance-v2-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   browser-audit:
@@ -55,12 +61,10 @@ jobs:
           exit 1
 
       - name: Test game and map browser contracts
-        # WorldForge Modeler contracts run in their own workflows; keep this game PR independent.
         run: node --test tools/poison-river-browser-smoke.test.mjs tools/solo-map-photo-audit-contract.test.mjs
 
       - name: Audit desktop/mobile game, manual camera QA and standalone workbench
         run: node tools/ui-smoke.mjs
-
 
       - name: Capture diagonal Poison River geometry views
         if: success() && steps.serve.outcome == 'success'
