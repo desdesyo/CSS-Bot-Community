@@ -32,7 +32,7 @@ export function buildOvercastSky(B,scene,mobile=false){
   }
   sky.setVerticesData(B.VertexBuffer.ColorKind,colors,false,4);
   const material=new B.StandardMaterial('PR overcast sky material',scene);
-  material.diffuseColor=new B.Color3(1,1,1);material.emissiveColor=new B.Color3(1,1,1);
+  material.diffuseColor=new B.Color3(1,1,1);material.emissiveColor=new B.Color3(0,0,0);
   material.disableLighting=true;material.backFaceCulling=false;material.fogEnabled=false;
   material.disableDepthWrite=true;material.useVertexColors=true;material.specularColor=new B.Color3(0,0,0);
   sky.material=material;sky.infiniteDistance=true;sky.isPickable=false;sky.renderingGroupId=0;
