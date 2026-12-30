@@ -53,10 +53,8 @@ export function createPoisonRiverScenario(seed=20261230){
   ];
   const cover=[
     rect("northwest-forest-cover","cover",-76,-48,7,5),
-    rect("north-lab-outer-wall","wall",24,-53,18,2),
     rect("northeast-rock-cover","cover",67,-27,7,5),
     rect("southwest-rock-cover","cover",-68,25,7,5),
-    rect("south-server-outer-wall","wall",-44,49,18,2),
     rect("southeast-forest-cover","cover",69,48,7,5)
   ];
   const objectives=[
