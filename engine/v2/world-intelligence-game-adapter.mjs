@@ -95,7 +95,7 @@ export class WorldIntelligenceGameAdapter {
         scores:{survival:1,threat:.95,route:.9,role:roleProfile.cover,coordination:.9,commitment:1},
         reasonCodes:["low-health-cover-candidate","line-of-sight-blocked","role:"+role]});
     }
-    const commander=bots.filter(ally=>ally.alive&&ally.team===bot.team&&ally.id!==bot.id&&this.runtime.getAgent(botAgentId(ally))?.lastDecision).sort((a,b)=>a.id-b.id)[0];
+    const electedLeader=this.teamCoordinators.get(bot.team)?.getLeader(bot.team),commander=electedLeader?bots.find(ally=>botAgentId(ally)===electedLeader):bots.filter(ally=>ally.alive&&ally.team===bot.team&&ally.id!==bot.id&&this.runtime.getAgent(botAgentId(ally))?.lastDecision).sort((a,b)=>a.id-b.id)[0];
     const leaderDecision=commander?this.runtime.getAgent(botAgentId(commander))?.lastDecision:null;
     const teamProposal=leaderDecision&&candidates.some(candidate=>candidate.action===leaderDecision.action&&candidate.goalId===leaderDecision.goalId)
       ?{senderId:botAgentId(commander),action:leaderDecision.action,goalId:leaderDecision.goalId,task:"tactical-action-selection"}:null;
@@ -117,7 +117,7 @@ export class WorldIntelligenceGameAdapter {
         scores:{threat:.62+proximity*.38,information:1,survival:target.kind==="player" ? 0.72 : 0.66,route:proximity,role:support ? 0.78 : 0.92,coordination:support ? 0.95 : 0.68,commitment:.8},
         reasonCodes:["game-world-visual-contact","engine-line-of-sight","role:"+String(bot.role||"rifle")]};
     });
-    const commander=bots.filter(ally=>ally.alive&&ally.team===bot.team&&ally.id!==bot.id&&this.runtime.getAgent(botAgentId(ally))?.lastDecision).sort((a,b)=>a.id-b.id)[0];
+    const electedLeader=this.teamCoordinators.get(bot.team)?.getLeader(bot.team),commander=electedLeader?bots.find(ally=>botAgentId(ally)===electedLeader):bots.filter(ally=>ally.alive&&ally.team===bot.team&&ally.id!==bot.id&&this.runtime.getAgent(botAgentId(ally))?.lastDecision).sort((a,b)=>a.id-b.id)[0];
     const leaderDecision=commander?this.runtime.getAgent(botAgentId(commander))?.lastDecision:null;
     const teamProposal=leaderDecision?{senderId:botAgentId(commander),action:leaderDecision.action,goalId:leaderDecision.goalId,task:"visible-target-selection"}:null;
     const intent=this.runtime.decide(observerId,{now,candidates,teamProposal});
@@ -127,7 +127,7 @@ export class WorldIntelligenceGameAdapter {
       bot.lastThreatPosition={x:selected.position.x,y:0,z:selected.position.z};bot.lastThreatAt=now*1000;bot.lastThreatId=targetId(selected);
       if(!this.teamCoordinators.has(bot.team))this.teamCoordinators.set(bot.team,new TeamTacticalCoordinator({seed:String(this.seed)+":"+bot.team,spacing:4,refreshSeconds:2.5}));
       const coordinator=this.teamCoordinators.get(bot.team);
-      coordinator.assignContact(bots.filter(ally=>ally.alive&&ally.team===bot.team).map(ally=>({id:botAgentId(ally),team:ally.team,alive:ally.alive})),
+      coordinator.assignContact(bots.filter(ally=>ally.alive&&ally.team===bot.team).map(ally=>({id:botAgentId(ally),team:ally.team,role:ally.role,alive:ally.alive})),
         {id:targetId(selected),team:bot.team,position:{x:selected.position.x,z:selected.position.z}},now);
       teamAssignment=coordinator.get(observerId);
       bot.worldTacticalTask=teamAssignment?.task??null;bot.worldTacticalTarget=teamAssignment?.target??null;
