@@ -95,7 +95,7 @@ try{
  // The jump assertion above intentionally samples the launch impulse. Do not start
  // the independent walking assertion until the live motor has completed that jump;
  // low-FPS headless rendering can stretch the landing interval well beyond a few frames.
- try{await page.waitForFunction(()=>{const motor=window.__SOLO_RUNTIME_AUDIT__?.()?.playerMotor;return motor?.grounded===true;},null,{timeout:20000});}
+ try{await page.waitForFunction(()=>{const motor=window.__SOLO_RUNTIME_AUDIT__?.()?.playerMotor;return motor?.grounded===true;},null,{timeout:30000});}
  catch(error){const landingAudit=await page.evaluate(()=>({runtime:window.__SOLO_RUNTIME_AUDIT__?.()||null,activeElement:document.activeElement?.id||document.activeElement?.tagName||null,visibility:document.visibilityState}));throw new Error('Stage 1 player did not land after the verified jump: '+JSON.stringify(landingAudit));}
  const moveStart=await page.evaluate(()=>window.__SOLO_RUNTIME_AUDIT__?.()?.camera||null);
  if(!moveStart||!Number.isFinite(moveStart.x)||!Number.isFinite(moveStart.z))throw new Error('Stage 1 player position is unavailable after landing');
