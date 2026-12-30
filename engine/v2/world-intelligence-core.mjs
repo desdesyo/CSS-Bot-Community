@@ -115,7 +115,7 @@ function normalizeRuntimeLearningState(input){
 }
 
 export class AgentBrain{
- constructor({id,team,seed=1,config={},learningState=null}){this.id=requireId(id,"agent id");this.team=requireId(team,"team");this.config=mergeConfig(config);this.random=new DeterministicRandom(String(seed)+":"+this.id);this.memory=new AgentMemory(this.config.memory);this.social=new SocialBeliefs();this.beliefs=new Map();this.pendingIntents=new Map();this.sequence=0;this.dynamicState={stress:0,confidence:.5,morale:.5,pressure:0};this.lastDecision=null;this.learning=normalizeAgentLearningState(learningState);this.goalCommitment=this.learning.commitment;this.failureMemory=new Map(this.learning.failures??[]);this.decisionHistory=[];this.activePlan=this.learning.plan;}
+ constructor({id,team,seed=1,config={},learningState=null}){this.id=requireId(id,"agent id");this.team=requireId(team,"team");this.config=mergeConfig(config);this.random=new DeterministicRandom(String(seed)+":"+this.id);this.memory=new AgentMemory(this.config.memory);this.social=new SocialBeliefs();this.beliefs=new Map();this.pendingIntents=new Map();this.sequence=0;this.dynamicState={stress:0,confidence:.5,morale:.5,pressure:0};this.lastDecision=null;this.learning=normalizeAgentLearningState(learningState);this.goalCommitment=this.learning.commitment;this.failureMemory=new Map(this.learning.failures??[]);this.decisionHistory=[];this.activePlan=this.learning.plan;this.lastExplorationAt=-Infinity;}
  learningBias(action,context={}){const global=this.learning.actions.get(String(action))?.value??0,contextual=this.learning.actions.get(learningContextKey(action,context))?.value??0;return global*.15+contextual*.75;}
  learnFromFeedback(action,reward,source="adapter-outcome",now=0,context={}){
   if(typeof action!=="string"||!action)throw new TypeError("learned action must be a non-empty string");
@@ -152,8 +152,8 @@ export class AgentBrain{
   const interrupt=urgentChoice&&urgentChoice.score>=best.score-this.config.decision.switchMargin?urgentChoice:null;
   const held=committed&&committed.failurePenalty<this.config.decision.failurePenalty*.95&&!interrupt&&best.score<committed.score+this.config.decision.switchMargin?committed:null;
   const explorationPool=feasible.filter(x=>!urgent(x)&&x!==best&&best.score-x.score<=this.config.learning.explorationScoreWindow);
-  const exploration=!interrupt&&!held&&this.learning.samples<this.config.learning.explorationMinSamples&&explorationPool.length>0&&this.random.next()<this.config.learning.explorationRate?explorationPool[this.random.integer(explorationPool.length)]:null;
-  const preferred=interrupt??held??exploration??best;
+  const exploration=!interrupt&&this.learning.samples<this.config.learning.explorationMinSamples&&now-this.lastExplorationAt>=2.5&&explorationPool.length>0&&this.random.next()<this.config.learning.explorationRate?explorationPool[this.random.integer(explorationPool.length)]:null;
+  const preferred=interrupt??exploration??held??best;
   let teamResponse="independent",proposalScore=null,requested=null;
   if(teamProposal&&teamProposal.senderId!=null){
    if(teamProposal[VERIFIED_TEAM_PROPOSAL]!==true||teamProposal.team!==this.team)teamResponse="decline";
@@ -162,7 +162,7 @@ export class AgentBrain{
     if(requested&&proposalScore>=this.config.decision.teamProposalThreshold)teamResponse="follow";else if(proposalScore>=this.config.decision.teamProposalThreshold)teamResponse="adapt";else teamResponse="decline";
    }
   }
-  const selected=teamResponse==="follow"?(requested||preferred):preferred,intentId=this.id+":"+(++this.sequence);
+  const selected=teamResponse==="follow"?(requested||preferred):preferred;if(exploration)this.lastExplorationAt=now;const intentId=this.id+":"+(++this.sequence);
   const goalKey=selected.goalKey,previousGoal=this.goalCommitment?.goalKey??null,switched=previousGoal!==goalKey;
   if(switched||!this.goalCommitment)this.goalCommitment={goalKey,action:selected.candidate.action,score:selected.score,since:now,until:now+this.config.decision.commitmentMs,target:selected.candidate.target??null};
   else this.goalCommitment={...this.goalCommitment,action:selected.candidate.action,score:selected.score,until:now+this.config.decision.commitmentMs,target:selected.candidate.target??this.goalCommitment.target};
