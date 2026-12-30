@@ -497,8 +497,8 @@ export class TacticalSandbox {
       const before=this.roundController.phase,round=this.roundController.tick(scaled,this.time,{aliveByTeam:counts});
       if(before!==round.phase)this.emit(round.phase==="planted"?"bomb-planted":round.phase==="defused"?"bomb-defused":round.phase==="exploded"?"bomb-exploded":"round-phase-changed",{phase:round.phase,siteId:round.siteId,remaining:round.remaining,winner:round.winner,reason:round.reason});
       if(["defused","exploded","eliminated"].includes(round.phase)){this.running=false;this.emit("round-ended",{winner:round.winner,reason:round.reason});}
-      if(round.phase==="planted"&&round.device&&!round.device.position){
-        const site=this.objectives.find(o=>o.id===round.siteId);round.device.position={...site.position};
+      if(round.phase==="planted"&&this.roundController.device&&!this.roundController.device.position){
+        const site=this.objectives.find(o=>o.id===round.siteId);this.roundController.device.position={...site.position};
         for(const defender of this.agents.values())if(defender.alive&&defender.team===this.coordinator.defendingTeam)
           this.runtime.ingest(defender.id,createEvidenceRecord({evidenceId:"bomb-alert:"+(++this.evidenceSequence)+":"+defender.id,kind:"objective-alert",observerId:defender.id,sourceId:"round-announcer",observedAt:this.time,receivedAt:this.time,confidence:1,claim:"bomb-planted-at-site",subjectId:"bomb",position:site.position}),this.time);
         this.emit("bomb-site-alert",{siteId:site.id,recipientTeam:this.coordinator.defendingTeam});
