@@ -39,7 +39,7 @@ export const CROSSINGS=Object.freeze({
 export const LANDMARKS=Object.freeze({ruins:[397, 1227],residential:[665, 885],ridge:[[635, 1050],[988, 1304]]});
 /** Профиль преграды по 04.12: гора справа → снижение к ровному MID → спуск в ущелье слева. Высоты — выбор Claude. */
 export const RIVER=Object.freeze({bedHalfWidthM:4.6,rimHalfWidthM:5.6,gorgeRimHalfWidthM:9,bedY:-2.6,waterAboveBedM:1.9,gorgeDepthM:8,endX:40});
-export const HEIGHTS=Object.freeze({mountainM:48,mountainFromX:12,mountainFaceM:8.5});
+export const HEIGHTS=Object.freeze({mountainM:48,mountainFromX:12,mountainFaceM:22});
 /** Отметки площадок (прямые уточнения пользователя), MID = 0. */
 export const ELEVATIONS=Object.freeze({MID:0,T:-10,CT:10,A:10,B:-10});
 export const BOUNDS=Object.freeze({halfX:75,halfZ:150});
@@ -89,20 +89,22 @@ export const bedHeight=x=>RIVER.bedY-RIVER.gorgeDepthM*gorgeFactor(x);
 export const waterHeight=x=>bedHeight(x)+RIVER.waterAboveBedM;
 const tunnelX=()=>crossingX(CROSSINGS.tunnel);
 /** Гребень горы: от нуля у MID плавно растёт вправо до полной высоты над тоннелем. */
-export const mountainCrest=x=>HEIGHTS.mountainM*smooth((x-HEIGHTS.mountainFromX)/(tunnelX()-6-HEIGHTS.mountainFromX));
+export const mountainCrest=x=>{
+  const peak=tunnelX(),rise=smooth((x-HEIGHTS.mountainFromX)/(peak-HEIGHTS.mountainFromX));
+  const fall=1-smooth((x-peak)/45);
+  return HEIGHTS.mountainM*rise*fall;
+};
 /** Высота массива горы без выемки тоннеля (нужна и для «крышки» над сводом). */
 export function mountainHeight(x,z){
-  const t=CROSSINGS.tunnel,outside=Math.max(t.z0-z,0,z-t.z1),crest=mountainCrest(x);
+  const crest=mountainCrest(x),center=3+5*Math.sin(x/17),outside=Math.abs(z-center);
   if(crest<=0)return 0;
-  // Сохраняем открытые порталы: боковые склоны не затягивают выемку тоннеля.
-  if(outside>0&&Math.abs(x-tunnelX())<4)return 0;
-  // Широкий скальный массив с выраженными плечами, уступами и естественными ложбинами.
-  const width=HEIGHTS.mountainFaceM*(.7+1.6*valueNoise(x/8.5,z>4?7.3:2.1));
+  // Округлая широкая скальная гряда с естественным спадом к обоим краям.
+  const width=HEIGHTS.mountainFaceM*(.9+.2*valueNoise(x/8.5,z>center?7.3:2.1));
   if(outside>=width)return 0;
-  const q=outside/width,face=(1-smooth(q))*.6+(1-q)*.4;
-  const summit=Math.max(0,1-Math.abs(z-(3+5*Math.sin(x/17)))/15);
-  const relief=.78+.2*summit+.34*(fbm(x+40,z+11)-.35);
-  const gully=1-.3*Math.max(0,Math.sin(x*.47+2.3*valueNoise(x/6,z/6)))*Math.sin(Math.PI*q);
+  const q=outside/width,face=Math.pow(1-q,2.1);
+  const summit=Math.max(0,1-outside/10);
+  const relief=.86+.14*summit+.22*(fbm(x+40,z+11)-.35);
+  const gully=1-.12*Math.max(0,Math.sin(x*.47+2.3*valueNoise(x/6,z/6)))*Math.sin(Math.PI*q);
   return Math.max(0,crest*face*relief*gully);
 }
 const SOURCE_STREAM_START_X=tunnelX()-3.8;
@@ -118,11 +120,11 @@ export const SOURCE_STREAM=Object.freeze({
 export function sourceStreamPointAt(t){
   const q=clamp(Number(t)||0,0,1);
   return {x:lerp(SOURCE_STREAM.startX,SOURCE_STREAM.endX,q),
-    z:lerp(SOURCE_STREAM.startZ,SOURCE_STREAM.endZ,q)+.28*Math.sin(Math.PI*q)};
+    z:lerp(SOURCE_STREAM.startZ,SOURCE_STREAM.endZ,q)+1.15*Math.sin(2*Math.PI*q)};
 }
 export function sourceStreamProjection(x,z){
   let best={distance:Infinity,t:0,x:SOURCE_STREAM.startX,z:SOURCE_STREAM.startZ};
-  const segments=8;
+  const segments=12;
   for(let i=0;i<segments;i++){
     const a=sourceStreamPointAt(i/segments),b=sourceStreamPointAt((i+1)/segments),hit=segmentDistance(x,z,a.x,a.z,b.x,b.z);
     if(hit.distance<best.distance)best={distance:hit.distance,t:(i+hit.t)/segments,
@@ -132,7 +134,7 @@ export function sourceStreamProjection(x,z){
 }
 export const sourceStreamDistance=(x,z)=>sourceStreamProjection(x,z).distance;
 export const sourceStreamWaterHeightAt=(x,z)=>terrainHeight(x,z)+.12;
-export const inTunnelCut=(x,z,extra=0)=>Math.abs(x-tunnelX())<=CROSSINGS.tunnel.halfWidthM+extra&&z>=CROSSINGS.tunnel.z0&&z<=CROSSINGS.tunnel.z1;
+export const inTunnelCut=(x,z,extra=0)=>Math.abs(x-tunnelX())<=CROSSINGS.tunnel.halfWidthM+extra&&z>=CROSSINGS.tunnel.z0-4&&z<=CROSSINGS.tunnel.z1+4;
 
 export function terrainHeight(x,z){
   if(inTunnelCut(x,z))return 0;
