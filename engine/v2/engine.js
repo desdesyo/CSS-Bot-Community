@@ -552,9 +552,13 @@ function updateBotAI() {
         if(selection?.intent){
           const selectedId=chosen.id|| (chosen.kind==='player'?'player':'bot-'+chosen.bot.id);
           if(bot.worldBrainLastTargetId!==selectedId){bot.worldBrainLastTargetId=selectedId;gameLogEvent('bot-world-intelligence-target',{id:bot.id,team:bot.team,targetId:selectedId,reasonCodes:selection.intent.reasonCodes||[]});}
-          if(selection.teamAssignment&&bot.worldBrainLastTask!==selection.teamAssignment.task){
-            bot.worldBrainLastTask=selection.teamAssignment.task;
-            gameLogEvent('bot-world-intelligence-team-shadow',{id:bot.id,team:bot.team,contactId:selection.teamAssignment.siteId,task:selection.teamAssignment.task,target:selection.teamAssignment.target});
+          if(selection.teamAssignment){
+            const nextTask=selection.teamAssignment.task,nextTarget=selection.teamAssignment.target,lastTarget=bot.worldBrainLastTaskTarget;
+            const targetChanged=!lastTarget||Math.hypot(lastTarget.x-nextTarget.x,lastTarget.z-nextTarget.z)>1.5;
+            if(bot.worldBrainLastTask!==nextTask||targetChanged){
+              bot.worldBrainLastTask=nextTask;bot.worldBrainLastTaskTarget={x:nextTarget.x,z:nextTarget.z};
+              gameLogEvent('bot-world-intelligence-team-shadow',{id:bot.id,team:bot.team,contactId:selection.teamAssignment.siteId,task:nextTask,target:nextTarget});
+            }
           }
         }
       }catch(error){
