@@ -1,0 +1,210 @@
+/**
+ * Натуральная поверхность Poison River: лесная подстилка, грунт, гравий и камень,
+ * смешанные по координатам мира, плюс трава и камешки. Всё генерируется в браузере.
+ */
+import { insideBuilding } from './poison-river-buildings.mjs';
+import * as L from './poison-river-layout.mjs';
+
+const clamp=v=>Math.max(0,Math.min(1,v));
+/** Доли слоёв [грунт, гравий, камень, мокрое дно]; остаток — лесная подстилка. */
+export function surfaceWeights(x,z,y){
+  const wobble=(L.fbm(x*2.3,z*2.3)-.5)*1.1;
+  let dirt=clamp((3.0+wobble-L.trailDistance(x,z))/1.6),gravel=0,rock=0,wet=0;
+  for(const name of Object.keys(L.ZONES))gravel=Math.max(gravel,clamp((1.6+wobble-L.zoneDistance(name,x,z))/1.8));
+  const bank=Math.abs(z-L.riverCentreZ(x))-L.riverHalfWidth(x);
+  if(bank<1.4){dirt=Math.max(dirt,clamp((1.4+wobble-bank)/1.2));if(y<-.25&&bank<1)wet=1;}
+  const gorge=bank<0&&x<L.RIVER.endX;
+  rock=Math.max(clamp((L.mountainHeight(x,z)-.6)/1.4),gorge&&y<-1.2&&y>L.bedHeight(x)+.2?1:0);
+  gravel*=1-rock;dirt*=(1-rock)*(1-gravel);
+  return[dirt,gravel,rock,wet];
+}
+
+function random(seed){let s=seed>>>0;return()=>{s=(s+0x6D2B79F5)|0;let t=Math.imul(s^(s>>>15),1|s);t^=t+Math.imul(t^(t>>>7),61|t);return((t^(t>>>14))>>>0)/4294967296;};}
+// Рисует фигуру с переносом через края, чтобы плитка стыковалась без швов.
+function wrapped(g,size,x,y,r,draw){
+  for(const dx of [-size,0,size])for(const dy of [-size,0,size]){
+    if(x+dx+r<0||x+dx-r>size||y+dy+r<0||y+dy-r>size)continue;
+    g.save();g.translate(x+dx,y+dy);draw();g.restore();
+  }
+}
+const hsl=(h,s,l,a=1)=>`hsla(${h},${s}%,${l}%,${a})`;
+const PAINTERS={
+  forest(g,S,R){
+    g.fillStyle=hsl(42,30,17);g.fillRect(0,0,S,S);
+    blotches(g,S,R,260,()=>hsl(30+R()*55,25+R()*20,11+R()*14,.35),60);
+    for(let i=0;i<5200;i++){const w=5+R()*11,a=R()*6.3,c=hsl(22+R()*40,28+R()*30,16+R()*26);
+      wrapped(g,S,R()*S,R()*S,w*2,()=>{g.rotate(a);g.fillStyle='rgba(0,0,0,.35)';g.beginPath();g.ellipse(2,3,w,w*.45,0,0,7);g.fill();g.fillStyle=c;g.beginPath();g.ellipse(0,0,w,w*.45,0,0,7);g.fill();g.strokeStyle='rgba(30,20,8,.5)';g.lineWidth=1;g.beginPath();g.moveTo(-w,0);g.lineTo(w,0);g.stroke();});}
+    strokes(g,S,R,2600,()=>hsl(28+R()*16,30,22+R()*22),10,26,1.4);
+    for(let i=0;i<420;i++){const x=R()*S,y=R()*S;for(let k=0;k<9;k++){const a=R()*6.3,l=8+R()*16,c=hsl(70+R()*40,32+R()*24,18+R()*20);
+      wrapped(g,S,x,y,l+4,()=>{g.strokeStyle=c;g.lineWidth=1.6;g.beginPath();g.moveTo(0,0);g.quadraticCurveTo(Math.cos(a)*l*.6,Math.sin(a)*l*.6-4,Math.cos(a)*l,Math.sin(a)*l);g.stroke();});}}
+  },
+  dirt(g,S,R){
+    g.fillStyle=hsl(31,31,33);g.fillRect(0,0,S,S);
+    blotches(g,S,R,320,()=>hsl(24+R()*16,24+R()*18,22+R()*22,.3),70);
+    speckles(g,S,R,26000,()=>hsl(28+R()*14,18+R()*24,18+R()*40),1,2.4);
+    stones(g,S,R,760,()=>hsl(26+R()*18,8+R()*18,30+R()*28),2,9);
+    strokes(g,S,R,300,()=>hsl(28,28,20+R()*18),8,24,1.3);
+  },
+  gravel(g,S,R){
+    g.fillStyle=hsl(36,9,28);g.fillRect(0,0,S,S);
+    speckles(g,S,R,16000,()=>hsl(30+R()*30,6+R()*10,20+R()*35),1,2.5);
+    stones(g,S,R,3600,()=>hsl(24+R()*40,4+R()*12,28+R()*34),4,14);
+    blotches(g,S,R,90,()=>hsl(34,22,20,.22),90);
+  },
+  rock(g,S,R){
+    g.fillStyle=hsl(38,8,36);g.fillRect(0,0,S,S);
+    stones(g,S,R,230,()=>hsl(28+R()*30,5+R()*9,28+R()*22),30,95);
+    speckles(g,S,R,22000,()=>hsl(30+R()*30,5+R()*10,22+R()*42,.55),1,2.6);
+    strokes(g,S,R,520,()=>'rgba(22,18,14,.55)',14,60,1.6);
+    blotches(g,S,R,210,()=>hsl(72+R()*30,24,26+R()*14,.38),34);
+  },
+};
+function blotches(g,S,R,n,colour,max){
+  for(let i=0;i<n;i++){const r=max*(.3+R()*.7),c=colour();wrapped(g,S,R()*S,R()*S,r,()=>{const grad=g.createRadialGradient(0,0,0,0,0,r);grad.addColorStop(0,c);grad.addColorStop(1,c.replace(/,[\d.]+\)$/,',0)'));g.fillStyle=grad;g.fillRect(-r,-r,r*2,r*2);});}
+}
+function speckles(g,S,R,n,colour,min,max){
+  for(let i=0;i<n;i++){const r=min+R()*(max-min);g.fillStyle=colour();g.fillRect(R()*(S-r),R()*(S-r),r,r);}
+}
+function strokes(g,S,R,n,colour,min,max,width){
+  for(let i=0;i<n;i++){const l=min+R()*(max-min),a=R()*6.3,c=colour(),bend=(R()-.5)*l*.5;
+    wrapped(g,S,R()*S,R()*S,l,()=>{g.rotate(a);g.strokeStyle=c;g.lineWidth=width;g.beginPath();g.moveTo(-l/2,0);g.quadraticCurveTo(0,bend,l/2,0);g.stroke();});}
+}
+function stones(g,S,R,n,colour,min,max){
+  for(let i=0;i<n;i++){
+    const r=min+R()*R()*(max-min),c=colour(),a=R()*6.3,points=Array.from({length:8},(_,k)=>{const q=k*Math.PI/4,d=r*(.7+R()*.45);return[Math.cos(q)*d,Math.sin(q)*d*.78];});
+    const path=(dx,dy,k)=>{g.beginPath();points.forEach(([px,py],j)=>g[j?'lineTo':'moveTo'](px*k+dx,py*k+dy));g.closePath();};
+    wrapped(g,S,R()*S,R()*S,r*1.6,()=>{g.rotate(a);
+      g.fillStyle='rgba(0,0,0,.42)';path(r*.18,r*.26,1.05);g.fill();
+      g.fillStyle=c;path(0,0,1);g.fill();
+      g.fillStyle='rgba(255,246,225,.14)';path(-r*.16,-r*.2,.55);g.fill();});
+  }
+}
+
+export function createGroundTextures(B,scene,size=1024){
+  return Object.fromEntries(Object.entries(PAINTERS).map(([name,paint],i)=>{
+    const texture=new B.DynamicTexture('PR ground '+name,{width:size,height:size},scene,true);
+    const g=texture.getContext();g.save();g.scale(size/1024,size/1024);paint(g,1024,random(71+i*97));g.restore();
+    texture.update(false);texture.wrapU=texture.wrapV=B.Texture?.WRAP_ADDRESSMODE??1;texture.anisotropicFilteringLevel=8;
+    return[name,texture];
+  }));
+}
+
+const VERTEX={
+  CUSTOM_VERTEX_DEFINITIONS:`attribute vec4 splat;varying vec4 vSplat;varying vec3 vPrPos;`,
+  CUSTOM_VERTEX_MAIN_END:`vSplat=splat;vPrPos=(finalWorld*vec4(positionUpdated,1.0)).xyz;`,
+};
+const FRAGMENT={
+  CUSTOM_FRAGMENT_DEFINITIONS:`
+    varying vec4 vSplat;varying vec3 vPrPos;
+    uniform sampler2D prForest;uniform sampler2D prDirt;uniform sampler2D prGravel;uniform sampler2D prRock;
+    float prHeight=0.0;
+    vec3 prLayer(sampler2D map,vec2 p,float tile){
+      vec2 q=mat2(0.80,0.60,-0.60,0.80)*p/(tile*3.7)+vec2(0.37,0.11);
+      return mix(texture2D(map,p/tile).rgb,texture2D(map,q).rgb,0.28);
+    }`,
+  CUSTOM_FRAGMENT_UPDATE_ALBEDO:`{
+    vec2 prXZ=vPrPos.xz;
+    vec3 prSide=prLayer(prRock,vec2(vPrPos.x+vPrPos.z,vPrPos.y*1.6),6.0);
+    vec3 forest=prLayer(prForest,prXZ,4.0),dirt=prLayer(prDirt,prXZ,3.2),gravel=prLayer(prGravel,prXZ,2.6),rock=prLayer(prRock,prXZ,6.0);
+    vec3 face=abs(normalize(cross(dFdx(vPrPos),dFdy(vPrPos))));
+    rock=mix(prSide,rock,smoothstep(0.45,0.8,face.y));
+    float grain=dot(forest,vec3(0.6,0.9,0.3))-0.3;
+    vec3 c=forest;
+    c=mix(c,dirt,smoothstep(0.32,0.68,vSplat.x+grain*0.7*step(0.01,vSplat.x)));
+    c=mix(c,gravel,smoothstep(0.30,0.70,vSplat.y+grain*0.6*step(0.01,vSplat.y)));
+    c=mix(c,rock,smoothstep(0.30,0.70,vSplat.z+grain*0.5*step(0.01,vSplat.z)));
+    float big=texture2D(prDirt,prXZ/47.0).g*0.55+texture2D(prRock,prXZ/131.0).g*0.45;
+    c*=0.62+big*1.05;
+    c*=mix(1.0,0.5,vSplat.w);
+    prHeight=dot(c,vec3(0.33));
+    surfaceAlbedo=pow(max(c,vec3(0.0)),vec3(2.2))*1.15;
+  }`,
+  CUSTOM_FRAGMENT_BEFORE_LIGHTS:`{
+    vec3 dpx=dFdx(vPrPos),dpy=dFdy(vPrPos);
+    vec3 r1=cross(dpy,normalW),r2=cross(normalW,dpx);
+    float det=dot(dpx,r1);
+    float fade=1.0-smoothstep(12.0,40.0,distance(vPrPos,vEyePosition.xyz));
+    vec3 bumped=abs(det)*normalW-sign(det)*(dFdx(prHeight)*r1+dFdy(prHeight)*r2)*0.11*fade;
+    if(dot(bumped,bumped)>1e-12)normalW=normalize(bumped);
+  }`,
+};
+
+export function createGroundMaterial(B,scene,textures){
+  const material=new B.PBRMaterial('PR natural ground',scene);
+  material.roughness=.96;material.metallic=0;material.environmentIntensity=.75;material.specularIntensity=.25;
+  class GroundPlugin extends B.MaterialPluginBase{
+    constructor(){super(material,'PRGround',200,{PRGROUND:false});this._enable(true);}
+    getClassName(){return'PRGroundPlugin';}
+    prepareDefines(defines){defines.PRGROUND=true;}
+    getAttributes(attributes){attributes.push('splat');}
+    getSamplers(samplers){samplers.push('prForest','prDirt','prGravel','prRock');}
+    isReadyForSubMesh(){return Object.values(textures).every(t=>t.isReady());}
+    bindForSubMesh(uniforms){for(const [name,texture] of Object.entries(textures))uniforms.setTexture('pr'+name[0].toUpperCase()+name.slice(1),texture);}
+    getCustomCode(type){return type==='vertex'?VERTEX:FRAGMENT;}
+  }
+  new GroundPlugin();
+  return material;
+}
+
+/** Переводит меш на натуральный грунт; rockOnly — целиком камень (шапка холма). */
+export function paintGround(B,mesh,material,rockOnly=false){
+  const p=mesh.getVerticesData(B.VertexBuffer.PositionKind),splat=new Float32Array(p.length/3*4);
+  for(let i=0,k=0;i<p.length;i+=3,k+=4)splat.set(rockOnly?[0,0,1,0]:surfaceWeights(p[i],p[i+2],p[i+1]),k);
+  mesh.setVerticesData('splat',splat,false,4);mesh.useVertexColors=false;mesh.material=material;
+}
+
+/** Трава и камешки: один меш на участок, чтобы невидимые участки не рисовались. */
+export function scatterGroundDetail(B,scene,mobile){
+  const R=random(4021),tuft=[],pebble=[];
+  const total=mobile?7000:18000;
+  for(let tries=0;tries<total*3&&tuft.length+pebble.length<total;tries++){
+    const x=-74+R()*148,z=-148+R()*296,y=L.terrainHeight(x,z),[dirt,gravel,rock,wet]=surfaceWeights(x,z,y);
+    if(wet||rock>.3||insideBuilding(x,z,.25)||L.inTunnelCut(x,z)||Math.abs(z-L.riverCentreZ(x))<L.riverHalfWidth(x)+.4)continue;
+    if(dirt<.15&&gravel<.15&&L.fbm(x*1.3,z*1.3)>.42)tuft.push({x,y,z,s:.6+R()*.9,a:R()*6.3});
+    else if((dirt>.2||gravel>.2||R()<.06)&&R()<.45)pebble.push({x,y,z,s:.4+R()*R()*1.5,a:R()*6.3});
+  }
+  const blade=()=>{
+    const positions=[],indices=[],colors=[];
+    for(let i=0;i<11;i++){
+      const a=i*2.4,lean=.04+(i%4)*.035,h=.13+(i%5)*.032,w=.008,bx=Math.cos(a)*.05,bz=Math.sin(a)*.05,o=positions.length/3;
+      const sx=-Math.sin(a)*w,sz=Math.cos(a)*w,tx=bx+Math.cos(a)*lean,tz=bz+Math.sin(a)*lean;
+      positions.push(bx-sx,0,bz-sz,bx+sx,0,bz+sz,(bx+tx)/2+sx*.7,h*.65,(bz+tz)/2+sz*.7,(bx+tx)/2-sx*.7,h*.65,(bz+tz)/2-sz*.7,tx+Math.cos(a)*.02,h,tz+Math.sin(a)*.02);
+      indices.push(o,o+1,o+2,o,o+2,o+3,o+3,o+2,o+4);
+      const low=[.035,.055,.012,1],high=i%3?[.14,.19,.045,1]:[.22,.18,.06,1];
+      colors.push(...low,...low,...high,...high,...high);
+    }
+    return{positions,indices,colors};
+  };
+  const stone=()=>{
+    const positions=[0,.045,0],indices=[],colors=[.2,.17,.13,1];
+    for(let i=0;i<6;i++){const a=i*Math.PI/3,r=.06+(i%3)*.016;positions.push(Math.cos(a)*r,-.008,Math.sin(a)*r*.8);colors.push(.1,.085,.065,1);indices.push(0,1+i,1+(i+1)%6);}
+    return{positions,indices,colors};
+  };
+  const material=new B.StandardMaterial('PR ground detail',scene);
+  material.diffuseColor=new B.Color3(1,1,1);material.specularColor=B.Color3.Black();material.emissiveColor=new B.Color3(.025,.03,.012);material.backFaceCulling=false;material.twoSidedLighting=true;
+  const build=(name,shape,items)=>{
+    const cells=new Map();
+    for(const item of items){const key=Math.floor(item.x/30)+':'+Math.floor(item.z/30);(cells.get(key)||cells.set(key,[]).get(key)).push(item);}
+    for(const [key,list] of cells){
+      const mesh=new B.Mesh(`PR ground ${name} ${key}`,scene),data=new B.VertexData(),{positions,indices,colors}=shape(),normals=[];
+      for(let i=0;i<positions.length;i+=3)normals.push(0,1,0);
+      Object.assign(data,{positions,indices,colors,normals});data.applyToMesh(mesh);
+      const matrices=new Float32Array(list.length*16);
+      list.forEach((it,i)=>{const c=Math.cos(it.a)*it.s,s=Math.sin(it.a)*it.s;matrices.set([c,0,-s,0,0,it.s,0,0,s,0,c,0,it.x,it.y-.01,it.z,1],i*16);});
+      mesh.material=material;mesh.isPickable=false;mesh.checkCollisions=false;
+      mesh.thinInstanceSetBuffer('matrix',matrices,16,true);mesh.thinInstanceRefreshBoundingInfo(false);
+    }
+  };
+  build('grass',blade,tuft);build('pebbles',stone,pebble);
+  return{tufts:tuft.length,pebbles:pebble.length};
+}
+
+/** Подключает натуральную поверхность; без настоящего Babylon (тесты) оставляет прежние цвета. */
+export function applyNaturalGround(B,scene,terrain,mobile){
+  if(!B.MaterialPluginBase||!B.DynamicTexture||typeof document==='undefined')return null;
+  const material=createGroundMaterial(B,scene,createGroundTextures(B,scene,mobile?512:1024));
+  paintGround(B,terrain,material);
+  const cap=scene.getMeshByName('PR tunnel mountain cap');
+  if(cap)paintGround(B,cap,material,true);
+  return scatterGroundDetail(B,scene,mobile);
+}

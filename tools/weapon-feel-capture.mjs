@@ -16,6 +16,19 @@ try{
   const shot=name=>page.screenshot({path:`${out}/${name}.jpg`,type:'jpeg',quality:80});
   const audit=()=>page.evaluate(()=>window.__SOLO_RUNTIME_AUDIT__().camera);
   await shot('01-idle');
+  // виды земли с высоты глаз и сверху (свободная камера только для проверки)
+  const views=await page.evaluate(async()=>{
+    const L=await import('./poison-river-layout.mjs');
+    const at=(name,i,h,pitch)=>{const t=L.TRAILS[name],a=L.planToWorld(...t[i]),b=L.planToWorld(...t[i+1]);return{x:a.x,y:L.walkHeight(a.x,a.z)+h,z:a.z,yaw:Math.atan2(b.x-a.x,b.z-a.z),pitch};};
+    return[at('t-to-a',2,1.7,.28),at('b-to-bridge',9,1.7,.3),at('cubes-to-east',2,1.7,.3),at('fork-to-tunnel',3,6,.45),at('south-fork-to-t',5,45,.9)];
+  });
+  log.views=[];
+  for(const [i,view] of views.entries()){
+    const ok=await page.evaluate(v=>{const hook=window.__SOLO_SET_QA_CAMERA__;if(!hook)return false;hook(v);return true;},view);
+    log.views.push(ok);if(ok){await page.waitForTimeout(1800);await shot('ground-'+(i+1));}
+  }
+  await page.evaluate(()=>window.__SOLO_SET_QA_CAMERA__?.(null));
+  await page.waitForTimeout(800);
   const canvas=page.locator('#renderCanvas');
   await canvas.dispatchEvent('mousedown',{button:0,buttons:1});
   await page.waitForTimeout(150);await shot('02-fire');
