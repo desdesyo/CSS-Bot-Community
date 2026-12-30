@@ -75,7 +75,7 @@ export class TacticalSandbox {
     this.seed=seed;this.random=new DeterministicRandom(seed);this.width=width;this.height=height;this.roundMode=roundMode;this.roundOptions={...roundOptions};this.learningConfig={...learningConfig};
     this.time=0;this.tick=0;this.running=false;this.speed=1;this.eventInterval=eventInterval;this.nextAutoEvent=eventInterval;this.autoEvents=autoEvents;
     this.agents=new Map();this.obstacles=[];this.objectives=[];this.events=[];this.consumedNoise=new Set();this.eventSequence=0;this.evidenceSequence=0;this.listeners=new Set();
-    this.runtime=new GameBrainRuntime({seed,learningState,config:{learning:this.learningConfig}});this.ordnance=new TacticalOrdnance({friendlyFire:false});this.lastShared=new Map();
+    this.runtime=new GameBrainRuntime({seed,learningState,config:{learning:this.learningConfig}});this.ordnance=new TacticalOrdnance({friendlyFire:false});this.lastShared=new Map();this.roundExperience=new Map();this.lastRoundCredit=[];
     for(const obstacle of obstacles)this.addObstacle(obstacle);
     for(const objective of objectives)this.addObjective(objective);
     for(const agent of agents)this.addAgent(agent);
@@ -95,7 +95,7 @@ export class TacticalSandbox {
     const plan=this.coordinator.beginRound([...this.agents.values()],sites,this.time);
     const carrier=plan.assignments.find(a=>a.team===attackingTeam&&a.task==="bomb-carrier");
     if(!carrier)throw new Error("demolition round requires at least one attacker");
-    this.roundController.begin({siteId:plan.siteId,carrierId:carrier.agentId,now:this.time});
+    this.roundController.begin({siteId:plan.siteId,carrierId:carrier.agentId,now:this.time});this.roundExperience=new Map();
     this.emit("round-started",{roundNumber:plan.roundNumber,attackingTeam,defendingTeam,siteId:plan.siteId,carrierId:carrier.agentId});
     this.applyTeamAssignments();
     return this.roundSnapshot();
@@ -667,6 +667,23 @@ export class TacticalSandbox {
     this.emit("weapon-fired",{agentId:agent.id,targetId:target.id,weapon:agent.weapon,hit,ammo:agent.ammo,accuracy});
     return {success:true,actualResult:{fired:true,hit,targetId:target.id,damage,targetHealth:target.health,ammo:agent.ammo,accuracy,suppression:target.suppression}};
   }
+  recordRoundExperience(agent,intent,result,reward) {
+    if(!this.roundController||!intent?.action)return null;
+    let actions=this.roundExperience.get(agent.id);if(!actions){actions=new Map();this.roundExperience.set(agent.id,actions);}
+    const context=intent.learningContext??{role:agent.role,mode:this.roundMode,task:agent.teamTask??"general"};
+    const contextKey=[intent.action,context.role??agent.role,context.task??"general",context.mode??this.roundMode].join("|");
+    let entry=actions.get(contextKey);if(!entry){entry={action:intent.action,context:{role:context.role??agent.role,task:context.task??"general",mode:context.mode??this.roundMode},attempts:0,successes:0,rewardTotal:0,rewardSamples:0,damage:0,reached:0,failures:0,lastGoal:null,lastAt:this.time};actions.set(contextKey,entry);}
+    const actual=result?.actualResult??{};entry.attempts++;if(result?.success)entry.successes++;else entry.failures++;if(finite(reward)){entry.rewardTotal+=reward;entry.rewardSamples++;}entry.damage+=Math.max(0,Number(actual.damage)||0);if(actual.reached===true)entry.reached++;entry.lastGoal=intent.goalId??entry.lastGoal;entry.lastAt=this.time;return entry;
+  }
+  settleRoundLearning(round) {
+    const winner=round?.winner;if(!winner)return[];const updates=[];
+    for(const [agentId,actions] of this.roundExperience){const agent=this.agents.get(agentId);if(!agent)continue;const outcome=winner===agent.team?1:-1;
+      for(const entry of actions.values()){const local=entry.rewardSamples?entry.rewardTotal/entry.rewardSamples:0,contribution=clamp(entry.damage/Math.max(1,agent.maxHealth)+entry.reached/Math.max(1,entry.attempts)*.35,0,1),reward=clamp(local*.65+outcome*.25+contribution*.1,-1,1);
+        const feedback=this.runtime.learnFromFeedback(agentId,entry.action,reward,"verified-round-outcome",this.time,entry.context);if(feedback?.agentId){const update={...feedback,roundNumber:this.coordinator?.roundNumber??null,attempts:entry.attempts,successes:entry.successes,failures:entry.failures,localOutcome:Number(local.toFixed(4)),roundOutcome:outcome,contribution:Number(contribution.toFixed(4)),credit:Number(reward.toFixed(4))};updates.push(update);this.emit("agent-learning-updated",update);}
+      }
+    }
+    this.lastRoundCredit=updates;this.roundExperience.clear();return updates;
+  }
   learningReward(agent,intent,result,beforePosition,dt) {
     if(!result.success)return -0.35;
     const actual=result.actualResult??{};
@@ -768,6 +785,7 @@ export class TacticalSandbox {
       agent.lastIntentId=intent.intentId;agent.lastAction=intent.action;agent.goal=intent.goalId;
       const beforePosition={...agent.position},result=this.resolveIntent(agent,intent,scaled);
       const learningReward=this.learningReward(agent,intent,result,beforePosition,scaled);
+      this.recordRoundExperience(agent,intent,result,learningReward);
       const outcome=this.runtime.recordOutcome(agent.id,intent.intentId,{...result,...(learningReward==null?{}:{learningReward,learningSource:"sandbox-verified-outcome"})},this.time);
       if(outcome.learning)this.emit("agent-learning-updated",outcome.learning);
       if(!result.success)this.emit("movement-failed",{agentId:agent.id,action:intent.action,reason:result.failureReason});
@@ -779,7 +797,7 @@ export class TacticalSandbox {
       const before=this.roundController.phase,round=this.roundController.tick(scaled,this.time,{aliveByTeam:counts});
       if(before!==round.phase)this.emit(round.phase==="planted"?"bomb-planted":round.phase==="defused"?"bomb-defused":round.phase==="exploded"?"bomb-exploded":"round-phase-changed",{phase:round.phase,siteId:round.siteId,remaining:round.remaining,winner:round.winner,reason:round.reason});
       if(round.phase==="planted"&&before!=="planted")this.emit("post-plant-awaiting-confirmation",{siteId:round.siteId,recipientTeam:this.coordinator.defendingTeam});
-      if(["defused","exploded","eliminated"].includes(round.phase)){this.running=false;this.emit("round-ended",{winner:round.winner,reason:round.reason});for(const member of this.agents.values()){const brain=this.runtime.getAgent(member.id),last=brain?.lastDecision;if(!last)continue;const reward=round.winner===member.team?0.45:-0.45,feedback=this.runtime.learnFromFeedback(member.id,last.action,reward,"verified-round-outcome",this.time,last.learningContext??{role:member.role,mode:this.roundMode,task:"round-result"});if(feedback?.agentId)this.emit("agent-learning-updated",feedback);}}
+      if(["defused","exploded","eliminated"].includes(round.phase)){this.running=false;this.emit("round-ended",{winner:round.winner,reason:round.reason,roundNumber:this.coordinator?.roundNumber??null});const credits=this.settleRoundLearning(round);this.emit("round-learning-settled",{roundNumber:this.coordinator?.roundNumber??null,winner:round.winner,creditedActions:credits.length,agents:new Set(credits.map(item=>item.agentId)).size,credits:credits.map(({agentId,action,context,attempts,credit,localOutcome,contribution})=>({agentId,action,context,attempts,credit,localOutcome,contribution}))});}
       if(round.phase==="planted"&&this.roundController.device&&!this.roundController.device.position){
         const site=this.objectives.find(o=>o.id===round.siteId);this.roundController.device.position={...site.position};
         this.trigger("sound-event",{soundType:"plant",position:site.position,radius:18});
