@@ -91,3 +91,40 @@ test("immutable snapshots safely preserve an own __proto__ data key",()=>{
  assert.equal(message.payload.__proto__.polluted,true);
  assert.equal({}.polluted,undefined);
 });
+
+test("failed outcome snapshot does not consume pending intent",()=>{
+ const a=new AgentBrain({id:"a",team:"blue"}),intent=a.decide({now:1,candidates:[{action:"move",scores:{route:1}}]});
+ assert.throws(()=>a.recordOutcome(intent.intentId,{success:true,actualResult:{bad:Infinity}},2),/finite/);
+ assert.equal(a.pendingIntents.has(intent.intentId),true);
+ assert.equal(a.recordOutcome(intent.intentId,{success:true,actualResult:{ok:1}},3).accepted,true);
+});
+test("traversal recovery status cannot be overwritten by option data",()=>{
+ assert.equal(resolveTraversalFailure({changedRetry:{status:"blocked",action:"jump",approach:"left"}}).status,"retry");
+ assert.equal(resolveTraversalFailure({attemptedAction:"walk",alternateTraversal:{status:"retry",action:"climb"}}).status,"alternate-traversal");
+ assert.equal(resolveTraversalFailure({attemptedAction:"walk",detour:{status:"retry",action:"walk-around"}}).status,"detour");
+});
+test("state updates are atomic when a later field is invalid",()=>{
+ const a=new AgentBrain({id:"a",team:"blue"}),before=a.updateState({stress:.2,morale:.3});
+ assert.throws(()=>a.updateState({stress:.9,morale:NaN}),/finite/);
+ assert.deepEqual(a.updateState(),before);
+});
+test("candidate tie breaking uses locale-independent code-unit order",()=>{
+ const a=new AgentBrain({id:"a",team:"blue"});
+ const r=a.decide({now:1,candidates:[{id:"ä",action:"unicode",scores:{objective:.5}},{id:"z",action:"ascii",scores:{objective:.5}}]});
+ assert.equal(r.action,"ascii");
+});
+test("registering an existing agent with a different team is rejected",()=>{
+ const r=new GameBrainRuntime();const a=r.registerAgent({id:"same",team:"blue"});
+ assert.throws(()=>r.registerAgent({id:"same",team:"red"}),/different team/);
+ assert.equal(r.getAgent("same"),a);assert.equal(a.team,"blue");
+});
+test("communication rejects invalid recipients and non-finite payload numbers",()=>{
+ const bus=new CommunicationBus();
+ assert.throws(()=>bus.send({senderId:"a",recipientIds:[""],payload:"x",sentAt:0}),/recipient id/);
+ assert.throws(()=>bus.send({senderId:"a",recipientIds:["b"],payload:{n:NaN},sentAt:0}),/finite/);
+ assert.equal(bus.queue.length,0);
+});
+test("evidence expiry cannot precede receipt",()=>{
+ assert.throws(()=>createEvidenceRecord({evidenceId:"expired",kind:"sight",observerId:"a",observedAt:2,receivedAt:5,expiresAt:4,confidence:.5}),/expiry/);
+ assert.throws(()=>createEvidenceRecord({evidenceId:"bad-expiry",kind:"sight",observerId:"a",observedAt:2,receivedAt:5,expiresAt:Infinity,confidence:.5}),/expiry/);
+});
