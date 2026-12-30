@@ -13,6 +13,11 @@ on:
       - "engine/v2/world-intelligence-tactical-round.test.mjs"
       - "engine/v2/poison-river-layout.mjs"
       - "engine/v2/poison-river-layout.test.mjs"
+      - "engine/v2/poison-river-*.mjs"
+      - "tools/poison-river-*"
+      - "engine/v2/world-intelligence-game-adapter*"
+      - "engine/v2/world-intelligence-tactical-round*"
+      - "engine/v2/world-intelligence-core*"
       - "engine/v2/poison-river-stage1.mjs"
       - "engine/v2/poison-river-stage1-runtime.mjs"
       - "engine/v2/poison-river-batching.mjs"
@@ -63,7 +68,7 @@ jobs:
         run: |
           rm -rf dist
           mkdir -p dist/engine/v2
-          printf '%s\\n' '<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="refresh" content="0;url=./engine/v2/index.html?map=poison-river"><title>SOLO:WG — Poison River</title><body><a href="./engine/v2/index.html?map=poison-river">Запустить игру Poison River</a></body></html>' > dist/index.html
+          printf '%s\n' '<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="refresh" content="0;url=./engine/v2/index.html?map=poison-river"><title>SOLO:WG — Poison River</title><body><a href="./engine/v2/index.html?map=poison-river">Запустить игру Poison River</a></body></html>' > dist/index.html
           cp -a engine/v2/. dist/engine/v2/
           node tools/version-engine-modules.mjs dist/engine/v2 "${{ steps.release.outputs.sha }}"
           test -s dist/engine/v2/index.html
