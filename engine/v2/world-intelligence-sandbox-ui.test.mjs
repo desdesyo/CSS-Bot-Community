@@ -1,0 +1,30 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+
+const html = readFileSync(new URL("./world-intelligence-sandbox.html", import.meta.url), "utf8");
+const moduleScript = html.match(/<script type="module">([\s\S]*?)<\/script>/)?.[1];
+
+test("public sandbox page exposes the required simulation controls and panels", () => {
+  assert.ok(moduleScript, "module script must exist");
+  for (const id of ["start", "pause", "step", "reset", "scenario", "speed", "map", "agentList", "inspector", "events", "noise", "spawn", "block", "unblock"]) {
+    assert.match(html, new RegExp('id="' + id + '"'), "missing #" + id);
+  }
+  assert.match(moduleScript, /import\s*\{\s*TacticalSandbox\s*\}\s*from\s*["']\.\/world-intelligence-sandbox-core\.mjs["']/);
+});
+
+test("browser module script parses as an ES module", () => {
+  assert.ok(moduleScript, "module script must exist");
+  const checked = spawnSync(process.execPath, ["--check", "--input-type=module"], { input: moduleScript, encoding: "utf8" });
+  assert.equal(checked.status, 0, checked.stderr || checked.stdout);
+});
+
+test("sandbox UI includes deterministic scenario presets and perception rendering", () => {
+  assert.match(moduleScript, /skirmish/);
+  assert.match(moduleScript, /crossfire/);
+  assert.match(moduleScript, /warehouse/);
+  assert.match(moduleScript, /perception\.knownEvidence/);
+  assert.match(moduleScript, /sightRadius/);
+  assert.match(moduleScript, /sim\.advance/);
+});
