@@ -6,6 +6,7 @@ import { buildTactics } from './poison-river-tactics-view.mjs';
 import { applyNaturalGround } from './poison-river-ground.mjs';
 import { buildBuildings } from './poison-river-buildings-view.mjs';
 import { buildStage1Forest } from './poison-river-stage1-forest.mjs';
+import { buildStage1StoryProps } from './poison-river-stage1-story-props.mjs';
 import { batchStage1Map, drawGroundLast } from './poison-river-batching.mjs';
 import * as T from './poison-river-tactics.mjs';
 export const POISON_RIVER_STAGE1_ID='poison-river-stage1';
@@ -32,13 +33,14 @@ export function buildPoisonRiverStage1Map(B,scene,mobile=false){
  buildBuildings(B,scene,{A:L.ELEVATIONS.A,B:L.ELEVATIONS.B});
  applyNaturalGround(B,scene,terrain,mobile);
  const forest=buildStage1Forest(B,scene,mobile);
- const created=scene.meshes.slice(firstMesh),solid=/PR (?:bridge (?:rail post|upper handrail|lower handrail|longitudinal bearer|cross bearer|timber pile)|tunnel (?:side wall|portal pier)|chemical cube (?:body|corner rib|front band|rear band|left band|right band|lid)|cover |building collider )/i;
+ const storyProps=buildStage1StoryProps(B,scene,mobile);
+ const created=scene.meshes.slice(firstMesh),solid=/PR (?:bridge (?:rail post|upper handrail|lower handrail|longitudinal bearer|cross bearer|timber pile)|tunnel (?:side wall|portal pier)|chemical cube (?:body|corner rib|front band|rear band|left band|right band|lid)|cover |building collider |T damaged arrival pickup (?:lower chassis|cabin shell)|CT assault preparation van (?:lower chassis|cabin shell)|T evidence equipment crate .* body|CT assault equipment crate .* body|T evidence briefing table top|T checkpoint concrete footing)/i;
  const projectileSolid=/PR (?:bridge (?:deck plank|end threshold|rail post|upper handrail|lower handrail|longitudinal bearer|cross bearer|timber pile)|tunnel (?:walk floor|side wall|portal pier|inner concrete vault|earth-covered crown|arched portal|portal footing)|chemical cube (?:body|corner rib|front band|rear band|left band|right band|lid|filler ring|filler cap)|cover |building collider )/i;
  for(const mesh of created){mesh.parent=root;mesh.checkCollisions=solid.test(mesh.name);mesh.isPickable=mesh.checkCollisions||projectileSolid.test(mesh.name);if(mesh.isPickable)mesh.metadata={...(mesh.metadata||{}),soloProjectileBlocker:true};if(mesh!==terrain&&mesh!==water)mesh.receiveShadows=!mobile;}
  for(const mesh of created)mesh.freezeWorldMatrix?.();
  const batching=batchStage1Map(B,scene,created,root);drawGroundLast(B,scene);
  root.metadata={mapId:POISON_RIVER_STAGE1_ID,source:'claude/poison-river-build',coordinateSystem:'Babylon XYZ; author plan mapped by poison-river-layout.mjs',meshCount:created.length,batching};
  scene.metadata=scene.metadata||{};scene.metadata.poisonRiverStage1WorldRoot=root;
- scene.metadata.poisonRiverStage1={mapId:POISON_RIVER_STAGE1_ID,meshCount:created.length,terrain:terrain.name,water:water.name,sky:sky.style,sourceStream,forest,spawnAnchors:{T:getStage1Spawn('T'),CT:getStage1Spawn('CT')},objectives:{A:getStage1Objective('A'),B:getStage1Objective('B')},routes:Object.keys(T.ROUTES)};
+ scene.metadata.poisonRiverStage1={mapId:POISON_RIVER_STAGE1_ID,meshCount:created.length,terrain:terrain.name,water:water.name,sky:sky.style,sourceStream,forest,storyProps,spawnAnchors:{T:getStage1Spawn('T'),CT:getStage1Spawn('CT')},objectives:{A:getStage1Objective('A'),B:getStage1Objective('B')},routes:Object.keys(T.ROUTES)};
  return {...scene.metadata.poisonRiverStage1,ready:true};
 }
