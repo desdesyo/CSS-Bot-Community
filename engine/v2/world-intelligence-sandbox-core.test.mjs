@@ -87,6 +87,11 @@ test("obstacle kinds have distinct sight, movement, water and elevation semantic
   assert.equal(sim.visible(sim.agents.get("blue-1"),sim.agents.get("red-1")),false);
   sim.trigger("open-obstacle",{obstacleId:"gate"});
   assert.equal(sim.obstacles.find(o=>o.id==="gate").open,true);
+  assert.equal(sim.visible(sim.agents.get("blue-1"),sim.agents.get("red-1")),true);
+  const mover=sim.agents.get("blue-1");
+  const waterMove=sim.moveAgent(mover,{action:"move",target:{x:80,z:10}},.25);
+  assert.equal(waterMove.actualResult.movementCost,2);
+  assert.ok(waterMove.actualResult.position.x<11);
   sim.trigger("close-obstacle",{obstacleId:"gate"});
   assert.equal(sim.obstacles.find(o=>o.id==="gate").open,false);
   assert.throws(()=>sim.trigger("open-obstacle",{obstacleId:"water"}),/only doors and gates/);
