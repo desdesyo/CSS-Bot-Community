@@ -63,7 +63,7 @@ jobs:
         with:
           node-version: 22
       - name: Poison River game geometry, runtime handoff and AI regressions
-        run: node --test engine/v2/engine.test.mjs engine/v2/poison-river-layout.test.mjs engine/v2/poison-river-map.test.mjs engine/v2/poison-river-source-stream.test.mjs engine/v2/poison-river-stage1-forest.test.mjs engine/v2/poison-river-blueprint-contract.test.mjs engine/v2/worldforge-runtime-handoff.test.mjs tools/poison-river-browser-smoke.test.mjs engine/v2/world-intelligence-core.test.mjs engine/v2/world-intelligence-game-adapter.test.mjs engine/v2/world-intelligence-tactical-round.test.mjs
+        run: node --test engine/v2/engine.test.mjs engine/v2/poison-river-layout.test.mjs engine/v2/poison-river-map.test.mjs engine/v2/poison-river-source-stream.test.mjs engine/v2/poison-river-stage1-forest.test.mjs engine/v2/poison-river-stage1-story-props.test.mjs engine/v2/poison-river-blueprint-contract.test.mjs engine/v2/worldforge-runtime-handoff.test.mjs tools/poison-river-browser-smoke.test.mjs engine/v2/world-intelligence-core.test.mjs engine/v2/world-intelligence-game-adapter.test.mjs engine/v2/world-intelligence-tactical-round.test.mjs
       - name: Prepare static Pages release
         run: |
           rm -rf dist
