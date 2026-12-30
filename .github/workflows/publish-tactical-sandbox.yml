@@ -1,0 +1,94 @@
+name: Publish SOLO Tactical Sandbox
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/publish-tactical-sandbox.yml"
+      - "engine/v2/world-intelligence-core.mjs"
+      - "engine/v2/world-intelligence-sandbox-core.mjs"
+      - "engine/v2/world-intelligence-sandbox.html"
+      - "engine/v2/world-intelligence-tactical-round.mjs"
+      - "engine/v2/world-intelligence-ordnance.mjs"
+      - "engine/v2/world-intelligence-poison-river-scenario.mjs"
+      - "tools/version-engine-modules.mjs"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: solo-engine-pages-v2
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    outputs:
+      release_sha: ${{ steps.release.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: release
+        shell: bash
+        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Prepare Pages with the standalone Tactical Sandbox
+        shell: bash
+        run: |
+          set -euo pipefail
+          rm -rf dist
+          mkdir -p dist/engine/v2
+          printf '%s\n' '<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="refresh" content="0;url=./engine/v2/index.html?map=poison-river"><title>SOLO:WG</title><body><a href="./engine/v2/index.html?map=poison-river">SOLO:WG</a></body></html>' > dist/index.html
+          cp -a engine/v2/. dist/engine/v2/
+          node tools/version-engine-modules.mjs dist/engine/v2 "${{ steps.release.outputs.sha }}"
+          test -s dist/engine/v2/world-intelligence-sandbox.html
+          test -s dist/engine/v2/world-intelligence-sandbox-core.mjs
+          test -s dist/engine/v2/world-intelligence-core.mjs
+          test -s dist/engine/v2/world-intelligence-tactical-round.mjs
+          test -s dist/engine/v2/world-intelligence-ordnance.mjs
+          test -s dist/engine/v2/world-intelligence-poison-river-scenario.mjs
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/configure-pages@v5
+      - id: deployment
+        uses: actions/deploy-pages@v4
+
+  verify-live:
+    needs: [build, deploy]
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.build.outputs.release_sha }}
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Install Chromium for published sandbox verification
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+      - name: Verify the live public Tactical Sandbox
+        env:
+          SOLO_INTELLIGENCE_SANDBOX_URL: https://desdesyo.github.io/CSS-Bot-Community/engine/v2/world-intelligence-sandbox.html?release=${{ needs.build.outputs.release_sha }}
+        run: node tools/world-intelligence-sandbox-smoke.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tactical-sandbox-live-acceptance-${{ github.run_number }}
+          path: artifacts/poison-river-visualizer/intelligence-sandbox-*
+          if-no-files-found: warn
+          retention-days: 14
