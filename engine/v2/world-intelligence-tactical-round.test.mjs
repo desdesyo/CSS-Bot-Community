@@ -109,3 +109,14 @@ test("bomb explodes when the remaining countdown is shorter than defuse time",()
   assert.equal(result.winner,"T");
   assert.equal(result.remaining,0);
 });
+
+
+test("live contact coordination keeps a stable team target through its hysteresis window",()=>{
+  const c=new TeamTacticalCoordinator({seed:21,spacing:4,refreshSeconds:2.5});
+  const agents=[{id:"bot-1",team:"ally",alive:true},{id:"bot-2",team:"ally",alive:true}];
+  c.assignContact(agents,{id:"enemy-A",team:"ally",position:{x:10,z:10}},0);
+  const held=c.assignContact(agents,{id:"enemy-B",team:"ally",position:{x:30,z:30}},1);
+  assert.equal(held.contactId,"enemy-A");
+  const refreshed=c.assignContact(agents,{id:"enemy-B",team:"ally",position:{x:30,z:30}},3);
+  assert.equal(refreshed.contactId,"enemy-B");
+});
