@@ -2,6 +2,7 @@
  * Натуральная поверхность Poison River: лесная подстилка, грунт, гравий и камень,
  * смешанные по координатам мира, плюс трава и камешки. Всё генерируется в браузере.
  */
+import { insideBuilding } from './poison-river-buildings.mjs';
 import * as L from './poison-river-layout.mjs';
 
 const clamp=v=>Math.max(0,Math.min(1,v));
@@ -158,7 +159,7 @@ export function scatterGroundDetail(B,scene,mobile){
   const total=mobile?7000:18000;
   for(let tries=0;tries<total*3&&tuft.length+pebble.length<total;tries++){
     const x=-74+R()*148,z=-148+R()*296,y=L.terrainHeight(x,z),[dirt,gravel,rock,wet]=surfaceWeights(x,z,y);
-    if(wet||rock>.3||L.inTunnelCut(x,z)||Math.abs(z-L.riverCentreZ(x))<L.riverHalfWidth(x)+.4)continue;
+    if(wet||rock>.3||insideBuilding(x,z,.25)||L.inTunnelCut(x,z)||Math.abs(z-L.riverCentreZ(x))<L.riverHalfWidth(x)+.4)continue;
     if(dirt<.15&&gravel<.15&&L.fbm(x*1.3,z*1.3)>.42)tuft.push({x,y,z,s:.6+R()*.9,a:R()*6.3});
     else if((dirt>.2||gravel>.2||R()<.06)&&R()<.45)pebble.push({x,y,z,s:.4+R()*R()*1.5,a:R()*6.3});
   }
