@@ -12,7 +12,7 @@ test("random streams reproduce equal seeds",()=>{const a=new DeterministicRandom
 test("social beliefs are directional and task competence is distinct",()=>{const a=new AgentBrain({id:"a",team:"blue"}),b=new AgentBrain({id:"b",team:"blue"});a.social.adjust("b","trust",.3);a.social.adjust("b","competence",.4,{task:"navigation"});assert.equal(a.social.get("b").trust,.8);assert.equal(a.social.competence("b","navigation"),.9);assert.equal(b.social.get("a").trust,.5);});
 test("planner selects highest-utility feasible candidate and applies safety veto",()=>{const a=new AgentBrain({id:"a",team:"blue"}),r=a.decide({now:10,candidates:[{action:"push",safetyVeto:true,scores:{objective:1}},{action:"hold",feasible:false,scores:{survival:1}},{action:"cover",scores:{survival:.9,route:.7}},{action:"rush",scores:{objective:.2}}]});assert.equal(r.action,"cover");assert.equal(r.schema,INTENT_SCHEMA);});
 test("tied candidates resolve consistently regardless of input order",()=>{const c=[{id:"z",action:"z",scores:{objective:.5}},{id:"a",action:"a",scores:{objective:.5}}],a=new AgentBrain({id:"bot",team:"blue"}).decide({now:1,candidates:c}),b=new AgentBrain({id:"bot",team:"blue"}).decide({now:1,candidates:c.slice().reverse()});assert.equal(a.action,b.action);});
-test("team proposal is voluntary and cannot force an infeasible action",()=>{const a=new AgentBrain({id:"recipient",team:"blue"});for(const [d,n] of [["trust",.4],["authority",.4],["willingness",.4]])a.social.adjust("captain",d,n);a.social.adjust("captain","competence",.4,{task:"attack"});const r=a.decide({now:1,teamProposal:{senderId:"captain",action:"push",task:"attack"},candidates:[{action:"push",feasible:false,scores:{objective:1}},{action:"hold",scores:{survival:.9}}]});assert.equal(r.action,"hold");assert.equal(r.teamResponse,"adapt");});
+test("team proposal is voluntary and cannot force an infeasible action",()=>{const a=new AgentBrain({id:"recipient",team:"blue"});for(const [d,n] of [["trust",.4],["authority",.4],["willingness",.4]])a.social.adjust("captain",d,n);a.social.adjust("captain","competence",.4,{task:"attack"});const r=a.decide({now:1,teamProposal:{senderId:"captain",team:"blue",action:"push",task:"attack"},candidates:[{action:"push",feasible:false,scores:{objective:1}},{action:"hold",scores:{survival:.9}}]});assert.equal(r.action,"hold");assert.equal(r.teamResponse,"adapt");});
 test("absence of leader does not stop independent behavior",()=>{const a=new AgentBrain({id:"solo",team:"blue"}),r=a.decide({now:1,candidates:[{action:"patrol",scores:{objective:.7}}]});assert.equal(r.action,"patrol");assert.equal(r.teamResponse,"independent");});
 test("intent is not treated as successful until adapter outcome",()=>{const a=new AgentBrain({id:"a",team:"blue"}),i=a.decide({now:1,candidates:[{action:"jump",scores:{route:1}}]});assert.equal(a.recordOutcome(i.intentId,{success:false,failureReason:"blocked"},2).event.success,false);assert.equal(a.recordOutcome(i.intentId,{success:true},3).accepted,false);assert.equal(a.belief("a","action-failed").confidence,1);});
 test("navigation failure chooses changed retry, alternate traversal, detour or blocked",()=>{assert.equal(resolveTraversalFailure({attemptedAction:"jump",changedRetry:{action:"jump",approach:"left"},alternateTraversal:{action:"mantle"}}).status,"retry");assert.equal(resolveTraversalFailure({attemptedAction:"jump",failureCount:1,maxRetries:1,alternateTraversal:{action:"mantle"}}).action,"mantle");assert.equal(resolveTraversalFailure({attemptedAction:"jump"}).status,"blocked");});
@@ -21,3 +21,37 @@ test("runtime maintains one persistent brain per registered agent",()=>{const r=
 test("runtime routes addressed evidence to only one agent",()=>{const r=new GameBrainRuntime();r.registerAgent({id:"a",team:"blue"});r.registerAgent({id:"b",team:"blue"});assert.equal(r.ingest("a",{evidenceId:"e",kind:"sound",observerId:"b",recipientId:"a",observedAt:5,receivedAt:5,confidence:.4,claim:"nearby",subjectId:"unknown"},5).accepted,true);assert.equal(r.getAgent("b").memory.snapshot(5).length,0);});
 test("invalid candidate score fails loudly",()=>{const a=new AgentBrain({id:"a",team:"blue"});assert.throws(()=>a.decide({now:1,candidates:[{action:"move",scores:{route:2}}]}),/must be in/);});
 test("decision score retains named diagnostic reason",()=>{const a=new AgentBrain({id:"a",team:"blue"}),r=a.decide({now:1,candidates:[{action:"investigate",scores:{information:1,objective:.5}}]});assert.ok(r.decisionScore>0);assert.ok(r.reasonCodes.includes("highest-feasible-utility"));});
+
+test("configuration rejects invalid weights and proposal thresholds",()=>{
+ assert.throws(()=>new AgentBrain({id:"a",team:"blue",config:{decision:{weights:{route:-1}}}}),/non-negative/);
+ assert.throws(()=>new AgentBrain({id:"a",team:"blue",config:{decision:{teamProposalThreshold:2}}}),/teamProposalThreshold/);
+});
+test("pending intents are bounded and expire",()=>{
+ const a=new AgentBrain({id:"a",team:"blue",config:{pending:{maxIntents:1,ttlMs:10}}});
+ const candidate=[{action:"move",scores:{route:1}}];
+ const first=a.decide({now:1,candidates:candidate});
+ assert.ok(first.intentId);
+ assert.equal(a.decide({now:2,candidates:candidate}).status,"intent-capacity-reached");
+ assert.ok(a.decide({now:12,candidates:candidate}).intentId);
+});
+test("evidence carrying a schema marker is still fully validated",()=>{
+ const a=new AgentBrain({id:"a",team:"blue"});
+ assert.throws(()=>a.ingestEvidence({schema:EVIDENCE_SCHEMA,evidenceId:"bad",observerId:"a",kind:"sight",observedAt:2,receivedAt:1,confidence:.5},2),/timestamps/);
+});
+test("communication snapshots payloads instead of retaining caller-owned objects",()=>{
+ const bus=new CommunicationBus(),payload={report:{enemy:"e1"}};
+ bus.send({senderId:"a",recipientIds:["b"],payload,sentAt:0});
+ payload.report.enemy="changed";
+ const [message]=bus.deliver(0,"b");
+ assert.equal(message.payload.report.enemy,"e1");
+ assert.ok(Object.isFrozen(message.payload.report));
+});
+test("runtime rejects proposals from unregistered or opposing-team agents",()=>{
+ const runtime=new GameBrainRuntime();
+ const recipient=runtime.registerAgent({id:"r",team:"blue"});
+ runtime.registerAgent({id:"enemy",team:"red"});
+ recipient.social.adjust("enemy","trust",.5);
+ const result=runtime.decide("r",{now:1,teamProposal:{senderId:"enemy",team:"blue",action:"rush"},candidates:[{action:"hold",scores:{survival:1}}]});
+ assert.equal(result.teamResponse,"decline");
+ assert.equal(result.action,"hold");
+});
