@@ -436,6 +436,7 @@ export class TacticalSandbox {
     const danger=nearest?clamp((1-nearestDistance/28)*.42+enemyAdvantage*.16+(1-healthRatio)*.28+agent.suppression*.18,0,1):0;
     const sound=brain.memory.recent(this.time,{kind:"sound-contact",minConfidence:.3}).filter(e=>e.position).sort((a,b)=>b.receivedAt-a.receivedAt||String(b.evidenceId).localeCompare(String(a.evidenceId),undefined,{numeric:true}))[0];
     const confirmedBomb=brain.belief("bomb","bomb-planted-at-site"),confirmedPlantSound=Boolean(confirmedBomb&&sound&&(sound.claim==="possible-objective-interaction-nearby"||sound.tags?.includes("sound:plant")));
+    const defuserDuty=Boolean(this.roundController?.phase==="planted"&&this.coordinator&&agent.team===this.coordinator.defendingTeam&&this.coordinator.get(agent.id)?.task==="defuser"&&confirmedBomb?.position);
 
     const profiles={
       rifle:{objective:.8,threat:.8,survival:.55,information:.65,route:.7,role:.6,coordination:.55,cover:.65},
@@ -463,7 +464,8 @@ export class TacticalSandbox {
     if(objective)candidates.push({id:"capture:"+objective.id,action:"capture",goalId:objective.id,target:objective.position,plan:{id:"objective-control:"+objective.id,steps:[{id:"approach-control-point",action:"capture",target:objective.position},{id:"hold-control-point",action:"capture",target:objective.position}]},scores:{objective:profile.objective,route:profile.route,role:profile.role,coordination:profile.coordination,commitment:.65},reasonCodes:["capture-control-point","objective:"+objective.id,"role:"+agent.role]});
     if(sound&&!confirmedPlantSound&&(!nearest||!nearest.visible)&&this.time-sound.receivedAt<=10)candidates.push({id:"investigate-sound:"+sound.evidenceId,action:"investigate",goalId:"unknown-sound",target:sound.position,scores:{objective:.15,information:1,route:1,threat:.65,survival:.8,role:profile.role,coordination:.6,commitment:.75},reasonCodes:["sound-only-evidence","uncertain-source","investigate-last-known-sound"]});
     if(nearest) {
-      if(danger>=.55||(healthRatio<=.35&&nearestDistance<=26)) {
+      const retreatNeeded=danger>=.55||(healthRatio<=.35&&nearestDistance<=26),emergencyRetreat=danger>=.92||healthRatio<=.12;
+      if((!defuserDuty&&retreatNeeded)||(defuserDuty&&emergencyRetreat)) {
         const awayX=agent.position.x-nearest.position.x,awayZ=agent.position.z-nearest.position.z,awayLength=Math.hypot(awayX,awayZ)||1;
         const ax=awayX/awayLength,az=awayZ/awayLength,px=-az,pz=ax;
         const retreatPoints=[
@@ -483,7 +485,7 @@ export class TacticalSandbox {
             reasonCodes:["enemy-contact","danger-assessment","retreat-to-safer-position",...(healthRatio<=.35?["low-health-under-contact"]:[]),...(enemyAdvantage>0?["outnumbered-by-known-enemies"]:[])]});
         }
       }
-      if(nearest.visible&&nearestDistance>WEAPONS[agent.weapon].range&&nearestDistance<=Math.min(agent.sightRadius,WEAPONS[agent.weapon].range*2.5)) {
+      if(!defuserDuty&&nearest.visible&&nearestDistance>WEAPONS[agent.weapon].range&&nearestDistance<=Math.min(agent.sightRadius,WEAPONS[agent.weapon].range*2.5)) {
         const dx=nearest.position.x-agent.position.x,dz=nearest.position.z-agent.position.z,len=Math.hypot(dx,dz)||1;
         const fx=dx/len,fz=dz/len,px=-fz,pz=fx;
         const flankPoints=[
@@ -503,7 +505,7 @@ export class TacticalSandbox {
       // Cover is a transition, not a permanent objective: once occluded from
       // the last-known threat, the agent should resume objective/team decisions.
       const currentlyProtected=blockedByGeometry(nearest.position,agent.position,this.obstacles,"sight");
-      if(!currentlyProtected)for(const obstacle of this.obstacles)if(obstacle.active&&obstacle.cover>0) {
+      if(!currentlyProtected&&!defuserDuty)for(const obstacle of this.obstacles)if(obstacle.active&&obstacle.cover>0) {
         const cx=obstacle.x+obstacle.width/2,cz=obstacle.z+obstacle.depth/2,offset=2;
         const positions=[
           {x:obstacle.x-offset,z:cz},{x:obstacle.x+obstacle.width+offset,z:cz},
@@ -546,7 +548,7 @@ export class TacticalSandbox {
           else if(assignment?.task==="defuser"&&knownPosition&&round.phase==="planted"&&distance(agent.position,knownPosition)<=round.config.defuseRadius)
             candidates.push({id:"defuse:"+site.id,action:"defuse",goalId:site.id,target:agent.position,urgent:true,plan:{id:"retake:"+site.id,steps:[{id:"reach-device",action:"team-move",target:knownPosition},{id:"defuse-device",action:"defuse",target:knownPosition}]},scores:{objective:1,survival:.9,role:1,coordination:1,commitment:1},reasonCodes:["bomb-site-alert-received","assigned-single-defuser","within-defuse-radius"]});
           else if(assignment?.task==="defuser"&&knownPosition)
-            candidates.push({id:"reach-device:"+site.id,action:"team-move",goalId:site.id,target:knownPosition,plan:{id:"retake:"+site.id,steps:[{id:"reach-device",action:"team-move",target:knownPosition},{id:"defuse-device",action:"defuse",target:knownPosition}]},scores:{objective:1,information:1,route:.9,role:1,coordination:1,commitment:1},reasonCodes:["bomb-site-alert-received","assigned-single-defuser","reach-device"]});
+            candidates.push({id:"reach-device:"+site.id,action:"team-move",goalId:site.id,target:knownPosition,urgent:true,plan:{id:"retake:"+site.id,steps:[{id:"reach-device",action:"team-move",target:knownPosition},{id:"defuse-device",action:"defuse",target:knownPosition}]},scores:{objective:1,information:1,route:.9,role:1,coordination:1,commitment:1},reasonCodes:["bomb-site-alert-received","assigned-single-defuser","defuser-objective-priority","reach-device"]});
           else if(knownPosition)
             candidates.push({id:"cover-device:"+site.id,action:"team-move",goalId:site.id,target:assignment?.target??knownPosition,scores:{objective:.9,threat:.7,route:.9,role:1,coordination:1,commitment:1},reasonCodes:["bomb-site-alert-received","assigned-cover-or-retake","protect-defuser-lane"]});
           else {
