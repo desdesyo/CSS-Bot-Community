@@ -70,13 +70,11 @@ try{
   },view);
   await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
   const file=path.join(out,view.label+'.png');
-  const pngDataUrl=await page.locator('#view').evaluate(canvas=>canvas.toDataURL('image/png'));
-  const prefix='data:image/png;base64,';
-  if(!pngDataUrl.startsWith(prefix))throw new Error('Workbench canvas did not return a PNG data URL for '+view.label);
-  const png=Buffer.from(pngDataUrl.slice(prefix.length),'base64');
+  await page.locator('#view').screenshot({path:file,timeout:20000,animations:'disabled'});
+  const png=await fs.readFile(file);
   if(png.length<4096||png[0]!==137||png[1]!==80||png[2]!==78||png[3]!==71)throw new Error('Invalid or empty PNG canvas capture for '+view.label+': '+png.length+' bytes');
-  await fs.writeFile(file,png);
   captures.push({label:view.label,path:file,bytes:png.length,camera:view});
+  console.log('Captured '+captures.length+'/'+views.length+': '+view.label+' ('+png.length+' bytes)');
  }
  const report={schema:'poison-river-visual-review-v3',structuralAudit:{water:initial.geometry?.water,sky:initial.geometry?.sky,forest:initial.geometry?.forest,terrain:initial.geometry?.terrain},visualAcceptance:{status:'pending-human-review',requiredViews:30,capturedViews:captures.length,automatedCapturesDoNotReplaceUser30CameraReport:true},createdAt:new Date().toISOString(),branch:process.env.GITHUB_REF_NAME||null,commit:process.env.GITHUB_SHA||null,initial,captures,consoleErrors,pageErrors,failedRequests,gate:initial.valid&&consoleErrors.length===0&&pageErrors.length===0?'captured-review-required':'needs-review'};
  await fs.writeFile(path.join(out,'report.json'),JSON.stringify(report,null,2));
