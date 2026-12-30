@@ -112,7 +112,7 @@ const SOURCE_STREAM_END_X=RIVER.endX+.35;
 const SOURCE_STREAM_START_Z=3+5*Math.sin(SOURCE_STREAM_START_X/17);
 const SOURCE_STREAM_END_Z=riverCentreZ(SOURCE_STREAM_END_X);
 export const SOURCE_STREAM=Object.freeze({
-  width:1.55,channelHalfWidth:1.45,channelDepth:.42,waterfallWidth:1.8,
+  width:2.05,channelHalfWidth:2.15,channelDepth:.58,waterfallWidth:3.0,
   startX:SOURCE_STREAM_START_X,endX:SOURCE_STREAM_END_X,
   startZ:SOURCE_STREAM_START_Z,endZ:SOURCE_STREAM_END_Z,
   riverJoinX:RIVER.endX-.22
@@ -133,7 +133,7 @@ export function sourceStreamProjection(x,z){
   return best;
 }
 export const sourceStreamDistance=(x,z)=>sourceStreamProjection(x,z).distance;
-export const sourceStreamWaterHeightAt=(x,z)=>terrainHeight(x,z)+.12;
+export const sourceStreamWaterHeightAt=(x,z)=>terrainHeight(x,z)+SOURCE_STREAM.channelDepth*(1-smooth(sourceStreamDistance(x,z)/SOURCE_STREAM.channelHalfWidth))+.06;
 export const inTunnelCut=(x,z,extra=0)=>Math.abs(x-tunnelX())<=CROSSINGS.tunnel.halfWidthM+extra&&z>=CROSSINGS.tunnel.z0-4&&z<=CROSSINGS.tunnel.z1+4;
 
 export function terrainHeight(x,z){
