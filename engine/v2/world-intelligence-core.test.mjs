@@ -286,6 +286,7 @@ test("contextual policy learns a role-specific tactic without poisoning unrelate
  assert.ok(trained.actions["team-move::entry::retake::demolition"].value<-.8);
  const retake=a.decide({now:30,candidates:[{id:"a-team-move",action:"team-move",learningContext:entry,scores:{objective:.5}},{id:"z-hold",action:"hold",learningContext:entry,scores:{objective:.5}}]});
  assert.equal(retake.action,"hold");
+ a.goalCommitment=null;
  const unrelated=a.decide({now:31,candidates:[{id:"a-team-move",action:"team-move",goalId:"defend-site",learningContext:support,scores:{objective:.8}},{id:"z-hold",action:"hold",learningContext:support,scores:{objective:.5}}]});
  assert.equal(unrelated.action,"team-move");
  const restored=new GameBrainRuntime({learningState:{schema:LEARNING_SCHEMA,agents:{"context-learner":a.exportLearningState()}}});
