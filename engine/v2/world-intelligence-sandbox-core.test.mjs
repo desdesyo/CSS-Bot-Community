@@ -24,7 +24,7 @@ test("agents receive only their own observations, not omniscient world state",()
 });
 
 test("active obstacle blocks visual contact and movement",()=>{
-  const sim=fixture({obstacles:[{id:"wall",x:16,z:5,width:2,depth:10}]});
+  const sim=fixture({obstacles:[{id:"wall",x:16,z:15,width:2,depth:10}]});
   sim.start();const snap=sim.step(.25),blue=snap.agents.find(a=>a.id==="blue-1");
   assert.equal(blue.perception.knownEvidence.some(e=>e.subjectId==="red-1"&&e.kind==="visual-contact"),false);
   assert.equal(snap.world.obstacles[0].active,true);
@@ -44,7 +44,7 @@ test("enemy spawn trigger registers a live agent in the same brain runtime",()=>
 });
 
 test("obstacle triggers change visibility deterministically",()=>{
-  const sim=fixture({obstacles:[{id:"gate",x:16,z:5,width:2,depth:10,active:true}]});
+  const sim=fixture({obstacles:[{id:"gate",x:16,z:15,width:2,depth:10,active:true}]});
   sim.start();let snap=sim.step(.25);
   assert.equal(snap.agents.find(a=>a.id==="blue-1").perception.knownEvidence.some(e=>e.subjectId==="red-1"),false);
   sim.trigger("unblock-obstacle",{obstacleId:"gate"});snap=sim.step(.25);
@@ -80,7 +80,7 @@ test("obstacle kinds have distinct sight, movement, water and elevation semantic
   const sim=fixture({obstacles:[
     {id:"water",kind:"water",x:11,z:9,width:8,depth:5,movementCost:2},
     {id:"ridge",kind:"elevation",x:5,z:5,width:10,depth:10,elevation:3},
-    {id:"gate",kind:"gate",x:16,z:5,width:2,depth:10}
+    {id:"gate",kind:"gate",x:16,z:15,width:2,depth:10}
   ]});
   assert.equal(sim.obstacles.find(o=>o.id==="water").blocksMovement,false);
   assert.equal(sim.obstacles.find(o=>o.id==="water").blocksSight,false);
@@ -153,7 +153,7 @@ test("team reports never cross team boundaries",()=>{
 
 
 test("pathfinder routes around solid obstacles instead of leaving agents permanently blocked",()=>{
-  const sim=fixture({obstacles:[{id:"wall",kind:"wall",x:16,z:5,width:2,depth:10}]});
+  const sim=fixture({obstacles:[{id:"wall",kind:"wall",x:16,z:15,width:2,depth:10}]});
   const route=sim.findPath({x:10,z:10},{x:25,z:10});
   assert.ok(route.length>1);
   assert.ok(route.some(p=>p.z<5||p.z>15));
@@ -207,7 +207,7 @@ test("role profiles change risk priorities and cover is a feasible tactical acti
     {id:"red-1",team:"red",position:{x:25,z:10},sightRadius:30,speed:3}
   ]});
   sim.observe();
-  sim.addObstacle({id:"sandbag",kind:"cover",x:16,z:5,width:2,depth:10});
+  sim.addObstacle({id:"sandbag",kind:"cover",x:16,z:15,width:2,depth:10});
   const visible=sim.observe(),anchor=sim.agents.get("blue-1");
   const candidates=sim.candidates(anchor,visible.get("blue-1"));
   const hold=candidates.find(c=>c.id==="hold");
@@ -224,11 +224,15 @@ test("agents stop selecting cover after reaching an occluded position",()=>{
     {id:"red-1",team:"red",position:{x:25,z:10},sightRadius:30,speed:3}
   ]});
   sim.observe();
-  sim.addObstacle({id:"sandbag",kind:"cover",x:16,z:5,width:2,depth:10});
+  sim.addObstacle({id:"sandbag",kind:"cover",x:16,z:15,width:2,depth:10});
   let visible=sim.observe(),agent=sim.agents.get("blue-1");
   const cover=sim.candidates(agent,visible.get(agent.id)).find(c=>c.action==="take-cover");
   assert.ok(cover,"an exposed agent should initially seek cover");
   assert.equal(sim.moveAgent(agent,cover,1).success,true);
+  for(let i=0;i<5&&distanceForTest(agent.position,cover.target)>.1;i++) {
+    assert.equal(sim.moveAgent(agent,cover,1).success,true);
+  }
+  assert.ok(distanceForTest(agent.position,cover.target)<.1,"agent should reach the selected protected position");
   visible=sim.observe();
   const afterCover=sim.candidates(agent,visible.get(agent.id));
   assert.equal(afterCover.some(c=>c.action==="take-cover"),false,
@@ -257,7 +261,7 @@ test("visible targets can be engaged with deterministic damage, ammunition and s
 });
 
 test("weapon fire is blocked by occlusion and cannot shoot through walls",()=>{
-  const sim=fixture({obstacles:[{id:"wall",kind:"wall",x:16,z:5,width:2,depth:10}]});
+  const sim=fixture({obstacles:[{id:"wall",kind:"wall",x:16,z:15,width:2,depth:10}]});
   const shooter=sim.agents.get("blue-1"),ammo=shooter.ammo;
   const result=sim.fireWeapon(shooter,{goalId:"red-1"});
   assert.equal(result.success,false);
