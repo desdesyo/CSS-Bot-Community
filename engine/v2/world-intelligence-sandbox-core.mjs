@@ -447,7 +447,7 @@ export class TacticalSandbox {
           if(bomb?.position){
             const canDefuseNow=round.phase==="planted"&&distance(agent.position,bomb.position)<=round.config.defuseRadius;
             goals.push({id:"bomb-response",kind:"objective",position:bomb.position,action:canDefuseNow?"defuse":null,moveAction:"team-move",interactionRange:round.config.defuseRadius,priority:canDefuseNow ? .99 : .84,urgent:canDefuseNow});
-          }else for(const option of sites)goals.push({id:"search-site:"+option.id,kind:"investigate",position:option.position,moveAction:"team-move",priority:.62});
+          }else for(const option of sites)goals.push({id:"search-site:"+option.id,kind:"investigate",position:option.position,moveAction:"team-move",priority:.62,coordinationMode:"spread"});
         }
       }
     }else{
