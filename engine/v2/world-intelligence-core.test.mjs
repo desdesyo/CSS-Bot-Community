@@ -137,3 +137,45 @@ test("agent beliefs retain last-known positions across later evidence without co
  a.ingestEvidence({evidenceId:"heard-1",kind:"sound-contact",observerId:"blue-1",sourceId:"blue-1",observedAt:2,receivedAt:2,confidence:.5,subjectId:"red-1",claim:"enemy-visible"},2);
  assert.deepEqual(a.belief("red-1","enemy-visible").position,{x:25,z:10});
 });
+
+
+test("agent policy learns from verified action feedback and changes later choices",()=>{
+ const a=new AgentBrain({id:"learner",team:"blue"});
+ const candidates=[{id:"a-engage",action:"engage",scores:{objective:.5}},{id:"z-hold",action:"hold",scores:{objective:.5}}];
+ for(let i=0;i<12;i++){
+  const intent=a.decide({now:i*2,candidates:[{action:"engage",scores:{objective:.5}}]});
+  const result=a.recordOutcome(intent.intentId,{success:false,failureReason:"target-not-visible",learningReward:-1,learningSource:"verified-test"},i*2+1);
+  assert.equal(result.learning.action,"engage");
+ }
+ assert.ok(a.learningSnapshot().actions.engage.value<-.8);
+ const next=a.decide({now:30,candidates});
+ assert.equal(next.action,"hold");
+ assert.ok(next.learningAdjustment===0);
+});
+
+test("runtime exports and restores learned policy profiles across agent recreation",()=>{
+ const runtime=new GameBrainRuntime({seed:7}),brain=runtime.registerAgent({id:"persistent-bot",team:"blue"});
+ const intent=runtime.decide("persistent-bot",{now:1,candidates:[{action:"team-move",scores:{route:1}}]});
+ runtime.recordOutcome("persistent-bot",intent.intentId,{success:false,learningReward:-.8},2);
+ const saved=runtime.exportLearningState();
+ const restored=new GameBrainRuntime({seed:7,learningState:saved});
+ const loaded=restored.registerAgent({id:"persistent-bot",team:"blue"});
+ assert.equal(loaded.learningSnapshot().actions["team-move"].samples,1);
+ assert.equal(loaded.learningSnapshot().actions["team-move"].value,-.16000000000000003);
+ assert.equal(restored.learningSummary().samples,1);
+});
+
+test("ordinary action success is not mistaken for strategic learning feedback",()=>{
+ const a=new AgentBrain({id:"neutral",team:"blue"});
+ const intent=a.decide({now:1,candidates:[{action:"move",scores:{route:1}}]});
+ const result=a.recordOutcome(intent.intentId,{success:true,actualResult:{position:{x:1,z:1}}},2);
+ assert.equal(result.learning,null);
+ assert.equal(a.learningSnapshot().samples,0);
+});
+
+test("invalid learning feedback is rejected without consuming the pending intent",()=>{
+ const a=new AgentBrain({id:"safe",team:"blue"});
+ const intent=a.decide({now:1,candidates:[{action:"engage",scores:{threat:1}}]});
+ assert.throws(()=>a.recordOutcome(intent.intentId,{success:true,learningReward:2},2),/learning reward/);
+ assert.equal(a.pendingIntents.has(intent.intentId),true);
+});
