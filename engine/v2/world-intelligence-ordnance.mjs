@@ -53,7 +53,7 @@ export class TacticalOrdnance {
         for(const a of agents)if(a.alive&&a.team!==effect.team&&distance(a.position,effect.position)<=effect.radius) {
           a.health=Math.max(0,a.health-profile.damagePerTick);a.suppression=clamp((a.suppression??0)+profile.suppression);
           if(a.health<=0){a.alive=false;a.route=[];}
-          effect.hits??=[];effect.hits.push({agentId:a.id,damage:profile.damagePerTick,health:a.health,eliminated:!a.alive,damageTick:effect.damageTicks+1});
+          effect.hits??=[];effect.hits.push({agentId:a.id,damage:profile.damagePerTick,health:a.health,eliminated:!a.alive,damageTick:effect.damageTicks+1});this.history.push({time:now,type:"incendiary-damage",effectId:effect.id,agentId:a.id,damage:profile.damagePerTick,health:a.health,eliminated:!a.alive});
         }
         effect.damageTicks++;effect.nextDamageAt+=profile.tickInterval;
       }
