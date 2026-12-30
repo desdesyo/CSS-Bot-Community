@@ -496,7 +496,7 @@ export class TacticalSandbox {
             const routeLength=item.path.reduce((sum,p,i)=>sum+distance(i?item.path[i-1]:agent.position,p),0);
             return{...item,minThreatDistance,occludedThreats,value:minThreatDistance+occludedThreats*6-routeLength*.25};
           })
-          .filter(item=>item.minThreatDistance>=currentMinThreatDistance+3||(item.occludedThreats>0&&item.minThreatDistance>=currentMinThreatDistance-1))
+          .filter(item=>item.occludedThreats===known.length&&item.minThreatDistance>=currentMinThreatDistance-1)
           .sort((a,b)=>b.value-a.value);
         if(safeRetreats.length) {
           const target=safeRetreats[0].target;
