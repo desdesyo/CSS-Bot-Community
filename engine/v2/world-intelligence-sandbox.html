@@ -36,7 +36,7 @@ canvas{display:block;width:100%;height:auto;aspect-ratio:1.55;touch-action:manip
 <main>
 <div class="toolbar">
 <button id="start" class="primary">▶ ЗАПУСК</button><button id="pause">Ⅱ ПАУЗА</button><button id="step">＋ ШАГ</button><button id="reset">↺ СБРОС</button>
-<select id="scenario" aria-label="Сценарий"><option value="skirmish">Контакт на улице</option><option value="crossfire">Перекрёстный огонь</option><option value="warehouse">Склад и проходы</option></select>
+<select id="scenario" aria-label="Сценарий"><option value="poison-river">Poison River · Демонтаж 5×5</option><option value="skirmish">Контакт на улице</option><option value="crossfire">Перекрёстный огонь</option><option value="warehouse">Склад и проходы</option></select>
 <label class="speed">СКОРОСТЬ <input id="speed" type="range" min=".25" max="8" step=".25" value="1"><b id="speedValue">1×</b></label>
 </div>
 <div class="stage"><canvas id="map" width="1000" height="640" aria-label="Тактическая карта симуляции"></canvas>
@@ -53,6 +53,7 @@ canvas{display:block;width:100%;height:auto;aspect-ratio:1.55;touch-action:manip
 </div>
 <script type="module">
 import { TacticalSandbox } from "./world-intelligence-sandbox-core.mjs";
+import { createPoisonRiverScenario } from "./world-intelligence-poison-river-scenario.mjs";
 const $=id=>document.getElementById(id),canvas=$("map"),ctx=canvas.getContext("2d");
 const presets={
  skirmish:{agents:[["CT-01","CT",120,150],["CT-02","CT",155,230],["CT-03","CT",220,180],["T-01","T",790,150],["T-02","T",835,245],["T-03","T",740,300]],obstacles:[["block-a",350,80,95,170],["block-b",540,310,110,190],["wall-c",390,430,210,35],["gate-east",465,300,70,12],["water-zone",710,420,130,70],["ridge",70,500,130,70]]},
@@ -61,11 +62,18 @@ const presets={
 };
 let sim,selected="CT-01",lastFrame=0,spawnIndex=0,selectedObstacle="block-a",eventUnsub=null,selectedObject={type:"agent",id:"CT-01"},editorSequence=0;
 const mapPoint=p=>({x:p.x/100*canvas.width,y:p.z/64*canvas.height});
-function createScenario(name){const p=presets[name],agents=p.agents.map(([id,team,x,z],index)=>{const role=["entry","support","anchor"][index%3];return{id,team,position:{x:x/10,z:z/10},sightRadius:18,speed:3.2,role,weapon:role==="entry"?"smg":role==="anchor"?"sniper":"rifle"};});
- const obstacles=p.obstacles.map(([id,x,y,w,h])=>({id,x:x/10,z:y/10,width:w/10,depth:h/10,kind:id.includes("cover")?"cover":id.includes("wall")||id.includes("partition")?"wall":id.includes("gate")?"gate":id.includes("water")?"water":id.includes("ridge")?"elevation":"building",elevation:id==="ridge"?3:0}));
- sim=new TacticalSandbox({seed:20261230,width:100,height:64,agents,obstacles,objectives:[{id:"A",position:{x:50,z:8}},{id:"B",position:{x:50,z:56}}],eventInterval:9,autoEvents:true,roundMode:"demolition",roundOptions:{bombTimer:40,plantDuration:3.2,defuseDuration:5,spacing:7}});
+function createScenario(name){
+ let config;
+ if(name==="poison-river")config=createPoisonRiverScenario(20261230);
+ else {
+  const p=presets[name],agents=p.agents.map(([id,team,x,z],index)=>{const role=["entry","support","anchor"][index%3];return{id,team,position:{x:x/10,z:z/10},sightRadius:18,speed:3.2,role,weapon:role==="entry"?"smg":role==="anchor"?"sniper":"rifle"};});
+  const obstacles=p.obstacles.map(([id,x,y,w,h])=>({id,x:x/10,z:y/10,width:w/10,depth:h/10,kind:id.includes("cover")?"cover":id.includes("wall")||id.includes("partition")?"wall":id.includes("gate")?"gate":id.includes("water")?"water":id.includes("ridge")?"elevation":"building",elevation:id==="ridge"?3:0}));
+  config={seed:20261230,width:100,height:64,agents,obstacles,objectives:[{id:"A",position:{x:50,z:8}},{id:"B",position:{x:50,z:56}}],eventInterval:9,autoEvents:true,roundMode:"demolition",roundOptions:{bombTimer:40,plantDuration:3.2,defuseDuration:5,spacing:7}};
+ }
+ sim=new TacticalSandbox(config);
  window.__SOLO_TACTICAL_SANDBOX__=sim;
- selected=agents[0].id;selectedObject={type:"agent",id:selected};eventUnsub?.();eventUnsub=sim.subscribe(renderEvent);sim.emit("scenario-loaded",{scenario:name});render();
+ window.__SOLO_POISON_RIVER_SCENARIO__=name==="poison-river"?config:null;
+ selected=config.agents[0].id;selectedObject={type:"agent",id:selected};eventUnsub?.();eventUnsub=sim.subscribe(renderEvent);sim.emit("scenario-loaded",{scenario:name,agentCount:config.agents.length,mapVersion:config.map?.version??null});render();
 }
 function renderEvent(e){const line=document.createElement("div");line.className="event";const actor=e.data.shooterId?e.data.shooterId+" → "+e.data.targetId:(e.data.agentId||e.data.obstacleId||e.data.objectiveId||(e.data.senderId&&e.data.recipientId?e.data.senderId+" → "+e.data.recipientId:e.data.senderId)||"");const outcome=e.data.hit==null?"":(e.data.hit?" · ПОПАДАНИЕ":" · ПРОМАХ");line.innerHTML='<time>'+e.time.toFixed(2)+'s</time> · '+String(e.type).replaceAll("<","&lt;")+' <span style="color:#718a92">'+String(actor).replaceAll("<","&lt;")+outcome+'</span>';$("events").prepend(line);while($("events").children.length>80)$("events").lastChild.remove();$("eventCount").textContent=String(sim.events.length);}
 function draw(){
@@ -145,6 +153,6 @@ $("deleteSelected").onclick=()=>{if(!selectedObject){editorStatus("Сначал�
 $("exportScenario").onclick=()=>{const data={seed:sim.seed,width:sim.width,height:sim.height,agents:[...sim.agents.values()].filter(a=>a.alive).map(a=>({id:a.id,team:a.team,position:a.position,sightRadius:a.sightRadius,speed:a.speed,role:a.role,weapon:a.weapon,health:a.health,maxHealth:a.maxHealth,ammo:a.ammo})),obstacles:sim.obstacles.map(o=>({...o})),objectives:sim.objectives.map(o=>({id:o.id,position:o.position,kind:o.kind,captureRadius:o.captureRadius,captureTime:o.captureTime,ownerTeam:o.ownerTeam}))};$("scenarioJson").value=JSON.stringify(data,null,2);editorStatus("Сценарий экспортирован в JSON. Скопируй текст из поля ниже.");};
 $("importScenario").onclick=()=>{try{const data=JSON.parse($("scenarioJson").value);const next=new TacticalSandbox({seed:data.seed??20261230,width:data.width??100,height:data.height??64,agents:data.agents??[],obstacles:data.obstacles??[],objectives:data.objectives??[],autoEvents:false});sim.pause();sim=next;window.__SOLO_TACTICAL_SANDBOX__=sim;eventUnsub?.();eventUnsub=sim.subscribe(renderEvent);selected=sim.agents.keys().next().value??null;selectedObject=selected?{type:"agent",id:selected}:null;editorStatus("Сценарий импортирован. Симуляция остановлена.");render();}catch(error){editorStatus("Ошибка импорта JSON: "+error.message);}};
 
-createScenario("skirmish");requestAnimationFrame(frame);
+createScenario("poison-river");requestAnimationFrame(frame);
 </script>
 </body></html>
