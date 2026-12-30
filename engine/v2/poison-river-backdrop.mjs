@@ -24,7 +24,7 @@ export function planBackdrop(){
     const a=at(i,j),b=at(i+1,j),c=at(i,j+1),d=at(i+1,j+1);
     for(const tri of [[a,b,c],[b,d,c]]){
       const [x,,z]=tri[0],y=(tri[0][1]+tri[1][1]+tri[2][1])/3,woods=y<30&&L.fbm(x*.5,z*.5)>.46;
-      const colour=woods?[.14,.21,.12]:slopeColour(x,y,z),shade=.85+R()*.3,first=positions.length/3;
+      const colour=woods?[.14,.21,.12]:slopeColour(x,y,z),shade=.93+R()*.14,first=positions.length/3;
       for(const p of tri){positions.push(...p);colours.push(...linearColour(colour,shade));}
       indices.push(first,first+1,first+2);
       if(woods&&x<150&&R()<.3)firs.push({x,y:tri[0][1],z,s:.8+R()*.7});
