@@ -32,9 +32,9 @@
     "drawCalls": 621,
     "activeMeshes": 620,
     "activeIndices": 1241136,
-    "cpuSubmitMs": 7.9,
-    "activeMeshEvalMs": 1.7,
-    "softwareFrameMs": 1903.7,
+    "cpuSubmitMs": 7.6,
+    "activeMeshEvalMs": 2,
+    "softwareFrameMs": 1928.3,
     "size": [
      2461,
      1080
@@ -44,9 +44,9 @@
     "drawCalls": 232,
     "activeMeshes": 231,
     "activeIndices": 1241136,
-    "cpuSubmitMs": 4.5,
+    "cpuSubmitMs": 4.2,
     "activeMeshEvalMs": 1.3,
-    "softwareFrameMs": 1329.1,
+    "softwareFrameMs": 1328.2,
     "size": [
      2461,
      1080
@@ -62,9 +62,9 @@
     "drawCalls": 620,
     "activeMeshes": 619,
     "activeIndices": 1241037,
-    "cpuSubmitMs": 7,
-    "activeMeshEvalMs": 1.8,
-    "softwareFrameMs": 2154.6,
+    "cpuSubmitMs": 7.3,
+    "activeMeshEvalMs": 2,
+    "softwareFrameMs": 2186.4,
     "size": [
      2461,
      1080
@@ -74,9 +74,9 @@
     "drawCalls": 231,
     "activeMeshes": 230,
     "activeIndices": 1241037,
-    "cpuSubmitMs": 4.2,
-    "activeMeshEvalMs": 1.3,
-    "softwareFrameMs": 1503.2,
+    "cpuSubmitMs": 4,
+    "activeMeshEvalMs": 1.2,
+    "softwareFrameMs": 1492.8,
     "size": [
      2461,
      1080
@@ -92,9 +92,9 @@
     "drawCalls": 405,
     "activeMeshes": 404,
     "activeIndices": 905709,
-    "cpuSubmitMs": 5.1,
-    "activeMeshEvalMs": 1.5,
-    "softwareFrameMs": 2297.1,
+    "cpuSubmitMs": 4.7,
+    "activeMeshEvalMs": 1.7,
+    "softwareFrameMs": 2335.5,
     "size": [
      2461,
      1080
@@ -104,9 +104,9 @@
     "drawCalls": 133,
     "activeMeshes": 132,
     "activeIndices": 907455,
-    "cpuSubmitMs": 3.2,
-    "activeMeshEvalMs": 1.3,
-    "softwareFrameMs": 1628,
+    "cpuSubmitMs": 2.9,
+    "activeMeshEvalMs": 1.1,
+    "softwareFrameMs": 1590.3,
     "size": [
      2461,
      1080
@@ -122,9 +122,9 @@
     "drawCalls": 502,
     "activeMeshes": 501,
     "activeIndices": 937890,
-    "cpuSubmitMs": 6,
-    "activeMeshEvalMs": 1.6,
-    "softwareFrameMs": 2291.3,
+    "cpuSubmitMs": 5.7,
+    "activeMeshEvalMs": 1.7,
+    "softwareFrameMs": 2313.3,
     "size": [
      2461,
      1080
@@ -134,9 +134,9 @@
     "drawCalls": 154,
     "activeMeshes": 153,
     "activeIndices": 940572,
-    "cpuSubmitMs": 3.4,
-    "activeMeshEvalMs": 1.2,
-    "softwareFrameMs": 1552.6,
+    "cpuSubmitMs": 3.1,
+    "activeMeshEvalMs": 1.1,
+    "softwareFrameMs": 1556.8,
     "size": [
      2461,
      1080
@@ -152,9 +152,9 @@
     "drawCalls": 455,
     "activeMeshes": 454,
     "activeIndices": 942159,
-    "cpuSubmitMs": 5.8,
-    "activeMeshEvalMs": 1.5,
-    "softwareFrameMs": 2323.4,
+    "cpuSubmitMs": 5.2,
+    "activeMeshEvalMs": 1.7,
+    "softwareFrameMs": 2350.2,
     "size": [
      2461,
      1080
@@ -165,8 +165,8 @@
     "activeMeshes": 153,
     "activeIndices": 946293,
     "cpuSubmitMs": 3.2,
-    "activeMeshEvalMs": 1.2,
-    "softwareFrameMs": 1881.6,
+    "activeMeshEvalMs": 1.1,
+    "softwareFrameMs": 1825.8,
     "size": [
      2461,
      1080
@@ -182,9 +182,9 @@
     "drawCalls": 338,
     "activeMeshes": 337,
     "activeIndices": 899046,
-    "cpuSubmitMs": 4.2,
-    "activeMeshEvalMs": 1.4,
-    "softwareFrameMs": 3828.4,
+    "cpuSubmitMs": 4.3,
+    "activeMeshEvalMs": 1.7,
+    "softwareFrameMs": 3799.1,
     "size": [
      2461,
      1080
@@ -194,9 +194,9 @@
     "drawCalls": 130,
     "activeMeshes": 129,
     "activeIndices": 901440,
-    "cpuSubmitMs": 2.7,
+    "cpuSubmitMs": 2.9,
     "activeMeshEvalMs": 1.1,
-    "softwareFrameMs": 2709.5,
+    "softwareFrameMs": 2722.8,
     "size": [
      2461,
      1080
@@ -212,9 +212,9 @@
     "drawCalls": 269,
     "activeMeshes": 268,
     "activeIndices": 692538,
-    "cpuSubmitMs": 3.8,
-    "activeMeshEvalMs": 1.4,
-    "softwareFrameMs": 1642.2,
+    "cpuSubmitMs": 3.6,
+    "activeMeshEvalMs": 1.5,
+    "softwareFrameMs": 1657.6,
     "size": [
      2461,
      1080
@@ -224,9 +224,9 @@
     "drawCalls": 84,
     "activeMeshes": 83,
     "activeIndices": 692880,
-    "cpuSubmitMs": 2.5,
-    "activeMeshEvalMs": 1.1,
-    "softwareFrameMs": 1106.9,
+    "cpuSubmitMs": 2.3,
+    "activeMeshEvalMs": 1,
+    "softwareFrameMs": 1103.3,
     "size": [
      2461,
      1080
@@ -242,9 +242,9 @@
     "drawCalls": 564,
     "activeMeshes": 563,
     "activeIndices": 1100820,
-    "cpuSubmitMs": 5.9,
-    "activeMeshEvalMs": 1.7,
-    "softwareFrameMs": 2669.8,
+    "cpuSubmitMs": 5.7,
+    "activeMeshEvalMs": 1.9,
+    "softwareFrameMs": 2638.4,
     "size": [
      2461,
      1080
@@ -254,9 +254,9 @@
     "drawCalls": 197,
     "activeMeshes": 196,
     "activeIndices": 1103568,
-    "cpuSubmitMs": 3.4,
-    "activeMeshEvalMs": 1.2,
-    "softwareFrameMs": 2191.7,
+    "cpuSubmitMs": 3.2,
+    "activeMeshEvalMs": 1.1,
+    "softwareFrameMs": 2097.1,
     "size": [
      2461,
      1080
@@ -272,9 +272,9 @@
     "drawCalls": 253,
     "activeMeshes": 252,
     "activeIndices": 597924,
-    "cpuSubmitMs": 3.9,
-    "activeMeshEvalMs": 1.3,
-    "softwareFrameMs": 2513.1,
+    "cpuSubmitMs": 3.8,
+    "activeMeshEvalMs": 1.6,
+    "softwareFrameMs": 2420,
     "size": [
      2461,
      1080
@@ -286,7 +286,7 @@
     "activeIndices": 599064,
     "cpuSubmitMs": 2.2,
     "activeMeshEvalMs": 1,
-    "softwareFrameMs": 2007.6,
+    "softwareFrameMs": 1939,
     "size": [
      2461,
      1080
@@ -303,8 +303,8 @@
     "activeMeshes": 588,
     "activeIndices": 1189593,
     "cpuSubmitMs": 6.2,
-    "activeMeshEvalMs": 1.6,
-    "softwareFrameMs": 2746.6,
+    "activeMeshEvalMs": 1.9,
+    "softwareFrameMs": 2686.8,
     "size": [
      2461,
      1080
@@ -314,9 +314,9 @@
     "drawCalls": 207,
     "activeMeshes": 206,
     "activeIndices": 1190181,
-    "cpuSubmitMs": 3.3,
-    "activeMeshEvalMs": 1.2,
-    "softwareFrameMs": 2093.7,
+    "cpuSubmitMs": 3.4,
+    "activeMeshEvalMs": 1.1,
+    "softwareFrameMs": 2064,
     "size": [
      2461,
      1080
@@ -332,9 +332,9 @@
     "drawCalls": 304,
     "activeMeshes": 303,
     "activeIndices": 784389,
-    "cpuSubmitMs": 4.1,
-    "activeMeshEvalMs": 1.4,
-    "softwareFrameMs": 1946.5,
+    "cpuSubmitMs": 4.3,
+    "activeMeshEvalMs": 1.7,
+    "softwareFrameMs": 1904.3,
     "size": [
      2461,
      1080
@@ -344,9 +344,9 @@
     "drawCalls": 111,
     "activeMeshes": 110,
     "activeIndices": 786477,
-    "cpuSubmitMs": 2.4,
+    "cpuSubmitMs": 2.6,
     "activeMeshEvalMs": 1.1,
-    "softwareFrameMs": 1340.1,
+    "softwareFrameMs": 1295.3,
     "size": [
      2461,
      1080
@@ -362,9 +362,9 @@
     "drawCalls": 274,
     "activeMeshes": 273,
     "activeIndices": 704160,
-    "cpuSubmitMs": 3.4,
-    "activeMeshEvalMs": 1.3,
-    "softwareFrameMs": 1742.2,
+    "cpuSubmitMs": 4.2,
+    "activeMeshEvalMs": 1.6,
+    "softwareFrameMs": 1779.5,
     "size": [
      2461,
      1080
@@ -374,9 +374,9 @@
     "drawCalls": 87,
     "activeMeshes": 86,
     "activeIndices": 705996,
-    "cpuSubmitMs": 1.8,
+    "cpuSubmitMs": 2.4,
     "activeMeshEvalMs": 1,
-    "softwareFrameMs": 1151.5,
+    "softwareFrameMs": 1145.8,
     "size": [
      2461,
      1080
@@ -393,8 +393,8 @@
     "activeMeshes": 263,
     "activeIndices": 672642,
     "cpuSubmitMs": 4,
-    "activeMeshEvalMs": 1.4,
-    "softwareFrameMs": 2465,
+    "activeMeshEvalMs": 1.6,
+    "softwareFrameMs": 2437.1,
     "size": [
      2461,
      1080
@@ -404,9 +404,9 @@
     "drawCalls": 79,
     "activeMeshes": 78,
     "activeIndices": 673548,
-    "cpuSubmitMs": 2.1,
+    "cpuSubmitMs": 2.2,
     "activeMeshEvalMs": 1,
-    "softwareFrameMs": 1967.7,
+    "softwareFrameMs": 1890.1,
     "size": [
      2461,
      1080
@@ -423,8 +423,8 @@
     "activeMeshes": 260,
     "activeIndices": 676884,
     "cpuSubmitMs": 3.6,
-    "activeMeshEvalMs": 1.3,
-    "softwareFrameMs": 2964.6,
+    "activeMeshEvalMs": 1.6,
+    "softwareFrameMs": 2913.1,
     "size": [
      2461,
      1080
@@ -434,9 +434,9 @@
     "drawCalls": 80,
     "activeMeshes": 79,
     "activeIndices": 678258,
-    "cpuSubmitMs": 2.4,
-    "activeMeshEvalMs": 1.2,
-    "softwareFrameMs": 2498.7,
+    "cpuSubmitMs": 2.2,
+    "activeMeshEvalMs": 1,
+    "softwareFrameMs": 2321.8,
     "size": [
      2461,
      1080
@@ -452,9 +452,9 @@
     "drawCalls": 265,
     "activeMeshes": 264,
     "activeIndices": 693114,
-    "cpuSubmitMs": 3.7,
-    "activeMeshEvalMs": 1.4,
-    "softwareFrameMs": 2633.5,
+    "cpuSubmitMs": 3.8,
+    "activeMeshEvalMs": 1.6,
+    "softwareFrameMs": 2574.9,
     "size": [
      2461,
      1080
@@ -464,9 +464,9 @@
     "drawCalls": 83,
     "activeMeshes": 82,
     "activeIndices": 695382,
-    "cpuSubmitMs": 2.1,
-    "activeMeshEvalMs": 1,
-    "softwareFrameMs": 1934.3,
+    "cpuSubmitMs": 2.2,
+    "activeMeshEvalMs": 1.1,
+    "softwareFrameMs": 1887.4,
     "size": [
      2461,
      1080
@@ -483,8 +483,8 @@
     "activeMeshes": 293,
     "activeIndices": 766809,
     "cpuSubmitMs": 4,
-    "activeMeshEvalMs": 1.5,
-    "softwareFrameMs": 2340.4,
+    "activeMeshEvalMs": 1.6,
+    "softwareFrameMs": 2346.9,
     "size": [
      2461,
      1080
@@ -494,9 +494,9 @@
     "drawCalls": 100,
     "activeMeshes": 99,
     "activeIndices": 767817,
-    "cpuSubmitMs": 2.1,
-    "activeMeshEvalMs": 1,
-    "softwareFrameMs": 1648.6,
+    "cpuSubmitMs": 2.3,
+    "activeMeshEvalMs": 1.1,
+    "softwareFrameMs": 1618.9,
     "size": [
      2461,
      1080
@@ -513,8 +513,8 @@
     "activeMeshes": 619,
     "activeIndices": 1241037,
     "cpuSubmitMs": 6.4,
-    "activeMeshEvalMs": 1.8,
-    "softwareFrameMs": 1341.7,
+    "activeMeshEvalMs": 2.1,
+    "softwareFrameMs": 1342.7,
     "size": [
      2461,
      1080
@@ -524,9 +524,9 @@
     "drawCalls": 231,
     "activeMeshes": 230,
     "activeIndices": 1241037,
-    "cpuSubmitMs": 3,
+    "cpuSubmitMs": 3.4,
     "activeMeshEvalMs": 1.2,
-    "softwareFrameMs": 949.2,
+    "softwareFrameMs": 928.7,
     "size": [
      2461,
      1080
@@ -539,15 +539,15 @@
  ],
  "playing": {
   "base": {
-   "quality": "MOBILE · 1232×550 · SCALE 100% · P95 18ms · CPU 0.4ms / GPU 12.6ms",
+   "quality": "MOBILE · 1232×550 · SCALE 100% · P95 30ms · CPU 0.5ms / GPU 11.6ms · SHADOWS OFF",
    "width": 1232,
-   "ammo": "29 / 180",
+   "ammo": "28 / 180",
    "errors": []
   },
   "head": {
-   "quality": "MOBILE · 1078×481 · SCALE 88% · P95 15ms · CPU 0.6ms / GPU 4.8ms · SHADOWS OFF",
-   "width": 1078,
-   "ammo": "26 / 180",
+   "quality": "MOBILE · 1232×550 · SCALE 100% · P95 56ms · CPU 0.6ms / GPU 9.7ms · SHADOWS OFF",
+   "width": 1232,
+   "ammo": "27 / 180",
    "errors": []
   }
  },
