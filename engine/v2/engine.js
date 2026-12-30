@@ -2526,7 +2526,7 @@ async function boot() {
             const assignments=[];
             for(const bot of team.members){
               const selection=worldIntelligenceGameAdapter.selectVisibleTarget(bot,[{kind:'bot',bot:enemy,position:enemy.root.position}],state.bots,now);
-              if(selection?.teamAssignment)assignments.push({id:bot.id,task:selection.teamAssignment.task,target:selection.teamAssignment.target});
+              if(selection?.teamAssignment){const p=bot.root.position,t=selection.teamAssignment.target,legacy=bot.navGoal;assignments.push({id:bot.id,task:selection.teamAssignment.task,target:t,position:{x:p.x,z:p.z},distanceToAssignedTarget:+Math.hypot(p.x-t.x,p.z-t.z).toFixed(2),legacyNavAlignment:legacy?+Math.hypot(legacy.x-t.x,legacy.z-t.z).toFixed(2):null});}
             }
             const coordinator=worldIntelligenceGameAdapter.teamCoordinators.get(team.value);
             result={team:team.value,leaderId:coordinator?.getLeader(team.value)||null,assignments};
