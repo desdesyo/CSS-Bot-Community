@@ -656,3 +656,15 @@ test("navigation detours around an active incendiary hazard instead of crossing 
  assert.ok(path.length>1);
  assert.ok(Math.min(...path.map(p=>Math.hypot(p.x-25,p.z-15)))>=5.5,"path should stay outside the active fire radius");
 });
+
+
+test("incendiary damage is surfaced as a tactical event for the inspector feed",()=>{
+ const sim=fixture({agents:[
+  {id:"blue-1",team:"blue",position:{x:25,z:15},sightRadius:4,speed:0,ammo:0},
+  {id:"red-1",team:"red",position:{x:90,z:60},sightRadius:4,speed:0,ammo:0}
+ ]});
+ sim.ordnance.effects.push({id:"fire-feed",type:"incendiary",team:"red",position:{x:25,z:15},radius:6,expiresAt:10,nextDamageAt:0,damageTicks:0});
+ sim.start();const snap=sim.step(.25);
+ assert.ok(snap.events.some(e=>e.type==="incendiary-damage"&&e.data?.agentId==="blue-1"));
+ assert.equal(sim.agents.get("blue-1").health,92);
+});
