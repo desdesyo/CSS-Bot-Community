@@ -12,7 +12,7 @@ on:
       - "docs/WORLD_INTELLIGENCE_SANDBOX.md"
       - ".github/workflows/world-intelligence-core.yml"
   push:
-    branches: [main, feat/solo-world-intelligence-core, feat/solo-intelligence-sandbox-core, 'feat/solo-intelligence-*']
+    branches: [main, feat/solo-world-intelligence-core, feat/solo-intelligence-sandbox-core, feat/solo-intelligence-cover-roles]
     paths:
       - "engine/v2/world-intelligence-core.mjs"
       - "engine/v2/world-intelligence-core.test.mjs"
