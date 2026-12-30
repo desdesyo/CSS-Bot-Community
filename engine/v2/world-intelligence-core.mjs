@@ -116,7 +116,7 @@ function normalizeRuntimeLearningState(input){
 
 export class AgentBrain{
  constructor({id,team,seed=1,config={},learningState=null}){this.id=requireId(id,"agent id");this.team=requireId(team,"team");this.config=mergeConfig(config);this.random=new DeterministicRandom(String(seed)+":"+this.id);this.memory=new AgentMemory(this.config.memory);this.social=new SocialBeliefs();this.beliefs=new Map();this.pendingIntents=new Map();this.sequence=0;this.dynamicState={stress:0,confidence:.5,morale:.5,pressure:0};this.lastDecision=null;this.learning=normalizeAgentLearningState(learningState);this.goalCommitment=this.learning.commitment;this.failureMemory=new Map(this.learning.failures??[]);this.decisionHistory=[];this.activePlan=this.learning.plan;}
- learningBias(action,context={}){const global=this.learning.actions.get(String(action))?.value??0,contextual=this.learning.actions.get(learningContextKey(action,context))?.value??0;return global*.15+contextual*1.5;}
+ learningBias(action,context={}){const global=this.learning.actions.get(String(action))?.value??0,contextual=this.learning.actions.get(learningContextKey(action,context))?.value??0;return global*.15+contextual*.75;}
  learnFromFeedback(action,reward,source="adapter-outcome",now=0,context={}){
   if(typeof action!=="string"||!action)throw new TypeError("learned action must be a non-empty string");
   if(!finite(reward)||reward< -1||reward>1)throw new RangeError("learning reward must be in [-1, 1]");
