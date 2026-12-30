@@ -507,3 +507,29 @@ test("smoke volume blocks a sight ray passing through it even when endpoints are
   sim.ordnance.tick(1.6,1.6,[t,ct]);
   assert.equal(sim.visible(t,ct),false);
 });
+
+
+test("planted-site response creates one CT defuse intent while teammates cover separate lanes",()=>{
+  const sim=new TacticalSandbox({seed:78,width:100,height:64,autoEvents:false,roundMode:"demolition",
+    roundOptions:{plantDuration:1,bombTimer:20,defuseDuration:2},
+    agents:[
+      {id:"T-1",team:"T",position:{x:10,z:10}},
+      {id:"T-2",team:"T",position:{x:14,z:12}},
+      {id:"CT-1",team:"CT",position:{x:50,z:8}},
+      {id:"CT-2",team:"CT",position:{x:90,z:56}},
+      {id:"CT-3",team:"CT",position:{x:80,z:30}}
+    ],objectives:[{id:"A",position:{x:50,z:8}},{id:"B",position:{x:50,z:56}}]});
+  const site=sim.objectives.find(o=>o.id===sim.roundController.siteId),carrier=sim.agents.get(sim.roundController.carrierId);
+  carrier.position={...site.position};
+  assert.equal(sim.roundController.startPlant(carrier,site,0).success,true);
+  sim.roundController.tick(1,1);
+  sim.coordinator.assignPostPlant([...sim.agents.values()],site,1);sim.applyTeamAssignments();
+  for(const ct of [...sim.agents.values()].filter(a=>a.team==="CT"))sim.runtime.getAgent(ct.id).ingestEvidence({
+    evidenceId:"test-bomb-alert:"+ct.id,kind:"objective-alert",observerId:ct.id,sourceId:"round-announcer",observedAt:1,receivedAt:1,confidence:1,
+    claim:"bomb-planted-at-site",subjectId:"bomb",position:site.position
+  },1);
+  const defenders=[...sim.agents.values()].filter(a=>a.team==="CT");
+  const actions=defenders.map(a=>({agent:a.id,task:a.teamTask,candidates:sim.candidates(a,[])}));
+  assert.equal(actions.filter(x=>x.candidates.some(c=>c.action==="defuse")).length,1);
+  assert.ok(actions.filter(x=>x.task!=="defuser").every(x=>x.candidates.some(c=>c.action==="team-move"&&c.reasonCodes.includes("assigned-cover-or-retake"))));
+});
