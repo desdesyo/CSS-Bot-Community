@@ -82,6 +82,12 @@ try{
   const shadowCoordination=await page.evaluate(()=>window.__SOLO_BOT_TEST_HOOK__.testWorldIntelligenceShadow());
   const shadowTasks=new Set(shadowCoordination.assignments.map(item=>item.task));
   const shadowTargets=new Set(shadowCoordination.assignments.map(item=>item.target.x.toFixed(2)+":"+item.target.z.toFixed(2)));
+  const legacySamples=shadowCoordination.assignments.filter(item=>Number.isFinite(item.legacyNavAlignment));
+  shadowCoordination.parity={
+    meanDistanceToAssignedTarget:+(shadowCoordination.assignments.reduce((sum,item)=>sum+item.distanceToAssignedTarget,0)/Math.max(1,shadowCoordination.assignments.length)).toFixed(2),
+    meanLegacyNavAlignment:legacySamples.length?+(legacySamples.reduce((sum,item)=>sum+item.legacyNavAlignment,0)/legacySamples.length).toFixed(2):null,
+    legacyGoalSamples:legacySamples.length
+  };
   if(!shadowCoordination.leaderId||shadowCoordination.assignments.length<3||shadowTasks.size<3||shadowTargets.size<3)throw new Error('Live Babylon shadow team coordination did not produce separated leader/role targets: '+JSON.stringify(shadowCoordination));
   const movementStart=await page.evaluate(()=>window.__SOLO_RUNTIME_AUDIT__().camera);
   await page.keyboard.down('w');
