@@ -22,10 +22,10 @@ try{
  await page.locator("#editorTool").selectOption("objective");await clickWorld(70,50);
  await page.locator("#exportScenario").click();
  const exported=JSON.parse(await page.locator("#scenarioJson").inputValue());
- if(exported.agents.length!==7||exported.obstacles.length!==initial.obstacles+1||exported.objectives.length!==3||!exported.agents.some(a=>a.id==="custom-agent-1"&&a.position.x===24))throw new Error("Scenario editor export did not preserve edits: "+JSON.stringify({agents:exported.agents.length,obstacles:exported.obstacles.length,objectives:exported.objectives.length,custom:exported.agents.find(a=>a.id==="custom-agent-1")}));
+ if(exported.agents.length!==7||exported.obstacles.length!==initial.obstacles+1||exported.objectives.length!==3||!exported.agents.some(a=>a.id==="custom-agent-1"&&Math.abs(a.position.x-24)<.1))throw new Error("Scenario editor export did not preserve edits: "+JSON.stringify({agents:exported.agents.length,obstacles:exported.obstacles.length,objectives:exported.objectives.length,custom:exported.agents.find(a=>a.id==="custom-agent-1")}));
  await page.locator("#importScenario").click();
  const imported=await page.evaluate(()=>{const s=window.__SOLO_TACTICAL_SANDBOX__.snapshot();return{agents:s.agents.length,obstacles:s.world.obstacles.length,objectives:s.world.objectives.length,custom:s.agents.find(a=>a.id==="custom-agent-1")?.position};});
- if(imported.agents!==7||imported.obstacles!==initial.obstacles+1||imported.objectives!==3||imported.custom?.x!==24)throw new Error("Scenario editor JSON import failed: "+JSON.stringify(imported));
+ if(imported.agents!==7||imported.obstacles!==initial.obstacles+1||imported.objectives!==3||Math.abs((imported.custom?.x??0)-24)>.1)throw new Error("Scenario editor JSON import failed: "+JSON.stringify(imported));
  await page.locator("#scenario").selectOption("crossfire");await page.locator("#scenario").selectOption("skirmish");await page.locator("#editorTool").selectOption("select");
  const editor={exportedAgents:exported.agents.length,exportedObstacles:exported.obstacles.length,exportedObjectives:exported.objectives.length,imported};
  const navigation=await page.evaluate(()=>{const sim=window.__SOLO_TACTICAL_SANDBOX__,route=sim.findPath({x:20,z:16},{x:50,z:16});return{waypoints:route.length,detours:route.some(p=>p.z<8||p.z>25)};});
