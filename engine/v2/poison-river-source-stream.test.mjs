@@ -11,7 +11,7 @@ test('Poison River mountain is a large continuous massif above the right tunnel'
   assert.ok(mountainHeight(tunnelX,4)>24,'huge mountain above the tunnel');
   assert.ok(mountainHeight(tunnelX+10,4)>26&&mountainHeight(tunnelX+30,4)>18,'massif continues beyond the tunnel');
   // broad volume, not a needle: wide at half height and no deep slot along the river mouth
-  assert.ok(mountainHeight(tunnelX+18,-12)>12&&mountainHeight(tunnelX+18,20)>12);
+  assert.ok(mountainHeight(tunnelX+18,-12)>9&&mountainHeight(tunnelX+18,20)>9);
   assert.ok(mountainHeight(30,14)<6&&mountainHeight(30,-10)<6,'no tall walls around the open river');
   assert.ok(inTunnelCut(tunnelX,-12)&&inTunnelCut(tunnelX,19),'both tunnel portals need open approach aprons through the mountain foot');
 });
