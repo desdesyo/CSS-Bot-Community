@@ -71,3 +71,11 @@ Integrate one bot end-to-end behind the existing runtime without changing curren
 - execute one typed movement intent through the existing movement owner;
 - feed the actual movement/collision result back as an outcome;
 - compare old and new decisions in shadow mode before enabling behavior changes.
+
+## Tactical Intelligence 2.0 integration boundary
+
+The shared core now has a first team/round vertical slice in `world-intelligence-tactical-round.mjs`, currently exercised by the public deterministic sandbox. `TeamTacticalCoordinator` assigns one attack site, bomb carrier, support/entry/flank/reserve tasks and split defensive site coverage. `BombRoundController` owns the abstract round phase, one-device invariant, plant/defuse interactions, countdown and terminal outcome.
+
+This module is policy/state-machine logic for simulation. In live gameplay, the SOLO engine adapter must remain the sole authority for actual device placement, position, collision/proximity checks, damage interruption, defuse completion, explosion and round result. The adapter must report confirmed outcomes back into `GameBrainRuntime`; it must not treat a requested intent as a successful physical action.
+
+Current implementation status: team assignments and demolition lifecycle are integrated in the public sandbox only. Live SOLO:WG bot integration, complete tactical perception, grenade execution, route-risk scoring and batch behavioural acceptance remain open. No Source SDK or CS:S integration is part of this target.
