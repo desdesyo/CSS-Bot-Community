@@ -13,6 +13,8 @@ The sandbox owns:
 - 2D world bounds, typed obstacles (buildings, walls, cover, barriers, doors/gates), water movement-cost zones, elevation zones and objective markers;
 - agents represented by stable IDs, teams, positions, speed, perception radius and explicit tactical roles (`entry`, `support`, `anchor`, `scout`, `rifle`);
 - role-weighted decision candidates for objective pressure, information gathering, threat response and survival;
+- deterministic weapon profiles with range, accuracy, damage, fire cadence, magazines and timed reloads;
+- autonomous engagement decisions against currently visible targets, health reduction, elimination, suppression accumulation/decay and suppression-sensitive movement speed;
 - cover-seeking candidates only when the agent has evidence of a threat, a reachable cover position exists, and the obstacle actually blocks line of sight from the last-known threat position;
 - separate movement and line-of-sight blocking rules; doors and gates can open/close; water slows movement and elevation changes effective sight range;
 - separate evidence ingestion for each observer (no global omniscient enemy list in an agent's memory);
@@ -55,7 +57,7 @@ sandbox.pause();
 
 ## Current sandbox limits
 
-The browser page is interactive, but the world remains an abstract 2D simulation. It uses deterministic grid-based A* routing around rectangular obstacles (2.5 world-unit cells by default, with a 0.45-unit clearance margin), not Babylon physics or production navigation meshes. Tactical candidate generation is intentionally small (objective, investigate, patrol, hold). Team reports now propagate observed contacts with a simulated delay and never cross team boundaries; agents can accept verified same-team intent proposals through the existing brain runtime. Role profiles change risk priorities, and agents can seek reachable cover that blocks sight from an evidence-backed threat position. Lost-contact searches use the recorded last-known position rather than an enemy's hidden live coordinates. This is coordination scaffolding, not yet full squad tactics: deep role-specific plans, combat/weapon simulation, editable scenario authoring and timeline scrubbing remain future slices. Those are follow-up slices built on this kernel, not claims about current functionality.
+The browser page is interactive, but the world remains an abstract 2D simulation. It uses deterministic grid-based A* routing around rectangular obstacles (2.5 world-unit cells by default, with a 0.45-unit clearance margin), not Babylon physics or production navigation meshes. Tactical candidate generation is intentionally small (objective, investigate, patrol, hold). Team reports now propagate observed contacts with a simulated delay and never cross team boundaries; agents can accept verified same-team intent proposals through the existing brain runtime. Role profiles change risk priorities, and agents can seek reachable cover that blocks sight from an evidence-backed threat position. Visible in-range enemies can be engaged through deterministic weapon profiles; ammunition, timed reloads, health, elimination and suppression now affect the simulation. Lost-contact searches use the recorded last-known position rather than an enemy's hidden live coordinates. This is coordination scaffolding, not yet full squad tactics: deep role-specific plans, injury/medical systems, advanced suppressive-fire tactics, editable scenario authoring and timeline scrubbing remain future slices. Those are follow-up slices built on this kernel, not claims about current functionality.
 
 ## Verification
 
@@ -65,7 +67,7 @@ node --test engine/v2/world-intelligence-sandbox-core.test.mjs
 node --test engine/v2/world-intelligence-sandbox-ui.test.mjs
 ```
 
-Tests cover pause/start, isolated observations, obstacle occlusion, noise evidence, spawn triggers, obstacle state changes, seeded reproducibility, reset semantics, invalid input rejection, delayed ally reports, team-boundary isolation, verified squad proposal acceptance, obstacle detours, unreachable-route handling, last-known-contact discipline, ally-reported contact use and role/cover decisions.
+Tests cover pause/start, isolated observations, obstacle occlusion, noise evidence, spawn triggers, obstacle state changes, seeded reproducibility, reset semantics, invalid input rejection, delayed ally reports, team-boundary isolation, verified squad proposal acceptance, obstacle detours, unreachable-route handling, last-known-contact discipline, ally-reported contact use and role/cover decisions, weapon engagement, damage, reload completion, suppression and combat reset.
 
 ## User-facing browser page
 
