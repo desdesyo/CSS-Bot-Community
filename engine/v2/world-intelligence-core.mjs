@@ -151,7 +151,7 @@ export class AgentBrain{
   const urgentChoice=feasible.filter(urgent).sort((a,b)=>b.score-a.score)[0];
   const interrupt=urgentChoice&&urgentChoice.score>=best.score-this.config.decision.switchMargin?urgentChoice:null;
   const held=committed&&committed.failurePenalty<this.config.decision.failurePenalty*.95&&!interrupt&&best.score<committed.score+this.config.decision.switchMargin?committed:null;
-  const explorationPool=feasible.filter(x=>!urgent(x)&&x!==best&&best.score-x.score<=this.config.learning.explorationScoreWindow);
+  const hasActiveCommitment=Boolean(this.goalCommitment&&this.goalCommitment.until>now),explorationPool=feasible.filter(x=>!urgent(x)&&(hasActiveCommitment?x.goalKey!==this.goalCommitment.goalKey:x!==best)&&best.score-x.score<=this.config.learning.explorationScoreWindow);
   const exploration=!interrupt&&this.learning.samples<this.config.learning.explorationMinSamples&&now-this.lastExplorationAt>=2.5&&explorationPool.length>0&&this.random.next()<this.config.learning.explorationRate?explorationPool[this.random.integer(explorationPool.length)]:null;
   const preferred=interrupt??exploration??held??best;
   let teamResponse="independent",proposalScore=null,requested=null;
