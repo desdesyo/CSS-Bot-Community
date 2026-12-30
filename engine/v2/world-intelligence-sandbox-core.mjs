@@ -598,7 +598,7 @@ export class TacticalSandbox {
     }
     this.updateObjectives(scaled);
     if(this.roundController) {
-      const counts={};for(const a of this.agents.values())if(a.alive)counts[a.team]=(counts[a.team]||0)+1;
+      const counts={};if(this.coordinator){counts[this.coordinator.attackingTeam]=0;counts[this.coordinator.defendingTeam]=0;}for(const a of this.agents.values())if(a.alive)counts[a.team]=(counts[a.team]||0)+1;
       const before=this.roundController.phase,round=this.roundController.tick(scaled,this.time,{aliveByTeam:counts});
       if(before!==round.phase)this.emit(round.phase==="planted"?"bomb-planted":round.phase==="defused"?"bomb-defused":round.phase==="exploded"?"bomb-exploded":"round-phase-changed",{phase:round.phase,siteId:round.siteId,remaining:round.remaining,winner:round.winner,reason:round.reason});
       if(round.phase==="planted"&&before!=="planted")this.emit("post-plant-awaiting-confirmation",{siteId:round.siteId,recipientTeam:this.coordinator.defendingTeam});
