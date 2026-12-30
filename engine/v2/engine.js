@@ -27,16 +27,14 @@ import { RELOAD_SECONDS } from './ak74-animation.mjs';
 import { createPlayerMotor } from './player-physics.mjs?v=weight-r1';
 import { addTracerStreak, spawnBulletMark } from './weapon-effects.mjs';
 import { buildPoisonRiverMap, samplePoisonRiverWalkHeight, POISON_RIVER_JUMP_PLATFORMS, findPoisonRiverJumpPadAt, POISON_RIVER_JUMP_LINKS, POISON_RIVER_SPEC, isPoisonRiverWalkableAt, isPoisonRiverChannelAt, isPoisonRiverWaterAt, isPoisonRiverTunnelAt, poisonRiverChannelToWorld, advancePoisonRiverExposure } from './poison-river-worldforge.mjs?v=worldforge-iteration-01-r53';
-// The canonical Poison River game entry now uses Claude's integrated Stage 1 runtime.
-// Keep the former explicit URL as an alias so old bookmarks open the same current map.
-const MAP_OPTIONS=['city-v3','stable-wg2','poison-river'];
-const normalizeMapSelection=value=>value==='poison-river-stage1'?'poison-river':value;
-const requestedMap=normalizeMapSelection(new URLSearchParams(location.search).get('map'));
-let storedMap=null;try{storedMap=normalizeMapSelection(localStorage.getItem('solo_selected_map_v1'));}catch{}
+// Both Poison River menu entries now resolve to Claude's integrated Stage 1 game map.
+const MAP_OPTIONS=['city-v3','stable-wg2','poison-river','poison-river-stage1'];
+const requestedMap=new URLSearchParams(location.search).get('map');
+let storedMap=null;try{storedMap=localStorage.getItem('solo_selected_map_v1');}catch{}
 const MAP_SELECTION=MAP_OPTIONS.includes(requestedMap)?requestedMap:(MAP_OPTIONS.includes(storedMap)?storedMap:'city-v3');
 const CITY_V3_MODE=MAP_SELECTION==='city-v3';
-const POISON_RIVER_STAGE1_MODE=MAP_SELECTION==='poison-river';
-const POISON_RIVER_MODE=POISON_RIVER_STAGE1_MODE;
+const POISON_RIVER_STAGE1_MODE=MAP_SELECTION==='poison-river'||MAP_SELECTION==='poison-river-stage1';
+const POISON_RIVER_MODE=MAP_SELECTION==='poison-river'||POISON_RIVER_STAGE1_MODE;
 const MAP_EDIT_MODE=false; // Map authoring is a separate tool and is never part of the game runtime.
 const ACTIVE_BOMB_SITE=POISON_RIVER_STAGE1_MODE?getStage1Objective('B'):POISON_RIVER_MODE?{x:POISON_RIVER_SPEC.objectives.B.x,z:POISON_RIVER_SPEC.objectives.B.z}:BOMB_SITE;
 const PR_JUMP_PADS=POISON_RIVER_JUMP_PLATFORMS.map(p=>[p.x,p.z]);
