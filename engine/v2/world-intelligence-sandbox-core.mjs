@@ -473,10 +473,17 @@ export class TacticalSandbox {
           {x:agent.position.x+ax*8+px*7,z:agent.position.z+az*8+pz*7},
           {x:agent.position.x+ax*8-px*7,z:agent.position.z+az*8-pz*7}
         ];
+        const currentMinThreatDistance=known.length?Math.min(...known.map(contact=>distance(agent.position,contact.position))):nearestDistance;
         const safeRetreats=retreatPoints.filter(p=>p.x>=0&&p.z>=0&&p.x<=this.width&&p.z<=this.height)
           .map(target=>({target,path:this.findPath(agent.position,target,{riskAgent:agent})}))
           .filter(item=>item.path.length>0)
-          .map(item=>({ ...item, value:distance(item.target,nearest.position)+(blockedByGeometry(nearest.position,item.target,this.obstacles,"sight")?7:0)-item.path.reduce((sum,p,i)=>sum+distance(i?item.path[i-1]:agent.position,p),0)*.25 }))
+          .map(item=>{
+            const minThreatDistance=known.length?Math.min(...known.map(contact=>distance(item.target,contact.position))):distance(item.target,nearest.position);
+            const occludedThreats=known.filter(contact=>blockedByGeometry(contact.position,item.target,this.obstacles,"sight")).length;
+            const routeLength=item.path.reduce((sum,p,i)=>sum+distance(i?item.path[i-1]:agent.position,p),0);
+            return{...item,minThreatDistance,occludedThreats,value:minThreatDistance+occludedThreats*6-routeLength*.25};
+          })
+          .filter(item=>item.minThreatDistance>=currentMinThreatDistance+3||(item.occludedThreats>0&&item.minThreatDistance>=currentMinThreatDistance-1))
           .sort((a,b)=>b.value-a.value);
         if(safeRetreats.length) {
           const target=safeRetreats[0].target;
