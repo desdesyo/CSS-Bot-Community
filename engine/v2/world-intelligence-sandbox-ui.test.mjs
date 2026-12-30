@@ -26,5 +26,7 @@ test("sandbox UI includes deterministic scenario presets and perception renderin
   assert.match(moduleScript, /warehouse/);
   assert.match(moduleScript, /perception\.knownEvidence/);
   assert.match(moduleScript, /sightRadius/);
+  assert.match(moduleScript, /visual-contact/);
+  assert.match(moduleScript, /sound-contact/);
   assert.match(moduleScript, /sim\.advance/);
 });
