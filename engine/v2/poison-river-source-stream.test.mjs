@@ -29,8 +29,11 @@ test('mountain spring follows the mountain surface downhill into the existing to
     previous=y;
     assert.ok(sourceStreamDistance(p.x,p.z)<.2,'authored centreline must remain inside its own channel');
   }
-  const joinY=waterHeight(SOURCE_STREAM.riverJoinX);
+  const joinY=waterHeight(RIVER.endX-1.25);
   assert.ok(endY>joinY+12,'the mountain stream must visibly cascade down into the lower river');
+  assert.ok(RIVER.endX-1.25<SOURCE_STREAM.riverJoinX-.5,'the waterfall must project beyond the mountain face into open river space');
+  const nearSurface=sourceStreamWaterHeightAt(start.x,start.z)-terrainHeight(start.x,start.z);
+  assert.ok(nearSurface>SOURCE_STREAM.channelDepth*.75,'water must sit near the top of its incised channel, not hidden deep below the terrain surface');
   assert.ok(terrainHeight(start.x,start.z)<mountainHeight(start.x,start.z),'the source channel must be incised into the mountain surface');
 });
 
@@ -39,6 +42,7 @@ test('the spring does not replace the three existing crossings or shift their sh
   assert.ok(Math.abs(SOURCE_STREAM.startX-48.85)<.01);
   assert.ok(Math.abs(SOURCE_STREAM.endX-40.35)<.01);
   assert.equal(SOURCE_STREAM.riverJoinX,39.78);
+  assert.ok(SOURCE_STREAM.width>=2&&SOURCE_STREAM.waterfallWidth>=2.8);
   assert.ok(sourceStreamDistance(-48,0)>10,'the left bridge stays outside the new channel');
   assert.ok(sourceStreamDistance(3.3,0)>10,'the four central cubes stay outside the new channel');
 });
