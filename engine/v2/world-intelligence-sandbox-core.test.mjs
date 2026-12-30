@@ -731,3 +731,25 @@ test("sandbox commander succession updates after the elected leader is eliminate
  sim.refreshTeamAssignments(true);
  assert.equal(sim.coordinator.getLeader("T"),"T-anchor");
 });
+
+
+test("sandbox keeps learned agent policy through reset and exposes learning diagnostics",()=>{
+ const sim=fixture();
+ const intent=sim.runtime.decide("blue-1",{now:1,candidates:[{action:"team-move",scores:{route:1}}]});
+ sim.runtime.recordOutcome("blue-1",intent.intentId,{success:false,learningReward:-.7,learningSource:"sandbox-test"},2);
+ const before=sim.exportLearningState();
+ sim.reset();
+ assert.deepEqual(sim.exportLearningState(),before);
+ assert.equal(sim.snapshot().learning.samples,1);
+ assert.equal(sim.getAgent("blue-1").learning.actions["team-move"].samples,1);
+});
+
+test("sandbox derives movement learning only from measured progress toward the selected target",()=>{
+ const sim=fixture(),agent=sim.agents.get("blue-1"),before={...agent.position};
+ agent.position={x:12,z:10};
+ const reward=sim.learningReward(agent,{action:"team-move",target:{x:25,z:10}},{success:true,actualResult:{position:agent.position}},before,.25);
+ assert.ok(reward>0);
+ const away=sim.learningReward(agent,{action:"team-move",target:{x:5,z:10}},{success:true,actualResult:{position:agent.position}},before,.25);
+ assert.ok(away<0);
+ assert.equal(sim.learningReward(agent,{action:"engage"},{success:true,actualResult:{fired:true,hit:true}},before,.25),.75);
+});
