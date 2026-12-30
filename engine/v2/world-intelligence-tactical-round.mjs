@@ -87,8 +87,8 @@ export class BombRoundController {
     }
     if(this.phase==="planted"){this.remaining=Math.max(0,this.remaining-dt);if(this.remaining===0){this.phase="exploded";this.winner=this.config.attackingTeam;this.reason="bomb-exploded";this.record("bomb-exploded",{siteId:this.siteId});}}
     if(aliveByTeam&&this.phase!=="planted"&&this.phase!=="defusing"&&this.phase!=="defused"&&this.phase!=="exploded"){
-      if((aliveByTeam[this.attackingTeam]??1)===0){this.phase="eliminated";this.winner=this.defendingTeam;this.reason="attackers-eliminated";this.record("round-ended",{winner:this.winner,reason:this.reason});}
-      else if((aliveByTeam[this.defendingTeam]??1)===0){this.phase="eliminated";this.winner=this.attackingTeam;this.reason="defenders-eliminated";this.record("round-ended",{winner:this.winner,reason:this.reason});}
+      if((aliveByTeam[this.config.attackingTeam]??1)===0){this.phase="eliminated";this.winner=this.config.defendingTeam;this.reason="attackers-eliminated";this.record("round-ended",{winner:this.winner,reason:this.reason});}
+      else if((aliveByTeam[this.config.defendingTeam]??1)===0){this.phase="eliminated";this.winner=this.config.attackingTeam;this.reason="defenders-eliminated";this.record("round-ended",{winner:this.winner,reason:this.reason});}
     }
     return this.snapshot();
   }
