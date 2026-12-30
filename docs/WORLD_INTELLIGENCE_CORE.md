@@ -18,7 +18,11 @@ This module establishes reusable decision and knowledge contracts for SOLO:WG. I
 - Directional social beliefs, including separate task competence.
 - Explainable tactical candidate scoring with hard feasibility and safety vetoes.
 - Voluntary team-proposal arbitration; no central commander and no requirement for a leader.
-- Typed action intents separated from adapter-confirmed outcomes.\n- Bounded pending-intent lifecycle with expiry and configurable capacity.\n- Validated decision weights and proposal thresholds.\n- Deep immutable snapshots of communication payloads, action targets and adapter outcome data.\n- Runtime verification that team proposals originate from registered same-team agents; direct AgentBrain calls cannot self-assert proposal provenance.
+- Typed action intents separated from adapter-confirmed outcomes.
+- Bounded pending-intent lifecycle with expiry and configurable capacity.
+- Validated decision weights and proposal thresholds.
+- Deep immutable snapshots of communication payloads, action targets and adapter outcome data.
+- Runtime verification that team proposals originate from registered same-team agents; direct AgentBrain calls cannot self-assert proposal provenance.
 - Bounded message transport with latency, loss, expiry and original-report provenance.
 - Explicit traversal recovery selection: changed retry, alternate traversal, detour or blocked/replan.
 
@@ -44,9 +48,17 @@ Run: node --test engine/v2/world-intelligence-core.test.mjs
 
 Tests cover provenance, knowledge isolation, direct memory re-validation, memory bounds, message loss/latency, immutable payload and intent-target snapshots (including prototype-sensitive keys), directional social state, verified same-team proposal handling and rejection of unverified proposals, safety vetoes, configuration validation, pending-intent expiry/capacity and late-outcome rejection, deterministic tie-breaking, typed intent/outcome separation, traversal recovery and persistent brain lifecycle.
 
-## Hardening in this revision\n\n- Re-validate incoming evidence even when callers supply the schema marker.\n- Reject invalid decision weights and thresholds at construction.\n- Expire pending intents, reject late outcomes and cap their number per agent.\n- Snapshot and freeze message payloads, intent targets and reported actual results.
+## Hardening in this revision
+
+- Re-validate incoming evidence even when callers supply the schema marker.
+- Reject invalid decision weights and thresholds at construction.
+- Expire pending intents, reject late outcomes and cap their number per agent.
+- Snapshot and freeze message payloads, intent targets and reported actual results.
 - Re-validate records at the public AgentMemory.ingest boundary; a schema marker alone is not trusted.
-- Use an unforgeable in-module verification marker for proposals accepted through GameBrainRuntime; direct AgentBrain calls cannot claim sender registration or team membership.\n- Verify proposal sender registration and team membership at the runtime boundary; unverified direct brain proposals are declined.\n\n## Next integration slice
+- Use an unforgeable in-module verification marker for proposals accepted through GameBrainRuntime; direct AgentBrain calls cannot claim sender registration or team membership.
+- Verify proposal sender registration and team membership at the runtime boundary; unverified direct brain proposals are declined.
+
+## Next integration slice
 
 Integrate one bot end-to-end behind the existing runtime without changing current game behavior by default:
 - build its own observation from current visible/known state;
