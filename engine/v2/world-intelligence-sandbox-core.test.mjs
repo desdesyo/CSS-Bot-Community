@@ -359,7 +359,7 @@ test("scenario editor can move agents and add/remove obstacles and objectives sa
 
 test("round mode accepts only supported modes and demolition requires both bomb sites",()=>{
   assert.throws(()=>new TacticalSandbox({roundMode:"capture-the-flag"}),/unsupported round mode/);
-  assert.throws(()=>new TacticalSandbox({roundMode:"demolition",objectives:[{id:"A",position:{x:10,z:10}}]}),/exactly two bomb sites/);
+  assert.throws(()=>new TacticalSandbox({roundMode:"demolition",objectives:[{id:"A",position:{x:10,z:10}}]}),/exactly two sites named A and B/);
   const sim=new TacticalSandbox({roundMode:"demolition",objectives:[{id:"A",position:{x:10,z:10}},{id:"B",position:{x:90,z:60}}],agents:[{id:"T1",team:"T",position:{x:10,z:10}},{id:"CT1",team:"CT",position:{x:90,z:60}}],autoEvents:false});
   assert.equal(sim.roundMode,"demolition");
   assert.throws(()=>sim.removeObjective("A"),/cannot remove a bomb site/);
