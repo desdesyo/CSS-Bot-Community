@@ -642,5 +642,5 @@ test("visual bomb discovery is shared with the CT team before post-plant role ex
  assert.ok(sim.runtime.getAgent("CT-support").belief("bomb","bomb-planted-at-site"));
  sim.step(.25);
  assert.ok(["defuser","defuse-cover","retake-flank","reserve-retake"].includes(sim.coordinator.get("CT-support")?.task));
- assert.ok(sim.snapshot().events.some(e=>e.type==="team-report-received"&&e.recipientId==="CT-support"));
+ assert.ok(sim.snapshot().events.some(e=>e.type==="team-report-received"&&e.data?.recipientId==="CT-support"));
 });
