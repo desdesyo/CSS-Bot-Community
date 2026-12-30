@@ -51,7 +51,7 @@ test('Poison River preview exports and validates the actual WebGL canvas PNG',()
   assert.match(previewCapture,/png\[0\]!==137/);
   assert.doesNotMatch(previewCapture,/pngDataUrl/);
   assert.doesNotMatch(previewCapture,/page\.screenshot\(/);
-  assert.match(previewCapture,/Captured '\+captures\.length\+'\/ '\+views\.length/);
+  assert.match(previewCapture,/Captured '\+captures\.length\+'\/\'\+views\.length/);
   assert.match(previewCapture,/captures\.push\(\{label:view\.label/);
   assert.match(previewCapture,/requiredViews:30/);
   assert.match(previewCapture,/pending-human-review/);
