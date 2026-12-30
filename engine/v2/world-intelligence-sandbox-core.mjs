@@ -583,8 +583,9 @@ export class TacticalSandbox {
     for(const agent of this.agents.values()) {
       if(!agent.alive)continue;
       const candidates=this.candidates(agent,visible.get(agent.id)??[]);
-      const commander=[...this.agents.values()].filter(a=>a.alive&&a.team===agent.team&&a.id!==agent.id&&a.lastIntentId).sort((a,b)=>a.id.localeCompare(b.id))[0];
-      const leaderIntent=commander?this.runtime.getAgent(commander.id)?.lastDecision:null;
+      const electedLeaderId=this.coordinator?.getLeader(agent.team);
+      const commander=electedLeaderId?this.agents.get(electedLeaderId):[...this.agents.values()].filter(a=>a.alive&&a.team===agent.team&&a.id!==agent.id&&a.lastIntentId).sort((a,b)=>a.id.localeCompare(b.id))[0];
+      const leaderIntent=commander&&commander.id!==agent.id?this.runtime.getAgent(commander.id)?.lastDecision:null;
       const teamProposal=leaderIntent?{senderId:commander.id,action:leaderIntent.action,goalId:leaderIntent.goalId,task:"tactical-coordination"}:null;
       const intent=this.runtime.decide(agent.id,{now:this.time,candidates,teamProposal});
       if(!intent?.intentId)continue;
