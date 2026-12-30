@@ -18,7 +18,7 @@ This module establishes reusable decision and knowledge contracts for SOLO:WG. I
 - Directional social beliefs, including separate task competence.
 - Explainable tactical candidate scoring with hard feasibility and safety vetoes.
 - Voluntary team-proposal arbitration; no central commander and no requirement for a leader.
-- Typed action intents separated from adapter-confirmed outcomes.
+- Typed action intents separated from adapter-confirmed outcomes.\n- Bounded pending-intent lifecycle with expiry and configurable capacity.\n- Validated decision weights and proposal thresholds.\n- Immutable snapshots of communication payloads and adapter outcome data.\n- Runtime verification that team proposals originate from registered same-team agents.
 - Bounded message transport with latency, loss, expiry and original-report provenance.
 - Explicit traversal recovery selection: changed retry, alternate traversal, detour or blocked/replan.
 
@@ -36,15 +36,15 @@ This module establishes reusable decision and knowledge contracts for SOLO:WG. I
 
 This is a foundation, not a finished game AI. It does not yet implement the complete game perception adapter, map-aware pathfinding, weapon tactics, objective strategy, social learning policy, minimap projection, economy, support or Juggernaut lifecycle. Those systems must extend existing owners, not create duplicate planners. Current runtime files including bot-tactics.mjs, bot-cover.mjs, bot-suppression.mjs, poison-river-tactics.mjs and engine.js must be inspected before replacement or integration.
 
-The weights and memory bounds are versioned defaults for deterministic tests, not final game-balance decisions.
+The weights and memory bounds are versioned defaults for deterministic tests, not final game-balance decisions. The core is still intentionally a single small engine-independent module; splitting it into independently versioned packages should wait until the adapter boundary and runtime ownership are proven. Current evidence fusion is a simple confidence update, not a fully calibrated Bayesian model. Social learning policy, evidence conflict resolution, persistence across matches and long-running load behavior remain future work.
 
 ## Verification
 
 Run: node --test engine/v2/world-intelligence-core.test.mjs
 
-Tests cover provenance, knowledge isolation, memory bounds, message loss/latency, directional social state, voluntary team proposals, safety vetoes, deterministic tie-breaking, typed intent/outcome separation, traversal recovery and persistent brain lifecycle.
+Tests cover provenance, knowledge isolation, memory bounds, message loss/latency, immutable payload snapshots, directional social state, same-team proposal verification, safety vetoes, configuration validation, pending-intent expiry/capacity, deterministic tie-breaking, typed intent/outcome separation, traversal recovery and persistent brain lifecycle.
 
-## Next integration slice
+## Hardening in this revision\n\n- Re-validate incoming evidence even when callers supply the schema marker.\n- Reject invalid decision weights and thresholds at construction.\n- Expire pending intents and cap their number per agent.\n- Snapshot and freeze message payloads and reported actual results.\n- Verify proposal sender registration and team membership at the runtime boundary; direct brain calls must supply a matching team label.\n\n## Next integration slice
 
 Integrate one bot end-to-end behind the existing runtime without changing current game behavior by default:
 - build its own observation from current visible/known state;
