@@ -90,7 +90,7 @@ export class WorldIntelligenceGameAdapter {
         scores:{threat:.95,information:.75,survival:.62,role:roleProfile.engage,coordination:.7,commitment:.9,route:.6},
         reasonCodes:["visible-contact","inside-preferred-combat-distance","role:"+role]});
       if(coverPlan)candidates.push({id:"take-cover:"+String(coverPlan.id),action:"take-cover",goalId:String(coverPlan.id),target:{x:coverPlan.x,z:coverPlan.z},
-        scores:{survival:1,threat:.85,route:.75,role:roleProfile.cover,coordination:.8,commitment:.9},
+        scores:{survival:1,threat:.95,route:.9,role:roleProfile.cover,coordination:.9,commitment:1},
         reasonCodes:["low-health-cover-candidate","line-of-sight-blocked","role:"+role]});
     }
     const commander=bots.filter(ally=>ally.alive&&ally.team===bot.team&&ally.id!==bot.id&&this.runtime.getAgent(botAgentId(ally))?.lastDecision).sort((a,b)=>a.id-b.id)[0];
