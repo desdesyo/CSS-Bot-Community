@@ -66,6 +66,8 @@ export class TacticalSandbox {
   constructor({seed=1,width=100,height=70,agents=[],obstacles=[],objectives=[],eventInterval=12,autoEvents=true,roundMode="none",roundOptions={}}={}) {
     if(!finite(width)||!finite(height)||width<=0||height<=0)throw new RangeError("world dimensions must be positive");
     if(!finite(eventInterval)||eventInterval<=0)throw new RangeError("eventInterval must be positive");
+    if(!["none","demolition"].includes(roundMode))throw new RangeError("unsupported round mode: "+roundMode);
+    if(!roundOptions||typeof roundOptions!=="object"||Array.isArray(roundOptions))throw new TypeError("roundOptions must be an object");
     this.seed=seed;this.random=new DeterministicRandom(seed);this.width=width;this.height=height;this.roundMode=roundMode;this.roundOptions={...roundOptions};
     this.time=0;this.tick=0;this.running=false;this.speed=1;this.eventInterval=eventInterval;this.nextAutoEvent=eventInterval;this.autoEvents=autoEvents;
     this.agents=new Map();this.obstacles=[];this.objectives=[];this.events=[];this.consumedNoise=new Set();this.eventSequence=0;this.evidenceSequence=0;this.listeners=new Set();
@@ -173,6 +175,7 @@ export class TacticalSandbox {
     const [removed]=this.obstacles.splice(index,1);this.emit("obstacle-removed",{obstacleId:removed.id});return clone(removed);
   }
   removeObjective(objectiveId) {
+    if(this.roundMode==="demolition"&&["A","B"].includes(idOf(objectiveId)))throw new Error("cannot remove a bomb site while demolition mode is enabled");
     const index=this.objectives.findIndex(o=>o.id===idOf(objectiveId));
     if(index<0)throw new RangeError("unknown objective: "+objectiveId);
     const [removed]=this.objectives.splice(index,1);this.emit("objective-removed",{objectiveId:removed.id});return clone(removed);
