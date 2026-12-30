@@ -145,6 +145,6 @@ export function buildStage1Forest(B,scene,mobile=false){
   }
   shrubs.forEach((mesh,k)=>{mesh.thinInstanceSetBuffer('matrix',new Float32Array(lobes[k]),16,true);mesh.isVisible=true;mesh.metadata={soloStage1Forest:{kind:'understory-shrub-lobes',clusters:plan.shrubCount}};});
   scene.metadata=scene.metadata||{};
-  scene.metadata.poisonRiverStage1Forest={treeCount:plan.treeCount,shrubCount:plan.shrubCount,style:plan.style,instanced:true,seed:plan.seed,clearOfAuthoredRoutes:true,colliders:false};
+  scene.metadata.poisonRiverStage1Forest={treeCount:plan.treeCount,shrubCount:plan.shrubCount,style:plan.style,instanced:true,seed:plan.seed,clearOfAuthoredRoutes:true,colliders:false,sampleTrees:plan.trees.slice(0,8).map(({x,y,z,scale})=>({x,y,z,scale}))};
   return scene.metadata.poisonRiverStage1Forest;
 }
