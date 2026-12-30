@@ -241,7 +241,7 @@ test("danger assessment can select a retreat when an agent is critically wounded
   const sim=fixture({agents:[
     {id:"blue-1",team:"blue",role:"anchor",position:{x:20,z:10},health:20,maxHealth:100,sightRadius:30,speed:4},
     {id:"red-1",team:"red",position:{x:30,z:10},sightRadius:30,speed:3}
-  ]});
+  ],obstacles:[{id:"rear-cover",kind:"cover",x:12,z:5,width:2,depth:10}]});
   const visible=sim.observe(),agent=sim.agents.get("blue-1");
   const candidates=sim.candidates(agent,visible.get(agent.id));
   const retreat=candidates.find(c=>c.action==="retreat");
@@ -265,6 +265,16 @@ test("manageable contact pressure does not make a healthy agent abandon its posi
   const visible=sim.observe(),candidates=sim.candidates(agent,visible.get(agent.id));
   assert.equal(candidates.some(c=>c.action==="retreat"),false,
     "a healthy agent under manageable pressure should hold/engage or seek cover, not flee automatically");
+});
+
+test("critically wounded agent does not flee into open ground without protective cover",()=>{
+  const sim=fixture({agents:[
+    {id:"blue-1",team:"blue",role:"anchor",position:{x:20,z:10},health:20,maxHealth:100,sightRadius:30,speed:4},
+    {id:"red-1",team:"red",position:{x:30,z:10},sightRadius:30,speed:3}
+  ]});
+  const agent=sim.agents.get("blue-1"),visible=sim.observe();
+  assert.equal(sim.candidates(agent,visible.get(agent.id)).some(c=>c.action==="retreat"),false,
+    "without a position protected from known threats, the agent should not run into open ground");
 });
 
 test("wounded agent does not retreat into another known enemy's firing lane",()=>{
