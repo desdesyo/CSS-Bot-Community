@@ -145,3 +145,13 @@ This is deliberately an abstract tactical simulation, not physical ballistic gam
 - On bomb plant, CT assignments change to one defuser plus separated defuse-cover/retake lanes. T agents retain their individual post-plant defensive positions.
 - Sound-only reports expire and create investigation intents with unknown source identity. A visible enemy inside ready weapon range is prioritized for engagement; grenades are preferred only for uncertain contacts or clustered threats.
 - These are first-pass simulation heuristics, not yet calibrated route/spacing optimization. Repeated-seed behavioural metrics and live game integration remain mandatory.
+
+
+## Acceptance evidence — 2026-12-30
+
+- Deterministic 128-round state-machine batch: passed in World Intelligence CI.
+- Targeted Node suites (core, sandbox, UI, game adapter, tactical round and ordnance): passed.
+- Chromium public sandbox acceptance: passed, including demolition plant → defender alert → defuse and HE grenade inventory/damage/detonation sound evidence.
+- Exact World Intelligence run: https://github.com/desdesyo/CSS-Bot-Community/actions/runs/52781198967
+- GitHub Pages build and deploy for main head f6cbeac8c989479e06d7739482272d2c3a19e234: build success and deploy success in run https://github.com/desdesyo/CSS-Bot-Community/actions/runs/52781198867. Its post-deploy live-page verification was still running when this note was added.
+- This acceptance proves the sandbox vertical slice and round state machine, not full production bot intelligence or the new demolition/ordnance layer in live SOLO:WG matches.
