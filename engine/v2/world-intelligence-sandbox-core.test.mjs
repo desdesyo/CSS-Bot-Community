@@ -644,3 +644,15 @@ test("visual bomb discovery is shared with the CT team before post-plant role ex
  assert.ok(["defuser","defuse-cover","retake-flank","reserve-retake"].includes(sim.coordinator.get("CT-support")?.task));
  assert.ok(sim.snapshot().events.some(e=>e.type==="team-report-received"&&e.data?.recipientId==="CT-support"));
 });
+
+
+test("navigation detours around an active incendiary hazard instead of crossing it",()=>{
+ const sim=fixture({agents:[
+  {id:"blue-1",team:"blue",position:{x:10,z:15},sightRadius:4,speed:4},
+  {id:"red-1",team:"red",position:{x:90,z:60},sightRadius:4,speed:3}
+ ]});
+ sim.ordnance.effects.push({id:"fire-test",type:"incendiary",position:{x:25,z:15},radius:6,expiresAt:20});
+ const path=sim.findPath({x:10,z:15},{x:40,z:15},{cellSize:2,clearance:.2,riskAgent:sim.agents.get("blue-1")});
+ assert.ok(path.length>1);
+ assert.ok(path.some(p=>Math.abs(p.z-15)>6),"path should take a visible detour around the fire radius");
+});
