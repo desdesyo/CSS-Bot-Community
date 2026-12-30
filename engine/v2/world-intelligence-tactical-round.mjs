@@ -13,7 +13,7 @@ export class TeamTacticalCoordinator {
   constructor({seed=1,attackingTeam="T",defendingTeam="CT",spacing=7,refreshSeconds=2.5,width=100,height=70}={}) {
     if(!finite(spacing)||spacing<1||!finite(refreshSeconds)||refreshSeconds<=0)throw new RangeError("team spacing and refresh interval are invalid");
     this.seed=seed;this.attackingTeam=id(attackingTeam);this.defendingTeam=id(defendingTeam);this.spacing=spacing;this.refreshSeconds=refreshSeconds;this.width=width;this.height=height;
-    this.roundNumber=0;this.nextRefresh=0;this.siteId=null;this.assignments=new Map();this.history=[];
+    this.roundNumber=0;this.nextRefresh=0;this.siteId=null;this.contactId=null;this.assignments=new Map();this.history=[];
   }
   chooseSite(sites,roundNumber=this.roundNumber+1) {
     if(!Array.isArray(sites)||sites.length!==2)throw new RangeError("demolition mode requires exactly two bomb sites");
@@ -58,6 +58,24 @@ export class TeamTacticalCoordinator {
     }
     return this.snapshot();
   }
+  assignContact(agents,contact,now=0,force=false) {
+    if(!contact?.id||!contact.position||!finite(contact.position.x)||!finite(contact.position.z)||!finite(now))throw new TypeError("contact assignment requires id, position and finite time");
+    const team=String(contact.team??agents.find(a=>a.alive)?.team??"");
+    const members=agents.filter(a=>a.alive&&a.team===team).sort((a,b)=>id(a.id).localeCompare(id(b.id)));
+    if(!members.length)return this.snapshot();
+    if(force||this.contactId!==id(contact.id)||now>=this.nextRefresh) {
+      this.contactId=id(contact.id);this.assignments.clear();
+      const offsets=[[0,0],[1.1,-.35],[-1.2,.9],[1.45,1.05],[-1.5,-1.1]];
+      members.forEach((agent,index)=>{
+        const tasks=["contact-lead","support-cover","flank","reserve","observer"];
+        const [dx,dz]=offsets[index%offsets.length];
+        this.assignments.set(id(agent.id),{agentId:id(agent.id),team,task:tasks[index]??"reserve",target:{x:contact.position.x+dx*this.spacing,z:contact.position.z+dz*this.spacing},siteId:this.contactId,updatedAt:now});
+      });
+      this.nextRefresh=now+this.refreshSeconds;
+      this.history.push({time:now,type:"contact-team-assigned",contactId:this.contactId,team,assignments:this.snapshot().assignments});
+    }
+    return this.snapshot();
+  }
   assignPostPlant(agents,site,now=0) {
     const defenders=agents.filter(a=>a.alive&&a.team===this.defendingTeam).sort((a,b)=>dist(a.position,site.position)-dist(b.position,site.position)||id(a.id).localeCompare(id(b.id)));
     const defuser=defenders[0];
@@ -77,7 +95,7 @@ export class TeamTacticalCoordinator {
     return this.snapshot();
   }
   get(agentId){const a=this.assignments.get(id(agentId));return a?{...a,target:{...a.target}}:null;}
-  snapshot(){return Object.freeze({roundNumber:this.roundNumber,siteId:this.siteId,assignments:Object.freeze([...this.assignments.values()].map(a=>Object.freeze({...a,target:Object.freeze({...a.target})}))),history:Object.freeze(this.history.slice(-100))});}
+  snapshot(){return Object.freeze({roundNumber:this.roundNumber,siteId:this.siteId,contactId:this.contactId,assignments:Object.freeze([...this.assignments.values()].map(a=>Object.freeze({...a,target:Object.freeze({...a.target})}))),history:Object.freeze(this.history.slice(-100))});}
 }
 
 export class BombRoundController {
