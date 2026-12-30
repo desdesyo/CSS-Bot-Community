@@ -92,13 +92,19 @@ try{
  const aiAudit=await page.evaluate(()=>window.__SOLO_RUNTIME_AUDIT__?.()||null);
  const aiBot=aiAudit?.bots?.[0],aiDisplacement=aiBot?.position?Math.hypot(aiBot.position.x-botStart.x,aiBot.position.z-botStart.z):0;
  if(!(aiDisplacement>1)||aiBot?.combatState!=='patrol'||aiBot?.pathFailures>0)throw new Error('Stage 1 live T bot patrol did not progress: '+JSON.stringify({botStart,aiBot,aiDisplacement}));
- const startPosition=startAudit.camera;
+ // The jump assertion above intentionally samples the launch impulse. Do not start
+ // the independent walking assertion until the live motor has completed that jump;
+ // low-FPS headless rendering can stretch the landing interval well beyond a few frames.
+ try{await page.waitForFunction(()=>{const motor=window.__SOLO_RUNTIME_AUDIT__?.()?.playerMotor;return motor?.grounded===true;},null,{timeout:20000});}
+ catch(error){const landingAudit=await page.evaluate(()=>({runtime:window.__SOLO_RUNTIME_AUDIT__?.()||null,activeElement:document.activeElement?.id||document.activeElement?.tagName||null,visibility:document.visibilityState}));throw new Error('Stage 1 player did not land after the verified jump: '+JSON.stringify(landingAudit));}
+ const moveStart=await page.evaluate(()=>window.__SOLO_RUNTIME_AUDIT__?.()?.camera||null);
+ if(!moveStart||!Number.isFinite(moveStart.x)||!Number.isFinite(moveStart.z))throw new Error('Stage 1 player position is unavailable after landing');
  await page.keyboard.down('w');
- try{await page.waitForFunction(start=>{const p=window.__SOLO_RUNTIME_AUDIT__?.()?.camera;return !!p&&Math.hypot(p.x-start.x,p.z-start.z)>.08;},{x:startPosition.x,z:startPosition.z},{timeout:8000});}
- catch(error){const movementAudit=await page.evaluate(()=>({runtime:window.__SOLO_RUNTIME_AUDIT__?.()||null,activeElement:document.activeElement?.id||document.activeElement?.tagName||null,visibility:document.visibilityState}));throw new Error('Stage 1 player movement did not progress: '+JSON.stringify(movementAudit));}
+ try{await page.waitForFunction(start=>{const p=window.__SOLO_RUNTIME_AUDIT__?.()?.camera;return !!p&&Math.hypot(p.x-start.x,p.z-start.z)>.08;},{x:moveStart.x,z:moveStart.z},{timeout:12000});}
+ catch(error){const movementAudit=await page.evaluate(()=>({runtime:window.__SOLO_RUNTIME_AUDIT__?.()||null,activeElement:document.activeElement?.id||document.activeElement?.tagName||null,visibility:document.visibilityState}));throw new Error('Stage 1 player movement did not progress after landing: '+JSON.stringify(movementAudit));}
  finally{await page.keyboard.up('w');}
  const moved=await page.evaluate(()=>window.__SOLO_RUNTIME_AUDIT__?.()||null);
- const displacement=Math.hypot((moved?.camera?.x??startPosition.x)-startPosition.x,(moved?.camera?.z??startPosition.z)-startPosition.z);
+ const displacement=Math.hypot((moved?.camera?.x??moveStart.x)-moveStart.x,(moved?.camera?.z??moveStart.z)-moveStart.z);
  if(!(displacement>.08))throw new Error('Stage 1 player movement did not change the live camera position: '+JSON.stringify({startPosition,endPosition:moved?.camera,displacement}));
 
  await page.screenshot({path:out+'/poison-river-stage1-live.png',fullPage:false});
