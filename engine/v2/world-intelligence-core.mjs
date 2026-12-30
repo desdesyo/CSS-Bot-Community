@@ -7,6 +7,7 @@
 export const WORLD_INTELLIGENCE_VERSION = "1.0.0";
 export const EVIDENCE_SCHEMA = "solo.wg.evidence/v1";
 export const INTENT_SCHEMA = "solo.wg.intent/v1";
+const VERIFIED_TEAM_PROPOSAL = Symbol("verified-team-proposal");
 const clamp=(v,min=0,max=1)=>Math.max(min,Math.min(max,v));
 const finite=Number.isFinite;
 const own=(v,k)=>Object.prototype.hasOwnProperty.call(v,k);
@@ -18,7 +19,7 @@ function immutableSnapshot(value,seen=new WeakSet()){
  if(seen.has(value))throw new TypeError("cyclic payloads are not supported");
  seen.add(value);let copy;
  if(Array.isArray(value))copy=value.map(item=>immutableSnapshot(item,seen));
- else if(Object.getPrototypeOf(value)===Object.prototype||Object.getPrototypeOf(value)===null){copy={};for(const [key,item] of Object.entries(value))copy[key]=immutableSnapshot(item,seen);}
+ else if(Object.getPrototypeOf(value)===Object.prototype||Object.getPrototypeOf(value)===null){copy={};for(const [key,item] of Object.entries(value))Object.defineProperty(copy,key,{value:immutableSnapshot(item,seen),enumerable:true,writable:false,configurable:false});}
  else throw new TypeError("payloads must contain only plain objects and arrays");
  seen.delete(value);return Object.freeze(copy);
 }
@@ -52,7 +53,7 @@ export function createEvidenceRecord(input){
 
 export class AgentMemory{
  constructor({maxEntries=256,maxAgeMs=120000}={}){if(!Number.isInteger(maxEntries)||maxEntries<1)throw new RangeError("maxEntries must be positive");if(!finite(maxAgeMs)||maxAgeMs<0)throw new RangeError("maxAgeMs must be non-negative");this.maxEntries=maxEntries;this.maxAgeMs=maxAgeMs;this.entries=[];this.ids=new Set();}
- ingest(record,now=record?.receivedAt){if(!record||record.schema!==EVIDENCE_SCHEMA)throw new TypeError("validated SOLO evidence required");if(!finite(now)||now<record.receivedAt)throw new RangeError("now precedes evidence receipt");if(this.ids.has(record.evidenceId))return false;this.ids.add(record.evidenceId);this.entries.push(record);this.prune(now);return true;}
+ ingest(record,now=record?.receivedAt){const validated=createEvidenceRecord(record);if(!finite(now)||now<validated.receivedAt)throw new RangeError("now precedes evidence receipt");if(this.ids.has(validated.evidenceId))return false;this.ids.add(validated.evidenceId);this.entries.push(validated);this.prune(now);return true;}
  prune(now){const cutoff=now-this.maxAgeMs;this.entries=this.entries.filter(e=>e.receivedAt>=cutoff&&(e.expiresAt==null||e.expiresAt>now)).slice(-this.maxEntries);this.ids=new Set(this.entries.map(e=>e.evidenceId));}
  recent(now,{subjectId=null,kind=null,minConfidence=0}={}){this.prune(now);return this.entries.filter(e=>(subjectId==null||e.subjectId===String(subjectId))&&(kind==null||e.kind===kind)&&e.confidence>=minConfidence);}
  snapshot(now){this.prune(now);return Object.freeze(this.entries.slice());}
@@ -106,7 +107,7 @@ export class AgentBrain{
    }
   }
   const selected=teamResponse==="follow"?(requested||best):best,intentId=this.id+":"+(++this.sequence);
-  const intent=Object.freeze({schema:INTENT_SCHEMA,intentId,agentId:this.id,team:this.team,action:selected.candidate.action,target:selected.candidate.target??null,goalId:selected.candidate.goalId??null,createdAt:now,decisionScore:selected.score,teamResponse,proposalScore,reasonCodes:Object.freeze(["highest-feasible-utility",...(teamResponse==="follow"?["team-proposal-accepted"]:[]),...(teamResponse==="adapt"?["team-proposal-adapted"]:[]),...(teamResponse==="decline"?["team-proposal-declined"]:[]),...(selected.candidate.reasonCodes||[])])});
+  const intent=Object.freeze({schema:INTENT_SCHEMA,intentId,agentId:this.id,team:this.team,action:selected.candidate.action,target:immutableSnapshot(selected.candidate.target??null),goalId:selected.candidate.goalId??null,createdAt:now,decisionScore:selected.score,teamResponse,proposalScore,reasonCodes:Object.freeze(["highest-feasible-utility",...(teamResponse==="follow"?["team-proposal-accepted"]:[]),...(teamResponse==="adapt"?["team-proposal-adapted"]:[]),...(teamResponse==="decline"?["team-proposal-declined"]:[]),...(selected.candidate.reasonCodes||[])])});
   this.pendingIntents.set(intentId,intent);this.lastDecision=intent;return intent;}
  recordOutcome(intentId,outcome,now){const id=requireId(intentId,"intentId");if(!finite(now)||now<0)throw new TypeError("outcome time must be finite and non-negative");const intent=this.pendingIntents.get(id);if(!intent)return{accepted:false,reason:"unknown-or-already-resolved-intent"};if(now<intent.createdAt)throw new TypeError("outcome time precedes intent creation");if(now>=intent.createdAt+this.config.pending.ttlMs){this.pendingIntents.delete(id);return{accepted:false,reason:"intent-expired"};}if(!outcome||typeof outcome.success!=="boolean")throw new TypeError("outcome requires boolean success");this.pendingIntents.delete(id);
   const event=Object.freeze({kind:"action-outcome",intentId:id,agentId:this.id,action:intent.action,success:outcome.success,failureReason:outcome.failureReason==null?null:String(outcome.failureReason),completedAt:now,actualResult:immutableSnapshot(outcome.actualResult??null)});
@@ -133,7 +134,7 @@ export class GameBrainRuntime{
  ingest(agentId,evidence,now){const brain=this.getAgent(agentId);return brain?brain.ingestEvidence(evidence,now):{accepted:false,reason:"unknown-agent"};}
  decide(agentId,input){const brain=this.getAgent(agentId);if(!brain)throw new RangeError("unknown agent: "+agentId);
   const proposal=input?.teamProposal;
-  if(proposal){const sender=this.getAgent(proposal.senderId);if(!sender||sender.team!==brain.team)return brain.decide({...input,teamProposal:{...proposal,team:"__unverified__"}});return brain.decide({...input,teamProposal:{...proposal,team:sender.team}});}
+  if(proposal){const sender=this.getAgent(proposal.senderId);if(!sender||sender.team!==brain.team)return brain.decide({...input,teamProposal:null});const verified={...proposal,team:sender.team};Object.defineProperty(verified,VERIFIED_TEAM_PROPOSAL,{value:true});return brain.decide({...input,teamProposal:verified});}
   return brain.decide(input);}
  recordOutcome(agentId,intentId,outcome,now){const brain=this.getAgent(agentId);return brain?brain.recordOutcome(intentId,outcome,now):{accepted:false,reason:"unknown-agent"};}
 }
