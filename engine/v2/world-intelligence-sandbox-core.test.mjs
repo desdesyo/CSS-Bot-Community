@@ -496,10 +496,11 @@ test("demolition reset restores a single fresh round and bomb carrier",()=>{
   const sim=new TacticalSandbox({seed:18,width:100,height:70,autoEvents:false,roundMode:"demolition",
     agents:[{id:"T-1",team:"T",position:{x:10,z:10}},{id:"CT-1",team:"CT",position:{x:90,z:10}}],
     objectives:[{id:"A",position:{x:50,z:8}},{id:"B",position:{x:50,z:62}}]});
-  const selected=sim.snapshot().round.siteId;
+  const first=sim.snapshot().round;
   sim.start();sim.step(.5);const reset=sim.reset().round;
   assert.equal(reset.phase,"attack");
-  assert.equal(reset.siteId,selected);
+  assert.equal(reset.roundNumber,first.roundNumber+1,"reset must begin a new round rather than replaying round one");
+  assert.ok(["A","B"].includes(reset.siteId));
   assert.equal(reset.assignments.filter(a=>a.task==="bomb-carrier").length,1);
   assert.equal(reset.device,null);
 });
