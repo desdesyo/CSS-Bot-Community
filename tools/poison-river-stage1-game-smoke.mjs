@@ -54,8 +54,8 @@ try{
  const moveStart=await page.evaluate(()=>window.__SOLO_RUNTIME_AUDIT__?.()?.camera||null);
  if(!moveStart||!Number.isFinite(moveStart.x)||!Number.isFinite(moveStart.z))throw new Error('Stage 1 player position is unavailable before movement');
  await page.keyboard.down('w');
- try{await page.waitForFunction(start=>{const p=window.__SOLO_RUNTIME_AUDIT__?.()?.camera;return !!p&&Math.hypot(p.x-start.x,p.z-start.z)>.01;},{x:moveStart.x,z:moveStart.z},{timeout:12000});}
- catch(error){const movementAudit=await page.evaluate(()=>({runtime:window.__SOLO_RUNTIME_AUDIT__?.()||null,activeElement:document.activeElement?.id||document.activeElement?.tagName||null,visibility:document.visibilityState}));throw new Error('Stage 1 player movement did not progress from grounded spawn: '+JSON.stringify(movementAudit));}
+ try{await page.waitForFunction(start=>{const p=window.__SOLO_RUNTIME_AUDIT__?.()?.camera;return !!p&&Math.hypot(p.x-start.x,p.z-start.z)>.3;},{x:moveStart.x,z:moveStart.z},{timeout:12000});}
+ catch(error){const movementAudit=await page.evaluate(()=>({runtime:window.__SOLO_RUNTIME_AUDIT__?.()||null,activeElement:document.activeElement?.id||document.activeElement?.tagName||null,visibility:document.visibilityState}));throw new Error('Stage 1 player must move at least 0.3 m from its safe spawn: '+JSON.stringify(movementAudit));}
  finally{await page.keyboard.up('w');}
  const moved=await page.evaluate(()=>window.__SOLO_RUNTIME_AUDIT__?.()||null);
  const displacement=Math.hypot((moved?.camera?.x??moveStart.x)-moveStart.x,(moved?.camera?.z??moveStart.z)-moveStart.z);
@@ -139,7 +139,8 @@ try{
  const mobileUrl=new URL(url.href);
  await mobilePage.goto(mobileUrl.href,{waitUntil:'domcontentloaded',timeout:60000});
  await mobilePage.waitForFunction(()=>{const e=document.getElementById('overlay');return e&&['ready','error'].includes(e.dataset.engineState);},null,{timeout:180000});
- await mobilePage.waitForFunction(()=>{const a=window.__SOLO_RUNTIME_AUDIT__?.();return !!a?.gameplay;},null,{timeout:10000});
+ try{await mobilePage.waitForFunction(()=>{const e=document.getElementById('overlay'),a=window.__SOLO_RUNTIME_AUDIT__?.();return e?.dataset.engineState==='ready'&&!!a?.gameplay;},null,{timeout:45000});}
+ catch(error){const audit=await mobilePage.evaluate(()=>({state:document.getElementById('overlay')?.dataset.engineState||null,message:document.getElementById('loadState')?.textContent||null,mapMode:window.__SOLO_MAP_MODE__||null,runtimeAuditAvailable:typeof window.__SOLO_RUNTIME_AUDIT__==='function'}));throw new Error('Stage 1 mobile runtime audit did not become ready: '+JSON.stringify(audit));}
  await mobilePage.locator('#start').click();
  await mobilePage.waitForFunction(()=>window.__SOLO_RUNTIME_AUDIT__?.()?.gameplay?.started===true,null,{timeout:5000});
  const mobile=await mobilePage.evaluate(()=>{const a=window.__SOLO_RUNTIME_AUDIT__?.();const touch=document.getElementById('touch'),stick=document.getElementById('stick'),fire=document.getElementById('fire');return{state:document.getElementById('overlay')?.dataset.engineState||null,mapMode:window.__SOLO_MAP_MODE__||null,meshCount:window.__SOLO_MAP_STATS__?.meshCount||0,playerTeam:a?.gameplay?.playerTeam||null,enemyCount:a?.bots?.length||0,enemyFaction:a?.bots?.[0]?.faction||null,ak74MeshCount:a?.ak74MeshCount||0,tDisabled:document.getElementById('selectT')?.disabled??null,coarsePointer:matchMedia('(pointer:coarse)').matches,touchDisplay:touch?getComputedStyle(touch).display:'missing',stickDisplay:stick?getComputedStyle(stick).display:'missing',fireDisplay:fire?getComputedStyle(fire).display:'missing',viewport:{width:innerWidth,height:innerHeight},renderFps:a?.scene?.renderFps??null};});
