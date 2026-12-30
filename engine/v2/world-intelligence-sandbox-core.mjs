@@ -497,6 +497,12 @@ export class TacticalSandbox {
           scores:{objective:.25,threat:.92,information:.95,survival:.85,route:1,role:profile.role,coordination:.9,commitment:.9},
           reasonCodes:["enemy-contact","weapon-out-of-range","seek-flanking-angle","use-known-contact-position"]});
       }
+      if(defuserDuty&&nearest.visible&&enemyCluster>=2&&nearestDistance<=22&&(agent.ordnance?.smoke??0)>0) {
+        const target={x:(agent.position.x+nearest.position.x)/2,z:(agent.position.z+nearest.position.z)/2};
+        candidates.push({id:"defuser-smoke-screen:"+nearest.enemy.id,action:"throw-grenade",ordnanceType:"smoke",goalId:nearest.enemy.id,target,urgent:true,
+          scores:{objective:.95,threat:.85,survival:1,information:.3,role:profile.role,resources:.9,route:.8,coordination:1,commitment:1},
+          reasonCodes:["enemy-contact","defuse-approach-screen","break-enemy-line-of-sight","defuser-objective-priority"]});
+      }
       for(const type of ["he","smoke","flash","incendiary"])if((agent.ordnance?.[type]??0)>0&&distance(agent.position,nearest.position)<=({he:24,smoke:22,flash:22,incendiary:18}[type])&&(!nearest.visible||enemyCluster>=2)&&!((type==="he"||type==="incendiary")&&[...this.agents.values()].some(a=>a.alive&&a.team===agent.team&&distance(a.position,nearest.position)<=({he:7,incendiary:6}[type]))))candidates.push({id:"ordnance:"+type+":"+nearest.enemy.id,action:"throw-grenade",ordnanceType:type,goalId:nearest.enemy.id,target:nearest.position,scores:{threat:type==="he"?.9:type==="incendiary"?.72:type==="flash"?.55:.35,objective:type==="incendiary"?.8:.55,survival:type==="he"?.4:type==="incendiary"?.5:.65,information:.45,role:profile.role,resources:.45,coordination:.5},reasonCodes:["enemy-evidence", "ordnance-utility:"+type,"check-friendly-risk-before-throw"]});
       if(nearest.visible&&distance(agent.position,nearest.position)<=WEAPONS[agent.weapon].range&&agent.ammo>0&&agent.reloadRemaining<=0)
         candidates.push({id:"engage:"+nearest.enemy.id,action:"engage",goalId:nearest.enemy.id,target:nearest.position,urgent:true,scores:{threat:1,survival:.9,resources:1,role:profile.role,coordination:profile.coordination,commitment:1},reasonCodes:["visible-contact","weapon-in-range","engage-before-investigate","role:"+agent.role]});
