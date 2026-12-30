@@ -283,7 +283,7 @@ test("bots learn a repeated tactical failure across different goals and preserve
 
 test("urgent tactical actions are not suppressed by learned failure penalties",()=>{
  const context={role:"entry",task:"combat",mode:"demolition"};
- const a=new AgentBrain({id:"urgent-learner",team:"CT",config:{decision:{commitmentMs:0}});
+ const a=new AgentBrain({id:"urgent-learner",team:"CT",config:{decision:{commitmentMs:0}}});
  for(let i=0;i<3;i++){
   const intent=a.decide({now:i*2+1,candidates:[{action:"engage",goalId:"enemy-"+i,learningContext:context,scores:{threat:.7}}]});
   a.recordOutcome(intent.intentId,{success:false,failureReason:"target-not-visible"},i*2+2);
