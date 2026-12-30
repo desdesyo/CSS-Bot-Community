@@ -23,7 +23,7 @@ try{
   const stream=state.mapStats.sourceStream;
   if(!(stream?.source?.y>35&&stream?.outlet?.y>stream?.riverJoin?.y+20&&stream?.drop>12))throw new Error('Published game is missing the mountain source stream/waterfall: '+JSON.stringify(stream));
   const forest=state.mapStats.forest;
-  if(!forest?.instanced||forest.treeCount!==460||forest.shrubCount!==160||forest.style!=='dense-layered-spruce'||!forest.colliders||forest.colliderCount!==forest.treeCount||state.runtime.collision?.stage1UnpickableColliderCount<forest.treeCount)throw new Error('Published game is missing the active Stage 1 forest: '+JSON.stringify(forest));
+  if(!forest?.instanced||forest.treeCount!==460||forest.shrubCount!==160||forest.style!=='dense-layered-spruce'||!forest.colliders||forest.colliderCount!==forest.treeCount||state.runtime.collision?.stage1ForestColliderCount!==forest.treeCount||state.runtime.collision?.stage1UnpickableNonForestColliderCount!==0)throw new Error('Published game is missing the active Stage 1 forest: '+JSON.stringify(forest));
   const storyProps=state.mapStats.storyProps;
   if(!storyProps?.anchoredToSpawnZones||storyProps.T?.vehicleCount!==1||!storyProps.T?.barrier||!storyProps.T?.evidenceTable||storyProps.CT?.vehicleCount!==1||!storyProps.CT?.operationBoard||storyProps.collisionProxyCount<9)throw new Error('Published game is missing T/CT spawn story props: '+JSON.stringify(storyProps));
   await page.locator('#start').click({timeout:30000});
