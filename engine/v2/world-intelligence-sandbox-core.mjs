@@ -125,7 +125,7 @@ export class TacticalSandbox {
       const carrier=this.agents.get(round.carrierId);
       if(!carrier?.alive) {
         const replacement=[...this.agents.values()].filter(a=>a.alive&&a.team===this.coordinator.attackingTeam).sort((a,b)=>distance(a.position,this.objectives.find(o=>o.id===round.siteId).position)-distance(b.position,this.objectives.find(o=>o.id===round.siteId).position))[0];
-        if(replacement){round.transferCarrier(replacement.id);this.coordinator.assign([...this.agents.values()],sites,this.time,true);this.applyTeamAssignments();this.emit("bomb-carrier-transferred",{agentId:replacement.id});}
+        if(replacement){const previousCarrierId=round.carrierId,planting=round.phase==="planting";round.transferCarrier(replacement.id);if(planting)this.emit("plant-cancelled",{agentId:previousCarrierId,reason:"carrier-transferred"});this.coordinator.assign([...this.agents.values()],sites,this.time,true);this.applyTeamAssignments();this.emit("bomb-carrier-transferred",{agentId:replacement.id,previousCarrierId});}
       }
     }
   }
