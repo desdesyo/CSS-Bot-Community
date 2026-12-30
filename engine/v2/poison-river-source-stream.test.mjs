@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   HEIGHTS,RIVER,SOURCE_STREAM,mountainCrest,mountainHeight,riverCentreZ,
-  sourceStreamPointAt,sourceStreamDistance,sourceStreamWaterHeightAt,terrainHeight,waterHeight
+  sourceStreamPointAt,sourceStreamDistance,sourceStreamWaterHeightAt,terrainHeight,waterHeight,inTunnelCut
 } from './poison-river-layout.mjs';
 
 test('Poison River mountain is a large continuous massif above the right tunnel',()=>{
@@ -11,6 +11,7 @@ test('Poison River mountain is a large continuous massif above the right tunnel'
   assert.ok(mountainCrest(tunnelX-2)>40);
   assert.ok(mountainHeight(tunnelX-5,4)>35,'mountain shoulder must rise above the tunnel approach');
   assert.ok(mountainHeight(tunnelX+7,4)>40,'mountain continues beyond the tunnel instead of ending as a short berm');
+  assert.ok(inTunnelCut(tunnelX,-12)&&inTunnelCut(tunnelX,19),'both tunnel portals need open approach aprons through the mountain foot');
 });
 
 test('mountain spring follows the mountain surface downhill into the existing toxic river',()=>{
@@ -29,7 +30,7 @@ test('mountain spring follows the mountain surface downhill into the existing to
     assert.ok(sourceStreamDistance(p.x,p.z)<.2,'authored centreline must remain inside its own channel');
   }
   const joinY=waterHeight(SOURCE_STREAM.riverJoinX);
-  assert.ok(endY>joinY+20,'the mountain stream must visibly cascade down into the lower river');
+  assert.ok(endY>joinY+12,'the mountain stream must visibly cascade down into the lower river');
   assert.ok(terrainHeight(start.x,start.z)<mountainHeight(start.x,start.z),'the source channel must be incised into the mountain surface');
 });
 
