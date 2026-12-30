@@ -471,7 +471,12 @@ export class TacticalSandbox {
     const weapon=WEAPONS[agent.weapon];
     return {goals,safePositions,weapon:{canEngage:true,range:weapon.range,canReload:agent.ammo<weapon.magazine},maxTravelDistance:Math.hypot(this.width,this.height)*.6};
   }
-  candidates(){return[];}
+  candidates(agent,visibleIds=[]) {
+    const brain=this.runtime.getAgent(agent.id),cognitiveContext={self:{position:agent.position,health:agent.health,maxHealth:agent.maxHealth,ammo:agent.ammo,suppression:agent.suppression},
+      allies:[...this.agents.values()].filter(other=>other.alive&&other.team===agent.team&&other.id!==agent.id).map(other=>({id:other.id,position:other.position,goalId:other.goal,role:other.role})),
+      visibleThreatIds:visibleIds,bounds:{width:this.width,height:this.height},affordances:this.agentAffordances(agent)};
+    return brain.generateCandidates(brain.buildWorldModel(this.time,cognitiveContext),cognitiveContext);
+  }
   updateObjectives(dt) {
     for(const objective of this.objectives) {
       const nearby=[...this.agents.values()].filter(agent=>agent.alive&&distance(agent.position,objective.position)<=objective.captureRadius);
@@ -635,15 +640,15 @@ export class TacticalSandbox {
     const visible=this.observe();
     for(const agent of this.agents.values()) {
       if(!agent.alive)continue;
-      const candidates=this.candidates(agent,visible.get(agent.id)??[]);
+      const candidates=[],visibleIds=visible.get(agent.id)??[],brain=this.runtime.getAgent(agent.id);
       const electedLeaderId=this.coordinator?.getLeader(agent.team);
       const commander=electedLeaderId?this.agents.get(electedLeaderId):[...this.agents.values()].filter(a=>a.alive&&a.team===agent.team&&a.id!==agent.id&&a.lastIntentId).sort((a,b)=>a.id.localeCompare(b.id))[0];
       const leaderIntent=commander&&commander.id!==agent.id?this.runtime.getAgent(commander.id)?.lastDecision:null;
-      const urgentEvidence=candidates.some(candidate=>candidate.action==="engage"||candidate.reasonCodes?.some(code=>["visual-contact-outside-weapon-range","search-last-known-position","sound-only-evidence","heard-possible-plant-interaction","bomb-site-alert-received"].includes(code)));const teamProposal=leaderIntent&&!urgentEvidence?{senderId:commander.id,action:leaderIntent.action,goalId:leaderIntent.goalId,task:"tactical-coordination"}:null;
+      const urgentEvidence=visibleIds.length>0||brain.memory.recent(this.time,{kind:"sound-contact",minConfidence:.45}).some(e=>this.time-e.receivedAt<=8);const teamProposal=leaderIntent&&!urgentEvidence?{senderId:commander.id,action:leaderIntent.action,goalId:leaderIntent.goalId,task:"tactical-coordination"}:null;
       const cognitiveContext={
         self:{position:agent.position,health:agent.health,maxHealth:agent.maxHealth,ammo:agent.ammo,suppression:agent.suppression},
         allies:[...this.agents.values()].filter(other=>other.alive&&other.team===agent.team&&other.id!==agent.id).map(other=>({id:other.id,position:other.position,goalId:other.goal,role:other.role})),
-        visibleThreatIds:visible.get(agent.id)??[],
+        visibleThreatIds:visibleIds,
         bounds:{width:this.width,height:this.height},
         affordances:this.agentAffordances(agent)
       };
