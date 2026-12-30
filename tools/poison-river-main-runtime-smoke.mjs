@@ -69,6 +69,7 @@ try{
   let before;try{before=await page.evaluate(()=>({runtime:window.__SOLO_RUNTIME_AUDIT__(),mapStats:window.__SOLO_MAP_STATS__||null}));}catch(error){throw new Error('Runtime audit snapshot failed; pageErrors='+pageErrors.join(' | ')+'; cause='+String(error?.stack||error));}
   if(before.runtime.mapMode!=='poison-river')throw new Error('Poison River was not selected: '+JSON.stringify(before.runtime.mapMode));
   const claudeStage1=before.mapStats?.mapId==='poison-river-stage1';
+   const forest=before.mapStats?.forest||null;
   const expectedBotCount=claudeStage1?1:11; // Stage 1 deliberately keeps one hostile test bot until the map stages are complete.
   if(before.runtime.bots.length!==expectedBotCount)throw new Error('Unexpected Poison River bot count: expected '+expectedBotCount+', received '+before.runtime.bots.length);
   if(claudeStage1){
@@ -77,7 +78,7 @@ try{
     const stream=before.mapStats.sourceStream;
     if(!(stream?.source?.y>35&&stream?.outlet?.y>stream?.riverJoin?.y+20&&stream?.drop>12&&stream?.meshes?.includes('PR mountain source spring pool')&&stream?.meshes?.includes('PR mountain source stream')&&stream?.meshes?.includes('PR mountain source waterfall')&&stream?.renderAudit?.length===3&&stream.renderAudit.every(m=>m.visible&&m.visibility>0&&m.vertices>0&&m.max.y>m.min.y)))throw new Error('The mountain spring is not integrated into the active game scene or does not reach the toxic river: '+JSON.stringify(stream));
     if(!before.runtime.sky?.exists)throw new Error('Poison River atmosphere is missing from the live scene: '+JSON.stringify(before.runtime.sky));
-     const forest=before.mapStats.forest;
+     
      if(!forest?.instanced||forest.treeCount!==280||forest.shrubCount!==90||forest.style!=='layered-conifer-boughs')throw new Error('Stage 1 forest is missing from the active game scene: '+JSON.stringify(forest));
   }else{
     if(!before.mapStats?.geometry?.terrain?.visible)throw new Error('Poison River terrain surface is not visible in the live scene: '+JSON.stringify(before.mapStats?.geometry?.terrain));
