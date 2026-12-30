@@ -203,7 +203,9 @@ test("role profiles change risk priorities and cover is a feasible tactical acti
   const sim=fixture({agents:[
     {id:"blue-1",team:"blue",role:"anchor",position:{x:10,z:10},sightRadius:30,speed:4},
     {id:"red-1",team:"red",position:{x:25,z:10},sightRadius:30,speed:3}
-  ],obstacles:[{id:"sandbag",kind:"cover",x:16,z:5,width:2,depth:10}]});
+  ]});
+  sim.observe();
+  sim.addObstacle({id:"sandbag",kind:"cover",x:16,z:5,width:2,depth:10});
   const visible=sim.observe(),anchor=sim.agents.get("blue-1");
   const candidates=sim.candidates(anchor,visible.get("blue-1"));
   const hold=candidates.find(c=>c.id==="hold");
