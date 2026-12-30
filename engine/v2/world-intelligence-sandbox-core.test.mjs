@@ -617,6 +617,7 @@ test("CT must visually discover the device before receiving a defuser assignment
  assert.equal(sim.roundController.startPlant(carrier,site,0).success,true);
  sim.start();sim.step(.25);
  assert.equal(sim.runtime.getAgent("CT-visual").belief("bomb","bomb-planted-at-site"),null);
+ carrier.position={x:90,z:60};const visualBrain=sim.runtime.getAgent("CT-visual");visualBrain.memory.entries=[];visualBrain.memory.ids.clear();visualBrain.beliefs.clear();
  sim.step(.25);
  assert.ok(sim.runtime.getAgent("CT-visual").belief("bomb","bomb-planted-at-site"));
  assert.notEqual(sim.coordinator.get("CT-visual")?.task,"defuser");
