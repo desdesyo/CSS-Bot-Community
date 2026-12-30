@@ -139,7 +139,8 @@ try{
  const mobileUrl=new URL(url.href);
  await mobilePage.goto(mobileUrl.href,{waitUntil:'domcontentloaded',timeout:60000});
  await mobilePage.waitForFunction(()=>{const e=document.getElementById('overlay');return e&&['ready','error'].includes(e.dataset.engineState);},null,{timeout:180000});
- try{await mobilePage.waitForFunction(()=>{const e=document.getElementById('overlay'),a=window.__SOLO_RUNTIME_AUDIT__?.();return e?.dataset.engineState==='ready'&&!!a?.gameplay;},null,{timeout:45000});}
+ // Mobile software-rendered WebGL can initialize much more slowly than desktop Chromium.
+ try{await mobilePage.waitForFunction(()=>{const e=document.getElementById('overlay'),a=window.__SOLO_RUNTIME_AUDIT__?.();return e?.dataset.engineState==='ready'&&!!a?.gameplay;},null,{timeout:60000});}
  catch(error){const audit=await mobilePage.evaluate(()=>({state:document.getElementById('overlay')?.dataset.engineState||null,message:document.getElementById('loadState')?.textContent||null,mapMode:window.__SOLO_MAP_MODE__||null,runtimeAuditAvailable:typeof window.__SOLO_RUNTIME_AUDIT__==='function'}));throw new Error('Stage 1 mobile runtime audit did not become ready: '+JSON.stringify(audit));}
  await mobilePage.locator('#start').click();
  await mobilePage.waitForFunction(()=>window.__SOLO_RUNTIME_AUDIT__?.()?.gameplay?.started===true,null,{timeout:5000});
