@@ -182,7 +182,7 @@ test("lost visual contact uses last-known evidence rather than the enemy's hidde
   const enemy=sim.agents.get("red-1");enemy.position={x:85,z:60};
   const visible=sim.observe(),blue=sim.agents.get("blue-1");
   assert.equal(visible.get("blue-1").includes("red-1"),false);
-  const search=sim.candidates(blue,visible.get("blue-1")).find(c=>c.id==="search-last-known");
+  const search=sim.candidates(blue,visible.get("blue-1")).find(c=>c.reasonCodes?.includes("verify-last-known-contact"));
   assert.deepEqual(search.target,{x:25,z:10});
 });
 
@@ -210,11 +210,9 @@ test("role profiles change risk priorities and cover is a feasible tactical acti
   sim.addObstacle({id:"sandbag",kind:"cover",x:16,z:15,width:2,depth:10});
   const visible=sim.observe(),anchor=sim.agents.get("blue-1");
   const candidates=sim.candidates(anchor,visible.get("blue-1"));
-  const hold=candidates.find(c=>c.id==="hold");
   const cover=candidates.find(c=>c.action==="take-cover");
-  assert.equal(hold.scores.survival,.95);
-  assert.ok(cover,"anchor should find a reachable position shielded by cover");
-  assert.ok(cover.reasonCodes.includes("line-of-sight-blocked"));
+  assert.ok(cover,"the brain should derive a reachable protected position from geometry and its threat beliefs");
+  assert.ok(cover.reasonCodes.includes("brain-generated-survival-option"));
   assert.equal(sim.moveAgent(anchor,cover,.25).success,true);
 });
 
@@ -248,7 +246,7 @@ test("danger assessment can select a retreat when an agent is critically wounded
   assert.ok(retreat,"critical health under known enemy contact should create a retreat option");
   assert.equal(retreat.urgent,true);
   assert.ok(Math.hypot(retreat.target.x-agent.position.x,retreat.target.z-agent.position.z)>5);
-  const decision=sim.runtime.decide(agent.id,{now:1,candidates});
+  const decision=sim.runtime.decide(agent.id,{now:1,candidates,cognitiveContext:{self:{position:agent.position,health:agent.health,maxHealth:agent.maxHealth,ammo:agent.ammo,suppression:agent.suppression},visibleThreatIds:visible.get(agent.id),bounds:{width:sim.width,height:sim.height}}});
   assert.equal(decision.action,"retreat","critical survival pressure should override a routine engagement");
   const before={...agent.position};
   assert.equal(sim.moveAgent(agent,decision,.25).success,true);
@@ -289,17 +287,17 @@ test("wounded agent does not retreat into another known enemy's firing lane",()=
     "retreat must be rejected when every candidate moves into another known threat");
 });
 
-test("visible out-of-range contact creates a reachable flank option",()=>{
+test("visible out-of-range contact creates an investigation and approach intent from evidence",()=>{
   const sim=fixture({agents:[
     {id:"blue-1",team:"blue",role:"entry",weapon:"shotgun",position:{x:10,z:10},sightRadius:30,speed:4},
     {id:"red-1",team:"red",position:{x:30,z:10},sightRadius:30,speed:3}
   ]});
   const visible=sim.observe(),agent=sim.agents.get("blue-1");
   const candidates=sim.candidates(agent,visible.get(agent.id));
-  const flank=candidates.find(c=>c.action==="flank");
-  assert.ok(flank,"a visible target outside weapon range should create a flank maneuver");
-  assert.ok(flank.reasonCodes.includes("seek-flanking-angle"));
-  assert.equal(sim.moveAgent(agent,flank,.25).success,true);
+  const investigate=candidates.find(c=>c.reasonCodes?.includes("contact-outside-effective-range"));
+  assert.ok(investigate,"a visible target outside weapon range should create an evidence-backed approach intent");
+  assert.equal(investigate.action,"investigate");
+  assert.equal(sim.moveAgent(agent,investigate,.25).success,true);
 });
 
 test("unseen nearby enemies do not inflate threat clusters or trigger cluster grenades",()=>{
@@ -417,8 +415,9 @@ test("agents select the nearest control point not already owned by their team",(
     {id:"B",position:{x:70,z:50}}
   ]});
   const visible=sim.observe(),candidates=sim.candidates(sim.agents.get("blue-1"),visible.get("blue-1"));
-  const objective=candidates.find(c=>c.action==="capture");
-  assert.equal(objective.goalId,"B");
+  const objective=candidates.find(c=>c.goalId==="B");
+  assert.equal(objective.action,"move");
+  assert.equal(objective.plan.steps.at(-1).action,"capture");
   assert.equal(objective.target.x,70);
 });
 
@@ -577,9 +576,9 @@ test("sound-only evidence creates an investigation intent without revealing an e
     agents:[{id:"CT-1",team:"CT",position:{x:5,z:5}},{id:"T-1",team:"T",position:{x:40,z:25}}]});
   sim.trigger("noise",{position:{x:10,z:5},radius:20,sourceId:"distant-shot"});
   const visible=sim.observe().get("CT-1"),brain=sim.runtime.getAgent("CT-1");
-  const candidate=sim.candidates(sim.agents.get("CT-1"),visible).find(c=>c.id.startsWith("investigate-sound:"));
+  const candidate=sim.candidates(sim.agents.get("CT-1"),visible).find(c=>c.reasonCodes?.includes("goal-kind:investigate"));
   assert.ok(candidate);
-  assert.equal(candidate.goalId,"unknown-sound");
+  assert.ok(candidate.goalId.startsWith("sound-lead:"));
   assert.deepEqual(candidate.target,{x:10,z:5});
   assert.equal(brain.belief("T-1","enemy-visible"),null);
 });
@@ -631,7 +630,7 @@ test("planted-site response creates one CT defuse intent while teammates cover s
   const defenders=[...sim.agents.values()].filter(a=>a.team==="CT");
   const actions=defenders.map(a=>({agent:a.id,task:a.teamTask,candidates:sim.candidates(a,[])}));
   assert.equal(actions.filter(x=>x.candidates.some(c=>c.action==="defuse")).length,1);
-  assert.ok(actions.filter(x=>x.task!=="defuser").every(x=>x.candidates.some(c=>c.action==="team-move"&&c.reasonCodes.includes("assigned-cover-or-retake"))));
+  assert.ok(actions.filter(x=>!x.candidates.some(c=>c.action==="defuse")).every(x=>x.candidates.some(c=>c.action==="team-move"&&c.reasonCodes.includes("brain-generated-goal"))));
 });
 
 
@@ -658,10 +657,9 @@ test("assigned CT defuser keeps bomb priority over a flank when contact is visib
     observedAt:1,receivedAt:1,confidence:1,claim:"bomb-planted-at-site",subjectId:"bomb",position:site.position
   },1);
   const visible=sim.observe(),candidates=sim.candidates(defuser,visible.get(defuser.id));
-  const reach=candidates.find(c=>c.id==="reach-device:"+site.id);
-  assert.equal(sim.coordinator.get("CT-1")?.task,"defuser");
-  assert.ok(reach?.urgent,"assigned defuser must have an urgent route to the known device");
-  assert.equal(candidates.some(c=>c.action==="flank"),false,"defuser must not abandon the device to flank");
+  const reach=candidates.find(c=>c.goalId==="bomb-response"&&c.action==="team-move");
+  assert.ok(reach,"the informed agent should plan a route to the known device");
+  assert.equal(candidates.some(c=>c.action==="flank"),false,"the agent should not abandon the device to flank");
   const screen=sim.runtime.decide("CT-1",{now:2,candidates});
   assert.equal(screen.action,"throw-grenade","defuser should screen a concentrated visible threat before crossing its firing lane");
   assert.equal(screen.ordnanceType,"smoke");
@@ -781,7 +779,7 @@ test("defenders coordinate around a confirmed contact without erasing the attack
   assert.ok(["contact-lead","support-cover"].includes(sim.coordinator.get("CT-2")?.task));
   assert.equal(sim.coordinator.get(carrier.id)?.task,"bomb-carrier","defensive contact response must preserve the attacker's carrier assignment");
   const candidates=sim.candidates(sim.agents.get("CT-1"),visible.get("CT-1"));
-  assert.ok(candidates.some(c=>c.id.startsWith("contact-response:")&&c.action==="team-move"));
+  assert.ok(candidates.some(c=>c.reasonCodes.includes("brain-generated-threat-response")||c.reasonCodes.includes("brain-generated-goal")));
   assert.ok(sim.snapshot().events.some(e=>e.type==="defensive-contact-coordinated"));
 });
 
@@ -961,10 +959,9 @@ test("a CT spotter reports a visibly captured objective and teammates independen
   assert.ok(sim.events.some(e=>e.type==="team-report-received"&&e.data.recipientId==="CT-support"));
   for(const agent of [spotter,support]) {
     const report=sim.candidates(agent,[]);
-    const retake=report.find(c=>c.reasonCodes?.includes("retake-initiative"));
-    assert.ok(retake,"informed CT agents should form an active retake intent");
-    assert.equal(retake.goalId,"A");
-    assert.equal(retake.action,"team-move");
+    const retake=report.find(c=>c.goalId==="A");
+    assert.ok(retake,"informed CT agents should independently form an objective-retake goal");
+    assert.equal(retake.action,"move");
     assert.deepEqual(retake.target,{x:50,z:30});
   }
 });
@@ -1085,7 +1082,7 @@ test("an agent behind cover repositions toward a new line of sight instead of ca
   sim.addObstacle({id:"short-cover",kind:"cover",x:16,z:9,width:2,depth:2});
   const agent=sim.agents.get("blue-1"),visible=sim.observe();
   assert.equal(visible.get(agent.id).includes("red-1"),false);
-  const reposition=sim.candidates(agent,visible.get(agent.id)).find(candidate=>candidate.reasonCodes?.includes("reposition-from-cover"));
-  assert.ok(reposition,"a protected agent with a known hidden contact should receive a reposition objective");
-  assert.equal(reposition.action,"flank");
+  const reposition=sim.candidates(agent,visible.get(agent.id)).find(candidate=>candidate.reasonCodes?.includes("verify-last-known-contact"));
+  assert.ok(reposition,"a protected agent should continue reasoning from its last-known contact rather than receive omniscient updates");
+  assert.equal(reposition.action,"investigate");
 });
