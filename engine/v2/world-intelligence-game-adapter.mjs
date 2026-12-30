@@ -113,12 +113,15 @@ export class WorldIntelligenceGameAdapter {
     const leaderDecision=commander&&botAgentId(commander)!==observerId?this.runtime.getAgent(botAgentId(commander))?.lastDecision:null;
     const cognitiveContext=this.cognitiveContext(bot,bots,now,visibleThreatIds,{coverPlan,combatPlan,chosen});
     const intent=this.runtime.decide(observerId,{now,candidates:[],teamProposal:leaderDecision?{senderId:botAgentId(commander),action:leaderDecision.action,goalId:leaderDecision.goalId,task:"tactical-coordination"}:null,cognitiveContext});
-    if(intent?.intentId&&!this.pendingOutcomes.has(observerId)){
-      const position=bot.root?.position??bot.position??{x:0,z:0},intentTarget=intent.target&&Number.isFinite(intent.target.x)&&Number.isFinite(intent.target.z)?{x:intent.target.x,z:intent.target.z}:null;
-      this.pendingOutcomes.set(observerId,{intentId:intent.intentId,action:intent.action,startedAt:now,startHealth:bot.health,startAmmo:bot.ammo,
-        startPosition:{x:position.x,z:position.z},startDistance:Number.isFinite(chosenDistance)?chosenDistance:null,
-        startGoalDistance:intentTarget?Math.hypot(position.x-intentTarget.x,position.z-intentTarget.z):null,intentTarget,
-        targetRef:chosen.bot??null,targetPositionRef:chosen.position??null,targetHealth:chosen.bot?.health??null});
+    if(intent?.intentId){
+      if(this.pendingOutcomes.has(observerId))this.runtime.discardIntent(observerId,intent.intentId);
+      else{
+        const position=bot.root?.position??bot.position??{x:0,z:0},intentTarget=intent.target&&Number.isFinite(intent.target.x)&&Number.isFinite(intent.target.z)?{x:intent.target.x,z:intent.target.z}:null;
+        this.pendingOutcomes.set(observerId,{intentId:intent.intentId,action:intent.action,startedAt:now,startHealth:bot.health,startAmmo:bot.ammo,
+          startPosition:{x:position.x,z:position.z},startDistance:Number.isFinite(chosenDistance)?chosenDistance:null,
+          startGoalDistance:intentTarget?Math.hypot(position.x-intentTarget.x,position.z-intentTarget.z):null,intentTarget,
+          targetRef:chosen.bot??null,targetPositionRef:chosen.position??null,targetHealth:chosen.bot?.health??null});
+      }
     }
     return intent;
   }
