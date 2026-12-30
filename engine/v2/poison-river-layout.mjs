@@ -121,11 +121,21 @@ export function mountainHeight(x,z){
   const relief=.86+.14*summit+.22*(fbm(x+40,z+11)-.35);
   const gully=1-.12*Math.max(0,Math.sin(x*.47+2.3*valueNoise(x/6,z/6)))*Math.sin(Math.PI*q);
   const height=Math.max(0,crest*face*relief*gully);
-  // Keep the mountain intact while opening the narrow, gentle approach trails into both tunnel portals.
-  const access=tunnelAccessDistance(x,z);
   // Never flatten the authored spring channel: it must stay on the mountain surface.
   if(sourceStreamDistance(x,z)<3.2)return height;
-  return access<3.5?.2:access<6?lerp(.2,height,smooth((access-3.5)/2.5)):height;
+  return Math.min(height,approachCeiling(x,z));
+}
+/**
+ * Потолок склона у тоннеля и троп. Над тоннелем гора остаётся целой: у порталов — невысокий
+ * оголовок, дальше склон круто растёт. Снаружи тропы идут по V-образной выемке, а не в щели.
+ */
+export function approachCeiling(x,z){
+  const t=CROSSINGS.tunnel,dx=Math.abs(x-tunnelX()),depth=Math.min(z-t.z0,t.z1-z);
+  const headwall=5.5+2.6*depth+1.5*Math.max(0,dx-3.2);
+  if(depth>=0&&dx<14)return headwall;
+  const valley=Math.max(.2,(tunnelAccessDistance(x,z)-3.5)*1.3);
+  if(depth>-8&&dx<14)return dx<3.2?.2:Math.max(valley,headwall);
+  return valley;
 }
 const SOURCE_STREAM_START_X=tunnelX()-3.8;
 const SOURCE_STREAM_END_X=RIVER.endX+.35;
