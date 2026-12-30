@@ -172,3 +172,8 @@ A planted device is no longer announced as an exact site coordinate to every CT 
 - The public simulation inspector may show the true round state to the user, but this state is not copied into uninformed agent beliefs.
 
 This closes a prior information-boundary leak in which all CT bots received the exact bomb position immediately on plant. Unit tests cover near/far hearing, visual discovery, delayed team relay, and role assignment after discovery.
+
+
+## Incendiary ordnance and hazard-aware routing
+
+The sandbox now includes incendiary grenades alongside HE, smoke and flash. An incendiary grenade creates a persistent seven-second area hazard that applies repeated damage and suppression to enemies inside its radius. Friendly-risk veto prevents throws when a teammate is inside the impact radius, and the effect does not damage the thrower's team. Tactical pathfinding adds a hazard cost and detours around active fire instead of selecting a straight route through it. The public inspector and map render the incendiary inventory and active fire area. This remains a deterministic 2D gameplay model, not full 3D flame simulation or live Babylon projectile integration.
