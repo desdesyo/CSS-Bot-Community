@@ -1,5 +1,4 @@
 // Вид от первого лица: АК-74 в двух руках, отдача, затвор, гильзы, перезарядка.
-import { createAK74Model } from './worldforge-ak74.mjs?v=ak74-exterior-r2';
 import { createMuzzleFlash } from './weapon-effects.mjs';
 import { reloadPose, createRecoil } from './ak74-animation.mjs';
 import { canBatch, batchKey, mergeParts, groupBy } from './mesh-batching.mjs';
@@ -9,11 +8,11 @@ export function createAK74Viewmodel(B,scene,camera){
   const root=new B.TransformNode('solo-ak74-viewmodel',scene);root.parent=camera;root.position.set(...REST);
   const sway=new B.TransformNode('ak74-sway',scene);sway.parent=root;
   const gun=new B.TransformNode('ak74-gun',scene);gun.parent=sway;gun.rotation.y=Math.PI/2-.035;gun.scaling.setAll(.86);
-  const model=createAK74Model(B,scene);model.root.parent=gun;
-  const dress=mesh=>{mesh.isPickable=false;mesh.renderingGroupId=1;mesh.alwaysSelectAsActiveMesh=true;return mesh;};
-  model.meshes.forEach(dress);
+  const modelRoot=new B.TransformNode('ak74-worldforge-authored-model',scene);modelRoot.parent=gun;
+  let modelMeshes=[];
+  const dress=mesh=>{mesh.isPickable=false;mesh.renderingGroupId=1;mesh.alwaysSelectAsActiveMesh=true;mesh.receiveShadows=false;return mesh;};
 
-  const parts=[...model.meshes];
+  const parts=[];
   const material=(name,hex,roughness)=>{const m=new B.PBRMaterial(name,scene);m.albedoColor=B.Color3.FromHexString(hex);m.roughness=roughness;m.metallic=0;m.environmentIntensity=.7;return m;};
   const skin={sleeve:material('vm sleeve','#46503a',.95),cuff:material('vm cuff','#343c2c',.9),glove:material('vm glove','#24282a',.82),pad:material('vm glove pad','#3a3f40',.7),brass:material('vm brass','#b08a45',.35)};
   skin.brass.metallic=.8;
@@ -52,10 +51,22 @@ export function createAK74Viewmodel(B,scene,camera){
 
   // Магазин отделяется от коробки и качается вокруг переднего зацепа.
   const pivot=new B.Vector3(-.148,.118,0),magazine=node('ak74-magazine-pivot',gun);magazine.position.copyFrom(pivot);
-  for(const mesh of model.meshes)if(/magazine/i.test(mesh.name)){mesh.parent=magazine;mesh.position.subtractInPlace(pivot);}
   const handle=node('ak74-charging-handle',gun);
-  limb('charging handle stem',handle,[.030,.196,.036],[.030,.196,.066],.006,.006,model.meshes[0].material);
-  limb('charging handle knob',handle,[.030,.196,.066],[.012,.196,.070],.007,.008,model.meshes[0].material);
+  const steel=material('vm AK-74 charging handle','#343b3c',.42);steel.metallic=.7;
+  limb('charging handle stem',handle,[.030,.196,.036],[.030,.196,.066],.006,.006,steel);
+  limb('charging handle knob',handle,[.030,.196,.066],[.012,.196,.070],.007,.008,steel);
+
+  // Load the exact GLB authored and saved by WorldForge Modeler. No Modeler
+  // runtime or procedural rifle is used by the game viewmodel.
+  const modelReady=B.SceneLoader.ImportMeshAsync(null,'./assets/weapons/','ak74-classic-01.glb',scene).then(asset=>{
+    const imported=[...(asset.transformNodes||[]),...(asset.meshes||[])];
+    for(const object of imported.filter(item=>!item.parent))object.parent=modelRoot;
+    modelMeshes=(asset.meshes||[]).filter(mesh=>mesh.getTotalVertices?.()>0);
+    for(const mesh of modelMeshes)dress(mesh);
+    for(const mesh of modelMeshes)if(/magazine/i.test(mesh.name)&&typeof mesh.setParent==='function')mesh.setParent(magazine);
+    modelRoot.metadata={worldForge:{modelId:'ak74-classic-01',source:'WorldForge-Modeler exported GLB',meshCount:modelMeshes.length}};
+    return {meshCount:modelMeshes.length,source:'ak74-classic-01.glb'};
+  }).catch(error=>{console.error('[SOLO] WorldForge AK-74 GLB failed to load',error);return {meshCount:0,error:String(error?.message||error)};});
 
   // Сотни деталей рук и автомата рисуются несколькими мешами: отдельными остаются
   // только узлы, которые двигаются друг относительно друга (левая рука, магазин, рукоять).
@@ -126,6 +137,6 @@ export function createAK74Viewmodel(B,scene,camera){
     }
   }
   apply(reloadPose(0,false));
-  return{root,meshes:gun.getChildMeshes?.(false)??model.meshes,muzzle:flash,fire,beginReload,completeReload,update,
+  return{root,meshes:gun.getChildMeshes?.(false)??[],modelReady,muzzle:flash,fire,beginReload,completeReload,update,
     setEnabled(value){root.setEnabled(value);if(!value){flash.isVisible=false;for(const s of shells){s.life=0;s.mesh.isVisible=false;}}}};
 }
