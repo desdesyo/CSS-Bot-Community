@@ -133,6 +133,6 @@ export function buildStage1StoryProps(B,scene,mobile=false){
   const ctVehicle=vehicle(B,scene,'PR CT assault preparation van',plan.CT.vehicle,'van',mats);
   operationBoard(B,scene,plan.CT.operationBoard,mats);
   plan.CT.crates.forEach((p,i)=>crate(B,scene,'PR CT assault equipment crate '+i,p,mats,1.25));
-  const result={T:{vehicleCount:1,vehicle:tVehicle.kind,barrier:true,evidenceTable:true,crateCount:plan.T.crates.length,drumCount:plan.T.drums.length,anchor:plan.T.spawn},CT:{vehicleCount:1,vehicle:ctVehicle.kind,operationBoard:true,crateCount:plan.CT.crates.length,anchor:plan.CT.spawn},anchoredToSpawnZones:true,routeClearanceMeters:8,interactive:false};
+  const result={T:{vehicleCount:1,vehicle:tVehicle.kind,barrier:true,evidenceTable:true,crateCount:plan.T.crates.length,drumCount:plan.T.drums.length,anchor:plan.T.spawn},CT:{vehicleCount:1,vehicle:ctVehicle.kind,operationBoard:true,crateCount:plan.CT.crates.length,anchor:plan.CT.spawn},anchoredToSpawnZones:true,routeClearanceMeters:8,interactive:false,samplePositions:{T:plan.T.vehicle,CT:plan.CT.vehicle,board:plan.CT.operationBoard}};
   scene.metadata=scene.metadata||{};scene.metadata.poisonRiverStage1StoryProps=result;return result;
 }
