@@ -547,7 +547,9 @@ export class TacticalSandbox {
     if(!this.running)return this.snapshot();
     const scaled=dt*this.speed;this.time=Number((this.time+scaled).toFixed(6));this.tick++;this.updateCombatTimers(scaled);
     this.refreshTeamAssignments(false);
-    for(const effect of this.ordnance.tick(scaled,this.time,[...this.agents.values()])) {
+    const ordnanceHistoryStart=this.ordnance.history.length,detonatedEffects=this.ordnance.tick(scaled,this.time,[...this.agents.values()]);
+    for(const event of this.ordnance.history.slice(ordnanceHistoryStart))if(event.type==="incendiary-damage")this.emit("incendiary-damage",event);
+    for(const effect of detonatedEffects) {
       this.emit("ordnance-detonated",{effectId:effect.id,ordnanceType:effect.type,position:effect.position,hits:effect.hits??[]});
       this.trigger("noise",{position:effect.position,radius:30,sourceId:"ordnance:"+effect.id});
       for(const hit of effect.hits??[]) {
