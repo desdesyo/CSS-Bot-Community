@@ -17,6 +17,7 @@ The sandbox owns:
 - delayed team intelligence relay through the shared `GameBrainRuntime` communication bus, with sender identity, recipient boundaries, expiry and deterministic delivery;
 - verified squad intent proposals: teammates can accept a trusted same-team leader's feasible action/goal while retaining independent candidate validation;
 - manual triggers for noise, agent spawn/removal, obstacle blocking/unblocking and door/gate open/close;
+- deterministic grid-based A* movement routing around blocking geometry, including explicit no-route outcomes; water movement-cost zones and open gates are respected by traversal;
 - simulated movement, collision/block outcomes and event history;
 - snapshots suitable for a minimap renderer and selected-agent inspector.
 
@@ -52,7 +53,7 @@ sandbox.pause();
 
 ## Current sandbox limits
 
-The browser page is interactive, but the world remains an abstract 2D simulation. It currently uses abstract movement and rectangular obstacles, not Babylon physics or production pathfinding. Tactical candidate generation is intentionally small (objective, investigate, patrol, hold). Team reports now propagate observed contacts with a simulated delay and never cross team boundaries; agents can accept verified same-team intent proposals through the existing brain runtime. This is coordination scaffolding, not yet full squad tactics: role-specific planning, cover evaluation, combat/weapon simulation, scenario authoring and timeline scrubbing remain future slices. Those are follow-up slices built on this kernel, not claims about current functionality.
+The browser page is interactive, but the world remains an abstract 2D simulation. It uses deterministic grid-based A* routing around rectangular obstacles, not Babylon physics or production navigation meshes. Tactical candidate generation is intentionally small (objective, investigate, patrol, hold). Team reports now propagate observed contacts with a simulated delay and never cross team boundaries; agents can accept verified same-team intent proposals through the existing brain runtime. This is coordination scaffolding, not yet full squad tactics: role-specific planning, cover evaluation, combat/weapon simulation, scenario authoring and timeline scrubbing remain future slices. Those are follow-up slices built on this kernel, not claims about current functionality.
 
 ## Verification
 
@@ -62,7 +63,7 @@ node --test engine/v2/world-intelligence-sandbox-core.test.mjs
 node --test engine/v2/world-intelligence-sandbox-ui.test.mjs
 ```
 
-Tests cover pause/start, isolated observations, obstacle occlusion, noise evidence, spawn triggers, obstacle state changes, seeded reproducibility, reset semantics, invalid input rejection, delayed ally reports, team-boundary isolation and verified squad proposal acceptance.
+Tests cover pause/start, isolated observations, obstacle occlusion, noise evidence, spawn triggers, obstacle state changes, seeded reproducibility, reset semantics, invalid input rejection, delayed ally reports, team-boundary isolation, verified squad proposal acceptance, obstacle detours and unreachable-route handling.
 
 ## User-facing browser page
 
@@ -80,4 +81,4 @@ The browser page imports the same `TacticalSandbox` kernel and `GameBrainRuntime
 
 ### Current visual/simulation boundary
 
-The minimap is a 2D abstract test world. Sight halos show configured sensor radius; actual evidence ingestion is obstacle-aware. The selected-agent overlay shows only that agent’s recorded last-known contacts and unknown sound locations, not the current hidden positions of opponents. Obstacles are still axis-aligned rectangles, but now have distinct semantics: buildings/walls/cover/barriers block movement and sight; water slows movement without blocking sight; elevation increases observer range; doors and gates can be opened or closed. Cover is represented as metadata but does not yet grant combat protection because combat is not simulated. Movement remains abstract and does not represent weapon fire, damage, cover bonuses, elevation or production navigation. The browser sandbox is now interactive, but production game adapter and live-game bot integration remain separate follow-up work.
+The minimap is a 2D abstract test world. Sight halos show configured sensor radius; actual evidence ingestion is obstacle-aware. The selected-agent overlay shows only that agent’s recorded last-known contacts and unknown sound locations, not the current hidden positions of opponents. Obstacles are still axis-aligned rectangles, but now have distinct semantics: buildings/walls/cover/barriers block movement and sight; water slows movement without blocking sight; elevation increases observer range; doors and gates can be opened or closed. Cover is represented as metadata but does not yet grant combat protection because combat is not simulated. Movement remains abstract and does not represent weapon fire, damage, cover bonuses or production navigation meshes. The browser sandbox is now interactive, but production game adapter and live-game bot integration remain separate follow-up work.
