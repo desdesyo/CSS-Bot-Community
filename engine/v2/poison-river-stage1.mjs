@@ -40,7 +40,7 @@ export function buildOvercastSky(B,scene,mobile=false){
   const sky=B.MeshBuilder.CreateSphere('PR overcast sky',{diameter:520,segments:64},scene);
   const material=new B.ShaderMaterial('PR overcast sky material',scene,{vertex:'prOvercastSky',fragment:'prOvercastSky'},
     {attributes:['position'],uniforms:['worldViewProjection']});
-  material.backFaceCulling=false;material.disableDepthWrite=true;material.needAlphaBlending=false;
+  material.backFaceCulling=false;material.disableDepthWrite=true;
   sky.material=material;sky.infiniteDistance=true;sky.isPickable=false;sky.renderingGroupId=0;
   sky.checkCollisions=false;sky.applyFog=false;sky.alwaysSelectAsActiveMesh=true;
   const follow=()=>{const camera=scene.activeCamera;if(camera)sky.position.copyFrom(camera.position);};
