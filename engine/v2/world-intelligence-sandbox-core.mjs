@@ -457,7 +457,7 @@ export class TacticalSandbox {
     }
     const known=brain.buildWorldModel(this.time,{self:{position:agent.position,health:agent.health,maxHealth:agent.maxHealth,ammo:agent.ammo,suppression:agent.suppression},visibleThreatIds:visibleIds});
     const safePositions=[],alreadyProtected=known.threats.length>0&&known.threats.every(threat=>blockedByGeometry(threat.position,agent.position,this.obstacles,"sight"));
-    if(!alreadyProtected&&known.threats.length&&(known.healthRatio<.8||known.suppression>.2)){
+    if(!alreadyProtected&&known.threats.length&&(known.healthRatio<.8||known.suppression>.2||known.threats.some(threat=>visibleIds.includes(threat.id)))){
       const obstacles=this.obstacles.filter(o=>o.active&&o.cover>0).sort((a,b)=>distance(agent.position,{x:a.x+a.width/2,z:a.z+a.depth/2})-distance(agent.position,{x:b.x+b.width/2,z:b.z+b.depth/2})).slice(0,3);
       for(const obstacle of obstacles){
         const cx=obstacle.x+obstacle.width/2,cz=obstacle.z+obstacle.depth/2,offset=2;
