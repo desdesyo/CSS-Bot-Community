@@ -483,7 +483,11 @@ export class TacticalSandbox {
     for(const effect of this.ordnance.tick(scaled,this.time,[...this.agents.values()])) {
       this.emit("ordnance-detonated",{effectId:effect.id,ordnanceType:effect.type,position:effect.position,hits:effect.hits??[]});
       this.trigger("noise",{position:effect.position,radius:30,sourceId:"ordnance:"+effect.id});
-      for(const hit of effect.hits??[])if(hit.eliminated){if(this.coordinator)this.refreshTeamAssignments(true);this.emit("agent-eliminated",{agentId:hit.agentId,by:effect.ownerId,weapon:effect.type});}
+      for(const hit of effect.hits??[]) {
+        if(hit.damage>0&&this.roundController?.phase==="planting"&&hit.agentId===this.roundController.carrierId)this.roundController.cancelPlant("ordnance-hit");
+        if(hit.damage>0&&this.roundController?.phase==="defusing"&&hit.agentId===this.roundController.defuserId)this.roundController.cancelDefuse("ordnance-hit");
+        if(hit.eliminated){if(this.coordinator)this.refreshTeamAssignments(true);this.emit("agent-eliminated",{agentId:hit.agentId,by:effect.ownerId,weapon:effect.type});}
+      }
     }
     if(this.autoEvents&&this.time>=this.nextAutoEvent) {
       const live=[...this.agents.values()].filter(a=>a.alive);
