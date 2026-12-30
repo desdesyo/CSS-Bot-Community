@@ -3,6 +3,7 @@ import * as L from './poison-river-layout.mjs';
 import { buildTerrain, buildRiver } from './poison-river-stage1.mjs';
 import { buildCrossings } from './poison-river-crossings.mjs';
 import { buildTactics } from './poison-river-tactics-view.mjs';
+import { applyNaturalGround } from './poison-river-ground.mjs';
 import * as T from './poison-river-tactics.mjs';
 export const POISON_RIVER_STAGE1_ID='poison-river-stage1';
 const zoneCenter=(name)=>{const z=L.ZONES[name];return L.planToWorld((z.u0+z.u1)/2,(z.v0+z.v1)/2);};
@@ -24,6 +25,7 @@ export function buildPoisonRiverStage1Map(B,scene,mobile=false){
  const root=new B.TransformNode('poison-river-stage1-world-root',scene),firstMesh=scene.meshes.length;
  const terrain=buildTerrain(B,scene,{step:mobile?1.15:.75,margin:12}),water=buildRiver(B,scene);
  buildCrossings(B,scene);buildTactics(B,scene,{overlay:false});
+ applyNaturalGround(B,scene,terrain,mobile);
  const created=scene.meshes.slice(firstMesh),solid=/PR (?:bridge (?:rail post|upper handrail|lower handrail|longitudinal bearer|cross bearer|timber pile)|tunnel (?:side wall|portal pier)|chemical cube (?:body|corner rib|front band|rear band|left band|right band|lid)|cover )/i;
  const projectileSolid=/PR (?:bridge (?:deck plank|end threshold|rail post|upper handrail|lower handrail|longitudinal bearer|cross bearer|timber pile)|tunnel (?:walk floor|side wall|portal pier|inner concrete vault|earth-covered crown|arched portal|portal footing)|chemical cube (?:body|corner rib|front band|rear band|left band|right band|lid|filler ring|filler cap)|cover )/i;
  for(const mesh of created){mesh.parent=root;mesh.checkCollisions=solid.test(mesh.name);mesh.isPickable=mesh.checkCollisions||projectileSolid.test(mesh.name);if(mesh.isPickable)mesh.metadata={...(mesh.metadata||{}),soloProjectileBlocker:true};if(mesh!==terrain&&mesh!==water)mesh.receiveShadows=!mobile;}
