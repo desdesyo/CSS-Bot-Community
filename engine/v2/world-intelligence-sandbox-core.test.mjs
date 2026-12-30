@@ -533,3 +533,27 @@ test("planted-site response creates one CT defuse intent while teammates cover s
   assert.equal(actions.filter(x=>x.candidates.some(c=>c.action==="defuse")).length,1);
   assert.ok(actions.filter(x=>x.task!=="defuser").every(x=>x.candidates.some(c=>c.action==="team-move"&&c.reasonCodes.includes("assigned-cover-or-retake"))));
 });
+
+
+test("typed footsteps, gunshot and objective sounds create distinct bounded evidence without source identity",()=>{
+ const sim=fixture({agents:[
+  {id:"blue-1",team:"blue",position:{x:10,z:10},sightRadius:4,speed:4},
+  {id:"red-1",team:"red",position:{x:90,z:60},sightRadius:4,speed:3}
+ ]});
+ sim.trigger("sound-event",{soundType:"footsteps",position:{x:12,z:10}});
+ sim.trigger("sound-event",{soundType:"gunshot",position:{x:15,z:10}});
+ sim.trigger("sound-event",{soundType:"plant",position:{x:14,z:10}});
+ sim.start();const snap=sim.step(.25),blue=snap.agents.find(a=>a.id==="blue-1");
+ const sounds=blue.perception.knownEvidence.filter(e=>e.kind==="sound-contact");
+ assert.equal(sounds.length,3);
+ assert.deepEqual(new Set(sounds.map(e=>e.tags[0])),new Set(["sound:footsteps","sound:gunshot","sound:plant"]));
+ assert.ok(sounds.find(e=>e.tags[0]==="sound:gunshot").confidence>sounds.find(e=>e.tags[0]==="sound:footsteps").confidence);
+ assert.ok(sounds.every(e=>e.subjectId==="unknown"&&e.sourceId!=="red-1"));
+ assert.ok(sounds.some(e=>e.claim==="possible-objective-interaction-nearby"));
+});
+
+test("typed sound events reject unknown event types and out-of-world positions",()=>{
+ const sim=fixture();
+ assert.throws(()=>sim.trigger("sound-event",{soundType:"telepathy",position:{x:10,z:10}}),/unsupported sound/);
+ assert.throws(()=>sim.trigger("sound-event",{soundType:"gunshot",position:{x:101,z:10}}),/outside world bounds/);
+});
