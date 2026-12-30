@@ -453,7 +453,7 @@ export class TacticalSandbox {
       for(const objective of this.objectives){const enemyCaptured=objective.ownerTeam&&objective.ownerTeam!==agent.team&&brain.belief(objective.id,"enemy-captured-objective");if(objective.ownerTeam===null||enemyCaptured)goals.push({id:objective.id,kind:"objective",position:objective.position,action:"capture",moveAction:"move",interactionRange:objective.captureRadius,priority:enemyCaptured ? .92 : .78});}
     }
     for(const evidence of brain.memory.recent(this.time,{kind:"sound-contact",minConfidence:.3}).filter(e=>e.position&&this.time-e.receivedAt<=10)){
-      goals.push({id:"sound-lead:"+evidence.evidenceId,kind:"investigate",position:evidence.position,moveAction:"investigate",priority:clamp(evidence.confidence*.72),confidence:evidence.confidence});
+      const soundTag=evidence.tags?.find(tag=>String(tag).startsWith("sound:")),soundPriority=soundTag==="sound:plant" ? .98 : soundTag==="sound:gunshot" ? .72 : soundTag==="sound:footsteps" ? .46:clamp(evidence.confidence*.6);goals.push({id:"sound-lead:"+evidence.evidenceId,kind:"investigate",position:evidence.position,moveAction:"investigate",priority:soundPriority,confidence:evidence.confidence});
     }
     const known=brain.buildWorldModel(this.time,{self:{position:agent.position,health:agent.health,maxHealth:agent.maxHealth,ammo:agent.ammo,suppression:agent.suppression},visibleThreatIds:visibleIds});
     const safePositions=[],alreadyProtected=known.threats.length>0&&known.threats.every(threat=>blockedByGeometry(threat.position,agent.position,this.obstacles,"sight"));
@@ -476,7 +476,7 @@ export class TacticalSandbox {
       ordnanceOptions.push({type:"smoke",goalId:defuseGoal.id,target:{x:(agent.position.x+defuseGoal.position.x)/2,z:(agent.position.z+defuseGoal.position.z)/2},utility:.95,risk:0,confidence:threat.confidence,urgent:true});
     }
     const clustered=visibleThreats.filter(threat=>visibleThreats.some(other=>other.id!==threat.id&&distance(threat.position,other.position)<=7));
-    if((agent.ordnance?.he??0)>0&&clustered.length){
+    if(!defuseGoal&&(agent.ordnance?.he??0)>0&&clustered.length){
       const target={x:clustered.reduce((sum,t)=>sum+t.position.x,0)/clustered.length,z:clustered.reduce((sum,t)=>sum+t.position.z,0)/clustered.length};
       const friendlyRisk=[...this.agents.values()].some(ally=>ally.alive&&ally.team===agent.team&&ally.id!==agent.id&&distance(ally.position,target)<=7);
       if(!friendlyRisk)ordnanceOptions.push({type:"he",goalId:clustered[0].id,target,utility:.82,risk:0,confidence:Math.max(...clustered.map(t=>t.confidence))});
