@@ -1,0 +1,8 @@
+{
+  "walk": [],
+  "errors": [
+    "BJS - [20:53:29]: Babylon.js v7.54.3 - WebGL2",
+    "WebGL: INVALID_OPERATION: texParameter: no texture bound to target",
+    "WebGL: INVALID_OPERATION: texParameter: no texture bound to target"
+  ]
+}
