@@ -66,3 +66,18 @@ test("Babylon game loop delegates visible target choice to the shared brain adap
   assert.match(engine,/worldIntelligenceGameAdapter\.selectVisibleTarget\(bot,visibleCandidates,state\.bots,now\/1000\)/);
   assert.match(engine,/bot-world-intelligence-target/);
 });
+
+
+test("shared brain chooses feasible approach, cover and suppression actions for the live executor",()=>{
+  const adapter=new WorldIntelligenceGameAdapter({seed:11});
+  const ally=bot(1,"ally",0,0),enemy=bot(2,"enemy",15,0),bots=[ally,enemy];
+  adapter.beginFrame(bots,0);
+  const contact={kind:"bot",bot:enemy,position:enemy.root.position};
+  adapter.selectVisibleTarget(ally,[contact],bots,0);
+  const approach=adapter.selectTacticalAction(ally,{chosen:contact,chosenDistance:15,combatPlan:{mode:"approach",goal:{x:10,z:0}},bots,now:0});
+  assert.equal(approach.action,"approach");
+  const cover=adapter.selectTacticalAction(ally,{chosen:contact,chosenDistance:15,combatPlan:{mode:"engage"},coverPlan:{id:"sandbag",x:2,z:0},bots,now:0});
+  assert.equal(cover.action,"take-cover");
+  const suppress=adapter.selectTacticalAction(ally,{chosen:{kind:"suppression",threatId:"bot-2",position:{x:15,z:0}},chosenDistance:15,combatPlan:null,bots,now:0});
+  assert.equal(suppress.action,"suppress");
+});
