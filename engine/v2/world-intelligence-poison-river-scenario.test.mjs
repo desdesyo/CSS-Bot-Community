@@ -81,3 +81,17 @@ test("round coordinator assigns one carrier and a split CT preparation plan",()=
   assert.deepEqual(new Set(round.assignments.filter(a=>a.team==="CT").map(a=>a.siteId)),new Set(["A","B"]));
   assert.equal(new TeamTacticalCoordinator({seed:123}).chooseSite(sim.objectives,1).id,round.siteId);
 });
+
+
+test("carrier death transfers both round authority and squad assignment",()=>{
+  const config=createPoisonRiverScenario(91),sim=new TacticalSandbox({...config,autoEvents:false});
+  const previous=sim.roundController.carrierId;
+  sim.trigger("remove-agent",{agentId:previous});
+  sim.start();sim.step(.25);
+  const next=sim.roundController.carrierId;
+  const carriers=sim.coordinator.snapshot().assignments.filter(a=>a.team==="T"&&a.task==="bomb-carrier");
+  assert.notEqual(next,previous);
+  assert.equal(carriers.length,1);
+  assert.equal(carriers[0].agentId,next);
+  assert.equal(sim.agents.get(next).alive,true);
+});
