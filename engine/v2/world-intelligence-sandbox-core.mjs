@@ -443,17 +443,21 @@ export class TacticalSandbox {
       }else if(["planted","defusing"].includes(round.phase)&&site){
         if(attacking)goals.push({id:"postplant:"+site.id,kind:"defend",position:site.position,moveAction:"team-move",priority:.86});
         else{
-          const bomb=brain.belief("bomb","bomb-planted-at-site");
+          const bomb=confirmedBomb;
           if(bomb?.position){
-            goals.push({id:"bomb-response",kind:"objective",position:bomb.position,action:round.phase==="planted"?"defuse":null,moveAction:"team-move",interactionRange:round.config.defuseRadius,priority:agent.id===round.defuserId ? .99 : .84,urgent:agent.id===round.defuserId});
+            const canDefuseNow=round.phase==="planted"&&distance(agent.position,bomb.position)<=round.config.defuseRadius;
+            goals.push({id:"bomb-response",kind:"objective",position:bomb.position,action:canDefuseNow?"defuse":null,moveAction:"team-move",interactionRange:round.config.defuseRadius,priority:canDefuseNow ? .99 : .84,urgent:canDefuseNow});
           }else for(const option of sites)goals.push({id:"search-site:"+option.id,kind:"investigate",position:option.position,moveAction:"team-move",priority:.62});
         }
       }
     }else{
       for(const objective of this.objectives){const enemyCaptured=objective.ownerTeam&&objective.ownerTeam!==agent.team&&brain.belief(objective.id,"enemy-captured-objective");if(objective.ownerTeam===null||enemyCaptured)goals.push({id:objective.id,kind:"objective",position:objective.position,action:"capture",moveAction:"move",interactionRange:objective.captureRadius,priority:enemyCaptured ? .92 : .78});}
     }
+    const confirmedBomb=brain.belief("bomb","bomb-planted-at-site");
     for(const evidence of brain.memory.recent(this.time,{kind:"sound-contact",minConfidence:.3}).filter(e=>e.position&&this.time-e.receivedAt<=10)){
-      const soundTag=evidence.tags?.find(tag=>String(tag).startsWith("sound:")),soundPriority=soundTag==="sound:plant" ? .98 : soundTag==="sound:gunshot" ? .72 : soundTag==="sound:footsteps" ? .46:clamp(evidence.confidence*.6);goals.push({id:"sound-lead:"+evidence.evidenceId,kind:"investigate",position:evidence.position,moveAction:"investigate",priority:soundPriority,urgent:soundTag==="sound:plant",confidence:evidence.confidence});
+      const soundTag=evidence.tags?.find(tag=>String(tag).startsWith("sound:"));if(soundTag==="sound:plant"&&confirmedBomb)continue;
+      const soundPriority=soundTag==="sound:plant" ? .98 : soundTag==="sound:gunshot" ? .72 : soundTag==="sound:footsteps" ? .46 : clamp(evidence.confidence*.6);
+      goals.push({id:"sound-lead:"+evidence.evidenceId,kind:"investigate",position:evidence.position,moveAction:"investigate",priority:soundPriority,urgent:soundTag==="sound:plant",confidence:evidence.confidence});
     }
     const known=brain.buildWorldModel(this.time,{self:{position:agent.position,health:agent.health,maxHealth:agent.maxHealth,ammo:agent.ammo,suppression:agent.suppression},visibleThreatIds:visibleIds});
     const safePositions=[],alreadyProtected=known.threats.length>0&&known.threats.every(threat=>blockedByGeometry(threat.position,agent.position,this.obstacles,"sight"));
