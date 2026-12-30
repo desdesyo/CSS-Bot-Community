@@ -482,3 +482,10 @@ test("failed action consequences release the old plan and force immediate replan
  assert.equal(next.goalId,"alternate-lead");
  assert.equal(a.failureMemory.size,1);
 });
+
+test("a successful but incomplete movement does not advance the brain's multi-step plan",()=>{
+ const a=new AgentBrain({id:"waypoint-planner",team:"blue"});
+ const intent=a.decide({now:1,candidates:[{id:"plant-site",action:"move",goalId:"site",target:{x:50,z:50},plan:{id:"site-plan",steps:[{action:"move",target:{x:50,z:50}},{action:"plant",target:{x:50,z:50}}]},scores:{objective:.9,route:.8}}]});
+ a.recordOutcome(intent.intentId,{success:true,actualResult:{reached:false,progress:.4}},2);
+ assert.equal(a.activePlan.currentStep,0);
+});
