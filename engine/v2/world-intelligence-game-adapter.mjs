@@ -58,7 +58,7 @@ export class WorldIntelligenceGameAdapter {
       const damageTaken=Number.isFinite(pending.startHealth)&&Number.isFinite(bot.health)?Math.max(0,pending.startHealth-bot.health):0;
       const ammoSpent=Number.isFinite(pending.startAmmo)&&Number.isFinite(bot.ammo)?Math.max(0,pending.startAmmo-bot.ammo):0,ammoGained=Number.isFinite(pending.startAmmo)&&Number.isFinite(bot.ammo)?Math.max(0,bot.ammo-pending.startAmmo):0;
       let reward=null,reason="no-measurable-effect";
-      if(damageDealt>0){reward=clamp(.45+damageDealt/100,0,1);reason="measured-damage-dealt";}
+      if(damageDealt>0&&ammoSpent>0){reward=clamp(.45+damageDealt/100,0,1);reason="measured-damage-dealt";}
       else if(damageTaken>0&&progress<1){reward=-.65;reason="damage-taken-without-progress";}
       else if(pending.action==="reload"&&ammoGained>0){reward=.3;reason="measured-ammunition-recovery";}
       else if(progress>1){reward=clamp(.2+progress/12-damageTaken/100,0,.65);reason="measured-goal-progress";}
