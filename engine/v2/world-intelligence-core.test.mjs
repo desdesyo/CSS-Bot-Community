@@ -384,6 +384,8 @@ test("AgentBrain changes tactical judgement when isolated and critically vulnera
  const injured=injuredBrain.decide({now:2,candidates,cognitiveContext:{self:{position:{x:50,z:50},health:12,maxHealth:100,ammo:2,suppression:.7},bounds:{width:100,height:100}}});
  assert.equal(healthy.action,"engage");
  assert.equal(injured.action,"retreat");
+ assert.ok(injured.goalHypotheses.some(goal=>goal.goalKey==="intrinsic:survival"&&goal.source==="internal-state"));
+ assert.ok(injured.goalHypotheses.some(goal=>goal.goalKey==="intrinsic:resource-conservation"));
  assert.ok(injured.reasonCodes.includes("self-preservation-priority"));
  assert.ok(injured.reasonCodes.includes("low-ammunition-conservation"));
 });
