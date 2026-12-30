@@ -435,7 +435,7 @@ test("learned tactical mistakes transfer to a different mode and task with the s
  }
  const restored=new AgentBrain({id:"transfer-learner",team:"blue",learningState:learner.exportLearningState()});
  restored.ingestEvidence({evidenceId:"new-mode-threat",kind:"visual-contact",observerId:"transfer-learner",sourceId:"transfer-learner",observedAt:20,receivedAt:20,confidence:1,subjectId:"enemy-2",claim:"enemy-visible",position:{x:80,z:50}},20);
- const sameSituation=restored.decide({now:21,cognitiveContext:{self:{health:18,maxHealth:100,ammo:1,suppression:.8},allies:[],visibleThreatIds:["enemy-2"]},candidates:[
+ const sameSituation=restored.decide({now:21,cognitiveContext:{self:{health:18,maxHealth:100,ammo:1,suppression:.8},allies:[],visibleThreatIds:["enemy-2"],bounds:{width:300,height:200}},candidates:[
   {id:"a-advance",action:"advance",learningContext:{role:"anchor",task:"flank",mode:"skirmish"},scores:{objective:.8}},
   {id:"z-hold",action:"hold",learningContext:{role:"anchor",task:"flank",mode:"skirmish"},scores:{objective:.3}}
  ]});
