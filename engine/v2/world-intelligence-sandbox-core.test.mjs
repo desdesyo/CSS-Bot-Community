@@ -778,3 +778,36 @@ test("live sandbox agents hold a strategic objective and make steady progress in
  assert.equal(diagnostics.goalSwitches,0);
  assert.equal(diagnostics.goalSwitchRate,0);
 });
+
+
+test("a CT spotter reports a visibly captured objective and teammates independently initiate a retake",()=>{
+  const sim=new TacticalSandbox({seed:902,width:100,height:70,autoEvents:false,
+    agents:[
+      {id:"CT-spotter",team:"CT",role:"scout",position:{x:50,z:30},sightRadius:16,speed:4},
+      {id:"CT-support",team:"CT",role:"support",position:{x:88,z:60},sightRadius:8,speed:4},
+      {id:"T-occupier",team:"T",role:"anchor",position:{x:52,z:30},sightRadius:8,speed:0}
+    ],
+    objectives:[{id:"A",position:{x:50,z:30},ownerTeam:"T",captureTime:2}]});
+  const spotter=sim.agents.get("CT-spotter"),support=sim.agents.get("CT-support");
+  const visible=sim.observe();
+  assert.ok(sim.runtime.getAgent(spotter.id).belief("A","enemy-captured-objective"),
+    "the visible CT should recognize the enemy-held objective");
+  assert.equal(sim.runtime.getAgent(support.id).belief("A","enemy-captured-objective"),null,
+    "the distant teammate must not gain the information before the radio report arrives");
+  assert.equal(sim.candidates(support,visible.get(support.id)).some(c=>c.reasonCodes?.includes("retake-initiative")),false);
+  assert.ok(sim.events.some(e=>e.type==="team-objective-report-sent"&&e.data.senderId==="CT-spotter"));
+
+  sim.time=.25;
+  sim.observe();
+  assert.ok(sim.runtime.getAgent(support.id).belief("A","enemy-captured-objective"),
+    "the teammate should learn the capture after communication latency");
+  assert.ok(sim.events.some(e=>e.type==="team-report-received"&&e.data.recipientId==="CT-support"));
+  for(const agent of [spotter,support]) {
+    const report=sim.candidates(agent,[]);
+    const retake=report.find(c=>c.reasonCodes?.includes("retake-initiative"));
+    assert.ok(retake,"informed CT agents should form an active retake intent");
+    assert.equal(retake.goalId,"A");
+    assert.equal(retake.action,"team-move");
+    assert.deepEqual(retake.target,{x:50,z:30});
+  }
+});

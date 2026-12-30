@@ -326,6 +326,50 @@ export class TacticalSandbox {
       }
       visibleByAgent.set(observer.id,visible);
     }
+    // Objective ownership is authoritative world state, but enemy captures become
+    // actionable knowledge only when a teammate can visually confirm an enemy at the site.
+    for(const observer of this.agents.values()) {
+      if(!observer.alive)continue;
+      for(const objective of this.objectives) {
+        if(!objective.ownerTeam||objective.ownerTeam===observer.team)continue;
+        const visibleOccupier=[...this.agents.values()].find(enemy=>
+          enemy.alive&&enemy.team===objective.ownerTeam&&
+          distance(enemy.position,objective.position)<=objective.captureRadius*1.5&&
+          this.visible(observer,enemy)
+        );
+        if(!visibleOccupier)continue;
+        const brain=this.runtime.getAgent(observer.id);
+        if(brain.belief(objective.id,"enemy-captured-objective"))continue;
+        const evidence=createEvidenceRecord({
+          evidenceId:"objective-visual:"+(++this.evidenceSequence)+":"+observer.id,
+          kind:"objective-alert",observerId:observer.id,sourceId:observer.id,
+          observedAt:this.time,receivedAt:this.time,confidence:1,
+          claim:"enemy-captured-objective",subjectId:objective.id,position:objective.position,
+          tags:["visual-enemy-at-captured-objective"]
+        });
+        const accepted=this.runtime.ingest(observer.id,evidence,this.time);
+        if(!accepted.accepted)continue;
+        this.emit("enemy-objective-spotted",{observerId:observer.id,objectiveId:objective.id,enemyId:visibleOccupier.id,position:objective.position});
+        const shareKey="objective-visual:"+observer.id+":"+objective.id,last=this.lastShared.get(shareKey)??-Infinity;
+        if(this.time-last>=2) {
+          const recipients=[...this.agents.values()].filter(teammate=>
+            teammate.alive&&teammate.team===observer.team&&teammate.id!==observer.id
+          ).map(teammate=>teammate.id);
+          if(recipients.length) {
+            const sent=this.runtime.communication.send({
+              senderId:observer.id,recipientIds:recipients,sentAt:this.time,latencyMs:.25,ttlMs:30,
+              payload:{kind:"objective-alert",subjectId:objective.id,position:objective.position,
+                observedAt:this.time,confidence:.94,claim:"enemy-captured-objective",
+                tags:["teammate-visual-report","retake-initiative"]}
+            });
+            if(sent.accepted) {
+              this.lastShared.set(shareKey,this.time);
+              this.emit("team-objective-report-sent",{senderId:observer.id,objectiveId:objective.id,recipientIds:recipients});
+            }
+          }
+        }
+      }
+    }
     for(const message of this.runtime.communication.deliver(this.time)) {
       const payload=message.payload;
       const accepted=this.runtime.ingest(message.recipientId,{evidenceId:"relay:"+message.messageId+":"+message.recipientId,kind:payload.kind,observerId:message.recipientId,recipientId:message.recipientId,sourceId:message.senderId,observedAt:payload.observedAt,receivedAt:this.time,confidence:payload.confidence,claim:payload.claim,subjectId:payload.subjectId,position:payload.position,parentEvidenceId:message.originalMessageId,relayChain:[message.senderId],expiresAt:message.expiresAt,tags:payload.tags??[]},this.time);
@@ -391,7 +435,19 @@ export class TacticalSandbox {
     };
     const profile=profiles[agent.role]??profiles.rifle;
     const candidates=[{id:"hold",action:"hold",target:agent.position,scores:{survival:profile.survival,information:profile.information*.3,role:profile.role,commitment:.25},reasonCodes:["maintain-position","role:"+agent.role]}];
-    const objectives=this.objectives.filter(o=>o.ownerTeam!==agent.team).sort((a,b)=>distance(agent.position,a.position)-distance(agent.position,b.position));
+    const knownCapturedObjectives=brain.memory.recent(this.time,{kind:"objective-alert",minConfidence:.7})
+      .filter(e=>e.claim==="enemy-captured-objective"&&e.subjectId&&e.position)
+      .sort((a,b)=>b.receivedAt-a.receivedAt);
+    for(const report of knownCapturedObjectives) {
+      const captured=this.objectives.find(o=>o.id===report.subjectId);
+      if(!captured||captured.ownerTeam===agent.team)continue;
+      candidates.push({id:"retake-captured:"+captured.id,action:"team-move",goalId:captured.id,target:report.position,
+        plan:{id:"retake-objective:"+captured.id,steps:[{id:"move-to-captured-objective",action:"team-move",target:report.position},{id:"secure-captured-objective",action:"capture",target:report.position}]},
+        scores:{objective:1,threat:.8,information:1,route:1,role:profile.role,coordination:1,commitment:1},
+        reasonCodes:["enemy-objective-capture-reported","retake-initiative","objective:"+captured.id,"role:"+agent.role]});
+    }
+    const objectives=this.objectives.filter(o=>o.ownerTeam===null)
+      .sort((a,b)=>distance(agent.position,a.position)-distance(agent.position,b.position));
     const objective=objectives[0];
     if(objective)candidates.push({id:"capture:"+objective.id,action:"capture",goalId:objective.id,target:objective.position,plan:{id:"objective-control:"+objective.id,steps:[{id:"approach-control-point",action:"capture",target:objective.position},{id:"hold-control-point",action:"capture",target:objective.position}]},scores:{objective:profile.objective,route:profile.route,role:profile.role,coordination:profile.coordination,commitment:.65},reasonCodes:["capture-control-point","objective:"+objective.id,"role:"+agent.role]});
     if(sound&&!confirmedPlantSound&&(!nearest||!nearest.visible)&&this.time-sound.receivedAt<=10)candidates.push({id:"investigate-sound:"+sound.evidenceId,action:"investigate",goalId:"unknown-sound",target:sound.position,scores:{objective:.15,information:1,route:1,threat:.65,survival:.8,role:profile.role,coordination:.6,commitment:.75},reasonCodes:["sound-only-evidence","uncertain-source","investigate-last-known-sound"]});
