@@ -75,3 +75,9 @@ test("agent inspector exposes navigation progress diagnostics",()=>{
   assert.match(moduleScript,/navStuckTime/);
   assert.match(moduleScript,/navFailureCount/);
 });
+
+
+test("round panel exposes elected team commanders",()=>{
+  assert.match(moduleScript,/round\.leaders/);
+  assert.match(moduleScript,/Командиры/);
+});
