@@ -31,8 +31,11 @@ try{
  const navigation=await page.evaluate(()=>{const sim=window.__SOLO_TACTICAL_SANDBOX__,route=sim.findPath({x:20,z:16},{x:50,z:16});return{waypoints:route.length,detours:route.some(p=>p.z<8||p.z>25)};});
  if(navigation.waypoints<2||!navigation.detours)throw new Error("Obstacle-aware navigation did not produce a detour: "+JSON.stringify(navigation));
  const roundAcceptance=await page.evaluate(()=>{
-  const base=window.__SOLO_TACTICAL_SANDBOX__,sim=new base.constructor({seed:321,width:100,height:64,roundMode:"demolition",roundOptions:{bombTimer:30,plantDuration:2,defuseDuration:3},autoEvents:false,
-   agents:[{id:"T-carrier",team:"T",position:{x:10,z:10}},{id:"T-cover",team:"T",position:{x:12,z:12}},{id:"CT-defuser",team:"CT",position:{x:90,z:55}}],
+  const base=window.__SOLO_TACTICAL_SANDBOX__;
+  let hash=2166136261;for(const ch of "321:round:1")hash=Math.imul(hash^ch.charCodeAt(0),16777619);
+  const selected=(hash>>>0)&1?"B":"A",spawn=selected==="A"?{x:50,z:8}:{x:50,z:56};
+  const sim=new base.constructor({seed:321,width:100,height:64,roundMode:"demolition",roundOptions:{bombTimer:30,plantDuration:2,defuseDuration:3},autoEvents:false,
+   agents:[{id:"T-carrier",team:"T",position:{...spawn}},{id:"T-cover",team:"T",position:{x:spawn.x+5,z:spawn.z}},{id:"CT-defuser",team:"CT",position:{...spawn}}],
    objectives:[{id:"A",position:{x:50,z:8}},{id:"B",position:{x:50,z:56}}]});
   const site=sim.objectives.find(o=>o.id===sim.snapshot().round.siteId);
   const carrier=sim.snapshot().round.carrierId;
