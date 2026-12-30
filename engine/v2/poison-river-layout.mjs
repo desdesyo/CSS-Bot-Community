@@ -39,7 +39,7 @@ export const CROSSINGS=Object.freeze({
 export const LANDMARKS=Object.freeze({ruins:[397, 1227],residential:[665, 885],ridge:[[635, 1050],[988, 1304]]});
 /** Профиль преграды по 04.12: гора справа → снижение к ровному MID → спуск в ущелье слева. Высоты — выбор Claude. */
 export const RIVER=Object.freeze({bedHalfWidthM:4.6,rimHalfWidthM:5.6,gorgeRimHalfWidthM:9,bedY:-2.6,waterAboveBedM:1.9,gorgeDepthM:8,endX:40});
-export const HEIGHTS=Object.freeze({mountainM:48,mountainFromX:12,mountainFaceM:22});
+export const HEIGHTS=Object.freeze({mountainM:48,mountainFromX:12,mountainFaceM:48});
 /** Отметки площадок (прямые уточнения пользователя), MID = 0. */
 export const ELEVATIONS=Object.freeze({MID:0,T:-10,CT:10,A:10,B:-10});
 export const BOUNDS=Object.freeze({halfX:75,halfZ:150});
