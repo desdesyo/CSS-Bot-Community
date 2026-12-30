@@ -17,6 +17,8 @@ try{
   if(state.mapMode!=='poison-river'||state.mapStats?.mapId!=='poison-river-stage1')throw new Error('Published URL did not load the expected active Poison River map: '+JSON.stringify({mapMode:state.mapMode,mapId:state.mapStats?.mapId}));
   const stream=state.mapStats.sourceStream;
   if(!(stream?.source?.y>35&&stream?.outlet?.y>stream?.riverJoin?.y+20&&stream?.drop>20))throw new Error('Published game is missing the mountain source stream/waterfall: '+JSON.stringify(stream));
+  await page.locator('#start').click({timeout:30000});
+  await page.waitForFunction(()=>window.__SOLO_RUNTIME_AUDIT__?.()?.gameplay?.started===true,null,{timeout:30000});
   const view=await page.evaluate(()=>{
     const p=window.__SOLO_MAP_STATS__.sourceStream,target={x:(p.source.x+p.riverJoin.x)/2,y:(p.source.y+p.riverJoin.y)/2,z:(p.source.z+p.riverJoin.z)/2};
     const camera={x:p.source.x+15,y:p.source.y+18,z:p.source.z-32},dx=target.x-camera.x,dy=target.y-camera.y,dz=target.z-camera.z;
