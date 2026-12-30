@@ -107,7 +107,7 @@ export function mountainHeight(x,z){
   const gully=1-.12*Math.max(0,Math.sin(x*.47+2.3*valueNoise(x/6,z/6)))*Math.sin(Math.PI*q);
   return Math.max(0,crest*face*relief*gully);
 }
-const SOURCE_STREAM_START_X=tunnelX()-2.8;
+const SOURCE_STREAM_START_X=tunnelX()-3.8;
 const SOURCE_STREAM_END_X=RIVER.endX+.35;
 const SOURCE_STREAM_START_Z=3+5*Math.sin(SOURCE_STREAM_START_X/17)+4;
 const SOURCE_STREAM_END_Z=riverCentreZ(SOURCE_STREAM_END_X);
