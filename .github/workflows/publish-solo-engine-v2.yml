@@ -22,6 +22,15 @@ on:
       - "engine/v2/worldforge-stool-viewer.html"
       - "tools/worldforge-stool-viewer-smoke.mjs"
       - "engine/v2/worldforge-control-project.html"
+      - "engine/v2/world-intelligence-core.mjs"
+      - "engine/v2/world-intelligence-core.test.mjs"
+      - "engine/v2/world-intelligence-sandbox-core.mjs"
+      - "engine/v2/world-intelligence-sandbox-core.test.mjs"
+      - "engine/v2/world-intelligence-sandbox.html"
+      - "engine/v2/world-intelligence-sandbox-ui.test.mjs"
+      - "docs/WORLD_INTELLIGENCE_CORE.md"
+      - "docs/WORLD_INTELLIGENCE_SANDBOX.md"
+      - "tools/world-intelligence-sandbox-smoke.mjs"
       - "engine/v2/worldforge-bridge.mjs"
       - "tools/poison-river-workbench-smoke.mjs"
       - "tools/poison-river-browser-smoke.test.mjs"
@@ -54,7 +63,7 @@ jobs:
         with:
           node-version: 22
       - name: Poison River geometry, runtime handoff and regression tests
-        run: node --test engine/v2/poison-river-map.test.mjs engine/v2/poison-river-blueprint-contract.test.mjs engine/v2/worldforge-runtime-handoff.test.mjs tools/poison-river-browser-smoke.test.mjs
+        run: node --test engine/v2/poison-river-map.test.mjs engine/v2/poison-river-blueprint-contract.test.mjs engine/v2/worldforge-runtime-handoff.test.mjs tools/poison-river-browser-smoke.test.mjs engine/v2/world-intelligence-core.test.mjs engine/v2/world-intelligence-sandbox-core.test.mjs engine/v2/world-intelligence-sandbox-ui.test.mjs
       - name: Install browser for the Poison River visualizer only
         run: |
           npm install --no-save playwright
@@ -63,7 +72,7 @@ jobs:
         run: |
           python3 -m http.server 4173 --bind 127.0.0.1 >/tmp/poison-river-visualizer.log 2>&1 &
           for i in $(seq 1 30); do
-            curl -fsS http://127.0.0.1:4173/engine/v2/poison-river-workbench.html >/dev/null && curl -fsS http://127.0.0.1:4173/engine/v2/poison-river-blueprint-viewer.html >/dev/null && exit 0
+            curl -fsS http://127.0.0.1:4173/engine/v2/poison-river-workbench.html >/dev/null && curl -fsS http://127.0.0.1:4173/engine/v2/poison-river-blueprint-viewer.html >/dev/null && curl -fsS http://127.0.0.1:4173/engine/v2/world-intelligence-sandbox.html >/dev/null && exit 0
             sleep 1
           done
           cat /tmp/poison-river-visualizer.log
@@ -72,6 +81,10 @@ jobs:
         run: node tools/poison-river-workbench-smoke.mjs
       - name: Open and inspect the actual digitized Stage 1 blueprint
         run: node tools/poison-river-blueprint-viewer-smoke.mjs
+      - name: Exercise the tactical intelligence sandbox in Chromium
+        env:
+          SOLO_INTELLIGENCE_SANDBOX_URL: http://127.0.0.1:4173/engine/v2/world-intelligence-sandbox.html
+        run: node tools/world-intelligence-sandbox-smoke.mjs
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
         with:
@@ -93,6 +106,9 @@ jobs:
           test -s dist/engine/v2/poison-river-blueprint-viewer.html
           test -s dist/engine/v2/poison-river-stage1-author-geometry.mjs
           test -s dist/engine/v2/poison-river-worldforge.mjs
+          test -s dist/engine/v2/world-intelligence-core.mjs
+          test -s dist/engine/v2/world-intelligence-sandbox-core.mjs
+          test -s dist/engine/v2/world-intelligence-sandbox.html
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
@@ -164,6 +180,10 @@ jobs:
         env:
           SOLO_POISON_BLUEPRINT_URL: https://desdesyo.github.io/CSS-Bot-Community/engine/v2/poison-river-blueprint-viewer.html?release=${{ needs.build.outputs.release_sha }}
         run: node tools/poison-river-blueprint-viewer-smoke.mjs
+      - name: Verify the published tactical intelligence sandbox
+        env:
+          SOLO_INTELLIGENCE_SANDBOX_URL: https://desdesyo.github.io/CSS-Bot-Community/engine/v2/world-intelligence-sandbox.html?release=${{ needs.build.outputs.release_sha }}
+        run: node tools/world-intelligence-sandbox-smoke.mjs
       - name: Verify the published WorldForge natural control landscape
         env:
           SOLO_BASE_URL: https://desdesyo.github.io/CSS-Bot-Community
