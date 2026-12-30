@@ -51,8 +51,9 @@ try{
   const visual=sim.runtime.getAgent("CT-defuser").belief("bomb","bomb-planted-at-site");
   sim.step(.25);
   const assigned=sim.coordinator.get("CT-defuser")?.task==="defuser",started=sim.roundController.defuserId==="CT-defuser";
+  const decision=sim.runtime.getAgent("CT-defuser").lastDecision,position={...defender.position},known=sim.runtime.getAgent("CT-defuser").belief("bomb","bomb-planted-at-site"),defuseRadius=sim.roundController.config.defuseRadius;
   sim.advance(3.5,{stepSeconds:.25});
-  return{site:site.id,planted:planted.phase,remaining:planted.remaining,heardPlant,visual:Boolean(visual),assigned,started,final:sim.snapshot().round.phase,winner:sim.snapshot().round.winner};
+  return{site:site.id,planted:planted.phase,remaining:planted.remaining,heardPlant,visual:Boolean(visual),assigned,started,position,known,defuseRadius,decision,final:sim.snapshot().round.phase,winner:sim.snapshot().round.winner};
  });
  if(roundAcceptance.planted!=="planted"||!roundAcceptance.heardPlant||!roundAcceptance.visual||!roundAcceptance.assigned||!roundAcceptance.started||roundAcceptance.final!=="defused"||roundAcceptance.winner!=="CT")throw new Error("Autonomous plant/alert/defuse round failed: "+JSON.stringify(roundAcceptance));
  const fullRounds=await page.evaluate(()=>{
