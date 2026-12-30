@@ -63,6 +63,7 @@ export class TeamTacticalCoordinator {
     const team=String(contact.team??agents.find(a=>a.alive)?.team??"");
     const members=agents.filter(a=>a.alive&&a.team===team).sort((a,b)=>id(a.id).localeCompare(id(b.id)));
     if(!members.length)return this.snapshot();
+    if(!force&&this.contactId&&this.contactId!==id(contact.id)&&now<this.nextRefresh)return this.snapshot();
     if(force||this.contactId!==id(contact.id)||now>=this.nextRefresh) {
       this.contactId=id(contact.id);this.assignments.clear();
       const offsets=[[0,0],[1.1,-.35],[-1.2,.9],[1.45,1.05],[-1.5,-1.1]];
