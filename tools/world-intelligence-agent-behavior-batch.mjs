@@ -32,7 +32,8 @@ for(let seed=0;seed<metrics.seeds;seed++){
   sim.advance(36,{stepSeconds:.25});
   const events=sim.events,round=sim.roundController.snapshot();
   const count=type=>events.filter(e=>e.type===type).length;
-  if(count("plant-started")>1||count("bomb-planted")>1||count("defuse-started")>1)throw new Error("duplicate objective interaction at seed "+seed);
+  const plantStarts=count("plant-started"),plantCancels=count("plant-cancelled"),defuseStarts=count("defuse-started"),defuseCancels=count("defuse-cancelled");
+  if(plantStarts>plantCancels+1||count("bomb-planted")>1||defuseStarts>defuseCancels+1)throw new Error("overlapping or duplicate objective interaction at seed "+seed+": "+JSON.stringify({plantStarts,plantCancels,planted:count("bomb-planted"),defuseStarts,defuseCancels}));
   if(round.device&&round.device.siteId!==round.siteId)throw new Error("device site drift at seed "+seed);
   metrics.plantStarted+=count("plant-started");metrics.planted+=count("bomb-planted");
   metrics.defuseStarted+=count("defuse-started");metrics.defused+=count("bomb-defused");
