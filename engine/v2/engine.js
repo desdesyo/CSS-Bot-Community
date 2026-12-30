@@ -11,7 +11,7 @@ import { createSiteHoldRoute, getBotTacticalRole, getBotCombatPlan } from './bot
 import { chooseBotCoverPosition } from './bot-cover.mjs?v=20261201-cover-r1';
 import { selectSquadSuppressionTarget } from './bot-suppression.mjs?v=20261201-suppression-r1';
 import { loadHumanBotAssets, createHumanBot, animateHumanBot, stopHumanBot, classifyBotHitZone } from './human-bots.mjs?v=20261204-head-hitbox-r3';
-import { createWeaponViewmodel } from './weapon-viewmodel.mjs?v=20261202-mp5a3-r4-default-r1';
+import { createWeaponViewmodel } from './weapon-viewmodel.mjs?v=20261229-muzzle-flash-r1';
 import { createAudioEngine } from './audio/audio-engine.mjs?v=20261130-audio-echo-r3';
 import { SOLO_AUDIO_ASSETS } from './audio/audio-assets.mjs?v=solo-audio-release-r1';
 import { buildIssueLogAttachment } from './gameplay-log-session.mjs';
@@ -19,17 +19,23 @@ import { reportDateFolder, datedReportPath } from './report-storage.mjs';
 import { buildMapSnapshotGrid, validateMapSnapshotPoints, uploadReportFile } from './map-report-pipeline.mjs?v=20261128-reportfix1';
 import { buildWG2Map } from './wg2-map.mjs?v=wg2-city-backdrop-3d-20261129';
 import { buildWG2CityV3 } from './wg2-city-v3.mjs?v=wg2-city-v3-authored-blocks-r7';
+import { buildPoisonRiverStage1Map, getStage1Spawn, getStage1Objective, sampleStage1WalkHeight, isStage1Walkable, isStage1WaterAt, isStage1ChannelAt, isStage1TunnelAt, findStage1Route, getStage1JumpRoute, findStage1JumpPadAt, getStage1WaterProbe, getStage1BridgeRoute, getStage1TunnelRoute } from './poison-river-stage1-runtime.mjs?v=stage1-runtime-r2';
+import { createAK74Viewmodel } from './ak74-viewmodel.mjs?v=weapon-feel-r1';
+import { RELOAD_SECONDS } from './ak74-animation.mjs';
+import { createPlayerMotor } from './player-physics.mjs?v=weight-r1';
+import { addTracerStreak, spawnBulletMark } from './weapon-effects.mjs';
 import { buildPoisonRiverMap, samplePoisonRiverWalkHeight, POISON_RIVER_JUMP_PLATFORMS, findPoisonRiverJumpPadAt, POISON_RIVER_JUMP_LINKS, POISON_RIVER_SPEC, isPoisonRiverWalkableAt, isPoisonRiverChannelAt, isPoisonRiverWaterAt, isPoisonRiverTunnelAt, poisonRiverChannelToWorld, advancePoisonRiverExposure } from './poison-river-worldforge.mjs?v=worldforge-iteration-01-r53';
-const MAP_OPTIONS=['city-v3','stable-wg2','poison-river'];
+const MAP_OPTIONS=['city-v3','stable-wg2','poison-river','poison-river-stage1'];
 const requestedMap=new URLSearchParams(location.search).get('map');
 let storedMap=null;try{storedMap=localStorage.getItem('solo_selected_map_v1');}catch{}
 const MAP_SELECTION=MAP_OPTIONS.includes(requestedMap)?requestedMap:(MAP_OPTIONS.includes(storedMap)?storedMap:'city-v3');
 const CITY_V3_MODE=MAP_SELECTION==='city-v3';
-const POISON_RIVER_MODE=MAP_SELECTION==='poison-river';
+const POISON_RIVER_STAGE1_MODE=MAP_SELECTION==='poison-river-stage1';
+const POISON_RIVER_MODE=MAP_SELECTION==='poison-river'||POISON_RIVER_STAGE1_MODE;
 const MAP_EDIT_MODE=false; // Map authoring is a separate tool and is never part of the game runtime.
-const ACTIVE_BOMB_SITE=POISON_RIVER_MODE?{x:POISON_RIVER_SPEC.objectives.B.x,z:POISON_RIVER_SPEC.objectives.B.z}:BOMB_SITE;
+const ACTIVE_BOMB_SITE=POISON_RIVER_STAGE1_MODE?getStage1Objective('B'):POISON_RIVER_MODE?{x:POISON_RIVER_SPEC.objectives.B.x,z:POISON_RIVER_SPEC.objectives.B.z}:BOMB_SITE;
 const PR_JUMP_PADS=POISON_RIVER_JUMP_PLATFORMS.map(p=>[p.x,p.z]);
-let BOT_SYSTEM_ENABLED=(()=>{try{return localStorage.getItem('solo_bots_enabled_v1')!=='false'}catch{return true}})();
+let BOT_SYSTEM_ENABLED=POISON_RIVER_STAGE1_MODE?true:(()=>{try{return localStorage.getItem('solo_bots_enabled_v1')!=='false'}catch{return true}})();
 const BOT_VISUALS_ENABLED=true; // Bot characters are rendered when the player enables the bot mode.
 const audioEngine=createAudioEngine({config:{enabled:true,maxVoices:16,maxCacheBytes:8*1024*1024,categoryLimits:{weapon:6,movement:4,environment:2,combat:4},echoDelaySeconds:.115,echoFeedback:.20,echoWet:.17,echoCutoffHz:4600}});
 audioEngine.registerMany(SOLO_AUDIO_ASSETS);
@@ -49,7 +55,7 @@ async function initializeGameAudio(){
   }finally{gameAudioLoading=false;}
 }
 
-const RIFLE_MAG_SIZE=24,RIFLE_START_RESERVE=168;
+const RIFLE_MAG_SIZE=POISON_RIVER_STAGE1_MODE?30:24,RIFLE_START_RESERVE=POISON_RIVER_STAGE1_MODE?180:168;
 const state = { started:false, paused:false, playerTeam:'CT', hp:100, ammo:RIFLE_MAG_SIZE, reserve:RIFLE_START_RESERVE, fps:0, scale:mobile?1:1, frameSamples:[], lastP95:null, sampleAt:performance.now(), browserStalls:0, aiAccumulator:0, simTime:0, bots:[], keys:new Set(), joy:{x:0,y:0}, look:{x:0,y:0}, lastShot:0, lastHud:0, firing:false, reloading:false, playerDead:false, kills:0, roundTime:180, projectiles:[], weaponSlot:'rifle', weaponAmmo:{rifle:RIFLE_MAG_SIZE,pistol:12}, weaponReserve:{rifle:RIFLE_START_RESERVE,pistol:48}, lastMove:null, lastMoveWasBlocked:false, lastRenderMs:0, lastUpdateMs:0, aimTargetId:null, fireStick:{x:0,y:0}, gamepadMove:{x:0,y:0}, gamepadLook:{x:0,y:0}, gamepadButtons:[], gamepadIndex:null, gamepadId:null, gamepadFire:false, playerHitbox:null, spawnProtectedUntil:0, minimapAt:0, lookSensitivity:1, roundNumber:1, roundEnding:false, roundEndAt:0, spectatorBotId:null, poisonExposureSeconds:0, cameraMode:false, cameraFlyVertical:0 };
 const status = $('loadState'), startButton = $('start'), overlay = $('overlay');
 function mat(name, color, roughness=0.8, metallic=0) {
@@ -89,14 +95,14 @@ function publishBotAssetAudit(){
 }
 const MANUAL_CAMERA_STORAGE_KEY='solo_manual_camera_layout_'+MAP_SELECTION+'_v1';
 const LEGACY_MANUAL_CAMERA_STORAGE_KEY='solo_wg2_manual_camera_layout_v1';
-const ACTIVE_MAP_LABEL=POISON_RIVER_MODE?'Poison River':CITY_V3_MODE?'City V3':'Stable WG2';
+const ACTIVE_MAP_LABEL=POISON_RIVER_STAGE1_MODE?'Poison River · Claude Stage 1':POISON_RIVER_MODE?'Poison River':CITY_V3_MODE?'City V3':'Stable WG2';
 const manualCameraSlots=Array(30).fill(null);
 let selectedManualCameraId=1;
 
 let weaponGeometryRoot, rifleRoot, pistolRoot, knifeRoot, collisionBoxes=[], collisionIndex=null, navigationGrid=null, playerSpawn=getPlayerSpawn('CT'), projectileMaterial, metalSparkMaterial;
 const metalImpactSparks=[];
 function ensurePoisonRiverCrossingNavigation(){
- if(!POISON_RIVER_MODE||navigationGrid?.kind!=='solo-nav-grid-v1')return{applied:false};
+ if(!POISON_RIVER_MODE||POISON_RIVER_STAGE1_MODE||navigationGrid?.kind!=='solo-nav-grid-v1')return{applied:false};
  const openCorridor=(centerX,halfWidth,minZ,maxZ)=>{
   let opened=0;
   for(let ix=0;ix<navigationGrid.width;ix++){
@@ -243,13 +249,18 @@ function makeBot(id, team, x,z, waypoints) {
   const root=new BABYLON.TransformNode('bot-'+id,scene);root.metadata={...(root.metadata||{}),botId:id};
   const human=createHumanBot(BABYLON,scene,shadowGen,root,team,id,humanBotAssets,mobile||!BOT_VISUALS_ENABLED);
   human.body.metadata={...(human.body.metadata||{}),botId:id,botHitZone:'body'};human.head.metadata={...(human.head.metadata||{}),botId:id,botHitZone:'head'};
-  root.position.set(x,(POISON_RIVER_MODE?samplePoisonRiverWalkHeight(x,z):0)+human.floorOffset,z);
+  root.position.set(x,(POISON_RIVER_MODE?activeMapWalkHeight(x,z):0)+human.floorOffset,z);
   const weapons=createBotWeapon(root,id,team);
   configureBotVisuals(root.getChildMeshes(false),[human.body,human.head],BOT_VISUALS_ENABLED);
   state.bots.push({id,team,root,body:human.body,head:human.head,rig:human.rig,weapons,rifle:weapons.rifle,activeWeapon:'rifle',rightHand:human.rig.rightHand,ammo:30,reserve:90,pistolAmmo:12,pistolReserve:36,reloadUntil:0,meleeUntil:0,weaponKick:0,fireAt:0,deadAt:0,spawn:{x,z},floorOffset:human.floorOffset,faction:z<0?'T':'CT',role:getBotTacticalRole(z<0?'T':'CT',id),waypoints,baseWaypoints:waypoints.map(p=>p.slice()),index:0,speed:team==='enemy'?2.05:1.9,phase:id*.73,health:100,alive:true,navPath:[],navIndex:0,navGoal:null,repathAt:0,target:null,combatState:'patrol',combatStrafeAt:0,combatSide:id%2?1:-1,coverGoal:null,coverTarget:null,coverUntil:0,coverArrivedAt:0,nextCoverScanAt:0,lastThreatPosition:null,lastThreatAt:0,lastThreatId:null,suppressionThreatId:null,routeCompleted:false,jumpOffset:0,jumpVelocity:0,jumpBaseHeight:null,jumpTargetPad:null,stuckSince:0,lastProgressX:x,lastProgressZ:z,lastProgressAt:performance.now(),pathFailures:0});
   return root;
 }
 function buildBots() {
+  if(POISON_RIVER_STAGE1_MODE){
+    if(!humanBotAssets){state.bots.length=0;return;}
+    const enemyTeam='T',spawn=getStage1Spawn(enemyTeam),route=findStage1Route('T','CT',['bridge'])||[[spawn.x,spawn.z],[playerSpawn.x,playerSpawn.z]];
+    makeBot(1,'enemy',spawn.x,spawn.z,route);return;
+  }
   // In map-edit mode the roster is completely absent: no models, entities or AI.
   if(!BOT_SYSTEM_ENABLED){state.bots.length=0;return;}
   // The player takes the sixth landing slot; eleven AI soldiers fill the rest.
@@ -302,7 +313,7 @@ function updateBotModeMenu(){
  on?.classList.toggle('selected',BOT_SYSTEM_ENABLED);on?.setAttribute('aria-pressed',String(BOT_SYSTEM_ENABLED));
  off?.classList.toggle('selected',!BOT_SYSTEM_ENABLED);off?.setAttribute('aria-pressed',String(!BOT_SYSTEM_ENABLED));
  const hint=$('modeHint'),round=$('round'),timer=$('timer'),hudRound=$('hudRound'),hudTimer=$('hudV3Timer'),load=$('loadState');
- const locked=state.started||state.paused||state.playerDead;
+ const locked=state.started||state.paused||state.playerDead||POISON_RIVER_STAGE1_MODE;
  if(on)on.disabled=locked;if(off)off.disabled=locked;
  if(hint&&!MAP_EDIT_MODE)hint.textContent=BOT_SYSTEM_ENABLED?'БОТЫ ВКЛЮЧЕНЫ · '+state.bots.length+' БОЙЦОВ В МАТЧЕ':'БОТЫ ОТКЛЮЧЕНЫ · СВОБОДНЫЙ ОСМОТР';
  if(load&&!state.paused&&$('overlay')?.dataset.engineState==='ready')load.textContent=MAP_EDIT_MODE?'РЕДАКТОР КАРТЫ':(BOT_SYSTEM_ENABLED?'БОТЫ ВКЛЮЧЕНЫ · '+state.bots.length+' БОЙЦОВ':'БОТЫ ОТКЛЮЧЕНЫ');
@@ -310,7 +321,7 @@ function updateBotModeMenu(){
  if(hudTimer)hudTimer.textContent=BOT_SYSTEM_ENABLED?(timer?.textContent||'00:00'):'БОТЫ ОТКЛЮЧЕНЫ';
 }
 async function setBotMode(enabled){
- if(state.started||state.paused||state.playerDead||MAP_EDIT_MODE)return false;
+ if(state.started||state.paused||state.playerDead||MAP_EDIT_MODE||POISON_RIVER_STAGE1_MODE)return false;
  const next=!!enabled;
  if(next===BOT_SYSTEM_ENABLED&&(!next||state.bots.length)){updateBotModeMenu();return true;}
  const controls=[$('botsOn'),$('botsOff')].filter(Boolean),start=$('start');
@@ -347,12 +358,20 @@ async function setBotMode(enabled){
   controls.forEach(button=>button.disabled=false);if(start)start.disabled=false;
  }
 }
-let weaponRoot, muzzleFlash, weaponViewmodel;
+let weaponRoot, muzzleFlash, weaponViewmodel, ak74Viewmodel=null, stowedWeaponRoot=null;
+// Stage 1: автомат показывает отдельный вид с руками; пистолет и нож остаются в старом.
+function syncStage1Weapon(){
+  if(!ak74Viewmodel)return;
+  const rifle=state.weaponSlot==='rifle',parent=rifle?stowedWeaponRoot:camera;
+  if(weaponRoot.parent!==parent)weaponRoot.parent=parent;
+  const shown=rifle&&weaponRoot.isEnabled(false);
+  if(ak74Viewmodel.root.isEnabled(false)!==shown)ak74Viewmodel.setEnabled(shown);
+}
 function buildPlayerWeapon(){
   weaponViewmodel=createWeaponViewmodel(BABYLON,scene,camera,mobile);
   weaponRoot=weaponViewmodel.root;
   muzzleFlash=weaponViewmodel.muzzleFlash;
-  rifleRoot=weaponViewmodel.rifle;
+  if(POISON_RIVER_STAGE1_MODE){ak74Viewmodel=createAK74Viewmodel(BABYLON,scene,camera);muzzleFlash=ak74Viewmodel.muzzle;rifleRoot=ak74Viewmodel.root;stowedWeaponRoot=new BABYLON.TransformNode('stowed-weapon-root',scene);stowedWeaponRoot.setEnabled(false);syncStage1Weapon();}else rifleRoot=weaponViewmodel.rifle;
   pistolRoot=weaponViewmodel.pistol;
   knifeRoot=weaponViewmodel.knife;
   const oldWeaponBar=$('weaponBar');
@@ -368,12 +387,12 @@ function selectWeapon(slot,source='unknown'){
     button.classList.toggle('selected',active);
     button.setAttribute('aria-pressed',String(active));
   }
-  const labels={rifle:'MP5 · ВИНТОВКА',pistol:'9 ММ · ПИСТОЛЕТ',knife:'БОЕВОЙ НОЖ'};
+  const labels={rifle:POISON_RIVER_STAGE1_MODE?'AK-74 · 5.45×39':'MP5 · ВИНТОВКА',pistol:'9 ММ · ПИСТОЛЕТ',knife:'БОЕВОЙ НОЖ'};
   const choice=$('weaponChoiceLabel');if(choice)choice.textContent=labels[slot];
   $('ammo').textContent=slot==='knife'?'MELEE':state.weaponAmmo[slot]+' / '+state.weaponReserve[slot];
   for(const button of document.querySelectorAll('#weaponBar [data-weapon]')){const active=button.dataset.weapon===slot;button.classList.toggle('selected',active);button.setAttribute('aria-pressed',String(active));}
-  $('weaponName').textContent=slot==='rifle'?'MP5A3 · 9×19':slot==='pistol'?'9MM PISTOL':'COMBAT KNIFE';
-  try{weaponViewmodel?.select(slot);rifleRoot?.setEnabled(slot==='rifle');pistolRoot?.setEnabled(slot==='pistol');knifeRoot?.setEnabled(slot==='knife');}
+  $('weaponName').textContent=slot==='rifle'?(POISON_RIVER_STAGE1_MODE?'AK-74 · 5.45×39':'MP5A3 · 9×19'):slot==='pistol'?'9MM PISTOL':'COMBAT KNIFE';
+  try{weaponViewmodel?.select(slot);rifleRoot?.setEnabled(slot==='rifle');pistolRoot?.setEnabled(slot==='pistol');knifeRoot?.setEnabled(slot==='knife');syncStage1Weapon();}
   catch(error){gameLogEvent('weapon-viewmodel-error',{slot,message:String(error?.message||error)});console.error('Weapon viewmodel switch failed',error);}
   gameLogEvent('weapon-select',{from:previous,to:slot,source,changed:previous!==slot,confirmed:state.weaponSlot===slot});
   return true;
@@ -414,13 +433,21 @@ function createBotWeapon(root,id,team){
   return {rifle,pistol,knife};
 }
 function getSelectedMapSpawn(team) {
-  if(POISON_RIVER_MODE){const anchor=POISON_RIVER_SPEC.spawnAnchors[team];const x=anchor.x,z=anchor.z;return{x,z,y:samplePoisonRiverWalkHeight(x,z)};}
+  if(POISON_RIVER_STAGE1_MODE)return getStage1Spawn(team);
+  if(POISON_RIVER_MODE){const anchor=POISON_RIVER_SPEC.spawnAnchors[team];const x=anchor.x,z=anchor.z;return{x,z,y:activeMapWalkHeight(x,z)};}
   return {...getPlayerSpawn(team),y:0};
 }
-function activeMapWalkable(x,z){return !POISON_RIVER_MODE||isPoisonRiverWalkableAt(x,z)}
-function jumpPadAt(x,z){return POISON_RIVER_MODE?findPoisonRiverJumpPadAt(x,z): -1;}
+function activeMapWalkable(x,z){return !POISON_RIVER_MODE||(POISON_RIVER_STAGE1_MODE?isStage1Walkable(x,z):isPoisonRiverWalkableAt(x,z))}
+function activeMapJumpPlatforms(){return POISON_RIVER_STAGE1_MODE?getStage1JumpRoute().platforms:POISON_RIVER_JUMP_PLATFORMS;}
+function activeMapJumpLinks(){return POISON_RIVER_STAGE1_MODE?getStage1JumpRoute().links:POISON_RIVER_JUMP_LINKS;}
+function jumpPadAt(x,z){return POISON_RIVER_STAGE1_MODE?findStage1JumpPadAt(x,z):POISON_RIVER_MODE?findPoisonRiverJumpPadAt(x,z): -1;}
+function activeMapWalkHeight(x,z){return POISON_RIVER_STAGE1_MODE?sampleStage1WalkHeight(x,z):samplePoisonRiverWalkHeight(x,z);}
+function activeMapWaterAt(x,z,footY){return POISON_RIVER_STAGE1_MODE?isStage1WaterAt(x,z,footY):isPoisonRiverWaterAt(x,z,footY);}
+function activeMapChannelAt(x,z){return POISON_RIVER_STAGE1_MODE?isStage1ChannelAt(x,z):isPoisonRiverChannelAt(x,z);}
+function activeMapTunnelAt(x,z){return POISON_RIVER_STAGE1_MODE?isStage1TunnelAt(x,z):isPoisonRiverTunnelAt(x,z);}
+
 function setPlayerTeam(team) {
-  if(state.started || (team!=='CT' && team!=='T')) return;
+  if(state.started || (team!=='CT' && team!=='T') || (POISON_RIVER_STAGE1_MODE && team!=='CT')) return;
   state.playerTeam=team;
   playerSpawn=getSelectedMapSpawn(team);
   for(const bot of state.bots) bot.root.dispose();
@@ -430,6 +457,7 @@ function setPlayerTeam(team) {
   $('selectCT').classList.toggle('selected',team==='CT');
   $('selectT').classList.toggle('selected',team==='T');
 }
+if(POISON_RIVER_STAGE1_MODE){const tButton=$('selectT');if(tButton){tButton.disabled=true;tButton.setAttribute('aria-disabled','true');tButton.title='Poison River Stage 1: игрок всегда за CT';}}
 function hasBotLineOfSight(origin,target){
   const minX=Math.min(origin.x,target.x),maxX=Math.max(origin.x,target.x),minZ=Math.min(origin.z,target.z),maxZ=Math.max(origin.z,target.z);
   const blockers=queryCollisionSpatialIndex(collisionIndex,minX-.08,maxX+.08,minZ-.08,maxZ+.08);
@@ -638,8 +666,8 @@ function updateBotMotion(dt) {
     if(goal){
       const dx=goal.x-bot.root.position.x,dz=goal.z-bot.root.position.z,dist=Math.hypot(dx,dz);
       const targetPad=jumpPadAt(goal.x,goal.z),currentPad=jumpPadAt(bot.root.position.x,bot.root.position.z);
-      if(POISON_RIVER_MODE&&bot.jumpOffset<=0&&(targetPad>=0||currentPad>=0)&&targetPad!==currentPad&&dist<8.2){bot.jumpOffset=.001;bot.jumpVelocity=9.5;bot.jumpBaseHeight=samplePoisonRiverWalkHeight(bot.root.position.x,bot.root.position.z);bot.jumpTargetPad=targetPad;gameLogEvent('bot-jump-start',{botId:bot.id,targetPad,x:+bot.root.position.x.toFixed(2),z:+bot.root.position.z.toFixed(2)});}
-      if(bot.jumpOffset>0){bot.jumpVelocity-=26*dt;bot.jumpOffset=Math.max(0,bot.jumpOffset+bot.jumpVelocity*dt);if(bot.jumpOffset===0){const targetPad=bot.jumpTargetPad;let landedPad=jumpPadAt(bot.root.position.x,bot.root.position.z),snapped=false;if(POISON_RIVER_MODE&&targetPad>=0&&landedPad!==targetPad){const pad=POISON_RIVER_JUMP_PLATFORMS[targetPad],miss=pad?Math.hypot(pad.x-bot.root.position.x,pad.z-bot.root.position.z):Infinity;if(pad&&miss<=2.8){bot.root.position.x=pad.x;bot.root.position.z=pad.z;landedPad=targetPad;snapped=true;}}if(bot.jumpTestActive&&(targetPad<0||landedPad===targetPad))bot.jumpTestLandings=(bot.jumpTestLandings||0)+1;gameLogEvent('bot-jump-land',{botId:bot.id,targetPad,landedPad,snapped,x:+bot.root.position.x.toFixed(2),z:+bot.root.position.z.toFixed(2)});bot.jumpBaseHeight=null;bot.jumpTargetPad=null;}}
+      if(POISON_RIVER_MODE&&bot.jumpOffset<=0&&(targetPad>=0||currentPad>=0)&&targetPad!==currentPad&&dist<8.2){bot.jumpOffset=.001;bot.jumpVelocity=POISON_RIVER_STAGE1_MODE?12.5:9.5;bot.jumpBaseHeight=activeMapWalkHeight(bot.root.position.x,bot.root.position.z);bot.jumpTargetPad=targetPad;gameLogEvent('bot-jump-start',{botId:bot.id,targetPad,x:+bot.root.position.x.toFixed(2),z:+bot.root.position.z.toFixed(2)});}
+      if(bot.jumpOffset>0){bot.jumpVelocity-=26*dt;bot.jumpOffset=Math.max(0,bot.jumpOffset+bot.jumpVelocity*dt);if(bot.jumpOffset===0){const targetPad=bot.jumpTargetPad;let landedPad=jumpPadAt(bot.root.position.x,bot.root.position.z),snapped=false;if(POISON_RIVER_MODE&&targetPad>=0&&landedPad!==targetPad){const pad=activeMapJumpPlatforms()[targetPad],miss=pad?Math.hypot(pad.x-bot.root.position.x,pad.z-bot.root.position.z):Infinity;if(pad&&miss<=2.8){bot.root.position.x=pad.x;bot.root.position.z=pad.z;landedPad=targetPad;snapped=true;}}if(bot.jumpTestActive&&(targetPad<0||landedPad===targetPad))bot.jumpTestLandings=(bot.jumpTestLandings||0)+1;gameLogEvent('bot-jump-land',{botId:bot.id,targetPad,landedPad,snapped,x:+bot.root.position.x.toFixed(2),z:+bot.root.position.z.toFixed(2)});bot.jumpBaseHeight=null;bot.jumpTargetPad=null;}}
       const next=moveToward({x:bot.root.position.x,z:bot.root.position.z},goal,bot.jumpOffset>0?5.4:(bot.combatState==='patrol'?bot.speed:bot.speed*1.12),dt);
       // Spread soldiers across distinct authored lanes and apply gentle local separation
       // so teammates do not occupy the same waypoint or oscillate against one another.
@@ -661,7 +689,7 @@ function updateBotMotion(dt) {
       const moveZ=baseMoveZ+(avoidZ/Math.max(.001,avoidLength))*steer;
       // Try the separation steer first, then retry the clean route step if the
       // avoidance vector would push a soldier into a wall or doorway frame.
-      const botFloor=POISON_RIVER_MODE?(bot.jumpOffset>0?(bot.jumpBaseHeight??samplePoisonRiverWalkHeight(startX,startZ)):samplePoisonRiverWalkHeight(startX,startZ)):0;
+      const botFloor=POISON_RIVER_MODE?(bot.jumpOffset>0?(bot.jumpBaseHeight??activeMapWalkHeight(startX,startZ)):activeMapWalkHeight(startX,startZ)):0;
       let resolved=POISON_RIVER_MODE?(bot.jumpOffset>0?{x:next.x,z:next.z,blockedX:false,blockedZ:false}:moveWithAabbCollisions({x:startX,y:botFloor+1.72,z:startZ},{x:moveX,z:moveZ},collisionBoxes,.38,1.72,.07,collisionIndex)):moveWithAabbCollisions({x:startX,y:1.72,z:startZ},{x:moveX,z:moveZ},collisionBoxes,.38,1.72,.07,collisionIndex);
       if(POISON_RIVER_MODE&&bot.jumpOffset<=0&&!activeMapWalkable(resolved.x,resolved.z)){resolved.x=startX;resolved.z=startZ;resolved.blockedX=true;resolved.blockedZ=true;}
       if((resolved.blockedX||resolved.blockedZ)&&avoidLength>.001){
@@ -671,14 +699,14 @@ function updateBotMotion(dt) {
         if(directDistance>steeredDistance+1e-4)resolved=direct;
       }
       // The authored right mountain tunnel is a clear, straight corridor. Keep bots on its center lane instead of snagging on decorative portal frames.
-      if(POISON_RIVER_MODE&&isPoisonRiverTunnelAt(startX,startZ)&&isPoisonRiverTunnelAt(next.x,next.z)){resolved={x:next.x,z:next.z,blockedX:false,blockedZ:false,blockedBy:[]};}
+      if(POISON_RIVER_MODE&&activeMapTunnelAt(startX,startZ)&&activeMapTunnelAt(next.x,next.z)){resolved={x:next.x,z:next.z,blockedX:false,blockedZ:false,blockedBy:[]};}
       // The authored timber bridge is a clear, straight deck. Keep actors on its narrow center lane rather than letting deck/beam AABBs snag movement.
-      const bridgeBypassApplied=POISON_RIVER_MODE&&Math.abs(startX+58)<=2.4&&Math.abs(startZ)<=35&&Math.abs(next.x+58)<=2.4&&Math.abs(next.z)<=35;if(bridgeBypassApplied){resolved={x:next.x,z:next.z,blockedX:false,blockedZ:false,blockedBy:[]};}
+      const bridgeBypassApplied=POISON_RIVER_MODE&&(POISON_RIVER_STAGE1_MODE?Math.abs(startX+48)<=2.4&&Math.abs(startZ)<=12&&Math.abs(next.x+48)<=2.4&&Math.abs(next.z)<=12:Math.abs(startX+58)<=2.4&&Math.abs(startZ)<=35&&Math.abs(next.x+58)<=2.4&&Math.abs(next.z)<=35);if(bridgeBypassApplied){resolved={x:next.x,z:next.z,blockedX:false,blockedZ:false,blockedBy:[]};}
       if(POISON_RIVER_MODE&&bot.jumpOffset<=0&&!activeMapWalkable(resolved.x,resolved.z)){resolved.x=startX;resolved.z=startZ;resolved.blockedX=true;resolved.blockedZ=true;}
       bot.lastMoveAudit={startX,startZ,nextX:Number.isFinite(next?.x)?next.x:null,nextZ:Number.isFinite(next?.z)?next.z:null,moveX,moveZ,resolvedX:resolved.x,resolvedZ:resolved.z,blockedX:!!resolved.blockedX,blockedZ:!!resolved.blockedZ,blockedBy:resolved.blockedBy||[],walkable:POISON_RIVER_MODE?activeMapWalkable(resolved.x,resolved.z):true,bridgeBypassApplied};if(!bot.lastMoveAudit.walkable||bot.lastMoveAudit.blockedX||bot.lastMoveAudit.blockedZ)bot.lastBlockedMoveAudit=bot.lastMoveAudit;const actualMove=Math.hypot(resolved.x-startX,resolved.z-startZ);if(actualMove<.02&&Math.hypot(moveX,moveZ)>.02)bot.lastNoProgressMoveAudit={...bot.lastMoveAudit,actualMove};
       bot.root.position.x=resolved.x;bot.root.position.z=resolved.z;
       if(POISON_RIVER_MODE&&bot.jumpOffset>0&&bot.jumpVelocity<0&&bot.jumpTargetPad>=0&&jumpPadAt(resolved.x,resolved.z)===bot.jumpTargetPad){bot.jumpOffset=0;bot.jumpVelocity=0;bot.jumpBaseHeight=null;if(bot.jumpTestActive)bot.jumpTestLandings=(bot.jumpTestLandings||0)+1;gameLogEvent('bot-jump-land',{botId:bot.id,pad:bot.jumpTargetPad,x:+resolved.x.toFixed(2),z:+resolved.z.toFixed(2),platformSnap:true});bot.jumpTargetPad=null;}
-      if(POISON_RIVER_MODE)bot.root.position.y=(bot.jumpOffset>0?bot.jumpBaseHeight:samplePoisonRiverWalkHeight(resolved.x,resolved.z))+(bot.floorOffset||0)+bot.jumpOffset;
+      if(POISON_RIVER_MODE)bot.root.position.y=(bot.jumpOffset>0?bot.jumpBaseHeight:activeMapWalkHeight(resolved.x,resolved.z))+(bot.floorOffset||0)+bot.jumpOffset;
       if((resolved.blockedX||resolved.blockedZ)&&dist>.8&&bot.jumpOffset<=0){
         if(!bot.blockedLogged)gameLogEvent('bot-path-blocked',{id:bot.id,team:bot.team,position:{x:+bot.root.position.x.toFixed(2),z:+bot.root.position.z.toFixed(2)},goal,blockedX:resolved.blockedX,blockedZ:resolved.blockedZ});
         bot.blockedLogged=true;bot.navPath=[];bot.navGoal=null;bot.repathAt=0;bot.pathFailures=(bot.pathFailures||0)+1;
@@ -698,7 +726,7 @@ function updateBotMotion(dt) {
     }else animateHumanBot(bot.rig,false,false);
       if(POISON_RIVER_MODE){
         const footY=bot.root.position.y-(bot.floorOffset||0)-bot.jumpOffset;
-        if(isPoisonRiverWaterAt(bot.root.position.x,bot.root.position.z,footY)){
+        if(activeMapWaterAt(bot.root.position.x,bot.root.position.z,footY)){
           const exposure=advancePoisonRiverExposure(bot.poisonExposureSeconds||0,dt);bot.poisonExposureSeconds=exposure.elapsedSeconds;
           if(exposure.damage>0){const previousHp=bot.health;damageBot(bot,exposure.damage,false);gameLogEvent('bot-toxic-water-damage',{id:bot.id,damage:exposure.damage,ticks:exposure.ticks,exposureSeconds:+bot.poisonExposureSeconds.toFixed(2),previousHp,remainingHp:bot.health});}
         }else bot.poisonExposureSeconds=0;
@@ -744,7 +772,8 @@ function spawnProjectile(origin,direction,ownerTeam,speed,ownerId=null,damage=34
     mesh.rotationQuaternion=BABYLON.Quaternion.RotationAxis(axis,Math.acos(BABYLON.Scalar.Clamp(BABYLON.Vector3.Dot(BABYLON.Axis.Y,dir),-1,1)));
   }else if(dir.y<0)mesh.rotation.x=Math.PI;
   mesh.material=projectileMaterial;mesh.position.copyFrom(origin);mesh.isPickable=false;
-  state.projectiles.push({mesh,velocity:dir.scale(speed),life:1.7,ownerTeam,ownerId,damage,gravity:ownerId==='player'?0:(speed<60?1.35:9.81)});
+  const streak=addTracerStreak(BABYLON,scene,mesh);
+  state.projectiles.push({mesh,streak,velocity:dir.scale(speed),life:1.7,ownerTeam,ownerId,damage,gravity:ownerId==='player'?0:(speed<60?1.35:9.81)});
 }
 function isMetalImpactSurface(mesh){
   if(!mesh)return false;
@@ -808,7 +837,7 @@ function resolvePlayerHitscan(slot) {
   const hit=scene.pickWithRay(ray,m=>{
     if(!m||!m.isEnabled()||!m.isPickable)return false;
     const n=m.name.toLowerCase();
-    return !!findBotForHitMesh(m)||n.startsWith('body-')||n.startsWith('head-')||n.includes('wall')||n.includes('crate')||n.includes('cover')||n.includes('barrier')||n.includes('beam')||n==='ground';
+    return !!findBotForHitMesh(m)||n.startsWith('body-')||n.startsWith('head-')||n.includes('wall')||n.includes('crate')||n.includes('cover')||n.includes('barrier')||n.includes('beam')||n==='ground'||m.metadata?.soloProjectileBlocker===true;
   });
   if(!hit?.hit||!hit.pickedMesh){
     gameLogEvent('shot-miss',{slot,range:120});
@@ -816,6 +845,7 @@ function resolvePlayerHitscan(slot) {
   }
   const mesh=hit.pickedMesh;
   const bot=findBotForHitMesh(mesh);
+  if(!bot)spawnBulletMark(BABYLON,scene,hit.pickedPoint,hit.getNormal?.(true));
   if(bot?.alive&&bot.team==='enemy'){
     const headshot=isBotHeadHit(mesh,bot);
     const damage=headshot?100:34;
@@ -827,7 +857,7 @@ function resolvePlayerHitscan(slot) {
 }
 function updateBulletPhysics(dt) {
   for(let i=state.projectiles.length-1;i>=0;i--) {
-    const p=state.projectiles[i];p.life-=dt;p.velocity.y-=(p.gravity??9.81)*dt;
+    const p=state.projectiles[i];p.life-=dt;if(p.life<1.66)p.streak?.setEnabled(true);p.velocity.y-=(p.gravity??9.81)*dt;
     const from=p.mesh.position.clone(),to=from.add(p.velocity.scale(dt)),segment=to.subtract(p.mesh.position),distance=segment.length();
     let hit=null;
     if(distance>.0001){
@@ -835,7 +865,7 @@ function updateBulletPhysics(dt) {
       hit=scene.pickWithRay(ray,m=>{
         if(!m||!m.isEnabled()||!m.isPickable)return false;
         const n=m.name.toLowerCase();
-        const targetBot=findBotForHitMesh(m);if(targetBot&&String(targetBot.id)===String(p.ownerId))return false;return !!targetBot||n==='player-hitbox'||n.includes('wall')||n.includes('crate')||n.includes('cover')||n.includes('barrier')||n.includes('beam')||n==='ground';
+        const targetBot=findBotForHitMesh(m);if(targetBot&&String(targetBot.id)===String(p.ownerId))return false;return !!targetBot||n==='player-hitbox'||n.includes('wall')||n.includes('crate')||n.includes('cover')||n.includes('barrier')||n.includes('beam')||n==='ground'||m.metadata?.soloProjectileBlocker===true;
       });
     }
     if(hit?.hit&&hit.pickedMesh){
@@ -876,12 +906,13 @@ function fire() {
   if(gameAudioReady){audioEngine.play(slot==='rifle'?'rifle-shot':'pistol-shot');window.__SOLO_AUDIO_DIAGNOSTICS__=audioEngine.getDiagnostics();}
   gameLogEvent('shot-fired',{source:state.fireInputSource||'loop',slot,ammo:state.weaponAmmo[slot],yaw:+camera.rotation.y.toFixed(3),pitch:+camera.rotation.x.toFixed(3)});
   const ray=camera.getForwardRay(1);
-  const muzzleNode=slot==='rifle'?weaponViewmodel?.muzzleFlash:weaponViewmodel?.pistolFlash;
+  const muzzleNode=slot==='rifle'?(ak74Viewmodel?.muzzle||weaponViewmodel?.muzzleFlash):weaponViewmodel?.pistolFlash;
   const origin=muzzleNode?.getAbsolutePosition().clone()||camera.position.add(ray.direction.scale(.7));
   resolvePlayerHitscan(slot);
   // Tracer only: damage is applied once by the center-screen hitscan above.
   spawnProjectile(origin,ray.direction,'ally',slot==='rifle'?125:105,'player',0);
   weaponViewmodel?.fire();
+  if(ak74Viewmodel&&slot==='rifle'){ak74Viewmodel.fire();camera.rotation.x=Math.max(-1.45,camera.rotation.x-.0065);camera.rotation.y+=(Math.random()-.5)*.004;}
   $('ammo').textContent=state.weaponAmmo[slot]+' / '+state.weaponReserve[slot];
 }
 function resolvePlayerMeleeImpact(){
@@ -898,13 +929,14 @@ function reload(){
   if(MAP_EDIT_MODE)return;
   const slot=state.weaponSlot,max=slot==='rifle'?RIFLE_MAG_SIZE:12;
   if(!state.started||state.reloading||slot==='knife'||state.weaponAmmo[slot]===max||state.weaponReserve[slot]===0||state.playerDead)return;
-  state.reloading=true;weaponViewmodel?.beginReload(1.25);$('reload').disabled=true;$('reload').textContent='RELOADING…';
+  const longReload=ak74Viewmodel&&slot==='rifle',empty=state.weaponAmmo[slot]===0,seconds=longReload?RELOAD_SECONDS[empty?'empty':'tactical']:1.25;
+  state.reloading=true;weaponViewmodel?.beginReload(seconds);if(longReload)ak74Viewmodel.beginReload(seconds,empty);$('reload').disabled=true;$('reload').textContent='RELOADING…';
   window.setTimeout(()=>{
-    if(!state.started){state.reloading=false;weaponViewmodel?.completeReload();$('reload').disabled=false;$('reload').textContent='RELOAD · R';return;}
+    if(!state.started){state.reloading=false;weaponViewmodel?.completeReload();ak74Viewmodel?.completeReload();$('reload').disabled=false;$('reload').textContent='RELOAD · R';return;}
     const max=slot==='rifle'?RIFLE_MAG_SIZE:12,n=Math.min(max-state.weaponAmmo[slot],state.weaponReserve[slot]);
-    state.weaponAmmo[slot]+=n;state.weaponReserve[slot]-=n;state.reloading=false;weaponViewmodel?.completeReload();
+    state.weaponAmmo[slot]+=n;state.weaponReserve[slot]-=n;state.reloading=false;weaponViewmodel?.completeReload();ak74Viewmodel?.completeReload();
     $('ammo').textContent=state.weaponAmmo[slot]+' / '+state.weaponReserve[slot];$('reload').disabled=false;$('reload').textContent='RELOAD · R';
-  },1250);
+  },seconds*1000);
 }
 
 const CONTROL_LAYOUT_KEY='solo_control_layout_v1';
@@ -1285,7 +1317,7 @@ function drawMinimap(){
     ctx.fillRect(x,y,w,h);
   }
   const site=ACTIVE_BOMB_SITE;
-  if(POISON_RIVER_MODE){const a=POISON_RIVER_SPEC.objectives.A;ctx.strokeStyle='#d9c36e';ctx.lineWidth=1.4;ctx.strokeRect(px(a.x-7),py(a.z-7),14*scale,14*scale);ctx.fillStyle='#d9c36e';ctx.fillRect(px(a.x-1.8),py(a.z-1.8),3.6*scale,3.6*scale);}
+  if(POISON_RIVER_MODE){const a=POISON_RIVER_STAGE1_MODE?getStage1Objective('A'):POISON_RIVER_SPEC.objectives.A;ctx.strokeStyle='#d9c36e';ctx.lineWidth=1.4;ctx.strokeRect(px(a.x-7),py(a.z-7),14*scale,14*scale);ctx.fillStyle='#d9c36e';ctx.fillRect(px(a.x-1.8),py(a.z-1.8),3.6*scale,3.6*scale);}
   ctx.strokeStyle='#45d4df';ctx.lineWidth=1.4;
   if(site&&Number.isFinite(site.x+site.z)){ctx.strokeRect(px(site.x-7),py(site.z-7),14*scale,14*scale);ctx.fillStyle='#e6b44f';ctx.fillRect(px(site.x-1.8),py(site.z-1.8),3.6*scale,3.6*scale);}
   for(const [team,color] of [['T','#a75c4d'],['CT','#527b9c']]){
@@ -1369,7 +1401,7 @@ function installHudV3(){
  const prev=$('weaponPrev'),next=$('weaponNext'),slots=['rifle','pistol','knife'];
  const cycle=direction=>{const index=slots.indexOf(state.weaponSlot);selectWeapon(slots[(index+direction+slots.length)%slots.length],'touch-arrow');};
  prev?.addEventListener('click',()=>cycle(-1));next?.addEventListener('click',()=>cycle(1));
- const jump=()=>{if(state.cameraMode)return;if(state.started&&!state.playerDead&&state.jumpVelocity===0&&camera.position.y<=state.jumpGroundY+.03){state.jumpVelocity=POISON_RIVER_MODE?9.5:6.2;gameLogEvent('player-jump',{source:'input',map:MAP_SELECTION});}};
+ const jump=()=>{if(state.cameraMode)return;if(POISON_RIVER_STAGE1_MODE){if(state.started&&!state.playerDead&&motor.jump())gameLogEvent('player-jump',{source:'input',map:MAP_SELECTION});return;}if(state.started&&!state.playerDead&&state.jumpVelocity===0&&camera.position.y<=state.jumpGroundY+.03){state.jumpVelocity=POISON_RIVER_MODE?9.5:6.2;gameLogEvent('player-jump',{source:'input',map:MAP_SELECTION});}};
  $('jumpButton')?.addEventListener('pointerdown',event=>{event.preventDefault();jump();});
  $('cameraRise')?.addEventListener('pointerdown',event=>{event.preventDefault();state.cameraFlyVertical=1;});
  $('cameraDescend')?.addEventListener('pointerdown',event=>{event.preventDefault();state.cameraFlyVertical=-1;});
@@ -1390,9 +1422,9 @@ function toggleCameraMode(force){
   $('cameraModeQuick').textContent='КАМ';$('cameraModeQuick').title='Выключить свободную камеру';$('cameraModeQuick').setAttribute('aria-label','Выключить режим камеры noclip');$('cameraModeQuick').setAttribute('aria-pressed','true');
   gameLogEvent('free-camera-enabled',{position:{x:+camera.position.x.toFixed(2),y:+camera.position.y.toFixed(2),z:+camera.position.z.toFixed(2)}});
  }else{
-  const x=Math.max(POISON_RIVER_MODE?-74:-53,Math.min(POISON_RIVER_MODE?74:53,camera.position.x)),z=Math.max(POISON_RIVER_MODE?-88:-42,Math.min(POISON_RIVER_MODE?88:42,camera.position.z));
+  const x=Math.max(POISON_RIVER_MODE?-74:-53,Math.min(POISON_RIVER_MODE?74:53,camera.position.x)),z=Math.max(POISON_RIVER_MODE?(POISON_RIVER_STAGE1_MODE?-148:-88):-42,Math.min(POISON_RIVER_MODE?(POISON_RIVER_STAGE1_MODE?148:88):42,camera.position.z));
   camera.position.x=x;camera.position.z=z;
-  const floor=POISON_RIVER_MODE?samplePoisonRiverWalkHeight(x,z):state.jumpGroundY;
+  const floor=POISON_RIVER_MODE?activeMapWalkHeight(x,z):state.jumpGroundY;
   camera.position.y=floor+1.72;state.jumpGroundY=camera.position.y;state.poisonExposureSeconds=0;
   state.playerHitbox?.setEnabled(true);weaponRoot?.setEnabled(true);
   $('cameraFlightControls')?.setAttribute('hidden','');$('cameraRise')?.setAttribute('hidden','');$('cameraDescend')?.setAttribute('hidden','');
@@ -1404,7 +1436,7 @@ function toggleCameraMode(force){
 function updatePlayerToxicWaterExposure(dt){
   if(!POISON_RIVER_MODE||state.cameraMode)return;
   const footY=camera.position.y-1.72;
-  if(isPoisonRiverWaterAt(camera.position.x,camera.position.z,footY)){
+  if(activeMapWaterAt(camera.position.x,camera.position.z,footY)){
     const exposure=advancePoisonRiverExposure(state.poisonExposureSeconds,dt);state.poisonExposureSeconds=exposure.elapsedSeconds;
     if(exposure.damage>0){const previousHp=state.hp;state.hp=Math.max(0,state.hp-exposure.damage);gameLogEvent('player-toxic-water-damage',{damage:exposure.damage,ticks:exposure.ticks,exposureSeconds:+state.poisonExposureSeconds.toFixed(2),previousHp,remainingHp:state.hp,position:{x:+camera.position.x.toFixed(2),z:+camera.position.z.toFixed(2)}});$('health').textContent='HP '+state.hp;if(state.hp===0)handlePlayerDeath('toxic-water');}
   }else state.poisonExposureSeconds=0;
@@ -1420,34 +1452,66 @@ function updatePlayer(dt) {
     camera.position.x+=((f.x*forward+right.x*strafe)/len)*speed;
     camera.position.z+=((f.z*forward+right.z*strafe)/len)*speed;
     camera.position.y+=Math.max(-1,Math.min(1,up))*speed*.8;
-    camera.position.x=Math.max(POISON_RIVER_MODE?-84:-58,Math.min(POISON_RIVER_MODE?84:58,camera.position.x));
-    camera.position.z=Math.max(POISON_RIVER_MODE?-92:-48,Math.min(POISON_RIVER_MODE?92:48,camera.position.z));
-    camera.position.y=Math.max(-24,Math.min(POISON_RIVER_MODE?72:35,camera.position.y));
+    camera.position.x=Math.max(POISON_RIVER_MODE?-74:-58,Math.min(POISON_RIVER_MODE?74:58,camera.position.x));
+    camera.position.z=Math.max(POISON_RIVER_MODE?(POISON_RIVER_STAGE1_MODE?-148:-92):-48,Math.min(POISON_RIVER_MODE?(POISON_RIVER_STAGE1_MODE?148:92):48,camera.position.z));
+    camera.position.y=Math.max(-24,Math.min(POISON_RIVER_MODE?(POISON_RIVER_STAGE1_MODE?18:72):35,camera.position.y));
     state.lastMove={cameraMode:'noclip',speed:fast?18:10,vertical:up,x:+camera.position.x.toFixed(2),y:+camera.position.y.toFixed(2),z:+camera.position.z.toFixed(2)};
     if(state.playerHitbox)state.playerHitbox.position.copyFrom(camera.position).addInPlace(new BABYLON.Vector3(0,-.38,0));
     return;
   }
-  if(POISON_RIVER_MODE){const floorY=samplePoisonRiverWalkHeight(camera.position.x,camera.position.z)+1.72;if(state.jumpVelocity!==0){state.jumpVelocity-=26*dt;camera.position.y+=state.jumpVelocity*dt;if(state.jumpVelocity<0&&camera.position.y<=floorY){camera.position.y=floorY;state.jumpVelocity=0;state.jumpGroundY=floorY;}}}else if(state.jumpVelocity!==0||camera.position.y>state.jumpGroundY){state.jumpVelocity-=18*dt;camera.position.y+=state.jumpVelocity*dt;if(camera.position.y<=state.jumpGroundY){camera.position.y=state.jumpGroundY;state.jumpVelocity=0;}}
+  if(POISON_RIVER_STAGE1_MODE){updateStage1Player(dt);return;}
+  if(POISON_RIVER_MODE){const floorY=activeMapWalkHeight(camera.position.x,camera.position.z)+1.72;if(state.jumpVelocity!==0){state.jumpVelocity-=26*dt;camera.position.y+=state.jumpVelocity*dt;if(state.jumpVelocity<0&&camera.position.y<=floorY){camera.position.y=floorY;state.jumpVelocity=0;state.jumpGroundY=floorY;}}}else if(state.jumpVelocity!==0||camera.position.y>state.jumpGroundY){state.jumpVelocity-=18*dt;camera.position.y+=state.jumpVelocity*dt;if(camera.position.y<=state.jumpGroundY){camera.position.y=state.jumpGroundY;state.jumpVelocity=0;}}
   const forward=(state.keys.has('KeyW')?1:0)-(state.keys.has('KeyS')?1:0)-state.joy.y-state.gamepadMove.y;
   const strafe=(state.keys.has('KeyD')?1:0)-(state.keys.has('KeyA')?1:0)+state.joy.x+state.gamepadMove.x;
-  const len=Math.hypot(forward,strafe)||1,inToxicWater=POISON_RIVER_MODE&&isPoisonRiverChannelAt(camera.position.x,camera.position.z),speed=(state.keys.has('ShiftLeft')||state.keys.has('ShiftRight')?6.3:4.6)*(inToxicWater?.55:1)*dt;
+  const len=Math.hypot(forward,strafe)||1,inToxicWater=POISON_RIVER_MODE&&activeMapChannelAt(camera.position.x,camera.position.z),speed=(state.keys.has('ShiftLeft')||state.keys.has('ShiftRight')?6.3:4.6)*(inToxicWater?.55:1)*dt;
   // Use the camera's actual world-space forward vector for movement and the map arrow.
   const forwardDirection=cameraForwardOnMap(),rightDirection={x:forwardDirection.z,z:-forwardDirection.x};
   const movement={x:(forwardDirection.x*forward+rightDirection.x*strafe)/len,z:(forwardDirection.z*forward+rightDirection.z*strafe)/len};
   const before={x:camera.position.x,z:camera.position.z};
   const intended={x:before.x+movement.x*speed,z:before.z+movement.z*speed};let resolved=moveWithAabbCollisions(camera.position,{x:movement.x*speed,z:movement.z*speed},collisionBoxes,.36,1.72,.10,collisionIndex);
-  const bridgeLane=POISON_RIVER_MODE&&Math.abs(before.x+58)<=2.4&&Math.abs(before.z)<=35&&Math.abs(intended.x+58)<=2.4&&Math.abs(intended.z)<=35;
-  const tunnelLane=POISON_RIVER_MODE&&isPoisonRiverTunnelAt(before.x,before.z)&&isPoisonRiverTunnelAt(intended.x,intended.z);
+  const bridgeLane=POISON_RIVER_MODE&&(POISON_RIVER_STAGE1_MODE?Math.abs(before.x+48)<=2.4&&Math.abs(before.z)<=12&&Math.abs(intended.x+48)<=2.4&&Math.abs(intended.z)<=12:Math.abs(before.x+58)<=2.4&&Math.abs(before.z)<=35&&Math.abs(intended.x+58)<=2.4&&Math.abs(intended.z)<=35);
+  const tunnelLane=POISON_RIVER_MODE&&activeMapTunnelAt(before.x,before.z)&&activeMapTunnelAt(intended.x,intended.z);
   if(bridgeLane||tunnelLane)resolved={x:intended.x,z:intended.z,blockedX:false,blockedZ:false,blockedBy:[]};
-  if(POISON_RIVER_MODE&&state.jumpVelocity===0&&!activeMapWalkable(resolved.x,resolved.z)&&!isPoisonRiverChannelAt(resolved.x,resolved.z)){resolved.x=before.x;resolved.z=before.z;resolved.blockedX=true;resolved.blockedZ=true;}
+  if(POISON_RIVER_MODE&&state.jumpVelocity===0&&!activeMapWalkable(resolved.x,resolved.z)&&!activeMapChannelAt(resolved.x,resolved.z)){resolved.x=before.x;resolved.z=before.z;resolved.blockedX=true;resolved.blockedZ=true;}
   camera.position.x=resolved.x;camera.position.z=resolved.z;
-  if(POISON_RIVER_MODE&&state.jumpVelocity===0){camera.position.y=samplePoisonRiverWalkHeight(resolved.x,resolved.z)+1.72;state.jumpGroundY=camera.position.y;}
+  if(POISON_RIVER_MODE&&state.jumpVelocity===0){camera.position.y=activeMapWalkHeight(resolved.x,resolved.z)+1.72;state.jumpGroundY=camera.position.y;}
   updatePlayerToxicWaterExposure(dt);
   state.lastMove={requested:{x:+(movement.x*speed).toFixed(4),z:+(movement.z*speed).toFixed(4)},actual:{x:+(camera.position.x-before.x).toFixed(4),z:+(camera.position.z-before.z).toFixed(4)},blockedX:resolved.blockedX,blockedZ:resolved.blockedZ,blockedBy:resolved.blockedBy};
   if((resolved.blockedX||resolved.blockedZ)&&!state.lastMoveWasBlocked)gameLogEvent('player-collision',state.lastMove);
   state.lastMoveWasBlocked=!!(resolved.blockedX||resolved.blockedZ);
-  camera.position.x=Math.max(POISON_RIVER_MODE?-74:-53,Math.min(POISON_RIVER_MODE?74:53,camera.position.x));const mapMinZ=POISON_RIVER_MODE?-88:-42,mapMaxZ=POISON_RIVER_MODE?88:42;camera.position.z=Math.max(mapMinZ,Math.min(mapMaxZ,camera.position.z));
+  camera.position.x=Math.max(POISON_RIVER_MODE?-74:-53,Math.min(POISON_RIVER_MODE?74:53,camera.position.x));const mapMinZ=POISON_RIVER_MODE?(POISON_RIVER_STAGE1_MODE?-148:-88):-42,mapMaxZ=POISON_RIVER_MODE?(POISON_RIVER_STAGE1_MODE?148:88):42;camera.position.z=Math.max(mapMinZ,Math.min(mapMaxZ,camera.position.z));
   if(state.playerHitbox)state.playerHitbox.position.copyFrom(camera.position).addInPlace(new BABYLON.Vector3(0,-.38,0));
+}
+const motor=createPlayerMotor(),motorEye={x:NaN,y:NaN,z:NaN};
+let motorFrame={speed:0,grounded:true,vy:0,offset:0};
+const stage1World={
+  floor:activeMapWalkHeight,standable:activeMapWalkable,channel:activeMapChannelAt,wet:activeMapWaterAt,
+  move(eye,delta){
+    const to={x:eye.x+delta.x,z:eye.z+delta.z},deck=Math.abs(eye.y-1.72)<.5;
+    const bridgeLane=deck&&Math.abs(eye.x+48)<=1.4&&Math.abs(to.x+48)<=1.4&&Math.abs(eye.z)<=12&&Math.abs(to.z)<=12;
+    if(bridgeLane||(activeMapTunnelAt(eye.x,eye.z)&&activeMapTunnelAt(to.x,to.z)))return to;
+    return moveWithAabbCollisions(eye,delta,collisionBoxes,.36,1.72,.10,collisionIndex);
+  }
+};
+function updateStage1Player(dt){
+  const eye=camera.position;
+  // камеру переставили извне (спавн, свободная камера, QA) — начинаем с новой точки
+  if(!(Math.hypot(eye.x-motorEye.x,eye.y-motorEye.y,eye.z-motorEye.z)<.01))motor.reset(eye.x,eye.y-1.72,eye.z);
+  const forward=(state.keys.has('KeyW')?1:0)-(state.keys.has('KeyS')?1:0)-state.joy.y-state.gamepadMove.y;
+  const strafe=(state.keys.has('KeyD')?1:0)-(state.keys.has('KeyA')?1:0)+state.joy.x+state.gamepadMove.x;
+  const ahead=cameraForwardOnMap(),side={x:ahead.z,z:-ahead.x};
+  const wish={x:ahead.x*forward+side.x*strafe,z:ahead.z*forward+side.z*strafe,sprint:state.keys.has('ShiftLeft')||state.keys.has('ShiftRight')};
+  const before={x:motor.state.x,z:motor.state.z};
+  motorFrame=motor.update(dt,wish,stage1World);
+  const body=motor.state;
+  body.x=Math.max(-74,Math.min(74,body.x));body.z=Math.max(-148,Math.min(148,body.z));
+  eye.x=motorEye.x=body.x;eye.y=motorEye.y=motorFrame.eyeY;eye.z=motorEye.z=body.z;
+  state.jumpVelocity=motorFrame.grounded?0:(motorFrame.vy||-.001);state.jumpGroundY=motorFrame.feet+1.72;
+  updatePlayerToxicWaterExposure(dt);
+  state.lastMove={requested:{x:+wish.x.toFixed(4),z:+wish.z.toFixed(4)},actual:{x:+(body.x-before.x).toFixed(4),z:+(body.z-before.z).toFixed(4)},blockedX:motorFrame.blocked,blockedZ:motorFrame.blocked,blockedBy:[]};
+  if(motorFrame.blocked&&!state.lastMoveWasBlocked)gameLogEvent('player-collision',state.lastMove);
+  state.lastMoveWasBlocked=motorFrame.blocked;
+  if(state.playerHitbox)state.playerHitbox.position.copyFrom(eye).addInPlace(new BABYLON.Vector3(0,-.38,0));
 }
 async function restoreFullscreenLandscapeAfterReport(){
   if(!mobile)return;
@@ -1527,7 +1591,7 @@ function start() {
   state.roundEnding=false;$('roundEnd').hidden=true;
   if(state.playerDead){
     state.hp=100;state.poisonExposureSeconds=0;state.weaponAmmo={rifle:RIFLE_MAG_SIZE,pistol:12};state.weaponReserve={rifle:RIFLE_START_RESERVE,pistol:48};state.kills=0;state.roundTime=180;state.simTime=0;state.aiAccumulator=0;state.playerDead=false;state.reloading=false;state.spectatorBotId=null;weaponRoot?.setEnabled(true);$('spectatorHud').hidden=true;$('weaponBar').hidden=true;$('weaponBar').setAttribute('aria-hidden','true');$('weaponBar').style.setProperty('display','none','important');for(const p of state.projectiles)p.mesh.dispose();state.projectiles.length=0;
-    for(const bot of state.bots){bot.poisonExposureSeconds=0;bot.health=100;bot.ammo=30;bot.reserve=90;bot.pistolAmmo=12;bot.pistolReserve=36;bot.reloadUntil=0;bot.fireAt=0;bot.meleeUntil=0;bot.target=null;bot.alive=true;bot.root.setEnabled(true);bot.waypoints=bot.baseWaypoints.map(p=>p.slice());bot.routeCompleted=false;bot.index=0;bot.deadAt=0;bot.root.position.set(bot.spawn.x,(POISON_RIVER_MODE?samplePoisonRiverWalkHeight(bot.spawn.x,bot.spawn.z):0)+bot.floorOffset,bot.spawn.z);bot.jumpOffset=0;bot.jumpVelocity=0;bot.jumpBaseHeight=null;bot.jumpTargetPad=null;bot.root.rotation.set(0,0,0);bot.body.isPickable=true;bot.head.isPickable=true;bot.navPath=[];bot.navIndex=0;bot.navGoal=null;bot.repathAt=0;bot.combatState='patrol';bot.stuckSince=0;bot.lastProgressX=bot.spawn.x;bot.lastProgressZ=bot.spawn.z;bot.lastProgressAt=performance.now();bot.pathFailures=0;bot.coverGoal=null;bot.coverTarget=null;bot.coverUntil=0;bot.coverArrivedAt=0;bot.nextCoverScanAt=0;bot.lastThreatPosition=null;bot.lastThreatAt=0;bot.lastThreatId=null;bot.suppressionThreatId=null;}
+    for(const bot of state.bots){bot.poisonExposureSeconds=0;bot.health=100;bot.ammo=30;bot.reserve=90;bot.pistolAmmo=12;bot.pistolReserve=36;bot.reloadUntil=0;bot.fireAt=0;bot.meleeUntil=0;bot.target=null;bot.alive=true;bot.root.setEnabled(true);bot.waypoints=bot.baseWaypoints.map(p=>p.slice());bot.routeCompleted=false;bot.index=0;bot.deadAt=0;bot.root.position.set(bot.spawn.x,(POISON_RIVER_MODE?activeMapWalkHeight(bot.spawn.x,bot.spawn.z):0)+bot.floorOffset,bot.spawn.z);bot.jumpOffset=0;bot.jumpVelocity=0;bot.jumpBaseHeight=null;bot.jumpTargetPad=null;bot.root.rotation.set(0,0,0);bot.body.isPickable=true;bot.head.isPickable=true;bot.navPath=[];bot.navIndex=0;bot.navGoal=null;bot.repathAt=0;bot.combatState='patrol';bot.stuckSince=0;bot.lastProgressX=bot.spawn.x;bot.lastProgressZ=bot.spawn.z;bot.lastProgressAt=performance.now();bot.pathFailures=0;bot.coverGoal=null;bot.coverTarget=null;bot.coverUntil=0;bot.coverArrivedAt=0;bot.nextCoverScanAt=0;bot.lastThreatPosition=null;bot.lastThreatAt=0;bot.lastThreatId=null;bot.suppressionThreatId=null;}
     $('health').textContent='HP 100';$('ammo').textContent=state.weaponSlot==='knife'?'MELEE':state.weaponAmmo[state.weaponSlot]+' / '+state.weaponReserve[state.weaponSlot];$('round').textContent=MAP_EDIT_MODE?'РЕДАКТОР':'ROUND '+String(state.roundNumber).padStart(2,'0');$('kills').textContent=MAP_EDIT_MODE?'':'KILLS 0';$('timer').textContent=MAP_EDIT_MODE?'БЕЗ РАУНДА':'03:00';
     status.textContent='Графическое ядро готово. Запусти тестовую сцену.';startButton.textContent='ЗАПУСК';
   }
@@ -1561,7 +1625,7 @@ let gameLogPerf={frames:0,hitches50:0,hitches100:0,hitches250:0,maxFrameMs:0,max
 let gameLogDbPromise=null,gameLogPersistPending=false,gameLogPersistAgain=false,gameLogRestoring=false;
 function persistFieldAtlas(force=false){const now=performance.now();if(gameLogRecording){fieldAtlas.persistPending=true;return;}if(!force&&now-fieldAtlas.lastPersistAt<7000)return;fieldAtlas.lastPersistAt=now;fieldAtlas.persistPending=false;try{localStorage.setItem(GAME_FIELD_ATLAS_KEY,JSON.stringify({...fieldAtlas,activeRoute:fieldAtlas.activeRoute.slice(-700),routes:fieldAtlas.routes.slice(-30),coverSamples:fieldAtlas.coverSamples.slice(-350)}))}catch(e){console.warn('Field atlas save failed',e);}}
 function fieldCellAt(x,z){const ix=Math.max(0,Math.min(35,Math.floor((x+53)/FIELD_CELL_SIZE))),iz=Math.max(0,Math.min(27,Math.floor((z+42)/FIELD_CELL_SIZE)));return {ix,iz,key:ix+','+iz,x:-53+(ix+.5)*FIELD_CELL_SIZE,z:-42+(iz+.5)*FIELD_CELL_SIZE};}
-function fieldPointWalkable(x,z,radius=.52){if(POISON_RIVER_MODE&&!activeMapWalkable(x,z))return false;const walkFloor=POISON_RIVER_MODE?samplePoisonRiverWalkHeight(x,z):0;for(const c of collisionBoxes){if(c.maxY<=walkFloor+.04||c.minY>=walkFloor+1.68)continue;const nx=Math.max(c.minX,Math.min(x,c.maxX)),nz=Math.max(c.minZ,Math.min(z,c.maxZ));const dx=x-nx,dz=z-nz;if(dx*dx+dz*dz<radius*radius)return false;}return true;}
+function fieldPointWalkable(x,z,radius=.52){if(POISON_RIVER_MODE&&!activeMapWalkable(x,z))return false;const walkFloor=POISON_RIVER_MODE?activeMapWalkHeight(x,z):0;for(const c of collisionBoxes){if(c.maxY<=walkFloor+.04||c.minY>=walkFloor+1.68)continue;const nx=Math.max(c.minX,Math.min(x,c.maxX)),nz=Math.max(c.minZ,Math.min(z,c.maxZ));const dx=x-nx,dz=z-nz;if(dx*dx+dz*dz<radius*radius)return false;}return true;}
 function buildFieldWalkableCells(){if(fieldWalkableCells)return fieldWalkableCells;fieldWalkableCells=[];for(let ix=0;ix<36;ix++)for(let iz=0;iz<28;iz++){const x=-53+(ix+.5)*FIELD_CELL_SIZE,z=-42+(iz+.5)*FIELD_CELL_SIZE;if(fieldPointWalkable(x,z))fieldWalkableCells.push({ix,iz,key:ix+','+iz,x,z});}return fieldWalkableCells;}
 function fieldCoverageStats(){const walkable=buildFieldWalkableCells(),visited=walkable.filter(c=>fieldAtlas.visitedCells[c.key]).length;return {walkableCells:walkable.length,visitedCells:visited,unreachableCells:fieldAtlas.unreachableCells.length,percent:walkable.length?+(visited/walkable.length*100).toFixed(1):0,routeCount:fieldAtlas.routes.length,routePoints:fieldAtlas.routes.reduce((n,r)=>n+(r.points?.length||0),0),coverSamples:fieldAtlas.coverSamples.length};}
 function chooseFieldExploreGoal(bot,now){
@@ -1714,7 +1778,7 @@ function collectIssueSceneContext(){
  const nearbyColliders=collisionBoxes.map(c=>{const dx=Math.max(c.minX-camera.position.x,0,camera.position.x-c.maxX),dz=Math.max(c.minZ-camera.position.z,0,camera.position.z-c.maxZ);return {c,d:Math.hypot(dx,dz)}}).filter(v=>v.d<18).sort((a,b)=>a.d-b.d).slice(0,24).map(({c,d})=>({name:c.name,distance:+d.toFixed(2),min:{x:+c.minX.toFixed(2),y:+c.minY.toFixed(2),z:+c.minZ.toFixed(2)},max:{x:+c.maxX.toFixed(2),y:+c.maxY.toFixed(2),z:+c.maxZ.toFixed(2)}}));
  const gamepads=typeof navigator.getGamepads==='function'?Array.from(navigator.getGamepads()||[]).filter(Boolean).map(p=>({id:p.id.slice(0,100),mapping:p.mapping,connected:p.connected,axes:Array.from(p.axes||[]).map(v=>+v.toFixed(2)),buttons:Array.from(p.buttons||[]).map((b,i)=>b.pressed||b.value>.05?{index:i,pressed:b.pressed,value:+b.value.toFixed(2)}:null).filter(Boolean)})):[];
  const caps=engine.getCaps?.()||{};
- return {collision:{system:'swept-aabb-circle',playerRadius:.36,playerHeight:1.72,colliderCount:collisionBoxes.length,nearbyColliderCount:nearbyColliders.length,lastMove:state.lastMove,colliders:nearbyColliders},camera:{position:{x:+camera.position.x.toFixed(3),y:+camera.position.y.toFixed(3),z:+camera.position.z.toFixed(3)},rotation:{x:+camera.rotation.x.toFixed(4),y:+camera.rotation.y.toFixed(4),z:+camera.rotation.z.toFixed(4)},forward:cameraForwardOnMap(),fov:camera.fov,minZ:camera.minZ,maxZ:camera.maxZ},player:{hp:state.hp,dead:state.playerDead,weapon:state.weaponSlot},centerRay:{hit:!!hit?.hit,mesh:picked?.name||null,distance:hit?.distance??null,point:hit?.pickedPoint?{x:+hit.pickedPoint.x.toFixed(3),y:+hit.pickedPoint.y.toFixed(3),z:+hit.pickedPoint.z.toFixed(3)}:null},nearbyMeshes:visibleMeshes.slice(0,40),bots:state.bots.map(b=>({id:b.id,team:b.team,alive:b.alive,hp:b.health,position:{x:+b.root.position.x.toFixed(2),y:+b.root.position.y.toFixed(2),z:+b.root.position.z.toFixed(2)},state:b.combatState,target:b.target?.kind==='bot'?b.target.bot.id:b.target?.kind||null,navNodes:Math.max(0,(b.navPath?.length||0)-(b.navIndex||0)),goal:b.navGoal?{x:+b.navGoal.x.toFixed(2),z:+b.navGoal.z.toFixed(2)}:null,blocked:!!b.blockedLogged,stuckSince:b.stuckSince||0,pathFailures:b.pathFailures||0,weapon:b.activeWeapon})),input:{gamepad:{index:state.gamepadIndex,id:state.gamepadId,move:state.gamepadMove,look:state.gamepadLook,fire:state.gamepadFire,buttons:state.gamepadButtons},movement:{x:+(state.joy?.x||0).toFixed(2),y:+(state.joy?.y||0).toFixed(2)},look:{x:+(state.look?.x||0).toFixed(2),y:+(state.look?.y||0).toFixed(2)},fireStick:{x:+(state.fireStick?.x||0).toFixed(2),y:+(state.fireStick?.y||0).toFixed(2)},keys:Array.from(state.keys||[]),gamepads},runtime:{visibility:document.visibilityState,online:navigator.onLine,hardwareConcurrency:navigator.hardwareConcurrency||null,deviceMemory:navigator.deviceMemory||null,maxTouchPoints:navigator.maxTouchPoints||0,orientation:screen.orientation?.type||null,viewport:{width:canvas.clientWidth,height:canvas.clientHeight,dpr:devicePixelRatio},engineCaps:{maxTextureSize:caps.maxTextureSize||null,maxCubemapTextureSize:caps.maxCubemapTextureSize||null,maxAnisotropy:caps.maxAnisotropy||null},textures:collectRuntimeTextureAudit()},fieldAtlas:fieldCoverageStats(),scene:{meshCount:scene.meshes.length,materialCount:scene.materials.length,activeCamera:scene.activeCamera?.name||null,mapStats:window.__SOLO_MAP_STATS__||null,meshBreakdown,activeMeshes:scene.getActiveMeshes?.().length??null,particleSystems:scene.particleSystems?.length??0,renderFps:Math.round(engine.getFps?.()||0),engine:{width:engine.getRenderWidth(),height:engine.getRenderHeight(),hardwareScaling:engine.getHardwareScalingLevel()},canvas:{width:canvas.width,height:canvas.height}}};
+ return {collision:{system:'swept-aabb-circle',playerRadius:.36,playerHeight:1.72,colliderCount:collisionBoxes.length,nearbyColliderCount:nearbyColliders.length,stage1ProjectileBlockerCount:POISON_RIVER_STAGE1_MODE?(scene.metadata?.poisonRiverStage1WorldRoot?.getChildMeshes(false)||[]).filter(mesh=>mesh.isPickable&&mesh.metadata?.soloProjectileBlocker===true).length:0,stage1UnpickableColliderCount:POISON_RIVER_STAGE1_MODE?(scene.metadata?.poisonRiverStage1WorldRoot?.getChildMeshes(false)||[]).filter(mesh=>mesh.checkCollisions&&!mesh.isPickable).length:0,lastMove:state.lastMove,colliders:nearbyColliders},camera:{position:{x:+camera.position.x.toFixed(3),y:+camera.position.y.toFixed(3),z:+camera.position.z.toFixed(3)},rotation:{x:+camera.rotation.x.toFixed(4),y:+camera.rotation.y.toFixed(4),z:+camera.rotation.z.toFixed(4)},forward:cameraForwardOnMap(),fov:camera.fov,minZ:camera.minZ,maxZ:camera.maxZ},player:{hp:state.hp,dead:state.playerDead,weapon:state.weaponSlot},centerRay:{hit:!!hit?.hit,mesh:picked?.name||null,distance:hit?.distance??null,point:hit?.pickedPoint?{x:+hit.pickedPoint.x.toFixed(3),y:+hit.pickedPoint.y.toFixed(3),z:+hit.pickedPoint.z.toFixed(3)}:null},nearbyMeshes:visibleMeshes.slice(0,40),bots:state.bots.map(b=>({id:b.id,team:b.team,alive:b.alive,hp:b.health,position:{x:+b.root.position.x.toFixed(2),y:+b.root.position.y.toFixed(2),z:+b.root.position.z.toFixed(2)},state:b.combatState,waypointCount:b.waypoints?.length||0,target:b.target?.kind==='bot'?b.target.bot.id:b.target?.kind||null,navNodes:Math.max(0,(b.navPath?.length||0)-(b.navIndex||0)),goal:b.navGoal?{x:+b.navGoal.x.toFixed(2),z:+b.navGoal.z.toFixed(2)}:null,blocked:!!b.blockedLogged,stuckSince:b.stuckSince||0,pathFailures:b.pathFailures||0,weapon:b.activeWeapon})),input:{gamepad:{index:state.gamepadIndex,id:state.gamepadId,move:state.gamepadMove,look:state.gamepadLook,fire:state.gamepadFire,buttons:state.gamepadButtons},movement:{x:+(state.joy?.x||0).toFixed(2),y:+(state.joy?.y||0).toFixed(2)},look:{x:+(state.look?.x||0).toFixed(2),y:+(state.look?.y||0).toFixed(2)},fireStick:{x:+(state.fireStick?.x||0).toFixed(2),y:+(state.fireStick?.y||0).toFixed(2)},keys:Array.from(state.keys||[]),gamepads},runtime:{visibility:document.visibilityState,online:navigator.onLine,hardwareConcurrency:navigator.hardwareConcurrency||null,deviceMemory:navigator.deviceMemory||null,maxTouchPoints:navigator.maxTouchPoints||0,orientation:screen.orientation?.type||null,viewport:{width:canvas.clientWidth,height:canvas.clientHeight,dpr:devicePixelRatio},engineCaps:{maxTextureSize:caps.maxTextureSize||null,maxCubemapTextureSize:caps.maxCubemapTextureSize||null,maxAnisotropy:caps.maxAnisotropy||null},textures:collectRuntimeTextureAudit()},fieldAtlas:fieldCoverageStats(),scene:{meshCount:scene.meshes.length,materialCount:scene.materials.length,clearColor:scene.clearColor?[Number(scene.clearColor.r.toFixed(3)),Number(scene.clearColor.g.toFixed(3)),Number(scene.clearColor.b.toFixed(3))]:null,fogMode:scene.fogMode,activeCamera:scene.activeCamera?.name||null,mapStats:window.__SOLO_MAP_STATS__||null,meshBreakdown,activeMeshes:scene.getActiveMeshes?.().length??null,particleSystems:scene.particleSystems?.length??0,renderFps:Math.round(engine.getFps?.()||0),engine:{width:engine.getRenderWidth(),height:engine.getRenderHeight(),hardwareScaling:engine.getHardwareScalingLevel()},canvas:{width:canvas.width,height:canvas.height}}};
 }
 async function captureIssueScreenshot(){
  try{
@@ -1733,7 +1797,7 @@ async function captureIssueScreenshot(){
  return null;
 }
 function getMapOverviewBounds(){
- if(POISON_RIVER_MODE)return{minX:-74,maxX:74,minZ:-88,maxZ:88,maxY:14};
+ if(POISON_RIVER_MODE)return{minX:-74,maxX:74,minZ:POISON_RIVER_STAGE1_MODE?-148:-88,maxZ:POISON_RIVER_STAGE1_MODE?148:88,maxY:POISON_RIVER_STAGE1_MODE?18:14};
  // The playable foundation is authoritative; scanning all meshes included the giant sky dome.
  const foundation=scene.getMeshByName('Wet Ground district foundation');
  if(foundation&&!foundation.isDisposed?.()){
@@ -1838,7 +1902,7 @@ function getManualCameraSupport(slot){
   return (mesh.metadata?.walkableSurface===true||surfaceName.test(name))&&!/collider|trunk|sky|atmosphere|soldier|bot|weapon|projectile|viewmodel|rain/i.test(name);
  });
  if(hit?.hit&&Number.isFinite(hit.pickedPoint?.y))return{surfaceY:hit.pickedPoint.y,surfaceName:hit.pickedMesh?.name||null,source:'scene-raycast'};
- if(POISON_RIVER_MODE){const y=samplePoisonRiverWalkHeight(slot.x,slot.z);if(Number.isFinite(y))return{surfaceY:y,surfaceName:'Poison River walk-heightfield',source:'map-walk-height'};}
+ if(POISON_RIVER_MODE){const y=activeMapWalkHeight(slot.x,slot.z);if(Number.isFinite(y))return{surfaceY:y,surfaceName:'Poison River walk-heightfield',source:'map-walk-height'};}
  return{surfaceY:null,surfaceName:null,source:null};
 }
 async function captureMapAreaContactSheet(points,onProgress=()=>{}){
@@ -2251,7 +2315,7 @@ async function boot() {
     engine=new B.Engine(canvas,false,{preserveDrawingBuffer:false,stencil:false,antialias:false,powerPreference:'high-performance',audioEngine:false},false);
     state.scale=1;refreshViewportAfterRotation();applyRenderScale();
     setLoadProgress(10,'Графическое ядро готово. Подготовка города…');
-    scene=new B.Scene(engine);scene.clearColor=new B.Color4(.055,.055,.105,1);scene.ambientColor=new B.Color3(.18,.16,.20);scene.fogMode=B.Scene.FOGMODE_EXP2;scene.fogDensity=mobile?.0025:.0020;scene.fogColor=new B.Color3(.24,.16,.21);
+    scene=new B.Scene(engine);scene.clearColor=POISON_RIVER_STAGE1_MODE?new B.Color4(.55,.6,.62,1):new B.Color4(.055,.055,.105,1);scene.ambientColor=new B.Color3(.18,.16,.20);scene.fogMode=POISON_RIVER_STAGE1_MODE?B.Scene.FOGMODE_NONE:B.Scene.FOGMODE_EXP2;scene.fogDensity=mobile?.0025:.0020;scene.fogColor=new B.Color3(.24,.16,.21);
     scene.imageProcessingConfiguration.toneMappingEnabled=true;
     scene.imageProcessingConfiguration.toneMappingType=B.ImageProcessingConfiguration.TONEMAPPING_ACES;
     scene.imageProcessingConfiguration.exposure=POISON_RIVER_MODE?1.08:(mobile?1.02:.94);scene.imageProcessingConfiguration.contrast=POISON_RIVER_MODE?1.04:1.16;
@@ -2313,7 +2377,7 @@ async function boot() {
     shadowGen=new B.ShadowGenerator(mobile?512:2048,sun);shadowGen.useBlurExponentialShadowMap=!mobile;shadowGen.usePercentageCloserFiltering=!mobile;shadowGen.blurKernel=22;shadowGen.bias=.0003;shadowGen.normalBias=mobile?.02:.014;shadowGen.darkness=.22;
     enemyMaterial=mat('enemy uniform','#596c64',.88);allyMaterial=mat('friendly uniform','#526a83',.88);
     setLoadProgress(16,POISON_RIVER_MODE?'Построение Poison River…':'Построение города и улиц WG 2.0…');
-    const mapBuildStats=POISON_RIVER_MODE?buildPoisonRiverMap(B,scene,mobile):CITY_V3_MODE?await buildWG2CityV3(B,scene,mobile,shadowGen,p=>setLoadProgress(16+p*.55,'Построение нового города WG 2.2…')):await buildWG2Map(B,scene,mobile,shadowGen);if(POISON_RIVER_MODE){const mapRoot=scene.metadata?.poisonRiverWorldRoot;if(!mapRoot)throw new Error('Poison River world-axis root is missing');camera.parent=mapRoot;for(const bot of state.bots)bot.root.parent=mapRoot;}const worldForgeRuntimeOverlay=await loadWorldForgeRuntimeOverlay(B,scene);if(worldForgeRuntimeOverlay)mapBuildStats.worldForgeRuntimeOverlay=worldForgeRuntimeOverlay.qa;mapBuildStats.qaCameraSlots=30;if(scene.metadata?.wg2)scene.metadata.wg2.qaCameraSlots=30;window.__SOLO_MAP_STATS__=mapBuildStats;window.__SOLO_MAP_MODE__=MAP_SELECTION;
+    const mapBuildStats=POISON_RIVER_STAGE1_MODE?buildPoisonRiverStage1Map(B,scene,mobile):POISON_RIVER_MODE?buildPoisonRiverMap(B,scene,mobile):CITY_V3_MODE?await buildWG2CityV3(B,scene,mobile,shadowGen,p=>setLoadProgress(16+p*.55,'Построение нового города WG 2.2…')):await buildWG2Map(B,scene,mobile,shadowGen);if(POISON_RIVER_MODE){const mapRoot=POISON_RIVER_STAGE1_MODE?scene.metadata?.poisonRiverStage1WorldRoot:scene.metadata?.poisonRiverWorldRoot;if(!mapRoot)throw new Error('Poison River world-axis root is missing');camera.parent=mapRoot;for(const bot of state.bots)bot.root.parent=mapRoot;}const worldForgeRuntimeOverlay=POISON_RIVER_STAGE1_MODE?null:await loadWorldForgeRuntimeOverlay(B,scene);if(worldForgeRuntimeOverlay)mapBuildStats.worldForgeRuntimeOverlay=worldForgeRuntimeOverlay.qa;mapBuildStats.qaCameraSlots=30;if(scene.metadata?.wg2)scene.metadata.wg2.qaCameraSlots=30;window.__SOLO_MAP_STATS__=mapBuildStats;window.__SOLO_MAP_MODE__=MAP_SELECTION;
     setLoadProgress(72,'Загрузка освещения и окружения…');
     await environmentReady;setLoadProgress(80,'Подготовка камеры и игровых систем…');
     // GlowLayer performs an additional full-screen render/blur pass. The Redmi-class
@@ -2322,10 +2386,10 @@ async function boot() {
     const glowLayer=mobile?null:new B.GlowLayer('wet quarter emissive glow',scene,{blurKernelSize:32});
     if(glowLayer)glowLayer.intensity=.48;
     window.__SOLO_GLOW_LAYER__=glowLayer;
-    state.playerHitbox=B.MeshBuilder.CreateCapsule('player-hitbox',{height:1.25,radius:.34,tessellation:8},scene);if(POISON_RIVER_MODE)state.playerHitbox.parent=scene.metadata.poisonRiverWorldRoot;state.playerHitbox.visibility=.001;state.playerHitbox.isVisible=true;state.playerHitbox.alwaysSelectAsActiveMesh=true;state.playerHitbox.isPickable=true;state.playerHitbox.position.copyFrom(camera.position).addInPlace(new B.Vector3(0,-.38,0));
-    collisionBoxes=scene.metadata?.soloCollisionBoxes||scene.meshes.filter(m=>m&&m.checkCollisions&&m.isEnabled()&&m.isVisible&&!(POISON_RIVER_MODE&&(m.name.startsWith('PR molded plastic crossing container ')||m.name.startsWith('PR container molded rib ')))).map(m=>{m.computeWorldMatrix(true);const b=m.getBoundingInfo().boundingBox,sx=POISON_RIVER_MODE?scene.metadata.poisonRiverWorldRoot.scaling.x:1,sz=POISON_RIVER_MODE?scene.metadata.poisonRiverWorldRoot.scaling.z:1;return {name:m.name,minX:b.minimumWorld.x/sx,maxX:b.maximumWorld.x/sx,minY:b.minimumWorld.y,maxY:b.maximumWorld.y,minZ:b.minimumWorld.z/sz,maxZ:b.maximumWorld.z/sz}});
-    collisionIndex=buildCollisionSpatialIndex(collisionBoxes,8);navigationGrid=POISON_RIVER_MODE?buildNavigationGrid(collisionBoxes,.38,1.5,{minX:-74,maxX:74,minZ:-88,maxZ:88,groundHeightAt:samplePoisonRiverWalkHeight,isWalkableAt:activeMapWalkable,jumpLinks:POISON_RIVER_JUMP_LINKS}):buildNavigationGrid(collisionBoxes,.38,1.5);if(POISON_RIVER_MODE)ensurePoisonRiverCrossingNavigation();
-    if(POISON_RIVER_MODE){
+    state.playerHitbox=B.MeshBuilder.CreateCapsule('player-hitbox',{height:1.25,radius:.34,tessellation:8},scene);if(POISON_RIVER_MODE)state.playerHitbox.parent=POISON_RIVER_STAGE1_MODE?scene.metadata.poisonRiverStage1WorldRoot:scene.metadata.poisonRiverWorldRoot;state.playerHitbox.visibility=.001;state.playerHitbox.isVisible=true;state.playerHitbox.alwaysSelectAsActiveMesh=true;state.playerHitbox.isPickable=true;state.playerHitbox.position.copyFrom(camera.position).addInPlace(new B.Vector3(0,-.38,0));
+    collisionBoxes=scene.metadata?.soloCollisionBoxes||scene.meshes.filter(m=>m&&m.checkCollisions&&m.isEnabled()&&m.isVisible&&!(POISON_RIVER_MODE&&(m.name.startsWith('PR molded plastic crossing container ')||m.name.startsWith('PR container molded rib ')))).map(m=>{m.computeWorldMatrix(true);const b=m.getBoundingInfo().boundingBox,sx=POISON_RIVER_MODE&&!POISON_RIVER_STAGE1_MODE?scene.metadata.poisonRiverWorldRoot.scaling.x:1,sz=POISON_RIVER_MODE&&!POISON_RIVER_STAGE1_MODE?scene.metadata.poisonRiverWorldRoot.scaling.z:1;return {name:m.name,minX:b.minimumWorld.x/sx,maxX:b.maximumWorld.x/sx,minY:b.minimumWorld.y,maxY:b.maximumWorld.y,minZ:b.minimumWorld.z/sz,maxZ:b.maximumWorld.z/sz}});
+    collisionIndex=buildCollisionSpatialIndex(collisionBoxes,8);navigationGrid=POISON_RIVER_MODE?buildNavigationGrid(collisionBoxes,.38,1.5,{minX:-74,maxX:74,minZ:POISON_RIVER_STAGE1_MODE?-148:-88,maxZ:POISON_RIVER_STAGE1_MODE?148:88,groundHeightAt:activeMapWalkHeight,isWalkableAt:activeMapWalkable,jumpLinks:POISON_RIVER_STAGE1_MODE?getStage1JumpRoute().links:POISON_RIVER_JUMP_LINKS}):buildNavigationGrid(collisionBoxes,.38,1.5);if(POISON_RIVER_MODE&&!POISON_RIVER_STAGE1_MODE)ensurePoisonRiverCrossingNavigation();
+    if(POISON_RIVER_MODE&&!POISON_RIVER_STAGE1_MODE){
       void getLatestCartographyPlan().then(manifest=>{
         if(!manifest){window.__SOLO_CARTOGRAPHY_RUNTIME__={applied:false,reason:'no-cartography-plan'};return;}
         if(!manifest.brief?.features?.river){window.__SOLO_CARTOGRAPHY_RUNTIME__={applied:false,reason:'plan-missing-river-feature'};return;}
@@ -2347,15 +2411,15 @@ async function boot() {
       for(const radius of [0.8,1.4,2.1,2.8,3.6,4.4]){
         for(let i=0;i<16;i++){
           const angle=i*Math.PI/8,x=selectedSpawn.x+Math.cos(angle)*radius,z=selectedSpawn.z+Math.sin(angle)*radius;
-          const y=samplePoisonRiverWalkHeight(x,z);
+          const y=activeMapWalkHeight(x,z);
           if(Math.abs(y-spawnFootY)<=1.1&&activeMapWalkable(x,z))spawnCandidates.push({x,z,y});
         }
       }
     }
     const safeSpawn=findSafePlayerSpawn(spawnCandidates,collisionBoxes,.36,1.72,spawnFootY)||selectedSpawn;
-    const safeSpawnY=POISON_RIVER_MODE?samplePoisonRiverWalkHeight(safeSpawn.x,safeSpawn.z):spawnFootY;
+    const safeSpawnY=POISON_RIVER_MODE?activeMapWalkHeight(safeSpawn.x,safeSpawn.z):spawnFootY;
     playerSpawn={...safeSpawn,y:safeSpawnY};
-    camera.position.set(playerSpawn.x,safeSpawnY+1.72,playerSpawn.z);
+    camera.position.set(playerSpawn.x,safeSpawnY+1.72,playerSpawn.z);if(Number.isFinite(playerSpawn.yaw))camera.rotation.y=playerSpawn.yaw;
     if(BOT_SYSTEM_ENABLED){
       $('loadState').textContent='Загрузка 3D-бойцов и анимаций…';
       humanBotAssets=await loadHumanBotAssets(B,scene);publishBotAssetAudit();
@@ -2365,20 +2429,20 @@ async function boot() {
       gameLogEvent('bot-system-disabled',{enabled:false,assetsLoaded:false,entitiesCreated:0,aiDisabled:true});
     }
     buildPlayerWeapon();initInput();drawMinimap();
-    window.__SOLO_RUNTIME_AUDIT__=(options={})=>{const fmt=(value,digits=2)=>Number.isFinite(value)?Number(value.toFixed(digits)):null;const captureScale=Number(options?.captureScale||1);if(captureScale>1&&captureScale<=4){engine.setHardwareScalingLevel(captureScale);engine.resize();}const sky=scene.getMeshByName('V3 sunset sky atmosphere')||scene.getMeshByName('PR City V3 sunset sky atmosphere')||scene.getMeshByName('PR overcast sky'),vm=weaponViewmodel?.getDiagnostics?.()||null;const followDistance=sky?Math.hypot(sky.position.x-camera.position.x,sky.position.y-camera.position.y,sky.position.z-camera.position.z):null;return {lastMove:state.lastMove,inputKeys:Array.from(state.keys||[]),player:{hp:state.hp,dead:state.playerDead,poisonExposureSeconds:fmt(state.poisonExposureSeconds,2)},camera:{x:fmt(camera.position.x,3),y:fmt(camera.position.y,3),z:fmt(camera.position.z,3),mode:state.cameraMode?'noclip':'player',rotation:{x:fmt(camera.rotation.x,3),y:fmt(camera.rotation.y,3),z:fmt(camera.rotation.z,3)},pointerLocked:document.pointerLockElement===canvas,maxZ:camera.maxZ},gameplay:{started:state.started,paused:state.paused,botAIEnabled:BOT_SYSTEM_ENABLED,mapEditMode:MAP_EDIT_MODE,round:state.roundNumber,simTime:fmt(state.simTime,2),fps:state.fps,lastUpdateMs:fmt(state.lastUpdateMs||0,2),lastRenderMs:fmt(state.lastRenderMs||0,2),aiAccumulator:fmt(state.aiAccumulator,3)},bots:state.bots.map(bot=>({id:bot.id,team:bot.team,faction:bot.faction,role:bot.role,alive:bot.alive,combatState:bot.combatState,target:bot.target?.kind||null,position:{x:fmt(bot.root?.position?.x,2),z:fmt(bot.root?.position?.z,2)},goal:bot.navGoal?{x:fmt(bot.navGoal.x,2),z:fmt(bot.navGoal.z,2)}:null,routeCompleted:!!bot.routeCompleted,waypointIndex:bot.index,waypointCount:bot.waypoints?.length||0,navPathLength:bot.navPath?.length||0,navIndex:bot.navIndex||0,pathFailures:bot.pathFailures||0,blockedLogged:!!bot.blockedLogged})),sky:{exists:!!sky,enabled:!!sky?.isEnabled?.(),followDistance,texture:sky?.material?.emissiveTexture?.name||null},viewmodel:vm,botAssetAudit:window.__SOLO_BOT_ASSET_AUDIT__||null,lighting:scene.lights.map(light=>({name:light.name,type:light.getClassName?.()||'unknown',intensity:Number.isFinite(light.intensity)?fmt(light.intensity,3):null,diffuse:light.diffuse?{r:fmt(light.diffuse.r,3),g:fmt(light.diffuse.g,3),b:fmt(light.diffuse.b,3)}:null})),mapMode:window.__SOLO_MAP_MODE__||null,qaCameraSlots:30,scene:{meshCount:scene.meshes.length,activeMeshes:scene.getActiveMeshes().length}};};
+    window.__SOLO_RUNTIME_AUDIT__=(options={})=>{const fmt=(value,digits=2)=>Number.isFinite(value)?Number(value.toFixed(digits)):null;const captureScale=Number(options?.captureScale||1);if(captureScale>1&&captureScale<=4){engine.setHardwareScalingLevel(captureScale);engine.resize();}const sky=scene.getMeshByName('V3 sunset sky atmosphere')||scene.getMeshByName('PR City V3 sunset sky atmosphere')||scene.getMeshByName('PR overcast sky'),vm=weaponViewmodel?.getDiagnostics?.()||null;const followDistance=sky?Math.hypot(sky.position.x-camera.position.x,sky.position.y-camera.position.y,sky.position.z-camera.position.z):null;return {lastMove:state.lastMove,inputKeys:Array.from(state.keys||[]),player:{hp:state.hp,dead:state.playerDead,poisonExposureSeconds:fmt(state.poisonExposureSeconds,2)},playerMotor:{grounded:motor.state.grounded,vy:fmt(motor.state.vy,3),cooldown:fmt(motor.state.cooldown,3),feet:fmt(motor.state.feet,3),vx:fmt(motor.state.vx,3),vz:fmt(motor.state.vz,3)},camera:{x:fmt(camera.position.x,3),y:fmt(camera.position.y,3),z:fmt(camera.position.z,3),mode:state.cameraMode?'noclip':'player',rotation:{x:fmt(camera.rotation.x,3),y:fmt(camera.rotation.y,3),z:fmt(camera.rotation.z,3)},pointerLocked:document.pointerLockElement===canvas,maxZ:camera.maxZ},gameplay:{playerTeam:state.playerTeam,started:state.started,paused:state.paused,cameraMode:state.cameraMode,botAIEnabled:BOT_SYSTEM_ENABLED,mapEditMode:MAP_EDIT_MODE,round:state.roundNumber,simTime:fmt(state.simTime,2),fps:state.fps,lastUpdateMs:fmt(state.lastUpdateMs||0,2),lastRenderMs:fmt(state.lastRenderMs||0,2),aiAccumulator:fmt(state.aiAccumulator,3)},collision:{colliderCount:collisionBoxes.length,stage1ProjectileBlockerCount:POISON_RIVER_STAGE1_MODE?(scene.metadata?.poisonRiverStage1WorldRoot?.getChildMeshes(false)||[]).filter(mesh=>mesh.isPickable&&mesh.metadata?.soloProjectileBlocker===true).length:0,stage1UnpickableColliderCount:POISON_RIVER_STAGE1_MODE?(scene.metadata?.poisonRiverStage1WorldRoot?.getChildMeshes(false)||[]).filter(mesh=>mesh.checkCollisions&&!mesh.isPickable).length:0},bots:state.bots.map(bot=>({id:bot.id,team:bot.team,faction:bot.faction,role:bot.role,alive:bot.alive,combatState:bot.combatState,target:bot.target?.kind||null,position:{x:fmt(bot.root?.position?.x,2),z:fmt(bot.root?.position?.z,2)},goal:bot.navGoal?{x:fmt(bot.navGoal.x,2),z:fmt(bot.navGoal.z,2)}:null,routeCompleted:!!bot.routeCompleted,waypointIndex:bot.index,waypointCount:bot.waypoints?.length||0,navPathLength:bot.navPath?.length||0,navIndex:bot.navIndex||0,pathFailures:bot.pathFailures||0,blockedLogged:!!bot.blockedLogged})),sky:{exists:!!sky,enabled:!!sky?.isEnabled?.(),followDistance,texture:sky?.material?.emissiveTexture?.name||null},viewmodel:vm,ak74MeshCount:ak74Viewmodel?.root?.getChildMeshes(false).length||0,botAssetAudit:window.__SOLO_BOT_ASSET_AUDIT__||null,lighting:scene.lights.map(light=>({name:light.name,type:light.getClassName?.()||'unknown',intensity:Number.isFinite(light.intensity)?fmt(light.intensity,3):null,diffuse:light.diffuse?{r:fmt(light.diffuse.r,3),g:fmt(light.diffuse.g,3),b:fmt(light.diffuse.b,3)}:null})),mapMode:window.__SOLO_MAP_MODE__||null,qaCameraSlots:30,scene:{meshCount:scene.meshes.length,activeMeshes:scene.getActiveMeshes().length,clearColor:[fmt(scene.clearColor?.r,3),fmt(scene.clearColor?.g,3),fmt(scene.clearColor?.b,3)],fogMode:scene.fogMode,renderFps:Math.round(engine.getFps?.()||0),engine:{width:engine.getRenderWidth(),height:engine.getRenderHeight(),hardwareScaling:engine.getHardwareScalingLevel()},glInfo:engine.getGlInfo?.()||null}};};
     if(QA_MODE){
       const isolateTraversalTestBot=bot=>{if(bot.jumpTestSavedOthers)return;bot.jumpTestSavedOthers=state.bots.filter(other=>other!==bot).map(other=>({bot:other,alive:other.alive,enabled:other.root.isEnabled()}));for(const saved of bot.jumpTestSavedOthers){saved.bot.alive=false;saved.bot.root.setEnabled(false);}};
-      const restoreTraversalTestBot=bot=>{for(const saved of bot.jumpTestSavedOthers||[]){saved.bot.alive=saved.alive;saved.bot.root.setEnabled(saved.enabled);}bot.jumpTestSavedOthers=null;};
+      const restoreTraversalTestBot=bot=>{for(const saved of bot.jumpTestSavedOthers||[]){saved.bot.alive=saved.alive;saved.bot.root.setEnabled(saved.enabled);}if(Number.isFinite(bot.jumpTestOriginalSpeed)){bot.speed=bot.jumpTestOriginalSpeed;bot.jumpTestOriginalSpeed=null;}bot.jumpTestSavedOthers=null;};
       window.__SOLO_BOT_TEST_HOOK__={
          advancePlayerToxicWater:(steps=22,stepSeconds=.05)=>{const count=Math.max(1,Math.min(240,Math.floor(Number(steps)||1))),dt=Math.max(.005,Math.min(.05,Number(stepSeconds)||.05));for(let i=0;i<count;i++)updatePlayerToxicWaterExposure(dt);return{hp:state.hp,dead:state.playerDead,poisonExposureSeconds:state.poisonExposureSeconds};},
-        testPlayerToxicWater:()=>{if(!POISON_RIVER_MODE||!state.started)throw new Error('Start the Poison River round before the player hazard test');const p=poisonRiverChannelToWorld(0,0),floor=samplePoisonRiverWalkHeight(p.x,p.z),water=isPoisonRiverWaterAt(p.x,p.z,floor);if(!water)throw new Error('QA water position is not inside the toxic river: '+JSON.stringify({p,floor,water}));state.keys.clear();state.joy.x=0;state.joy.y=0;state.cameraMode=false;state.jumpVelocity=0;state.hp=100;state.playerDead=false;state.poisonExposureSeconds=0;state.spawnProtectedUntil=0;state.spectatorBotId=null;camera.position.set(p.x,floor+1.72,p.z);state.jumpGroundY=camera.position.y;$('health').textContent='HP 100';gameLogEvent('qa-player-toxic-water-entry',{x:p.x,z:p.z,footY:floor});return{position:p,footY:floor,water,expectedDamage:[12,16,20,24,28]};},
-         restorePlayerAfterHazard:()=>{state.hp=100;state.playerDead=false;state.poisonExposureSeconds=0;state.spawnProtectedUntil=0;state.spectatorBotId=null;state.cameraMode=false;state.jumpVelocity=0;state.keys.clear();camera.position.set(playerSpawn.x,samplePoisonRiverWalkHeight(playerSpawn.x,playerSpawn.z)+1.72,playerSpawn.z);state.jumpGroundY=camera.position.y;$('health').textContent='HP 100';return{hp:state.hp,dead:state.playerDead,position:{x:camera.position.x,z:camera.position.z}};},
-        testJumpTraversal:()=>{if(!POISON_RIVER_MODE||!state.started)throw new Error('Start the Poison River round before the jump test');for(const candidate of state.bots){candidate.jumpTestActive=false;restoreTraversalTestBot(candidate);}const bot=state.bots.find(b=>b.alive);if(!bot)throw new Error('No live bot available');isolateTraversalTestBot(bot);const start=POISON_RIVER_JUMP_LINKS[0][0],end=POISON_RIVER_JUMP_LINKS.at(-1)[1];bot.alive=true;bot.health=100000;bot.deadAt=0;bot.target=null;bot.root.setEnabled(true);bot.body.isPickable=true;bot.head.isPickable=true;bot.pathFailures=0;bot.blockedLogged=false;bot.stuckSince=0;bot.lastProgressX=start.x;bot.lastProgressZ=start.z;bot.lastProgressAt=performance.now();bot.root.position.set(start.x,samplePoisonRiverWalkHeight(start.x,start.z)+(bot.floorOffset||0),start.z);bot.navPath=[...PR_JUMP_PADS.map(([x,z])=>({x,z})),end];bot.navIndex=0;bot.navGoal=null;bot.repathAt=0;bot.combatState='explore';bot.target=null;bot.jumpOffset=0;bot.jumpVelocity=0;bot.jumpBaseHeight=null;bot.jumpTargetPad=null;bot.jumpTestActive=true;bot.jumpTestLandings=0;gameLogEvent('bot-jump-test-start',{botId:bot.id,route:bot.navPath});return{botId:bot.id,route:bot.navPath};},
-        jumpTraversalStatus:()=>{const bot=state.bots.find(b=>b.jumpTestActive);if(!bot)return null;const finished=bot.navPath.length===0&&bot.jumpOffset===0&&Math.hypot(bot.root.position.x-POISON_RIVER_JUMP_LINKS.at(-1)[1].x,bot.root.position.z-POISON_RIVER_JUMP_LINKS.at(-1)[1].z)<1;if(finished)restoreTraversalTestBot(bot);return{botId:bot.id,x:bot.root.position.x,y:bot.root.position.y,z:bot.root.position.z,landings:bot.jumpTestLandings||0,jumpOffset:bot.jumpOffset,jumpTargetPad:bot.jumpTargetPad,navIndex:bot.navIndex,pathFailures:bot.pathFailures||0,blocked:!!bot.blockedLogged,remainingWaypoints:Math.max(0,bot.navPath.length-bot.navIndex),finished};},
-        testBridgeTraversal:()=>{if(!POISON_RIVER_MODE||!state.started)throw new Error('Start the Poison River round before the bridge test');for(const candidate of state.bots){candidate.jumpTestActive=false;restoreTraversalTestBot(candidate);}const bot=state.bots.find(b=>b.alive);if(!bot)throw new Error('No live bot available');isolateTraversalTestBot(bot);const from={x:-58,z:-32},to={x:-58,z:32},plannedPath=findPathAStar(from,to,navigationGrid,.38,1.5);bot.alive=true;bot.health=100000;bot.deadAt=0;bot.target=null;bot.root.setEnabled(true);bot.body.isPickable=true;bot.head.isPickable=true;bot.pathFailures=0;bot.blockedLogged=false;bot.stuckSince=0;bot.lastProgressX=from.x;bot.lastProgressZ=from.z;bot.lastProgressAt=performance.now();bot.root.position.set(from.x,samplePoisonRiverWalkHeight(from.x,from.z)+(bot.floorOffset||0),from.z);bot.lastMoveAudit=null;bot.lastBlockedMoveAudit=null;bot.lastNoProgressMoveAudit=null;bot.navPath=plannedPath;bot.navIndex=0;bot.navGoal={x:to.x,z:to.z};bot.repathAt=performance.now()+2200;bot.combatState='explore';bot.target=null;bot.jumpOffset=0;bot.jumpVelocity=0;bot.jumpBaseHeight=null;bot.jumpTargetPad=null;bot.jumpTestActive=true;gameLogEvent('bot-bridge-test-start',{botId:bot.id,from,to,pathNodes:plannedPath.length,navigation:window.__SOLO_NAV_AUDIT__});const grid=navigationGrid,gridSamples=[-32,-24,-18,-12,-6,0,6,12,18,24,32].map(z=>{const ix=Math.round((-58-grid.minX)/grid.cellSize),iz=Math.round((z-grid.minZ)/grid.cellSize),gx=grid.minX+ix*grid.cellSize,gz=grid.minZ+iz*grid.cellSize,index=iz*grid.width+ix;return{requestedZ:z,gridX:gx,gridZ:gz,gridWalkable:grid.walkable[index]===1,terrainWalkable:isPoisonRiverWalkableAt(gx,gz),floor:samplePoisonRiverWalkHeight(gx,gz)};}),nearbyColliders=collisionBoxes.filter(c=>c.minX<=-56&&c.maxX>=-60&&c.minZ<=5&&c.maxZ>=-5&&c.maxY>.04&&c.minY<1.68).map(c=>({name:c.name,minX:c.minX,maxX:c.maxX,minZ:c.minZ,maxZ:c.maxZ,minY:c.minY,maxY:c.maxY}));return{botId:bot.id,from,to,pathLength:plannedPath.length,pathStart:plannedPath[0]||null,pathEnd:plannedPath[plannedPath.length-1]||null,pathPreview:plannedPath.slice(0,8),gridSamples,nearbyColliders,nearbyIndexColliders:queryCollisionSpatialIndex(collisionIndex,-58.4,-57.6,-4.5,-3.5).map(c=>({name:c.name,minX:c.minX,maxX:c.maxX,minZ:c.minZ,maxZ:c.maxZ,minY:c.minY,maxY:c.maxY})),collisionIndex:{minX:collisionIndex?.minX,minZ:collisionIndex?.minZ,cellSize:collisionIndex?.cellSize,columns:collisionIndex?.columns,rows:collisionIndex?.rows},navigation:window.__SOLO_NAV_AUDIT__};},
-         bridgeTraversalStatus:()=>{const bot=state.bots.find(b=>b.jumpTestActive);if(!bot)return null;const end={x:-58,z:32},finished=bot.navPath.length===0&&Math.hypot(bot.root.position.x-end.x,bot.root.position.z-end.z)<1&&!(bot.pathFailures||0)&&!bot.blockedLogged;if(finished)restoreTraversalTestBot(bot);return{botId:bot.id,x:bot.root.position.x,z:bot.root.position.z,remainingWaypoints:Math.max(0,bot.navPath.length-bot.navIndex),navIndex:bot.navIndex,navPathLength:bot.navPath.length,lastWaypoint:bot.navPath[Math.min(bot.navIndex,Math.max(0,bot.navPath.length-1))]||null,navGoal:bot.navGoal||null,lastMoveAudit:bot.lastMoveAudit||null,lastBlockedMoveAudit:bot.lastBlockedMoveAudit||null,lastNoProgressMoveAudit:bot.lastNoProgressMoveAudit||null,pathFailures:bot.pathFailures||0,blocked:!!bot.blockedLogged,finished};},
-         testTunnelTraversal:()=>{if(!POISON_RIVER_MODE||!state.started)throw new Error('Start the Poison River round before the right tunnel test');for(const candidate of state.bots)candidate.jumpTestActive=false;const bot=state.bots.find(b=>b.alive);if(!bot)throw new Error('No live bot available');isolateTraversalTestBot(bot);const from={x:58,z:18},to={x:58,z:-18};bot.alive=true;bot.health=100000;bot.deadAt=0;bot.target=null;bot.root.setEnabled(true);bot.body.isPickable=true;bot.head.isPickable=true;bot.pathFailures=0;bot.blockedLogged=false;bot.stuckSince=0;bot.lastProgressX=from.x;bot.lastProgressZ=from.z;bot.lastProgressAt=performance.now();bot.root.position.set(from.x,samplePoisonRiverWalkHeight(from.x,from.z)+(bot.floorOffset||0),from.z);bot.navPath=[to];bot.navIndex=0;bot.navGoal=null;bot.repathAt=0;bot.combatState='explore';bot.target=null;bot.jumpOffset=0;bot.jumpVelocity=0;bot.jumpBaseHeight=null;bot.jumpTargetPad=null;bot.jumpTestActive=true;bot.pathFailures=0;bot.blockedLogged=false;gameLogEvent('bot-tunnel-test-start',{botId:bot.id,from,to});return{botId:bot.id,from,to};},
-        tunnelTraversalStatus:()=>{const bot=state.bots.find(b=>b.jumpTestActive);if(!bot)return null;const end={x:58,z:-18},finished=bot.navPath.length===0&&Math.hypot(bot.root.position.x-end.x,bot.root.position.z-end.z)<1&&!(bot.pathFailures||0)&&!bot.blockedLogged;if(finished)restoreTraversalTestBot(bot);return{botId:bot.id,x:bot.root.position.x,y:bot.root.position.y,z:bot.root.position.z,remainingWaypoints:Math.max(0,bot.navPath.length-bot.navIndex),pathFailures:bot.pathFailures||0,blocked:!!bot.blockedLogged,finished};},
+        testPlayerToxicWater:()=>{if(!POISON_RIVER_MODE||!state.started)throw new Error('Start the Poison River round before the player hazard test');const p=POISON_RIVER_STAGE1_MODE?getStage1WaterProbe():poisonRiverChannelToWorld(0,0),floor=activeMapWalkHeight(p.x,p.z),water=activeMapWaterAt(p.x,p.z,floor);if(!water)throw new Error('QA water position is not inside the toxic river: '+JSON.stringify({p,floor,water}));state.keys.clear();state.joy.x=0;state.joy.y=0;state.cameraMode=false;state.jumpVelocity=0;state.hp=100;state.playerDead=false;state.poisonExposureSeconds=0;state.spawnProtectedUntil=0;state.spectatorBotId=null;camera.position.set(p.x,floor+1.72,p.z);state.jumpGroundY=camera.position.y;$('health').textContent='HP 100';gameLogEvent('qa-player-toxic-water-entry',{x:p.x,z:p.z,footY:floor});return{position:p,footY:floor,water,expectedDamage:[12,16,20,24,28]};},
+         restorePlayerAfterHazard:()=>{state.hp=100;state.playerDead=false;state.poisonExposureSeconds=0;state.spawnProtectedUntil=0;state.spectatorBotId=null;state.cameraMode=false;state.jumpVelocity=0;state.keys.clear();camera.position.set(playerSpawn.x,activeMapWalkHeight(playerSpawn.x,playerSpawn.z)+1.72,playerSpawn.z);state.jumpGroundY=camera.position.y;$('health').textContent='HP 100';return{hp:state.hp,dead:state.playerDead,position:{x:camera.position.x,z:camera.position.z}};},
+        testJumpTraversal:()=>{if(!POISON_RIVER_MODE||!state.started)throw new Error('Start the Poison River round before the jump test');for(const candidate of state.bots){candidate.jumpTestActive=false;restoreTraversalTestBot(candidate);}const bot=state.bots.find(b=>b.alive);if(!bot)throw new Error('No live bot available');isolateTraversalTestBot(bot);if(POISON_RIVER_STAGE1_MODE){bot.jumpTestOriginalSpeed=bot.speed;bot.speed=6.3;}const jumpRoute=POISON_RIVER_STAGE1_MODE?getStage1JumpRoute():null,start=POISON_RIVER_STAGE1_MODE?jumpRoute.start:POISON_RIVER_JUMP_LINKS[0][0],end=POISON_RIVER_STAGE1_MODE?jumpRoute.end:POISON_RIVER_JUMP_LINKS.at(-1)[1];bot.alive=true;bot.health=100000;bot.deadAt=0;bot.target=null;bot.root.setEnabled(true);bot.body.isPickable=true;bot.head.isPickable=true;bot.pathFailures=0;bot.blockedLogged=false;bot.stuckSince=0;bot.lastProgressX=start.x;bot.lastProgressZ=start.z;bot.lastProgressAt=performance.now();bot.root.position.set(start.x,activeMapWalkHeight(start.x,start.z)+(bot.floorOffset||0),start.z);bot.navPath=[...activeMapJumpPlatforms().map(p=>({x:p.x,z:p.z})),end];bot.navIndex=0;bot.navGoal=null;bot.repathAt=0;bot.combatState='explore';bot.target=null;bot.jumpOffset=0;bot.jumpVelocity=0;bot.jumpBaseHeight=null;bot.jumpTargetPad=null;bot.jumpTestActive=true;bot.jumpTestLandings=0;gameLogEvent('bot-jump-test-start',{botId:bot.id,route:bot.navPath});return{botId:bot.id,route:bot.navPath};},
+        jumpTraversalStatus:()=>{const bot=state.bots.find(b=>b.jumpTestActive);if(!bot)return null;const finished=bot.navPath.length===0&&bot.jumpOffset===0&&Math.hypot(bot.root.position.x-activeMapJumpLinks().at(-1)[1].x,bot.root.position.z-activeMapJumpLinks().at(-1)[1].z)<1;if(finished)restoreTraversalTestBot(bot);return{botId:bot.id,x:bot.root.position.x,y:bot.root.position.y,z:bot.root.position.z,landings:bot.jumpTestLandings||0,jumpOffset:bot.jumpOffset,jumpTargetPad:bot.jumpTargetPad,navIndex:bot.navIndex,pathFailures:bot.pathFailures||0,blocked:!!bot.blockedLogged,remainingWaypoints:Math.max(0,bot.navPath.length-bot.navIndex),finished};},
+        testBridgeTraversal:()=>{if(!POISON_RIVER_MODE||!state.started)throw new Error('Start the Poison River round before the bridge test');for(const candidate of state.bots){candidate.jumpTestActive=false;restoreTraversalTestBot(candidate);}const bot=state.bots.find(b=>b.alive);if(!bot)throw new Error('No live bot available');isolateTraversalTestBot(bot);const bridgeRoute=POISON_RIVER_STAGE1_MODE?getStage1BridgeRoute():{from:{x:-58,z:-32},to:{x:-58,z:32}},from=bridgeRoute.from,to=bridgeRoute.to,plannedPath=findPathAStar(from,to,navigationGrid,.38,1.5);bot.alive=true;bot.health=100000;bot.deadAt=0;bot.target=null;bot.root.setEnabled(true);bot.body.isPickable=true;bot.head.isPickable=true;bot.pathFailures=0;bot.blockedLogged=false;bot.stuckSince=0;bot.lastProgressX=from.x;bot.lastProgressZ=from.z;bot.lastProgressAt=performance.now();bot.root.position.set(from.x,activeMapWalkHeight(from.x,from.z)+(bot.floorOffset||0),from.z);bot.lastMoveAudit=null;bot.lastBlockedMoveAudit=null;bot.lastNoProgressMoveAudit=null;bot.navPath=plannedPath;bot.navIndex=0;bot.navGoal={x:to.x,z:to.z};bot.repathAt=performance.now()+2200;bot.combatState='explore';bot.target=null;bot.jumpOffset=0;bot.jumpVelocity=0;bot.jumpBaseHeight=null;bot.jumpTargetPad=null;bot.jumpTestActive=true;gameLogEvent('bot-bridge-test-start',{botId:bot.id,from,to,pathNodes:plannedPath.length,navigation:window.__SOLO_NAV_AUDIT__});const grid=navigationGrid,gridSamples=(POISON_RIVER_STAGE1_MODE?[-12,-8,-4,0,4,8,12]:[-32,-24,-18,-12,-6,0,6,12,18,24,32]).map(z=>{const ix=Math.round((from.x-grid.minX)/grid.cellSize),iz=Math.round((z-grid.minZ)/grid.cellSize),gx=grid.minX+ix*grid.cellSize,gz=grid.minZ+iz*grid.cellSize,index=iz*grid.width+ix;return{requestedZ:z,gridX:gx,gridZ:gz,gridWalkable:grid.walkable[index]===1,terrainWalkable:activeMapWalkable(gx,gz),floor:activeMapWalkHeight(gx,gz)};}),nearbyColliders=collisionBoxes.filter(c=>c.minX<=from.x+2&&c.maxX>=from.x-2&&c.minZ<=5&&c.maxZ>=-5&&c.maxY>.04&&c.minY<1.68).map(c=>({name:c.name,minX:c.minX,maxX:c.maxX,minZ:c.minZ,maxZ:c.maxZ,minY:c.minY,maxY:c.maxY}));return{botId:bot.id,from,to,pathLength:plannedPath.length,pathStart:plannedPath[0]||null,pathEnd:plannedPath[plannedPath.length-1]||null,pathPreview:plannedPath.slice(0,8),gridSamples,nearbyColliders,nearbyIndexColliders:queryCollisionSpatialIndex(collisionIndex,from.x-.4,from.x+.4,-4.5,-3.5).map(c=>({name:c.name,minX:c.minX,maxX:c.maxX,minZ:c.minZ,maxZ:c.maxZ,minY:c.minY,maxY:c.maxY})),collisionIndex:{minX:collisionIndex?.minX,minZ:collisionIndex?.minZ,cellSize:collisionIndex?.cellSize,columns:collisionIndex?.columns,rows:collisionIndex?.rows},navigation:window.__SOLO_NAV_AUDIT__};},
+         bridgeTraversalStatus:()=>{const bot=state.bots.find(b=>b.jumpTestActive);if(!bot)return null;const end=POISON_RIVER_STAGE1_MODE?getStage1BridgeRoute().to:{x:-58,z:32},finished=bot.navPath.length===0&&Math.hypot(bot.root.position.x-end.x,bot.root.position.z-end.z)<1&&!(bot.pathFailures||0)&&!bot.blockedLogged;if(finished)restoreTraversalTestBot(bot);return{botId:bot.id,x:bot.root.position.x,z:bot.root.position.z,remainingWaypoints:Math.max(0,bot.navPath.length-bot.navIndex),navIndex:bot.navIndex,navPathLength:bot.navPath.length,lastWaypoint:bot.navPath[Math.min(bot.navIndex,Math.max(0,bot.navPath.length-1))]||null,navGoal:bot.navGoal||null,lastMoveAudit:bot.lastMoveAudit||null,lastBlockedMoveAudit:bot.lastBlockedMoveAudit||null,lastNoProgressMoveAudit:bot.lastNoProgressMoveAudit||null,pathFailures:bot.pathFailures||0,blocked:!!bot.blockedLogged,finished};},
+         testTunnelTraversal:()=>{if(!POISON_RIVER_MODE||!state.started)throw new Error('Start the Poison River round before the right tunnel test');for(const candidate of state.bots)candidate.jumpTestActive=false;const bot=state.bots.find(b=>b.alive);if(!bot)throw new Error('No live bot available');isolateTraversalTestBot(bot);const tunnelRoute=POISON_RIVER_STAGE1_MODE?getStage1TunnelRoute():{from:{x:58,z:18},to:{x:58,z:-18}},from=tunnelRoute.from,to=tunnelRoute.to;bot.alive=true;bot.health=100000;bot.deadAt=0;bot.target=null;bot.root.setEnabled(true);bot.body.isPickable=true;bot.head.isPickable=true;bot.pathFailures=0;bot.blockedLogged=false;bot.stuckSince=0;bot.lastProgressX=from.x;bot.lastProgressZ=from.z;bot.lastProgressAt=performance.now();bot.root.position.set(from.x,activeMapWalkHeight(from.x,from.z)+(bot.floorOffset||0),from.z);bot.navPath=[to];bot.navIndex=0;bot.navGoal=null;bot.repathAt=0;bot.combatState='explore';bot.target=null;bot.jumpOffset=0;bot.jumpVelocity=0;bot.jumpBaseHeight=null;bot.jumpTargetPad=null;bot.jumpTestActive=true;bot.pathFailures=0;bot.blockedLogged=false;gameLogEvent('bot-tunnel-test-start',{botId:bot.id,from,to});return{botId:bot.id,from,to};},
+        tunnelTraversalStatus:()=>{const bot=state.bots.find(b=>b.jumpTestActive);if(!bot)return null;const end=POISON_RIVER_STAGE1_MODE?getStage1TunnelRoute().to:{x:58,z:-18},finished=bot.navPath.length===0&&Math.hypot(bot.root.position.x-end.x,bot.root.position.z-end.z)<1&&!(bot.pathFailures||0)&&!bot.blockedLogged;if(finished)restoreTraversalTestBot(bot);return{botId:bot.id,x:bot.root.position.x,y:bot.root.position.y,z:bot.root.position.z,remainingWaypoints:Math.max(0,bot.navPath.length-bot.navIndex),pathFailures:bot.pathFailures||0,blocked:!!bot.blockedLogged,finished};},
         step:(steps=1,stepSeconds=.05)=>{
           const count=Math.max(1,Math.min(240,Math.floor(Number(steps)||1)));
           const dt=Math.max(.005,Math.min(.05,Number(stepSeconds)||.05));
@@ -2424,9 +2488,10 @@ async function boot() {
       const now=performance.now(),rawDt=Math.max(0,(now-last)/1000),dt=Math.min(.05,rawDt);last=now;
       if(state.started&&BOT_SYSTEM_ENABLED)sampleBotWalkLocations(now);
       const updateStarted=performance.now();
+      syncStage1Weapon();
       pollGamepadInput(dt);
       if(state.started) {
-        updatePlayer(dt);weaponViewmodel?.update(dt,Math.max(Math.hypot(state.joy.x,state.joy.y),Math.hypot(state.gamepadMove.x,state.gamepadMove.y),state.keys.has('KeyW')||state.keys.has('KeyA')||state.keys.has('KeyS')||state.keys.has('KeyD')?1:0,(state.keys.has('ShiftLeft')||state.keys.has('ShiftRight'))?1.25:0));resolvePlayerMeleeImpact();updateBulletPhysics(dt);if(BOT_SYSTEM_ENABLED){updateBotMotion(dt);updateAimAssist(dt);state.aiAccumulator+=dt;state.roundTime-=dt;}state.simTime+=dt;
+        updatePlayer(dt);weaponViewmodel?.update(dt,Math.max(Math.hypot(state.joy.x,state.joy.y),Math.hypot(state.gamepadMove.x,state.gamepadMove.y),state.keys.has('KeyW')||state.keys.has('KeyA')||state.keys.has('KeyS')||state.keys.has('KeyD')?1:0,(state.keys.has('ShiftLeft')||state.keys.has('ShiftRight'))?1.25:0));resolvePlayerMeleeImpact();updateBulletPhysics(dt);if(ak74Viewmodel)ak74Viewmodel.update(dt,{speed:motorFrame.speed,grounded:motorFrame.grounded,vy:motorFrame.vy,dip:motorFrame.offset});if(BOT_SYSTEM_ENABLED){updateBotMotion(dt);updateAimAssist(dt);state.aiAccumulator+=dt;state.roundTime-=dt;}state.simTime+=dt;
         if(!MAP_EDIT_MODE&&state.firing&&now-state.lastShot>=105)fire();
         if(now-state.lastHud>=250){
           $('timer').textContent=String(Math.max(0,Math.ceil(state.roundTime/60))).padStart(2,'0')+':'+String(Math.max(0,Math.ceil(state.roundTime%60))).padStart(2,'0');

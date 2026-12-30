@@ -10,9 +10,10 @@ Community tactical AI and support systems for a Counter-Strike: Source-compatibl
 
 ## Core systems
 
-- Support tiers: $1k / $3k / $9k squad / $16k Juggernaut (NPC support tiers are design targets; squad spawning is not implemented).
+- Support tiers: $1k Recon / $3k Tactical / $9k Squad / $16k Juggernaut. Ordinary support squads and Juggernaut have separate specifications: [docs/SUPPORT_SQUADS.md](docs/SUPPORT_SQUADS.md) and [docs/JUGGERNAUT_SUPPORT.md](docs/JUGGERNAUT_SUPPORT.md).
 - Juggernaut purchase and health configuration.
 - Six individually damageable armor plates (core/design stage; not wired to CS:S player entities).
+- **Juggernaut requirements and behavior:** see [docs/JUGGERNAUT_SUPPORT.md](docs/JUGGERNAUT_SUPPORT.md) for summon gates, shared cooldown, map-aware arrival, armor, adaptive bot AI, and implementation/validation requirements.
 - Tactical decision brain (bomb retake, trade, escort, retreat, objective push/rotate) with squad role orders.
 - Personality traits and probabilistic callout trust.
 - **Mandatory for the bot-AI development phase:** emergent captaincy, directional teammate relationships, voluntary order-following and socially driven tactical distribution. The specification is a required implementation milestone, not an optional enhancement; implementation and in-game validation are pending — see [TEAM_SOCIAL_HIERARCHY_SPEC.md](docs/TEAM_SOCIAL_HIERARCHY_SPEC.md).
@@ -58,16 +59,16 @@ The mobile-first SOLO Engine compatibility and migration requirements are docume
 
 Binary JPG files in GitHub are stored as Git blobs. The GitHub connector's text fetch path cannot decode arbitrary binary bytes as UTF-8, so use the dedicated Base64 decoder instead:
 
-- Implementation: [`tools/github-image-decoder.mjs`](tools/github-image-decoder.mjs)
-- Tests: [`tools/github-image-decoder.test.mjs`](tools/github-image-decoder.test.mjs)
+- Implementation: [tools/github-image-decoder.mjs](tools/github-image-decoder.mjs)
+- Tests: [tools/github-image-decoder.test.mjs](tools/github-image-decoder.test.mjs)
 - Workflow: [Decode GitHub JPG report images](.github/workflows/decode-github-jpg.yml)
 
-The decoder reads the recursive Git tree, fetches each JPG through the Git Blobs API (JSON/Base64), decodes bytes with Node.js, validates JPEG SOI/EOI markers, and writes the images plus `manifest.json`. It fails on truncated trees or invalid images instead of silently skipping them. The workflow runs the unit tests, decodes `logs/*.jpg`, and uploads a 14-day Actions artifact. It can also be started manually with a different ref or folder prefix.
+The decoder reads the recursive Git tree, fetches each JPG through the Git Blobs API (JSON/Base64), decodes bytes with Node.js, validates JPEG SOI/EOI markers, and writes the images plus manifest.json. It fails on truncated trees or invalid images instead of silently skipping them. The workflow runs the unit tests, decodes logs/*.jpg, and uploads a 14-day Actions artifact. It can also be started manually with a different ref or folder prefix.
 
 ## Current browser game release
 
-The separate SOLO: WG 2.0 browser prototype is maintained in [`engine/v2/`](engine/v2/). Its release contract, default City V3 map, menu-only three-category weapon selection, 30 approved street views, articulated procedural arms as the active default with the rigged GLB available in preview, and audio echo requirements are recorded in [`docs/RELEASE_CHANNELS.md`](docs/RELEASE_CHANNELS.md) and [`engine/v2/release-manifest.json`](engine/v2/release-manifest.json). Only `main` is a publishing branch; feature, fix, backup, rollback and preview branches are not release sources.
+The separate SOLO: WG 2.0 browser prototype is maintained in [engine/v2/](engine/v2/). Its release contract, default City V3 map, menu-only three-category weapon selection, 30 approved street views, articulated procedural arms as the active default with the rigged GLB available in preview, and audio echo requirements are recorded in [docs/RELEASE_CHANNELS.md](docs/RELEASE_CHANNELS.md) and [engine/v2/release-manifest.json](engine/v2/release-manifest.json). Only main is a publishing branch; feature, fix, backup, rollback and preview branches are not release sources.
 
 ## Persistent development protocol
 
-All SOLO:WG and WorldForge work must follow [`docs/DEVELOPMENT_PROTOCOL.md`](docs/DEVELOPMENT_PROTOCOL.md). Restore project state from [`docs/PROJECT_STATE.md`](docs/PROJECT_STATE.md), take the next task from [`docs/NEXT_TASK.md`](docs/NEXT_TASK.md), and keep [`docs/TEST_STATUS.md`](docs/TEST_STATUS.md), [`docs/DECISIONS.md`](docs/DECISIONS.md), and the detailed progress journal current. `main` is the single source of truth; never report completion without evidence.
+All SOLO:WG and WorldForge work must follow [docs/DEVELOPMENT_PROTOCOL.md](docs/DEVELOPMENT_PROTOCOL.md). Restore project state from [docs/PROJECT_STATE.md](docs/PROJECT_STATE.md), take the next task from [docs/NEXT_TASK.md](docs/NEXT_TASK.md), and keep [docs/TEST_STATUS.md](docs/TEST_STATUS.md), [docs/DECISIONS.md](docs/DECISIONS.md), and the detailed progress journal current. main is the single source of truth; never report completion without evidence.

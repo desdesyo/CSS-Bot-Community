@@ -11,6 +11,11 @@ on:
     paths:
       - "engine/v2/engine.js"
       - "engine/v2/engine.test.mjs"
+      - "engine/v2/poison-river-map.test.mjs"
+      - "engine/v2/worldforge-runtime-handoff.test.mjs"
+      - "engine/v2/poison-river-blueprint-contract.test.mjs"
+      - "engine/v2/wg2-city-v3.test.mjs"
+      - "tools/poison-river-browser-smoke.test.mjs"
       - "engine/v2/poison-river-worldforge.mjs"
       - "engine/v2/poison-river-blueprint-contract.mjs"
       - "engine/v2/poison-river-blueprint-v1.mjs"
