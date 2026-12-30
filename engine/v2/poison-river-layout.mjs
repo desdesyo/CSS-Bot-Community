@@ -60,7 +60,7 @@ export function trailDistance(x,z){
  
 // Narrow, traversable access cuts follow the two authored approaches to the right-hand tunnel.
 // They lower only the walking corridor on the mountain flank; the summit and mountain mass remain.
-const TUNNEL_ACCESS_SEGMENTS=['fork-to-tunnel','tunnel-to-residential'].flatMap(name=>{
+const TUNNEL_ACCESS_SEGMENTS=['fork-to-tunnel','tunnel-to-residential','tunnel-to-a'].flatMap(name=>{
   const points=TRAILS[name].map(p=>planToWorld(...p));
   return points.slice(1).map((p,i)=>[points[i],p]);
 });
@@ -120,6 +120,8 @@ export function mountainHeight(x,z){
   const height=Math.max(0,crest*face*relief*gully);
   // Keep the mountain intact while opening the narrow, gentle approach trails into both tunnel portals.
   const access=tunnelAccessDistance(x,z);
+  // Never flatten the authored spring channel: it must stay on the mountain surface.
+  if(sourceStreamDistance(x,z)<3.2)return height;
   return access<6?lerp(.6,height,smooth(access/6)):height;
 }
 const SOURCE_STREAM_START_X=tunnelX()-3.8;
