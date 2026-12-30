@@ -1288,3 +1288,16 @@
 - Run: https://github.com/desdesyo/CSS-Bot-Community/actions/runs/52389357077 (ветка claude/poison-river-build), шаг «Run live Poison River gameplay, noclip and traversal smoke».
 - Обстоятельство: в триггер workflow старой карты добавили рабочую ветку и стали чинить старый runtime (растянутый корень) ради прохождения теста.
 - Решение: изменения старого runtime/engine/тестов откатаны к main; новая основа проверяется своим workflow «Poison River stage 1 preview». Сам smoke старой карты НЕ исправлен (статус: open); не считать verified-fixed.
+
+
+### ERR-082 — 2026-12-30 — World Intelligence traversal recovery rejected a changed-approach retry
+
+**Статус:** первопричина подтверждена; точечное исправление выполняется, проверка ожидается.
+
+- Run: [52755072865](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/52755072865), job [163281472992](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/52755072865/job/163281472992), SHA \`2a17c923abbc91f490575e82aecc8e53aede114a\`.
+- Шаг: Run World Intelligence core tests; 17/18 тестов прошли.
+- Тест ожидал повторный прыжок с изменённым подходом, но recovery selector вернул alternate-traversal.
+- **Подтверждённая причина:** единый фильтр запрещал повторять то же действие. Это правильно для альтернативного способа преодоления и обхода, но неправильно для retry с изменённой траекторией/подходом.
+- **Исправление:** разрешать повтор того же действия только при явном изменении подхода или траектории и пока не исчерпан лимит retry. Неизменённая попытка по-прежнему запрещена.
+- **Проверка:** повторить весь world-intelligence-core.test.mjs на исправленном commit.
+- Record: SOLO-WI-TRAVERSAL-RETRY-001; incident: INC-SOLO-WI-TRAVERSAL-52755072865.
