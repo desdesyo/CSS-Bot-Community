@@ -438,14 +438,14 @@ export class TacticalSandbox {
       const attacking=agent.team===this.coordinator.attackingTeam,site=this.objectives.find(o=>o.id===round.siteId);
       if(["attack","planting"].includes(round.phase)&&site){
         if(attacking){
-          goals.push({id:site.id,kind:"objective",position:site.position,action:agent.id===round.carrierId&&round.phase==="attack"?"plant":null,moveAction:"team-move",interactionRange:round.config.plantRadius,priority:agent.id===round.carrierId?.98:.72,urgent:agent.id===round.carrierId});
-        }else for(const option of sites)goals.push({id:"defend:"+option.id,kind:"defend",position:option.position,moveAction:"team-move",priority:option.id===site.id?.78:.58});
+          goals.push({id:site.id,kind:"objective",position:site.position,action:agent.id===round.carrierId&&round.phase==="attack"?"plant":null,moveAction:"team-move",interactionRange:round.config.plantRadius,priority:agent.id===round.carrierId ? .98 : .72,urgent:agent.id===round.carrierId});
+        }else for(const option of sites)goals.push({id:"defend:"+option.id,kind:"defend",position:option.position,moveAction:"team-move",priority:option.id===site.id ? .78 : .58});
       }else if(["planted","defusing"].includes(round.phase)&&site){
         if(attacking)goals.push({id:"postplant:"+site.id,kind:"defend",position:site.position,moveAction:"team-move",priority:.86});
         else{
           const bomb=brain.belief("bomb","bomb-planted-at-site");
           if(bomb?.position){
-            goals.push({id:"bomb-response",kind:"objective",position:bomb.position,action:agent.id===round.defuserId&&round.phase==="planted"?"defuse":null,moveAction:"team-move",interactionRange:round.config.defuseRadius,priority:agent.id===round.defuserId?.99:.84,urgent:agent.id===round.defuserId});
+            goals.push({id:"bomb-response",kind:"objective",position:bomb.position,action:agent.id===round.defuserId&&round.phase==="planted"?"defuse":null,moveAction:"team-move",interactionRange:round.config.defuseRadius,priority:agent.id===round.defuserId ? .99 : .84,urgent:agent.id===round.defuserId});
           }else for(const option of sites)goals.push({id:"search-site:"+option.id,kind:"investigate",position:option.position,moveAction:"team-move",priority:.62});
         }
       }
