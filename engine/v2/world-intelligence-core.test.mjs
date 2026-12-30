@@ -424,3 +424,27 @@ test("AgentBrain discounts untrusted relayed reports and decays old threat evide
  const stale=a.buildWorldModel(40,{});
  assert.ok(stale.threats.every(t=>t.confidence<.1));
 });
+
+test("learned tactical mistakes transfer to a different mode and task with the same observed state",()=>{
+ const learner=new AgentBrain({id:"transfer-learner",team:"blue"});
+ const riskyContext={self:{health:18,maxHealth:100,ammo:1,suppression:.8},allies:[],visibleThreatIds:["enemy-1"]};
+ learner.ingestEvidence({evidenceId:"transfer-threat",kind:"visual-contact",observerId:"transfer-learner",sourceId:"transfer-learner",observedAt:0,receivedAt:0,confidence:1,subjectId:"enemy-1",claim:"enemy-visible",position:{x:80,z:50}},0);
+ for(let i=0;i<8;i++){
+  const intent=learner.decide({now:i*2,cognitiveContext:riskyContext,candidates:[{id:"bad-advance",action:"advance",learningContext:{role:"entry",task:"push",mode:"demolition"},scores:{objective:.8}}]});
+  learner.recordOutcome(intent.intentId,{success:false,failureReason:"exposed-and-outnumbered",learningReward:-1,learningSource:"verified-round-result"},i*2+1);
+ }
+ const restored=new AgentBrain({id:"transfer-learner",team:"blue",learningState:learner.exportLearningState()});
+ restored.ingestEvidence({evidenceId:"new-mode-threat",kind:"visual-contact",observerId:"transfer-learner",sourceId:"transfer-learner",observedAt:20,receivedAt:20,confidence:1,subjectId:"enemy-2",claim:"enemy-visible",position:{x:80,z:50}},20);
+ const sameSituation=restored.decide({now:21,cognitiveContext:{self:{health:18,maxHealth:100,ammo:1,suppression:.8},allies:[],visibleThreatIds:["enemy-2"]},candidates:[
+  {id:"a-advance",action:"advance",learningContext:{role:"anchor",task:"flank",mode:"skirmish"},scores:{objective:.8}},
+  {id:"z-hold",action:"hold",learningContext:{role:"anchor",task:"flank",mode:"skirmish"},scores:{objective:.3}}
+ ]});
+ assert.equal(sameSituation.action,"hold");
+ assert.ok(sameSituation.learningAdjustment<-.5);
+ const safeSituation=restored.decide({now:22,candidates:[
+  {id:"a-advance",action:"advance",learningContext:{role:"anchor",task:"flank",mode:"skirmish"},scores:{objective:.8}},
+  {id:"z-hold",action:"hold",learningContext:{role:"anchor",task:"flank",mode:"skirmish"},scores:{objective:.3}}
+ ],cognitiveContext:{self:{health:100,maxHealth:100,ammo:30,suppression:0},allies:[{id:"ally",position:{x:52,z:50}}],visibleThreatIds:[]}});
+ assert.equal(safeSituation.action,"advance");
+ assert.ok(Object.keys(restored.learningSnapshot().actions).some(key=>key.startsWith("feature::advance::")));
+});
