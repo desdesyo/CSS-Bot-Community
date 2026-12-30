@@ -82,3 +82,16 @@ test("defuse is restricted to living CT agents inside device radius",()=>{
   assert.equal(bomb.startDefuse({id:"CT-1",team:"CT",alive:false,position:{x:50,z:8}},sites[0].position).success,false);
   assert.equal(bomb.startDefuse({id:"CT-2",team:"CT",alive:true,position:{x:90,z:60}},sites[0].position).success,false);
 });
+
+
+test("post-plant defence assigns exactly one defuser and separates cover lanes",()=>{
+  const c=new TeamTacticalCoordinator({seed:11,width:100,height:70});
+  c.beginRound(roster(),sites,0);
+  const site=sites.find(s=>s.id===c.siteId);
+  const post=c.assignPostPlant(roster(),site,5);
+  const defenders=post.assignments.filter(a=>a.team==="CT");
+  assert.equal(defenders.filter(a=>a.task==="defuser").length,1);
+  assert.equal(defenders.filter(a=>a.task==="defuse-cover").length,1);
+  assert.ok(new Set(defenders.map(a=>a.target.x+":"+a.target.z)).size>=3);
+  assert.ok(defenders.every(a=>a.siteId===site.id));
+});
