@@ -1,0 +1,34 @@
+import { chromium } from 'playwright';
+import { mkdir, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
+
+const out=join(process.cwd(),'artifacts/poison-river-published-game');
+await mkdir(out,{recursive:true});
+const url=process.env.SOLO_POISON_RIVER_URL||'https://desdesyo.github.io/CSS-Bot-Community/engine/v2/index.html?map=poison-river&qa=1';
+const browser=await chromium.launch({headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
+const page=await browser.newPage({viewport:{width:1440,height:900},deviceScaleFactor:1});
+const errors=[];
+page.on('pageerror',error=>errors.push(String(error?.stack||error)));
+try{
+  const response=await page.goto(url,{waitUntil:'domcontentloaded',timeout:120000});
+  if(!response?.ok())throw new Error('Published game returned HTTP '+response?.status());
+  await page.waitForFunction(()=>!!window.__SOLO_MAP_STATS__&&!!window.__SOLO_RUNTIME_AUDIT__&&!!window.__SOLO_SET_QA_CAMERA__,null,{timeout:180000});
+  const state=await page.evaluate(()=>({mapMode:window.__SOLO_MAP_MODE__,mapStats:window.__SOLO_MAP_STATS__,runtime:window.__SOLO_RUNTIME_AUDIT__()}));
+  if(state.mapMode!=='poison-river'||state.mapStats?.mapId!=='poison-river-stage1')throw new Error('Published URL did not load the expected active Poison River map: '+JSON.stringify({mapMode:state.mapMode,mapId:state.mapStats?.mapId}));
+  const stream=state.mapStats.sourceStream;
+  if(!(stream?.source?.y>35&&stream?.outlet?.y>stream?.riverJoin?.y+20&&stream?.drop>20))throw new Error('Published game is missing the mountain source stream/waterfall: '+JSON.stringify(stream));
+  const view=await page.evaluate(()=>{
+    const p=window.__SOLO_MAP_STATS__.sourceStream,target={x:(p.source.x+p.riverJoin.x)/2,y:(p.source.y+p.riverJoin.y)/2,z:(p.source.z+p.riverJoin.z)/2};
+    const camera={x:p.source.x+15,y:p.source.y+18,z:p.source.z-32},dx=target.x-camera.x,dy=target.y-camera.y,dz=target.z-camera.z;
+    window.__SOLO_SET_QA_CAMERA__({...camera,pitch:Math.atan2(-dy,Math.hypot(dx,dz)),yaw:Math.atan2(dx,dz)});
+    return{camera,target,source:p.source,outlet:p.outlet,riverJoin:p.riverJoin,drop:p.drop};
+  });
+  await page.waitForTimeout(900);
+  await page.screenshot({path:join(out,'published-poison-river-source-stream.png'),fullPage:false});
+  if(errors.length)throw new Error('Published game emitted browser errors: '+errors.join('\n'));
+  await writeFile(join(out,'published-poison-river-report.json'),JSON.stringify({url,status:response.status(),mapMode:state.mapMode,mapId:state.mapStats.mapId,sourceStream:stream,view,errors},null,2)+'\n');
+}catch(error){
+  await page.screenshot({path:join(out,'published-poison-river-failure.png'),fullPage:false}).catch(()=>{});
+  await writeFile(join(out,'published-poison-river-failure.json'),JSON.stringify({url,error:String(error?.stack||error),errors},null,2)+'\n');
+  throw error;
+}finally{await browser.close();}
