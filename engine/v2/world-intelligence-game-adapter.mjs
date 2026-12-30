@@ -1,4 +1,5 @@
 import { GameBrainRuntime, createEvidenceRecord } from "./world-intelligence-core.mjs";
+import { TeamTacticalCoordinator } from "./world-intelligence-tactical-round.mjs";
 
 const clamp=(value,min=0,max=1)=>Math.max(min,Math.min(max,value));
 const botAgentId=bot=>"bot-"+String(bot.id);
@@ -11,6 +12,7 @@ export class WorldIntelligenceGameAdapter {
   }
   reset() {
     this.runtime=new GameBrainRuntime({seed:this.seed});
+    this.teamCoordinator=new TeamTacticalCoordinator({seed:this.seed,spacing:4,refreshSeconds:2.5});
     this.bots=new Map();this.lastObserved=new Map();this.lastShared=new Map();this.evidenceSequence=0;this.lastFrameTime=-Infinity;
   }
   syncBots(bots=[]) {
@@ -120,11 +122,18 @@ export class WorldIntelligenceGameAdapter {
     const teamProposal=leaderDecision?{senderId:botAgentId(commander),action:leaderDecision.action,goalId:leaderDecision.goalId,task:"visible-target-selection"}:null;
     const intent=this.runtime.decide(observerId,{now,candidates,teamProposal});
     const selected=visibleTargets.find(target=>targetId(target)===intent.goalId)??null;
-    if(selected){bot.lastThreatPosition={x:selected.position.x,y:0,z:selected.position.z};bot.lastThreatAt=now*1000;bot.lastThreatId=targetId(selected);}
+    let teamAssignment=null;
+    if(selected) {
+      bot.lastThreatPosition={x:selected.position.x,y:0,z:selected.position.z};bot.lastThreatAt=now*1000;bot.lastThreatId=targetId(selected);
+      this.teamCoordinator.assignContact(bots.filter(ally=>ally.alive&&ally.team===bot.team).map(ally=>({id:botAgentId(ally),team:ally.team,alive:ally.alive})),
+        {id:targetId(selected),team:bot.team,position:{x:selected.position.x,z:selected.position.z}},now);
+      teamAssignment=this.teamCoordinator.get(observerId);
+      bot.worldTacticalTask=teamAssignment?.task??null;bot.worldTacticalTarget=teamAssignment?.target??null;
+    }
     this.runtime.recordOutcome(observerId,intent.intentId,{
       success:!!selected,failureReason:selected?undefined:"selected-contact-not-present",
       actualResult:{controller:"legacy-combat",targetId:selected?targetId(selected):null,visibleCount:visibleTargets.length}
     },now);
-    return {target:selected,intent,visibleCount:visibleTargets.length};
+    return {target:selected,intent,visibleCount:visibleTargets.length,teamAssignment};
   }
 }
