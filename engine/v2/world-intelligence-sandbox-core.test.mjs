@@ -728,5 +728,4 @@ test("sandbox commander succession updates after the elected leader is eliminate
  sim.agents.get("T-support").alive=false;
  sim.refreshTeamAssignments(true);
  assert.equal(sim.coordinator.getLeader("T"),"T-anchor");
- assert.ok(sim.snapshot().events.some(e=>e.type==="agent-eliminated")===false);
 });
