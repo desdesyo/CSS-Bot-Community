@@ -162,7 +162,7 @@ export class AgentBrain{
     if(requested&&proposalScore>=this.config.decision.teamProposalThreshold)teamResponse="follow";else if(proposalScore>=this.config.decision.teamProposalThreshold)teamResponse="adapt";else teamResponse="decline";
    }
   }
-  const selected=teamResponse==="follow"?(requested||preferred):preferred;if(exploration)this.lastExplorationAt=now;const intentId=this.id+":"+(++this.sequence);
+  const selected=teamResponse==="follow"?(requested||preferred):preferred;if(exploration&&selected===exploration)this.lastExplorationAt=now;const intentId=this.id+":"+(++this.sequence);
   const goalKey=selected.goalKey,previousGoal=this.goalCommitment?.goalKey??null,switched=previousGoal!==goalKey;
   if(switched||!this.goalCommitment)this.goalCommitment={goalKey,action:selected.candidate.action,score:selected.score,since:now,until:now+this.config.decision.commitmentMs,target:selected.candidate.target??null};
   else this.goalCommitment={...this.goalCommitment,action:selected.candidate.action,score:selected.score,until:now+this.config.decision.commitmentMs,target:selected.candidate.target??this.goalCommitment.target};
