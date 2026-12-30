@@ -76,13 +76,27 @@ function createTreeTemplates(B,scene){
   trunk.position.y=3.9;trunk.material=bark;trunk.checkCollisions=false;trunk.isPickable=false;
   const green=[],dark=[];
   for(let tier=0;tier<7;tier++){
-    const bottom=5.8-tier*.68,height=2.35-tier*.055;
-    const mesh=B.MeshBuilder.CreateCylinder('PR forest spruce bough tier '+tier,{height,diameterTop:.035,diameterBottom:bottom,tessellation:11,subdivisions:1},scene);
-    mesh.position.y=1.12+tier*.98;
-    mesh.rotation.y=tier*.29+(tier%2)*.13;
-    mesh.bakeCurrentTransformIntoVertices();
-    (tier===0||tier===3||tier===6?dark:green).push(mesh);
+    const bottom=4.65-tier*.56,height=2.35;
+    const core=B.MeshBuilder.CreateCylinder('PR forest spruce dense bough core '+tier,{height,diameterTop:.025,diameterBottom:bottom,tessellation:9,subdivisions:1},scene);
+    core.position.y=1.08+tier*.88;
+    core.rotation.y=tier*.29+(tier%2)*.13;
+    core.bakeCurrentTransformIntoVertices();
+    const target=(tier===0||tier===3||tier===6)?dark:green;
+    target.push(core);
+    const branchCount=10,radius=bottom*.47,drop=.72-tier*.035;
+    for(let branch=0;branch<branchCount;branch++){
+      const angle=(branch/branchCount)*Math.PI*2+tier*.21;
+      const dx=Math.cos(angle)*radius,dz=Math.sin(angle)*radius,dy=-drop;
+      const length=Math.hypot(dx,dy,dz),yaw=Math.atan2(dx,dz),pitch=Math.acos(dy/length);
+      const bough=B.MeshBuilder.CreateCylinder('PR forest spruce drooping bough '+tier+' '+branch,{height:length,diameterTop:.035,diameterBottom:.2-tier*.012,tessellation:5,subdivisions:1},scene);
+      bough.position.set(dx*.5,core.position.y+dy*.5,dz*.5);
+      bough.rotationQuaternion=B.Quaternion.RotationYawPitchRoll(yaw,pitch,0);
+      bough.bakeCurrentTransformIntoVertices();
+      target.push(bough);
+    }
   }
+  const leader=B.MeshBuilder.CreateCylinder('PR forest spruce terminal leader',{height:1.55,diameterTop:.015,diameterBottom:.72,tessellation:8,subdivisions:1},scene);
+  leader.position.y=7.72;leader.bakeCurrentTransformIntoVertices();green.push(leader);
   const merge=(parts,name,mat)=>{
     const mesh=B.Mesh.MergeMeshes(parts,true,true,undefined,false,true);
     if(!mesh)throw new Error('Could not merge '+name);
