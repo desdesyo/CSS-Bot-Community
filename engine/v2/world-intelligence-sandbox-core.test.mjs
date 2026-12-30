@@ -255,6 +255,18 @@ test("danger assessment can select a retreat when an agent is critically wounded
   assert.ok(distanceForTest(before,agent.position)>0);
 });
 
+test("manageable contact pressure does not make a healthy agent abandon its position",()=>{
+  const sim=fixture({agents:[
+    {id:"blue-1",team:"blue",role:"anchor",position:{x:20,z:10},health:100,maxHealth:100,sightRadius:30,speed:4},
+    {id:"red-1",team:"red",position:{x:30,z:10},sightRadius:30,speed:3},
+    {id:"red-2",team:"red",position:{x:31,z:14},sightRadius:30,speed:3}
+  ]});
+  const agent=sim.agents.get("blue-1");agent.suppression=.4;
+  const visible=sim.observe(),candidates=sim.candidates(agent,visible.get(agent.id));
+  assert.equal(candidates.some(c=>c.action==="retreat"),false,
+    "a healthy agent under manageable pressure should hold/engage or seek cover, not flee automatically");
+});
+
 test("visible out-of-range contact creates a reachable flank option",()=>{
   const sim=fixture({agents:[
     {id:"blue-1",team:"blue",role:"entry",weapon:"shotgun",position:{x:10,z:10},sightRadius:30,speed:4},
