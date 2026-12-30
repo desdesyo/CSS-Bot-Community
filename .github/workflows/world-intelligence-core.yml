@@ -16,6 +16,7 @@ on:
       - "engine/v2/world-intelligence-ordnance.test.mjs"
       - "engine/v2/engine.js"
       - "tools/world-intelligence-sandbox-smoke.mjs"
+      - "tools/world-intelligence-round-batch.mjs"
       - "docs/WORLD_INTELLIGENCE_CORE.md"
       - "docs/WORLD_INTELLIGENCE_SANDBOX.md"
       - ".github/workflows/world-intelligence-core.yml"
@@ -56,6 +57,7 @@ jobs:
           node --check engine/v2/world-intelligence-game-adapter.mjs
           node --check engine/v2/world-intelligence-tactical-round.mjs
           node --check engine/v2/world-intelligence-ordnance.mjs
+          node --check tools/world-intelligence-round-batch.mjs
       - name: Run World Intelligence and sandbox tests
         run: |
           node --test engine/v2/world-intelligence-core.test.mjs
@@ -64,6 +66,7 @@ jobs:
           node --test engine/v2/world-intelligence-game-adapter.test.mjs
           node --test engine/v2/world-intelligence-tactical-round.test.mjs
           node --test engine/v2/world-intelligence-ordnance.test.mjs
+          node tools/world-intelligence-round-batch.mjs
           node --check engine/v2/engine.js
       - name: Install Chromium for public sandbox acceptance
         run: |
