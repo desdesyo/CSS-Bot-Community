@@ -12,7 +12,7 @@ export class WorldIntelligenceGameAdapter {
   }
   reset() {
     this.runtime=new GameBrainRuntime({seed:this.seed});
-    this.teamCoordinator=new TeamTacticalCoordinator({seed:this.seed,spacing:4,refreshSeconds:2.5});
+    this.teamCoordinators=new Map();
     this.bots=new Map();this.lastObserved=new Map();this.lastShared=new Map();this.evidenceSequence=0;this.lastFrameTime=-Infinity;
   }
   syncBots(bots=[]) {
@@ -125,9 +125,11 @@ export class WorldIntelligenceGameAdapter {
     let teamAssignment=null;
     if(selected) {
       bot.lastThreatPosition={x:selected.position.x,y:0,z:selected.position.z};bot.lastThreatAt=now*1000;bot.lastThreatId=targetId(selected);
-      this.teamCoordinator.assignContact(bots.filter(ally=>ally.alive&&ally.team===bot.team).map(ally=>({id:botAgentId(ally),team:ally.team,alive:ally.alive})),
+      if(!this.teamCoordinators.has(bot.team))this.teamCoordinators.set(bot.team,new TeamTacticalCoordinator({seed:String(this.seed)+":"+bot.team,spacing:4,refreshSeconds:2.5}));
+      const coordinator=this.teamCoordinators.get(bot.team);
+      coordinator.assignContact(bots.filter(ally=>ally.alive&&ally.team===bot.team).map(ally=>({id:botAgentId(ally),team:ally.team,alive:ally.alive})),
         {id:targetId(selected),team:bot.team,position:{x:selected.position.x,z:selected.position.z}},now);
-      teamAssignment=this.teamCoordinator.get(observerId);
+      teamAssignment=coordinator.get(observerId);
       bot.worldTacticalTask=teamAssignment?.task??null;bot.worldTacticalTarget=teamAssignment?.target??null;
     }
     this.runtime.recordOutcome(observerId,intent.intentId,{
