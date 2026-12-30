@@ -16,6 +16,13 @@ const distance = (a,b) => Math.hypot(a.x-b.x,a.z-b.z);
 const clamp = (v,min,max) => Math.max(min,Math.min(max,v));
 const point = p => ({x:Number(p.x),z:Number(p.z)});
 const nextPoint = (p,dx,dz,step) => ({x:p.x+dx*step,z:p.z+dz*step});
+const WEAPONS=Object.freeze({
+  rifle:Object.freeze({damage:28,range:34,accuracy:.72,fireInterval:.22,magazine:30,reloadTime:2.2,suppression:.16}),
+  smg:Object.freeze({damage:18,range:22,accuracy:.66,fireInterval:.12,magazine:32,reloadTime:1.8,suppression:.1}),
+  sniper:Object.freeze({damage:80,range:50,accuracy:.86,fireInterval:1,magazine:5,reloadTime:2.8,suppression:.3}),
+  shotgun:Object.freeze({damage:45,range:12,accuracy:.7,fireInterval:.8,magazine:8,reloadTime:2.3,suppression:.25}),
+  pistol:Object.freeze({damage:20,range:18,accuracy:.62,fireInterval:.3,magazine:15,reloadTime:1.6,suppression:.08})
+});
 
 function validatePoint(p,label="point") {
   if (!p || !finite(p.x) || !finite(p.z)) throw new TypeError(label+" requires finite x/z");
@@ -43,10 +50,13 @@ function containsPoint(p,o) {
 }
 function normalizeAgent(input) {
   const id=idOf(input.id),team=idOf(input.team),position=validatePoint(input.position,"agent position");
-  const sightRadius=input.sightRadius??18,speed=input.speed??3,role=input.role??"rifle";
+  const sightRadius=input.sightRadius??18,speed=input.speed??3,role=input.role??"rifle",weapon=input.weapon??(role==="scout"?"smg":"rifle");
+  const profile=WEAPONS[weapon],maxHealth=input.maxHealth??100,health=input.health??maxHealth,ammo=input.ammo??profile?.magazine;
   if(!finite(sightRadius)||sightRadius<=0||!finite(speed)||speed<0)throw new RangeError("agent sightRadius and speed are invalid");
   if(!["rifle","entry","support","anchor","scout"].includes(role))throw new RangeError("unsupported agent role: "+role);
-  return {id,team,position,spawnPosition:{...position},sightRadius,speed,alive:input.alive!==false,role,lastAction:"spawn",lastIntentId:null,knownThreats:[],observedAt:0,goal:null,route:[]};
+  if(!profile)throw new RangeError("unsupported weapon: "+weapon);
+  if(!finite(maxHealth)||maxHealth<=0||!finite(health)||health<0||health>maxHealth||!Number.isInteger(ammo)||ammo<0||ammo>profile.magazine)throw new RangeError("agent health or ammunition is invalid");
+  return {id,team,position,spawnPosition:{...position},sightRadius,speed,alive:input.alive!==false&&health>0,role,weapon,health,maxHealth,ammo,fireCooldown:0,reloadRemaining:0,suppression:0,lastAction:"spawn",lastIntentId:null,knownThreats:[],observedAt:0,goal:null,route:[]};
 }
 
 export class TacticalSandbox {
@@ -109,7 +119,7 @@ export class TacticalSandbox {
   pause(){this.running=false;this.emit("simulation-paused");return this.snapshot();}
   reset({keepAgents=true}={}) {
     this.running=false;this.time=0;this.tick=0;this.nextAutoEvent=this.eventInterval;this.events=[];this.consumedNoise.clear();this.eventSequence=0;this.evidenceSequence=0;
-    for(const a of this.agents.values()){a.position={...a.spawnPosition};a.alive=true;a.lastAction="spawn";a.lastIntentId=null;a.knownThreats=[];a.goal=null;a.route=[];}
+    for(const a of this.agents.values()){a.position={...a.spawnPosition};a.alive=true;a.health=a.maxHealth;a.ammo=WEAPONS[a.weapon].magazine;a.fireCooldown=0;a.reloadRemaining=0;a.suppression=0;a.lastAction="spawn";a.lastIntentId=null;a.knownThreats=[];a.goal=null;a.route=[];}
     this.runtime=new GameBrainRuntime({seed:this.seed});this.lastShared=new Map();for(const a of this.agents.values())this.runtime.registerAgent({id:a.id,team:a.team});
     if(!keepAgents){this.agents.clear();this.runtime=new GameBrainRuntime({seed:this.seed});}
     this.emit("simulation-reset");return this.snapshot();
@@ -252,6 +262,7 @@ export class TacticalSandbox {
     if(nearest) {
       if(nearest.visible)candidates.push({id:"investigate-contact",action:"investigate",goalId:nearest.enemy.id,target:nearest.position,scores:{threat:profile.threat,information:profile.information,survival:profile.survival*.65,route:profile.route},reasonCodes:["visual-contact","role:"+agent.role]});
       else candidates.push({id:"search-last-known",action:"investigate",goalId:nearest.enemy.id,target:nearest.position,scores:{information:profile.information,threat:.4,survival:profile.survival,route:profile.route},reasonCodes:["search-last-known-position","ally-intelligence-or-memory"]});
+      if(nearest.visible&&distance(agent.position,nearest.position)<=WEAPONS[agent.weapon].range&&agent.ammo>0&&agent.reloadRemaining<=0)candidates.push({id:"engage:"+nearest.enemy.id,action:"engage",goalId:nearest.enemy.id,target:nearest.position,scores:{threat:profile.threat,information:.2,survival:profile.survival*.7,resources:.9,role:profile.role,coordination:profile.coordination,commitment:.9},reasonCodes:["visible-contact","weapon-in-range","role:"+agent.role]});
       for(const obstacle of this.obstacles)if(obstacle.active&&obstacle.cover>0) {
         const cx=obstacle.x+obstacle.width/2,cz=obstacle.z+obstacle.depth/2,offset=2;
         const positions=[
@@ -267,7 +278,43 @@ export class TacticalSandbox {
         }
       }
     } else candidates.push({id:"patrol",action:"patrol",target:{x:this.width*.5,z:this.height*.5},scores:{information:profile.information,route:profile.route,role:profile.role,objective:.25},reasonCodes:["no-known-contact","role:"+agent.role]});
+    if(agent.ammo===0||agent.reloadRemaining>0)candidates.push({id:"reload",action:"reload",target:agent.position,scores:{resources:1,survival:1,role:1,commitment:1,objective:.5,route:.5},reasonCodes:[agent.reloadRemaining>0?"reload-in-progress":"empty-magazine"]});
     return candidates;
+  }
+  updateCombatTimers(dt) {
+    for(const agent of this.agents.values())if(agent.alive) {
+      agent.fireCooldown=Math.max(0,agent.fireCooldown-dt);
+      if(agent.reloadRemaining>0) {
+        agent.reloadRemaining=Math.max(0,agent.reloadRemaining-dt);
+        if(agent.reloadRemaining===0){agent.ammo=WEAPONS[agent.weapon].magazine;this.emit("weapon-reloaded",{agentId:agent.id,weapon:agent.weapon,ammo:agent.ammo});}
+      }
+      agent.suppression=Math.max(0,agent.suppression-dt*.08);
+    }
+  }
+  reloadWeapon(agent) {
+    const weapon=WEAPONS[agent.weapon];
+    if(agent.ammo>=weapon.magazine)return {success:true,actualResult:{reloaded:false,reason:"magazine-full",ammo:agent.ammo}};
+    if(agent.reloadRemaining<=0){agent.reloadRemaining=weapon.reloadTime;this.emit("weapon-reload-started",{agentId:agent.id,weapon:agent.weapon,remaining:agent.reloadRemaining});}
+    return {success:true,actualResult:{reloading:true,remaining:agent.reloadRemaining,ammo:agent.ammo}};
+  }
+  fireWeapon(agent,intent) {
+    const target=this.agents.get(String(intent.goalId)),weapon=WEAPONS[agent.weapon];
+    if(!target||!target.alive)return {success:false,failureReason:"target-unavailable",actualResult:{fired:false}};
+    if(!this.visible(agent,target)||distance(agent.position,target.position)>weapon.range)return {success:false,failureReason:"target-not-visible-or-out-of-range",actualResult:{fired:false,targetId:target.id}};
+    if(agent.reloadRemaining>0||agent.ammo===0)return this.reloadWeapon(agent);
+    if(agent.fireCooldown>0)return {success:true,actualResult:{fired:false,reason:"fire-cooldown",remaining:agent.fireCooldown,ammo:agent.ammo}};
+    agent.ammo--;agent.fireCooldown=weapon.fireInterval;
+    const rangeFactor=clamp(1-distance(agent.position,target.position)/weapon.range*.35,.5,1);
+    const accuracy=clamp(weapon.accuracy*rangeFactor*(1-agent.suppression*.45),.05,.98);
+    const hit=this.random.next()<accuracy,damage=hit?weapon.damage:0;
+    if(hit){target.health=Math.max(0,target.health-damage);target.suppression=clamp(target.suppression+weapon.suppression,0,1);this.emit("weapon-hit",{shooterId:agent.id,targetId:target.id,damage,health:target.health,suppression:target.suppression});if(target.health<=0){target.alive=false;target.route=[];this.emit("agent-eliminated",{agentId:target.id,by:agent.id,weapon:agent.weapon});}}
+    this.emit("weapon-fired",{agentId:agent.id,targetId:target.id,weapon:agent.weapon,hit,ammo:agent.ammo,accuracy});
+    return {success:true,actualResult:{fired:true,hit,targetId:target.id,damage,targetHealth:target.health,ammo:agent.ammo,accuracy,suppression:target.suppression}};
+  }
+  resolveIntent(agent,intent,dt) {
+    if(intent?.action==="engage")return this.fireWeapon(agent,intent);
+    if(intent?.action==="reload")return this.reloadWeapon(agent);
+    return this.moveAgent(agent,intent,dt);
   }
   moveAgent(agent,intent,dt) {
     if(!intent||!["move","investigate","patrol","take-cover"].includes(intent.action)||!intent.target){agent.route=[];return {success:true,actualResult:{stationary:true}};}
@@ -277,14 +324,14 @@ export class TacticalSandbox {
     if(len<.05)return {success:true,actualResult:{reached:distance(agent.position,target)<.1,waypoint}};
     const probe=nextPoint(agent.position,dx/len,dz/len,Math.min(len,agent.speed*dt));
     const waterCost=this.obstacles.filter(o=>o.active&&o.kind==="water"&&containsPoint(probe,o)).reduce((cost,o)=>Math.max(cost,o.movementCost),1);
-    const step=Math.min(len,agent.speed*dt/waterCost),next={x:agent.position.x+dx/len*step,z:agent.position.z+dz/len*step};
+    const effectiveSpeed=agent.speed*Math.max(.55,1-agent.suppression*.35),step=Math.min(len,effectiveSpeed*dt/waterCost),next={x:agent.position.x+dx/len*step,z:agent.position.z+dz/len*step};
     if(next.x<0||next.z<0||next.x>this.width||next.z>this.height||blockedByGeometry(agent.position,next,this.obstacles,"movement"))return {success:false,failureReason:"blocked",actualResult:{position:agent.position,waypoint}};
     agent.position=next;agent.route=this.findPath(next,target);return {success:true,actualResult:{position:next,reached:distance(next,target)<.1,waypoint,movementCost:waterCost,pathLength:path.length}};
   }
   step(dt=0.25) {
     if(!finite(dt)||dt<=0||dt>2)throw new RangeError("step dt must be in (0, 2]");
     if(!this.running)return this.snapshot();
-    const scaled=dt*this.speed;this.time=Number((this.time+scaled).toFixed(6));this.tick++;
+    const scaled=dt*this.speed;this.time=Number((this.time+scaled).toFixed(6));this.tick++;this.updateCombatTimers(scaled);
     if(this.autoEvents&&this.time>=this.nextAutoEvent) {
       const live=[...this.agents.values()].filter(a=>a.alive);
       if(live.length){const a=live[this.random.integer(live.length)],angle=this.random.next()*Math.PI*2,radius=8+this.random.next()*12;
@@ -301,7 +348,7 @@ export class TacticalSandbox {
       const intent=this.runtime.decide(agent.id,{now:this.time,candidates,teamProposal});
       if(!intent?.intentId)continue;
       agent.lastIntentId=intent.intentId;agent.lastAction=intent.action;agent.goal=intent.goalId;
-      const result=this.moveAgent(agent,intent,scaled);
+      const result=this.resolveIntent(agent,intent,scaled);
       const outcome=this.runtime.recordOutcome(agent.id,intent.intentId,result,this.time);
       if(!result.success)this.emit("movement-failed",{agentId:agent.id,action:intent.action,reason:result.failureReason});
       this.emit("agent-decision",{agentId:agent.id,team:agent.team,intent,success:result.success,actualResult:result.actualResult,outcomeAccepted:outcome.accepted});
