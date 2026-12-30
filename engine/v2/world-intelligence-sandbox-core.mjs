@@ -51,6 +51,10 @@ function blockedByGeometry(a,b,obstacles,mode="movement") {
 function containsPoint(p,o) {
   return p.x>=o.x&&p.x<=o.x+o.width&&p.z>=o.z&&p.z<=o.z+o.depth;
 }
+function safeFlankPoint(points,width,height,isReachable) {
+  return points.filter(p=>p.x>=0&&p.z>=0&&p.x<=width&&p.z<=height&&isReachable(p))
+    .sort((a,b)=>a.x-b.x||a.z-b.z)[0]??null;
+}
 function normalizeAgent(input) {
   const id=idOf(input.id),team=idOf(input.team),position=validatePoint(input.position,"agent position");
   const sightRadius=input.sightRadius??18,speed=input.speed??3,role=input.role??"rifle",weapon=input.weapon??(role==="scout"?"smg":"rifle");
@@ -422,7 +426,14 @@ export class TacticalSandbox {
       if(belief&&position)known.push({enemy,belief,visible,position});
     }
     const nearest=known.sort((a,b)=>distance(agent.position,a.position)-distance(agent.position,b.position))[0];
-    const enemyCluster=nearest?[...this.agents.values()].filter(a=>a.alive&&a.team!==agent.team&&distance(a.position,nearest.position)<=7).length:0;
+    // Tactical assessment must use only contacts in this agent's evidence/belief set.
+    // Counting live but unseen opponents here would leak omniscient world state.
+    const enemyCluster=nearest?known.filter(contact=>distance(contact.position,nearest.position)<=7).length:0;
+    const localAllies=[...this.agents.values()].filter(a=>a.alive&&a.team===agent.team&&distance(a.position,agent.position)<=12).length;
+    const healthRatio=agent.maxHealth>0?agent.health/agent.maxHealth:0;
+    const nearestDistance=nearest?distance(agent.position,nearest.position):Infinity;
+    const enemyAdvantage=nearest?Math.max(0,enemyCluster-localAllies):0;
+    const danger=nearest?clamp((1-nearestDistance/28)*.42+enemyAdvantage*.16+(1-healthRatio)*.28+agent.suppression*.18,0,1):0;
     const sound=brain.memory.recent(this.time,{kind:"sound-contact",minConfidence:.3}).filter(e=>e.position).sort((a,b)=>b.receivedAt-a.receivedAt||String(b.evidenceId).localeCompare(String(a.evidenceId),undefined,{numeric:true}))[0];
     const confirmedBomb=brain.belief("bomb","bomb-planted-at-site"),confirmedPlantSound=Boolean(confirmedBomb&&sound&&(sound.claim==="possible-objective-interaction-nearby"||sound.tags?.includes("sound:plant")));
 
@@ -452,12 +463,47 @@ export class TacticalSandbox {
     if(objective)candidates.push({id:"capture:"+objective.id,action:"capture",goalId:objective.id,target:objective.position,plan:{id:"objective-control:"+objective.id,steps:[{id:"approach-control-point",action:"capture",target:objective.position},{id:"hold-control-point",action:"capture",target:objective.position}]},scores:{objective:profile.objective,route:profile.route,role:profile.role,coordination:profile.coordination,commitment:.65},reasonCodes:["capture-control-point","objective:"+objective.id,"role:"+agent.role]});
     if(sound&&!confirmedPlantSound&&(!nearest||!nearest.visible)&&this.time-sound.receivedAt<=10)candidates.push({id:"investigate-sound:"+sound.evidenceId,action:"investigate",goalId:"unknown-sound",target:sound.position,scores:{objective:.15,information:1,route:1,threat:.65,survival:.8,role:profile.role,coordination:.6,commitment:.75},reasonCodes:["sound-only-evidence","uncertain-source","investigate-last-known-sound"]});
     if(nearest) {
+      if(danger>=.55||(healthRatio<=.35&&nearestDistance<=26)) {
+        const awayX=agent.position.x-nearest.position.x,awayZ=agent.position.z-nearest.position.z,awayLength=Math.hypot(awayX,awayZ)||1;
+        const ax=awayX/awayLength,az=awayZ/awayLength,px=-az,pz=ax;
+        const retreatPoints=[
+          {x:agent.position.x+ax*11,z:agent.position.z+az*11},
+          {x:agent.position.x+ax*8+px*7,z:agent.position.z+az*8+pz*7},
+          {x:agent.position.x+ax*8-px*7,z:agent.position.z+az*8-pz*7}
+        ];
+        const safeRetreats=retreatPoints.filter(p=>p.x>=0&&p.z>=0&&p.x<=this.width&&p.z<=this.height)
+          .map(target=>({target,path:this.findPath(agent.position,target,{riskAgent:agent})}))
+          .filter(item=>item.path.length>0)
+          .map(item=>({ ...item, value:distance(item.target,nearest.position)+(blockedByGeometry(nearest.position,item.target,this.obstacles,"sight")?7:0)-item.path.reduce((sum,p,i)=>sum+distance(i?item.path[i-1]:agent.position,p),0)*.25 }))
+          .sort((a,b)=>b.value-a.value);
+        if(safeRetreats.length) {
+          const target=safeRetreats[0].target;
+          candidates.push({id:"retreat-from:"+nearest.enemy.id,action:"retreat",goalId:nearest.enemy.id,target,urgent:danger>=.78||healthRatio<=.22,
+            scores:{survival:1,threat:danger,resources:1-healthRatio,route:1,role:profile.cover,coordination:.9,commitment:1},
+            reasonCodes:["enemy-contact","danger-assessment","retreat-to-safer-position",...(healthRatio<=.35?["low-health-under-contact"]:[]),...(enemyAdvantage>0?["outnumbered-by-known-enemies"]:[])]});
+        }
+      }
+      if(nearest.visible&&nearestDistance>WEAPONS[agent.weapon].range&&nearestDistance<=Math.min(agent.sightRadius,WEAPONS[agent.weapon].range*2.5)) {
+        const dx=nearest.position.x-agent.position.x,dz=nearest.position.z-agent.position.z,len=Math.hypot(dx,dz)||1;
+        const fx=dx/len,fz=dz/len,px=-fz,pz=fx;
+        const flankPoints=[
+          {x:nearest.position.x-fx*2+px*8,z:nearest.position.z-fz*2+pz*8},
+          {x:nearest.position.x-fx*2-px*8,z:nearest.position.z-fz*2-pz*8}
+        ];
+        const flank=safeFlankPoint(flankPoints, this.width, this.height, p=>this.findPath(agent.position,p,{riskAgent:agent}).length>0);
+        if(flank)candidates.push({id:"flank:"+nearest.enemy.id,action:"flank",goalId:nearest.enemy.id,target:flank, 
+          scores:{objective:.25,threat:.92,information:.95,survival:.85,route:1,role:profile.role,coordination:.9,commitment:.9},
+          reasonCodes:["enemy-contact","weapon-out-of-range","seek-flanking-angle","use-known-contact-position"]});
+      }
       for(const type of ["he","smoke","flash","incendiary"])if((agent.ordnance?.[type]??0)>0&&distance(agent.position,nearest.position)<=({he:24,smoke:22,flash:22,incendiary:18}[type])&&(!nearest.visible||enemyCluster>=2)&&!((type==="he"||type==="incendiary")&&[...this.agents.values()].some(a=>a.alive&&a.team===agent.team&&distance(a.position,nearest.position)<=({he:7,incendiary:6}[type]))))candidates.push({id:"ordnance:"+type+":"+nearest.enemy.id,action:"throw-grenade",ordnanceType:type,goalId:nearest.enemy.id,target:nearest.position,scores:{threat:type==="he"?.9:type==="incendiary"?.72:type==="flash"?.55:.35,objective:type==="incendiary"?.8:.55,survival:type==="he"?.4:type==="incendiary"?.5:.65,information:.45,role:profile.role,resources:.45,coordination:.5},reasonCodes:["enemy-evidence", "ordnance-utility:"+type,"check-friendly-risk-before-throw"]});
       if(nearest.visible&&distance(agent.position,nearest.position)<=WEAPONS[agent.weapon].range&&agent.ammo>0&&agent.reloadRemaining<=0)
         candidates.push({id:"engage:"+nearest.enemy.id,action:"engage",goalId:nearest.enemy.id,target:nearest.position,urgent:true,scores:{threat:1,survival:.9,resources:1,role:profile.role,coordination:profile.coordination,commitment:1},reasonCodes:["visible-contact","weapon-in-range","engage-before-investigate","role:"+agent.role]});
       else if(nearest.visible)candidates.push({id:"investigate-contact",action:"investigate",goalId:nearest.enemy.id,target:nearest.position,scores:{objective:.25,threat:1,information:.85,survival:.85,route:1,role:profile.role,coordination:profile.coordination,commitment:.8},reasonCodes:["visual-contact-outside-weapon-range","role:"+agent.role]});
       else candidates.push({id:"search-last-known",action:"investigate",goalId:nearest.enemy.id,target:nearest.position,scores:{objective:.2,threat:.7,information:.95,survival:.85,route:1,role:profile.role,coordination:profile.coordination,commitment:.8},reasonCodes:["search-last-known-position","ally-intelligence-or-memory"]});
-      for(const obstacle of this.obstacles)if(obstacle.active&&obstacle.cover>0) {
+      // Cover is a transition, not a permanent objective: once occluded from
+      // the last-known threat, the agent should resume objective/team decisions.
+      const currentlyProtected=blockedByGeometry(nearest.position,agent.position,this.obstacles,"sight");
+      if(!currentlyProtected)for(const obstacle of this.obstacles)if(obstacle.active&&obstacle.cover>0) {
         const cx=obstacle.x+obstacle.width/2,cz=obstacle.z+obstacle.depth/2,offset=2;
         const positions=[
           {x:obstacle.x-offset,z:cz},{x:obstacle.x+obstacle.width+offset,z:cz},
@@ -608,7 +654,7 @@ export class TacticalSandbox {
     return this.moveAgent(agent,intent,dt);
   }
   moveAgent(agent,intent,dt) {
-    if(!intent||!["move","investigate","patrol","take-cover","capture","team-move"].includes(intent.action)||!intent.target){agent.route=[];agent.navTarget=null;agent.navStuckTime=0;agent.navFailureCount=0;agent.navStallReported=false;return {success:true,actualResult:{stationary:true}};}
+    if(!intent||!["move","investigate","patrol","take-cover","capture","team-move","retreat","flank"].includes(intent.action)||!intent.target){agent.route=[];agent.navTarget=null;agent.navStuckTime=0;agent.navFailureCount=0;agent.navStallReported=false;return {success:true,actualResult:{stationary:true}};}
     const target=point(intent.target),targetChanged=!agent.navTarget||distance(agent.navTarget,target)>1;
     if(targetChanged){agent.navTarget={...target};agent.navStuckTime=0;agent.navFailureCount=0;agent.navStallReported=false;}
     const fail=(reason,waypoint=null)=>{
