@@ -369,9 +369,13 @@ export class TacticalSandbox {
         if(attacking) {
           const offset=assignment?.task==="flank"?{x:site.position.x+7,z:site.position.z+5}:site.position;
           candidates.push({id:"defend-device:"+site.id,action:"team-move",goalId:site.id,target:offset,scores:{objective:1,threat:.7,route:.8,role:1,coordination:1,commitment:1},reasonCodes:["defend-planted-device","protect-post-plant-area"]});
-        } else if(round.phase==="planted"&&distance(agent.position,site.position)<=round.config.defuseRadius)
-          candidates.push({id:"defuse:"+site.id,action:"defuse",goalId:site.id,target:agent.position,scores:{objective:1,survival:.9,role:1,coordination:1,commitment:1},reasonCodes:["bomb-site-confirmed","within-defuse-radius"]});
-        else candidates.push({id:"search-device:"+site.id,action:"team-move",goalId:site.id,target:site.position,scores:{objective:1,information:1,route:.9,role:1,coordination:1,commitment:1},reasonCodes:["bomb-plant-event-received","search-planted-site"]});
+        } else {
+          const alert=brain.belief("bomb","bomb-planted-at-site"),knownPosition=alert?.position;
+          if(knownPosition&&round.phase==="planted"&&distance(agent.position,knownPosition)<=round.config.defuseRadius)
+            candidates.push({id:"defuse:"+site.id,action:"defuse",goalId:site.id,target:agent.position,scores:{objective:1,survival:.9,role:1,coordination:1,commitment:1},reasonCodes:["bomb-site-alert-received","within-defuse-radius"]});
+          else if(knownPosition)candidates.push({id:"search-device:"+site.id,action:"team-move",goalId:site.id,target:knownPosition,scores:{objective:1,information:1,route:.9,role:1,coordination:1,commitment:1},reasonCodes:["bomb-site-alert-received","search-last-known-site"]});
+          else candidates.push({id:"search-sites",action:"team-move",goalId:"A/B",target:assignment?.target??site.position,scores:{objective:.75,information:.75,route:.8,role:1,coordination:1,commitment:.8},reasonCodes:["no-confirmed-bomb-location","search-assigned-site"]});
+        }
       }
     }
     return candidates;
@@ -490,7 +494,12 @@ export class TacticalSandbox {
       const counts={};for(const a of this.agents.values())if(a.alive)counts[a.team]=(counts[a.team]||0)+1;
       const before=this.roundController.phase,round=this.roundController.tick(scaled,this.time,{aliveByTeam:counts});
       if(before!==round.phase)this.emit(round.phase==="planted"?"bomb-planted":round.phase==="defused"?"bomb-defused":round.phase==="exploded"?"bomb-exploded":"round-phase-changed",{phase:round.phase,siteId:round.siteId,remaining:round.remaining,winner:round.winner,reason:round.reason});
-      if(round.phase==="planted"&&round.device&&!round.device.position){round.device.position={...this.objectives.find(o=>o.id===round.siteId).position};}
+      if(round.phase==="planted"&&round.device&&!round.device.position){
+        const site=this.objectives.find(o=>o.id===round.siteId);round.device.position={...site.position};
+        for(const defender of this.agents.values())if(defender.alive&&defender.team===this.coordinator.defendingTeam)
+          this.runtime.ingest(defender.id,createEvidenceRecord({evidenceId:"bomb-alert:"+(++this.evidenceSequence)+":"+defender.id,kind:"objective-alert",observerId:defender.id,sourceId:"round-announcer",observedAt:this.time,receivedAt:this.time,confidence:1,claim:"bomb-planted-at-site",subjectId:"bomb",position:site.position}),this.time);
+        this.emit("bomb-site-alert",{siteId:site.id,recipientTeam:this.coordinator.defendingTeam});
+      }
     }
     this.emit("simulation-tick",{tick:this.tick,agentCount:this.agents.size});
     return this.snapshot();
