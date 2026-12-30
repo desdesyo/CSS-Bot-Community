@@ -140,10 +140,10 @@ export class AgentBrain{
   if(this.pendingIntents.size>=this.config.pending.maxIntents){this.lastDecision=Object.freeze({status:"intent-capacity-reached",agentId:this.id,at:now});return this.lastDecision;}
   const best=feasible[0];
   const committed=this.goalCommitment&&this.goalCommitment.until>now?feasible.find(x=>x.goalKey===this.goalCommitment.goalKey):null;
-  const urgent=x=>Boolean(x?.candidate.interrupt||x?.candidate.urgent||["engage","plant","defuse","reload","throw-grenade"].includes(x?.candidate.action));
+  const urgent=x=>Boolean(x?.candidate.interrupt||x?.candidate.urgent);
   const urgentChoice=feasible.filter(urgent).sort((a,b)=>b.score-a.score)[0];
   const interrupt=urgentChoice&&urgentChoice.score>=best.score-this.config.decision.switchMargin?urgentChoice:null;
-  const held=committed&&committed.failurePenalty<this.config.decision.failurePenalty&&!interrupt&&best.score<committed.score+this.config.decision.switchMargin?committed:null;
+  const held=committed&&committed.failurePenalty<this.config.decision.failurePenalty*.95&&!interrupt&&best.score<committed.score+this.config.decision.switchMargin?committed:null;
   const preferred=interrupt??held??best;
   let teamResponse="independent",proposalScore=null,requested=null;
   if(teamProposal&&teamProposal.senderId!=null){
