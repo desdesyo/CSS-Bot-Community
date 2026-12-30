@@ -218,6 +218,23 @@ test("role profiles change risk priorities and cover is a feasible tactical acti
   assert.equal(sim.moveAgent(anchor,cover,.25).success,true);
 });
 
+test("agents stop selecting cover after reaching an occluded position",()=>{
+  const sim=fixture({agents:[
+    {id:"blue-1",team:"blue",role:"anchor",position:{x:10,z:10},sightRadius:30,speed:4},
+    {id:"red-1",team:"red",position:{x:25,z:10},sightRadius:30,speed:3}
+  ]});
+  sim.observe();
+  sim.addObstacle({id:"sandbag",kind:"cover",x:16,z:5,width:2,depth:10});
+  let visible=sim.observe(),agent=sim.agents.get("blue-1");
+  const cover=sim.candidates(agent,visible.get(agent.id)).find(c=>c.action==="take-cover");
+  assert.ok(cover,"an exposed agent should initially seek cover");
+  assert.equal(sim.moveAgent(agent,cover,1).success,true);
+  visible=sim.observe();
+  const afterCover=sim.candidates(agent,visible.get(agent.id));
+  assert.equal(afterCover.some(c=>c.action==="take-cover"),false,
+    "already-occluded agents must not receive another cover objective");
+});
+
 test("unsupported tactical roles are rejected",()=>{
   assert.throws(()=>fixture({agents:[{id:"x",team:"blue",position:{x:1,z:1},role:"commander"}]}),/unsupported agent role/);
 });
