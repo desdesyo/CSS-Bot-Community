@@ -226,7 +226,7 @@ test("visible targets can be engaged with deterministic damage, ammunition and s
     {id:"blue-1",team:"blue",position:{x:10,z:10},sightRadius:30,speed:4,weapon:"sniper"},
     {id:"red-1",team:"red",position:{x:15,z:10},sightRadius:30,speed:3}
   ]});
-  sim.observe();const shooter=sim.agents.get("blue-1"),target=sim.agents.get("red-1"),ammo=shooter.ammo;
+  sim.observe();sim.random.next=()=>0;const shooter=sim.agents.get("blue-1"),target=sim.agents.get("red-1"),ammo=shooter.ammo;
   let result;
   for(let i=0;i<5&&target.health===target.maxHealth;i++){shooter.fireCooldown=0;result=sim.fireWeapon(shooter,{goalId:target.id});}
   assert.equal(result.success,true);
