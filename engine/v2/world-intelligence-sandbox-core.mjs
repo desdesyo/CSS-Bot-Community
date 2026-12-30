@@ -377,9 +377,12 @@ export class TacticalSandbox {
           const alert=brain.belief("bomb","bomb-planted-at-site"),knownPosition=alert?.position;
           if(round.phase==="defusing"&&agent.id===round.defuserId)
             candidates.push({id:"hold-defuse:"+site.id,action:"hold",goalId:site.id,target:agent.position,scores:{objective:1,survival:1,role:1,commitment:1},reasonCodes:["defuse-in-progress","maintain-interaction"]});
-          else if(knownPosition&&round.phase==="planted"&&distance(agent.position,knownPosition)<=round.config.defuseRadius)
-            candidates.push({id:"defuse:"+site.id,action:"defuse",goalId:site.id,target:agent.position,scores:{objective:1,survival:.9,role:1,coordination:1,commitment:1},reasonCodes:["bomb-site-alert-received","within-defuse-radius"]});
-          else if(knownPosition)candidates.push({id:"search-device:"+site.id,action:"team-move",goalId:site.id,target:knownPosition,scores:{objective:1,information:1,route:.9,role:1,coordination:1,commitment:1},reasonCodes:["bomb-site-alert-received","search-last-known-site"]});
+          else if(assignment?.task==="defuser"&&knownPosition&&round.phase==="planted"&&distance(agent.position,knownPosition)<=round.config.defuseRadius)
+            candidates.push({id:"defuse:"+site.id,action:"defuse",goalId:site.id,target:agent.position,scores:{objective:1,survival:.9,role:1,coordination:1,commitment:1},reasonCodes:["bomb-site-alert-received","assigned-single-defuser","within-defuse-radius"]});
+          else if(assignment?.task==="defuser"&&knownPosition)
+            candidates.push({id:"reach-device:"+site.id,action:"team-move",goalId:site.id,target:knownPosition,scores:{objective:1,information:1,route:.9,role:1,coordination:1,commitment:1},reasonCodes:["bomb-site-alert-received","assigned-single-defuser","reach-device"]});
+          else if(knownPosition)
+            candidates.push({id:"cover-device:"+site.id,action:"team-move",goalId:site.id,target:assignment?.target??knownPosition,scores:{objective:.9,threat:.7,route:.9,role:1,coordination:1,commitment:1},reasonCodes:["bomb-site-alert-received","assigned-cover-or-retake","protect-defuser-lane"]});
           else candidates.push({id:"search-sites",action:"team-move",goalId:"A/B",target:assignment?.target??site.position,scores:{objective:.75,information:.75,route:.8,role:1,coordination:1,commitment:.8},reasonCodes:["no-confirmed-bomb-location","search-assigned-site"]});
         }
       }
