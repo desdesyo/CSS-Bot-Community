@@ -45,7 +45,7 @@ function normalizeAgent(input) {
   const id=idOf(input.id),team=idOf(input.team),position=validatePoint(input.position,"agent position");
   const sightRadius=input.sightRadius??18,speed=input.speed??3;
   if(!finite(sightRadius)||sightRadius<=0||!finite(speed)||speed<0)throw new RangeError("agent sightRadius and speed are invalid");
-  return {id,team,position,spawnPosition:{...position},sightRadius,speed,alive:input.alive!==false,role:input.role??"rifle",lastAction:"spawn",lastIntentId:null,knownThreats:[],observedAt:0,goal:null};
+  return {id,team,position,spawnPosition:{...position},sightRadius,speed,alive:input.alive!==false,role:input.role??"rifle",lastAction:"spawn",lastIntentId:null,knownThreats:[],observedAt:0,goal:null,route:[]};
 }
 
 export class TacticalSandbox {
@@ -108,7 +108,7 @@ export class TacticalSandbox {
   pause(){this.running=false;this.emit("simulation-paused");return this.snapshot();}
   reset({keepAgents=true}={}) {
     this.running=false;this.time=0;this.tick=0;this.nextAutoEvent=this.eventInterval;this.events=[];this.consumedNoise.clear();this.eventSequence=0;this.evidenceSequence=0;
-    for(const a of this.agents.values()){a.position={...a.spawnPosition};a.alive=true;a.lastAction="spawn";a.lastIntentId=null;a.knownThreats=[];a.goal=null;}
+    for(const a of this.agents.values()){a.position={...a.spawnPosition};a.alive=true;a.lastAction="spawn";a.lastIntentId=null;a.knownThreats=[];a.goal=null;a.route=[];}
     this.runtime=new GameBrainRuntime({seed:this.seed});this.lastShared=new Map();for(const a of this.agents.values())this.runtime.registerAgent({id:a.id,team:a.team});
     if(!keepAgents){this.agents.clear();this.runtime=new GameBrainRuntime({seed:this.seed});}
     this.emit("simulation-reset");return this.snapshot();
@@ -247,14 +247,14 @@ export class TacticalSandbox {
   moveAgent(agent,intent,dt) {
     if(!intent||!["move","investigate","patrol"].includes(intent.action)||!intent.target)return {success:true,actualResult:{stationary:true}};
     const target=point(intent.target),path=this.findPath(agent.position,target);
-    if(!path.length)return {success:false,failureReason:"no-route",actualResult:{position:agent.position,target}};
+    if(!path.length){agent.route=[];return {success:false,failureReason:"no-route",actualResult:{position:agent.position,target}};}
     const waypoint=path[0],dx=waypoint.x-agent.position.x,dz=waypoint.z-agent.position.z,len=Math.hypot(dx,dz);
     if(len<.05)return {success:true,actualResult:{reached:distance(agent.position,target)<.1,waypoint}};
     const probe=nextPoint(agent.position,dx/len,dz/len,Math.min(len,agent.speed*dt));
     const waterCost=this.obstacles.filter(o=>o.active&&o.kind==="water"&&containsPoint(probe,o)).reduce((cost,o)=>Math.max(cost,o.movementCost),1);
     const step=Math.min(len,agent.speed*dt/waterCost),next={x:agent.position.x+dx/len*step,z:agent.position.z+dz/len*step};
     if(next.x<0||next.z<0||next.x>this.width||next.z>this.height||blockedByGeometry(agent.position,next,this.obstacles,"movement"))return {success:false,failureReason:"blocked",actualResult:{position:agent.position,waypoint}};
-    agent.position=next;return {success:true,actualResult:{position:next,reached:distance(next,target)<.1,waypoint,movementCost:waterCost,pathLength:path.length}};
+    agent.position=next;agent.route=this.findPath(next,target);return {success:true,actualResult:{position:next,reached:distance(next,target)<.1,waypoint,movementCost:waterCost,pathLength:path.length}};
   }
   step(dt=0.25) {
     if(!finite(dt)||dt<=0||dt>2)throw new RangeError("step dt must be in (0, 2]");
