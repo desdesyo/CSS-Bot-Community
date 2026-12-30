@@ -43,9 +43,10 @@ function containsPoint(p,o) {
 }
 function normalizeAgent(input) {
   const id=idOf(input.id),team=idOf(input.team),position=validatePoint(input.position,"agent position");
-  const sightRadius=input.sightRadius??18,speed=input.speed??3;
+  const sightRadius=input.sightRadius??18,speed=input.speed??3,role=input.role??"rifle";
   if(!finite(sightRadius)||sightRadius<=0||!finite(speed)||speed<0)throw new RangeError("agent sightRadius and speed are invalid");
-  return {id,team,position,spawnPosition:{...position},sightRadius,speed,alive:input.alive!==false,role:input.role??"rifle",lastAction:"spawn",lastIntentId:null,knownThreats:[],observedAt:0,goal:null,route:[]};
+  if(!["rifle","entry","support","anchor","scout"].includes(role))throw new RangeError("unsupported agent role: "+role);
+  return {id,team,position,spawnPosition:{...position},sightRadius,speed,alive:input.alive!==false,role,lastAction:"spawn",lastIntentId:null,knownThreats:[],observedAt:0,goal:null,route:[]};
 }
 
 export class TacticalSandbox {
@@ -231,21 +232,45 @@ export class TacticalSandbox {
   candidates(agent,visibleIds) {
     const brain=this.runtime.getAgent(agent.id),known=[];
     for(const enemy of this.agents.values())if(enemy.team!==agent.team&&enemy.alive) {
-      const belief=brain.belief(enemy.id,"enemy-visible");
-      if(belief)known.push({enemy,belief,visible:visibleIds.includes(enemy.id)});
+      const visible=visibleIds.includes(enemy.id);
+      const belief=brain.belief(enemy.id,"enemy-visible")??brain.belief(enemy.id,"ally-reported-enemy");
+      const position=visible?enemy.position:belief?.position;
+      if(belief&&position)known.push({enemy,belief,visible,position});
     }
-    const nearest=known.sort((a,b)=>distance(agent.position,a.enemy.position)-distance(agent.position,b.enemy.position))[0];
-    const candidates=[{id:"hold",action:"hold",target:agent.position,scores:{survival:.45,information:.2,role:.2,commitment:.25},reasonCodes:["maintain-position"]}];
+    const nearest=known.sort((a,b)=>distance(agent.position,a.position)-distance(agent.position,b.position))[0];
+    const profiles={
+      rifle:{objective:.8,threat:.8,survival:.55,information:.65,route:.7,role:.6,coordination:.55,cover:.65},
+      entry:{objective:.9,threat:.95,survival:.3,information:.65,route:.8,role:.9,coordination:.5,cover:.45},
+      support:{objective:.6,threat:.55,survival:.7,information:.9,route:.65,role:.9,coordination:.95,cover:.9},
+      anchor:{objective:.75,threat:.6,survival:.95,information:.6,route:.5,role:.95,coordination:.7,cover:1},
+      scout:{objective:.55,threat:.7,survival:.5,information:.98,route:.95,role:.9,coordination:.45,cover:.5}
+    };
+    const profile=profiles[agent.role]??profiles.rifle;
+    const candidates=[{id:"hold",action:"hold",target:agent.position,scores:{survival:profile.survival,information:profile.information*.3,role:profile.role,commitment:.25},reasonCodes:["maintain-position","role:"+agent.role]}];
     const objective=this.objectives[0];
-    if(objective)candidates.push({id:"objective",action:"move",goalId:objective.id,target:objective.position,scores:{objective:.85,route:.6,role:.45,commitment:.4},reasonCodes:["advance-objective"]});
+    if(objective)candidates.push({id:"objective",action:"move",goalId:objective.id,target:objective.position,scores:{objective:profile.objective,route:profile.route,role:profile.role,commitment:.4},reasonCodes:["advance-objective","role:"+agent.role]});
     if(nearest) {
-      if(nearest.visible)candidates.push({id:"investigate-contact",action:"investigate",goalId:nearest.enemy.id,target:nearest.enemy.position,scores:{threat:.8,information:.8,survival:.35,route:.7},reasonCodes:["visual-contact"]});
-      else candidates.push({id:"search-last-known",action:"investigate",goalId:nearest.enemy.id,target:nearest.belief.position??nearest.enemy.position,scores:{information:.7,threat:.4,route:.55},reasonCodes:["search-last-known-position"]});
-    } else candidates.push({id:"patrol",action:"patrol",target:{x:this.width*.5,z:this.height*.5},scores:{information:.35,route:.5,role:.4,objective:.25},reasonCodes:["no-known-contact"]});
+      if(nearest.visible)candidates.push({id:"investigate-contact",action:"investigate",goalId:nearest.enemy.id,target:nearest.position,scores:{threat:profile.threat,information:profile.information,survival:profile.survival*.65,route:profile.route},reasonCodes:["visual-contact","role:"+agent.role]});
+      else candidates.push({id:"search-last-known",action:"investigate",goalId:nearest.enemy.id,target:nearest.position,scores:{information:profile.information,threat:.4,survival:profile.survival,route:profile.route},reasonCodes:["search-last-known-position","ally-intelligence-or-memory"]});
+      for(const obstacle of this.obstacles)if(obstacle.active&&obstacle.cover>0) {
+        const cx=obstacle.x+obstacle.width/2,cz=obstacle.z+obstacle.depth/2,offset=1.1;
+        const positions=[
+          {x:obstacle.x-offset,z:cz},{x:obstacle.x+obstacle.width+offset,z:cz},
+          {x:cx,z:obstacle.z-offset},{x:cx,z:obstacle.z+obstacle.depth+offset}
+        ];
+        for(let side=0;side<positions.length;side++) {
+          const position=positions[side];
+          if(position.x<0||position.z<0||position.x>this.width||position.z>this.height)continue;
+          if(!blockedByGeometry(nearest.position,position,this.obstacles,"sight"))continue;
+          if(!this.findPath(agent.position,position).length)continue;
+          candidates.push({id:"cover:"+obstacle.id+":"+side,action:"take-cover",goalId:obstacle.id,target:position,scores:{survival:1,threat:.72,route:.45,role:profile.cover,coordination:profile.coordination},reasonCodes:["seek-cover-from-contact","line-of-sight-blocked","role:"+agent.role]});
+        }
+      }
+    } else candidates.push({id:"patrol",action:"patrol",target:{x:this.width*.5,z:this.height*.5},scores:{information:profile.information,route:profile.route,role:profile.role,objective:.25},reasonCodes:["no-known-contact","role:"+agent.role]});
     return candidates;
   }
   moveAgent(agent,intent,dt) {
-    if(!intent||!["move","investigate","patrol"].includes(intent.action)||!intent.target){agent.route=[];return {success:true,actualResult:{stationary:true}};}
+    if(!intent||!["move","investigate","patrol","take-cover"].includes(intent.action)||!intent.target){agent.route=[];return {success:true,actualResult:{stationary:true}};}
     const target=point(intent.target),path=this.findPath(agent.position,target);
     if(!path.length){agent.route=[];return {success:false,failureReason:"no-route",actualResult:{position:agent.position,target}};}
     const waypoint=path[0],dx=waypoint.x-agent.position.x,dz=waypoint.z-agent.position.z,len=Math.hypot(dx,dz);
