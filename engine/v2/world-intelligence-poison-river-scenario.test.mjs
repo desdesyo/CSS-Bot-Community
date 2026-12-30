@@ -114,7 +114,10 @@ test("visible enemy outside weapon range causes an advance instead of passive si
   const sim=new TacticalSandbox({seed:100,width:100,height:64,autoEvents:false,roundMode:"demolition",
     agents:[{id:"CT-1",team:"CT",role:"entry",weapon:"smg",position:{x:20,z:20},sightRadius:40,speed:0},{id:"T-1",team:"T",position:{x:48,z:20},sightRadius:40,speed:0}],
     objectives:[{id:"A",position:{x:20,z:8}},{id:"B",position:{x:80,z:56}}]});
-  const defender=sim.agents.get("CT-1"),visible=sim.observe(),candidates=sim.candidates(defender,visible.get(defender.id));
+  const defender=sim.agents.get("CT-1"),target=sim.agents.get("T-1");
+  assert.equal(sim.visible(defender,target),true);
+  const visible=sim.observe();assert.ok(visible.get(defender.id).includes(target.id));
+  const candidates=sim.candidates(defender,visible.get(defender.id));
   const advance=candidates.find(c=>c.reasonCodes?.includes("visual-contact-outside-weapon-range"));
   const hold=candidates.find(c=>c.id==="defend-site:A"||c.id==="defend-site:B");
   assert.ok(advance);
