@@ -173,3 +173,47 @@ test("pathfinder reports unreachable destinations and rejects invalid settings",
   assert.throws(()=>sim.findPath({x:1,z:1},{x:2,z:2},{cellSize:0}),/pathfinding/);
   assert.deepEqual(sim.findPath({x:-1,z:1},{x:2,z:2}),[]);
 });
+
+
+test("lost visual contact uses last-known evidence rather than the enemy's hidden live position",()=>{
+  const sim=fixture();sim.observe();
+  const enemy=sim.agents.get("red-1");enemy.position={x:85,z:60};
+  const visible=sim.observe(),blue=sim.agents.get("blue-1");
+  assert.equal(visible.get("blue-1").includes("red-1"),false);
+  const search=sim.candidates(blue,visible.get("blue-1")).find(c=>c.id==="search-last-known");
+  assert.deepEqual(search.target,{x:25,z:10});
+});
+
+test("ally-reported contacts become actionable without revealing live hidden positions",()=>{
+  const sim=fixture({agents:[
+    {id:"blue-1",team:"blue",position:{x:10,z:10},sightRadius:30,speed:4},
+    {id:"blue-2",team:"blue",position:{x:10,z:42},sightRadius:12,speed:4},
+    {id:"red-1",team:"red",position:{x:25,z:10},sightRadius:30,speed:3}
+  ]});
+  sim.start();sim.step(.25);let snap=sim.step(.25);
+  const ally=sim.agents.get("blue-2");
+  sim.agents.get("red-1").position={x:85,z:60};
+  const visible=sim.observe();
+  const search=sim.candidates(ally,visible.get("blue-2")).find(c=>c.id==="search-last-known");
+  assert.deepEqual(search.target,{x:25,z:10});
+  assert.ok(snap.agents.find(a=>a.id==="blue-2").perception.knownEvidence.some(e=>e.claim==="ally-reported-enemy"));
+});
+
+test("role profiles change risk priorities and cover is a feasible tactical action",()=>{
+  const sim=fixture({agents:[
+    {id:"blue-1",team:"blue",role:"anchor",position:{x:10,z:10},sightRadius:30,speed:4},
+    {id:"red-1",team:"red",position:{x:25,z:10},sightRadius:30,speed:3}
+  ],obstacles:[{id:"sandbag",kind:"cover",x:16,z:5,width:2,depth:10}]});
+  const visible=sim.observe(),anchor=sim.agents.get("blue-1");
+  const candidates=sim.candidates(anchor,visible.get("blue-1"));
+  const hold=candidates.find(c=>c.id==="hold");
+  const cover=candidates.find(c=>c.action==="take-cover");
+  assert.equal(hold.scores.survival,.95);
+  assert.ok(cover,"anchor should find a reachable position shielded by cover");
+  assert.ok(cover.reasonCodes.includes("line-of-sight-blocked"));
+  assert.equal(sim.moveAgent(anchor,cover,.25).success,true);
+});
+
+test("unsupported tactical roles are rejected",()=>{
+  assert.throws(()=>fixture({agents:[{id:"x",team:"blue",position:{x:1,z:1},role:"commander"}]}),/unsupported agent role/);
+});
