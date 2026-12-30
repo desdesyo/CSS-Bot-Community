@@ -797,8 +797,7 @@ function spawnMetalImpactSparks(point,normal,velocity){
     const a=Math.random()*Math.PI*2,spread=.25+Math.random()*.75;
     const dir=n.scale(.45+Math.random()*.75).addInPlace(tangent.scale(Math.cos(a)*spread)).addInPlace(bitangent.scale(Math.sin(a)*spread)).normalize();
     const length=.045+Math.random()*.075,start=point.add(n.scale(.006)),end=start.add(dir.scale(length));
-    const line=BABYLON.MeshBuilder.CreateLines('metal-impact-spark',{points:[start,end]},scene);
-    line.color=new BABYLON.Color3(1,.48+Math.random()*.38,.12);line.alpha=1;line.isPickable=false;
+    const line=BABYLON.MeshBuilder.CreateLines('metal-impact-spark',{points:[start,end]},scene);    line.color=new BABYLON.Color3(1,.48+Math.random()*.38,.12);line.alpha=1;line.isPickable=false;
     metalImpactSparks.push({mesh:line,velocity:dir.scale(1.2+Math.random()*2.1),life:.09+Math.random()*.09,maxLife:.18});
   }
 }
@@ -1597,8 +1596,7 @@ function start() {
   }
   if(!resuming){state.spawnProtectedUntil=performance.now()+10000;for(const bot of state.bots.filter(b=>b.team==='ally'&&b.alive)){bot.combatState='guard';bot.target=null;bot.navPath=[];bot.navGoal=null;bot.fieldExploreGoal=null;}applyLearnedRoutesToBots();}
   state.paused=false;state.started=true;$('weaponBar').hidden=true;$('weaponBar').setAttribute('aria-hidden','true');$('weaponBar').style.setProperty('display','none','important');overlay.style.display='none';if($('cameraToolbarToggle'))$('cameraToolbarToggle').hidden=false;
-  // Diagnostics are player-controlled from the LOGS button.
-  if(!resuming){camera.position.set(playerSpawn.x,(playerSpawn.y||0)+1.72,playerSpawn.z);state.jumpGroundY=camera.position.y;state.jumpVelocity=0;camera.rotation.set(0,state.playerTeam==='CT'?Math.PI:0,0);if(state.playerHitbox)state.playerHitbox.position.copyFrom(camera.position).addInPlace(new BABYLON.Vector3(0,-.38,0));gameLogEvent('player-spawn',{team:state.playerTeam,x:playerSpawn.x,z:playerSpawn.z,protectedMs:10000,alliesGuarding:true});}
+  // Diagnostics are player-controlled from the LOGS button.  if(!resuming){camera.position.set(playerSpawn.x,(playerSpawn.y||0)+1.72,playerSpawn.z);state.jumpGroundY=camera.position.y;state.jumpVelocity=0;camera.rotation.set(0,state.playerTeam==='CT'?Math.PI:0,0);if(state.playerHitbox)state.playerHitbox.position.copyFrom(camera.position).addInPlace(new BABYLON.Vector3(0,-.38,0));gameLogEvent('player-spawn',{team:state.playerTeam,x:playerSpawn.x,z:playerSpawn.z,protectedMs:10000,alliesGuarding:true});}
   else gameLogEvent('game-resumed',{weapon:state.weaponSlot,position:{x:camera.position.x,z:camera.position.z}});
   // The map editor must keep the real pointer available for DOM controls and map placement.
   // Pointer Lock retargets every pointer event to the canvas, bypassing even top-layer popovers.
@@ -2046,6 +2044,7 @@ async function uploadMapReportBatch(files,token,message,onProgress=()=>{}){
  if(!Array.isArray(files)||!files.length)throw new Error('Пакет визуального отчёта пуст.');
  const api='https://api.github.com/repos/desdesyo/CSS-Bot-Community';
  const headers={Accept:'application/vnd.github+json',Authorization:'Bearer '+token,'X-GitHub-Api-Version':'2022-11-28','Content-Type':'application/json'};
+ let authRetryUsed=false;
  const request=async(url,method='GET',body=null)=>{
   let lastError;
   for(let attempt=0;attempt<4;attempt++){
@@ -2054,11 +2053,21 @@ async function uploadMapReportBatch(files,token,message,onProgress=()=>{}){
     const response=await fetch(url,{method,headers,body:body?JSON.stringify(body):undefined,signal:controller.signal});
     const result=await response.json().catch(()=>({}));
     if(response.ok)return result;
-    if(response.status===401||response.status===403){try{localStorage.removeItem('solo_github_log_token')}catch{}throw new Error('GitHub отклонил сохранённый токен или права ('+response.status+'). Старый токен удалён из памяти браузера. Повтори отправку и введи новый Fine-grained token с Contents: Read and write.');}
+    if(response.status===401||response.status===403){
+     try{localStorage.removeItem('solo_github_log_token')}catch{}
+     if(!authRetryUsed){
+      authRetryUsed=true;
+      const replacementToken=await requestReportToken();
+      if(!replacementToken)throw new Error('Отправка отменена: новый Fine-grained token не введён. Отчёт не удалён.');
+      headers.Authorization='Bearer '+replacementToken;
+      continue;
+     }
+     throw new Error('GitHub отклонил и новый токен ('+response.status+'). Проверь, что токен выдан для репозитория CSS-Bot-Community и имеет Contents: Read and write.');
+    }
     if(response.status!==408&&response.status!==429&&response.status<500)throw new Error('GitHub API HTTP '+response.status+': '+(result.message||'request rejected'));
     lastError=new Error(result.message||('GitHub временно недоступен: HTTP '+response.status));
    }catch(error){
-    if(/отклонил токен|Contents: Read and write|GitHub API HTTP 4/.test(String(error?.message)))throw error;
+    if(/отклонил и новый токен|отклонил токен|Contents: Read and write|GitHub API HTTP 4|Отправка отменена/.test(String(error?.message)))throw error;
     lastError=error;
    }finally{clearTimeout(timer);}
    if(attempt<3)await new Promise(resolve=>setTimeout(resolve,500*(2**attempt)));
@@ -2397,8 +2406,7 @@ async function boot() {
     // mobile GPU is already fill/draw-call bound, so preserve emissive materials but
     // skip this expensive post-process on touch devices.
     const glowLayer=mobile?null:new B.GlowLayer('wet quarter emissive glow',scene,{blurKernelSize:32});
-    if(glowLayer)glowLayer.intensity=.48;
-    window.__SOLO_GLOW_LAYER__=glowLayer;
+    if(glowLayer)glowLayer.intensity=.48;    window.__SOLO_GLOW_LAYER__=glowLayer;
     state.playerHitbox=B.MeshBuilder.CreateCapsule('player-hitbox',{height:1.25,radius:.34,tessellation:8},scene);if(POISON_RIVER_MODE)state.playerHitbox.parent=POISON_RIVER_STAGE1_MODE?scene.metadata.poisonRiverStage1WorldRoot:scene.metadata.poisonRiverWorldRoot;state.playerHitbox.visibility=.001;state.playerHitbox.isVisible=true;state.playerHitbox.alwaysSelectAsActiveMesh=true;state.playerHitbox.isPickable=true;state.playerHitbox.position.copyFrom(camera.position).addInPlace(new B.Vector3(0,-.38,0));
     collisionBoxes=scene.metadata?.soloCollisionBoxes||scene.meshes.filter(m=>m&&m.checkCollisions&&m.isEnabled()&&m.isVisible&&!(POISON_RIVER_MODE&&(m.name.startsWith('PR molded plastic crossing container ')||m.name.startsWith('PR container molded rib ')))).map(m=>{m.computeWorldMatrix(true);const b=m.getBoundingInfo().boundingBox,sx=POISON_RIVER_MODE&&!POISON_RIVER_STAGE1_MODE?scene.metadata.poisonRiverWorldRoot.scaling.x:1,sz=POISON_RIVER_MODE&&!POISON_RIVER_STAGE1_MODE?scene.metadata.poisonRiverWorldRoot.scaling.z:1;return {name:m.name,minX:b.minimumWorld.x/sx,maxX:b.maximumWorld.x/sx,minY:b.minimumWorld.y,maxY:b.maximumWorld.y,minZ:b.minimumWorld.z/sz,maxZ:b.maximumWorld.z/sz}});
     collisionIndex=buildCollisionSpatialIndex(collisionBoxes,8);navigationGrid=POISON_RIVER_MODE?buildNavigationGrid(collisionBoxes,.38,1.5,{minX:-74,maxX:74,minZ:POISON_RIVER_STAGE1_MODE?-148:-88,maxZ:POISON_RIVER_STAGE1_MODE?148:88,groundHeightAt:activeMapWalkHeight,isWalkableAt:activeMapWalkable,jumpLinks:POISON_RIVER_STAGE1_MODE?getStage1JumpRoute().links:POISON_RIVER_JUMP_LINKS}):buildNavigationGrid(collisionBoxes,.38,1.5);if(POISON_RIVER_MODE&&!POISON_RIVER_STAGE1_MODE)ensurePoisonRiverCrossingNavigation();
