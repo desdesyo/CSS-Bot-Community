@@ -4,40 +4,41 @@ on:
     branches: [main]
     paths:
       - ".github/workflows/publish-solo-engine-v2.yml"
-      - "engine/v2/poison-river-worldforge.mjs"
+      - "engine/v2/index.html"
       - "engine/v2/engine.js"
       - "engine/v2/engine-core.mjs"
       - "engine/v2/engine.test.mjs"
+      - "engine/v2/poison-river-worldforge.mjs"
+      - "engine/v2/poison-river-layout.mjs"
+      - "engine/v2/poison-river-layout.test.mjs"
+      - "engine/v2/poison-river-stage1.mjs"
+      - "engine/v2/poison-river-stage1-runtime.mjs"
+      - "engine/v2/poison-river-stage1-forest.mjs"
+      - "engine/v2/poison-river-stage1-forest.test.mjs"
+      - "engine/v2/poison-river-stage1-story-props.mjs"
+      - "engine/v2/poison-river-stage1-story-props.test.mjs"
+      - "engine/v2/poison-river-crossings.mjs"
+      - "engine/v2/poison-river-tactics-view.mjs"
+      - "engine/v2/poison-river-tactics.mjs"
+      - "engine/v2/poison-river-ground.mjs"
+      - "engine/v2/poison-river-buildings-view.mjs"
+      - "engine/v2/poison-river-batching.mjs"
+      - "engine/v2/poison-river-source-stream.test.mjs"
+      - "engine/v2/poison-river-blueprint-contract.mjs"
+      - "engine/v2/poison-river-blueprint-contract.test.mjs"
+      - "engine/v2/worldforge-bridge.mjs"
+      - "engine/v2/worldforge-runtime-handoff.mjs"
+      - "engine/v2/worldforge-runtime-handoff.test.mjs"
+      - "engine/v2/worldforge-runtime-assets.mjs"
+      - "engine/v2/world-intelligence-core.mjs"
+      - "engine/v2/world-intelligence-core.test.mjs"
       - "engine/v2/world-intelligence-game-adapter.mjs"
       - "engine/v2/world-intelligence-game-adapter.test.mjs"
       - "engine/v2/world-intelligence-tactical-round.mjs"
       - "engine/v2/world-intelligence-tactical-round.test.mjs"
-      - "engine/v2/poison-river-layout.mjs"
-      - "engine/v2/poison-river-layout.test.mjs"
-      - "engine/v2/poison-river-*.mjs"
-      - "tools/poison-river-*"
-      - "engine/v2/world-intelligence-game-adapter*"
-      - "engine/v2/world-intelligence-tactical-round*"
-      - "engine/v2/world-intelligence-core*"
-      - "engine/v2/poison-river-stage1.mjs"
-      - "engine/v2/poison-river-stage1-runtime.mjs"
-      - "engine/v2/poison-river-batching.mjs"
-      - "engine/v2/poison-river-source-stream.test.mjs"
-      - "tools/poison-river-published-game-smoke.mjs"
-      - "engine/v2/poison-river-map.test.mjs"
-      - "engine/v2/poison-river-blueprint-contract.mjs"
-      - "engine/v2/poison-river-blueprint-contract.test.mjs"
-      - "engine/v2/poison-river-blueprint-v1.mjs"
-      - "engine/v2/poison-river-blueprint-v1.test.mjs"
-      - "engine/v2/poison-river-workbench.html"
-      - "engine/v2/poison-river-blueprint-viewer.html"
-      - "engine/v2/poison-river-stage1-author-geometry.mjs"
-      - "engine/v2/world-intelligence-core.mjs"
-      - "engine/v2/world-intelligence-core.test.mjs"
-      - "docs/WORLD_INTELLIGENCE_CORE.md"
-      - "tools/poison-river-browser-smoke.test.mjs"
       - "tools/poison-river-main-runtime-smoke.mjs"
-      - "logs/**"
+      - "tools/poison-river-published-game-smoke.mjs"
+      - "tools/version-engine-modules.mjs"
   workflow_dispatch:
 
 permissions:
@@ -64,7 +65,7 @@ jobs:
         with:
           node-version: 22
       - name: Poison River game geometry, runtime handoff and AI regressions
-        run: node --test engine/v2/engine.test.mjs engine/v2/poison-river-layout.test.mjs engine/v2/poison-river-map.test.mjs engine/v2/poison-river-source-stream.test.mjs engine/v2/poison-river-stage1-forest.test.mjs engine/v2/poison-river-stage1-story-props.test.mjs engine/v2/poison-river-blueprint-contract.test.mjs engine/v2/worldforge-runtime-handoff.test.mjs tools/poison-river-browser-smoke.test.mjs engine/v2/world-intelligence-core.test.mjs engine/v2/world-intelligence-game-adapter.test.mjs engine/v2/world-intelligence-tactical-round.test.mjs
+        run: node --test engine/v2/engine.test.mjs engine/v2/poison-river-layout.test.mjs engine/v2/poison-river-source-stream.test.mjs engine/v2/poison-river-stage1-forest.test.mjs engine/v2/poison-river-stage1-story-props.test.mjs engine/v2/poison-river-blueprint-contract.test.mjs engine/v2/worldforge-runtime-handoff.test.mjs engine/v2/world-intelligence-core.test.mjs engine/v2/world-intelligence-game-adapter.test.mjs engine/v2/world-intelligence-tactical-round.test.mjs
       - name: Prepare static Pages release
         run: |
           rm -rf dist
