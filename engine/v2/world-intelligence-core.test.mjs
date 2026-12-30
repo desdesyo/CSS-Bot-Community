@@ -255,3 +255,19 @@ test("failure memory is included in exported decision profile and expires",()=>{
  restored.decide({now:70000,candidates:[{action:"move",goalId:"lane-a",scores:{route:1}}]});
  assert.equal(restored.failureMemory.size,0);
 });
+
+
+test("goal-switch diagnostics count actual strategic changes rather than repeated decisions",()=>{
+ const a=new AgentBrain({id:"switch-meter",team:"blue"});
+ const candidates=(urgent=false)=>[
+  {id:"site-a",action:"move",goalId:"site-a",scores:{objective:1}},
+  {id:"site-b",action:"move",goalId:"site-b",urgent,scores:{objective:.7}}
+ ];
+ a.decide({now:1,candidates:candidates()});
+ a.decide({now:2,candidates:candidates()});
+ a.decide({now:3,candidates:[{id:"site-a",action:"move",goalId:"site-a",scores:{objective:.7}},{id:"site-b",action:"move",goalId:"site-b",urgent:true,scores:{objective:1}}]});
+ const diagnostics=a.learningSnapshot().decisionMemory.diagnostics;
+ assert.equal(diagnostics.decisions,3);
+ assert.equal(diagnostics.goalSwitches,1);
+ assert.equal(diagnostics.goalSwitchRate,.5);
+});

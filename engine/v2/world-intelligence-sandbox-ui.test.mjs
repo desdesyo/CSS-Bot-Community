@@ -112,3 +112,9 @@ test("sandbox inspector exposes strategic commitment, plan stage and remembered 
  assert.match(moduleScript,/decisionMemory\.failures/);
  assert.match(moduleScript,/plan\.currentStep/);
 });
+
+
+test("sandbox inspector reports strategic goal-switch rate",()=>{
+ assert.match(moduleScript,/Смены стратегической цели/);
+ assert.match(moduleScript,/decisionMemory\.diagnostics\?\.goalSwitchRate/);
+});
