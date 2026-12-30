@@ -16,7 +16,7 @@ on:
       - "docs/WORLD_INTELLIGENCE_SANDBOX.md"
       - ".github/workflows/world-intelligence-core.yml"
   push:
-    branches: [main, feat/solo-world-intelligence-core, feat/solo-intelligence-sandbox-core, feat/solo-intelligence-cover-roles, feat/solo-world-intelligence-game-adapter]
+    branches: [main, feat/solo-world-intelligence-core, feat/solo-intelligence-sandbox-core, feat/solo-intelligence-cover-roles, feat/solo-world-intelligence-game-adapter, feat/solo-world-intelligence-tactical-control]
     paths:
       - "engine/v2/world-intelligence-core.mjs"
       - "engine/v2/world-intelligence-core.test.mjs"
