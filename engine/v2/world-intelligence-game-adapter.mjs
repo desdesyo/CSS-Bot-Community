@@ -66,6 +66,41 @@ export class WorldIntelligenceGameAdapter {
       }
     }
   }
+  selectTacticalAction(bot,{chosen,chosenDistance,combatPlan,coverPlan=null,bots=[],now}) {
+    if(!chosen||!Number.isFinite(chosenDistance)||!Number.isFinite(now))return null;
+    const observerId=botAgentId(bot),role=String(bot.role||"");
+    const roleProfile=role==="support"?{engage:.72,approach:.82,reposition:.8,cover:.85,suppress:1}
+      :role==="roamer"?{engage:.85,approach:1,reposition:.75,cover:.55,suppress:.72}
+      :role.includes("anchor")?{engage:.78,approach:.65,reposition:.9,cover:1,suppress:.82}
+      :{engage:1,approach:.92,reposition:.72,cover:.68,suppress:.7};
+    const candidates=[];
+    if(chosen.kind==="suppression") {
+      candidates.push({id:"suppress:"+String(chosen.threatId||"reported-threat"),action:"suppress",goalId:String(chosen.threatId||"reported-threat"),target:{x:chosen.position.x,z:chosen.position.z},
+        scores:{information:.95,coordination:.95,threat:.8,resources:.85,survival:.7,role:roleProfile.suppress,commitment:.8},
+        reasonCodes:["teammate-last-known-threat","suppressive-fire","role:"+role]});
+    } else {
+      const id=targetId(chosen),position={x:chosen.position.x,z:chosen.position.z};
+      if(combatPlan?.mode==="approach")candidates.push({id:"approach:"+id,action:"approach",goalId:id,target:combatPlan.goal,
+        scores:{route:1,survival:.78,threat:.72,role:roleProfile.approach,commitment:.95,objective:.55},
+        reasonCodes:["preferred-combat-distance","route-to-contact","role:"+role]});
+      else if(combatPlan?.mode==="reposition")candidates.push({id:"reposition:"+id,action:"reposition",goalId:id,target:combatPlan.goal,
+        scores:{route:.85,survival:.9,threat:.72,role:roleProfile.reposition,commitment:.75},
+        reasonCodes:["reposition-for-engagement","survival-distance","role:"+role]});
+      else candidates.push({id:"engage:"+id,action:"engage",goalId:id,target:position,
+        scores:{threat:.95,information:.75,survival:.62,role:roleProfile.engage,coordination:.7,commitment:.9,route:.6},
+        reasonCodes:["visible-contact","inside-preferred-combat-distance","role:"+role]});
+      if(coverPlan)candidates.push({id:"take-cover:"+String(coverPlan.id),action:"take-cover",goalId:String(coverPlan.id),target:{x:coverPlan.x,z:coverPlan.z},
+        scores:{survival:1,threat:.85,route:.75,role:roleProfile.cover,coordination:.8,commitment:.9},
+        reasonCodes:["low-health-cover-candidate","line-of-sight-blocked","role:"+role]});
+    }
+    const commander=bots.filter(ally=>ally.alive&&ally.team===bot.team&&ally.id!==bot.id&&this.runtime.getAgent(botAgentId(ally))?.lastDecision).sort((a,b)=>a.id-b.id)[0];
+    const leaderDecision=commander?this.runtime.getAgent(botAgentId(commander))?.lastDecision:null;
+    const teamProposal=leaderDecision&&candidates.some(candidate=>candidate.action===leaderDecision.action&&candidate.goalId===leaderDecision.goalId)
+      ?{senderId:botAgentId(commander),action:leaderDecision.action,goalId:leaderDecision.goalId,task:"tactical-action-selection"}:null;
+    const intent=this.runtime.decide(observerId,{now,candidates,teamProposal});
+    this.runtime.recordOutcome(observerId,intent.intentId,{success:true,actualResult:{controller:"legacy-game-executor",action:intent.action,goalId:intent.goalId,distance:chosenDistance,coverAvailable:!!coverPlan}},now);
+    return intent;
+  }
   selectVisibleTarget(bot,visibleTargets,bots,now) {
     if(!Array.isArray(visibleTargets)||!visibleTargets.length)return null;
     const observerId=botAgentId(bot);
