@@ -68,8 +68,9 @@ try{
   if(!startup.ready)throw new Error('Poison River engine bootstrap failed: '+JSON.stringify(startup)+'; pageErrors='+pageErrors.join('\\n'));
   let before;try{before=await page.evaluate(()=>({runtime:window.__SOLO_RUNTIME_AUDIT__(),mapStats:window.__SOLO_MAP_STATS__||null}));}catch(error){throw new Error('Runtime audit snapshot failed; pageErrors='+pageErrors.join(' | ')+'; cause='+String(error?.stack||error));}
   if(before.runtime.mapMode!=='poison-river')throw new Error('Poison River was not selected: '+JSON.stringify(before.runtime.mapMode));
-  if(before.runtime.bots.length!==11)throw new Error('Expected exactly 11 AI bots: '+before.runtime.bots.length);
   const claudeStage1=before.mapStats?.mapId==='poison-river-stage1';
+  const expectedBotCount=claudeStage1?1:11; // Stage 1 deliberately keeps one hostile test bot until the map stages are complete.
+  if(before.runtime.bots.length!==expectedBotCount)throw new Error('Unexpected Poison River bot count: expected '+expectedBotCount+', received '+before.runtime.bots.length);
   if(claudeStage1){
     if(!before.mapStats.ready||!(before.mapStats.meshCount>0)||before.mapStats.terrain!=='PR terrain'||before.mapStats.water!=='PR toxic river')throw new Error('Claude Stage 1 map did not build its terrain and toxic river in the live game: '+JSON.stringify(before.mapStats));
     if(!before.mapStats.spawnAnchors?.T||!before.mapStats.spawnAnchors?.CT||!before.mapStats.objectives?.A||!before.mapStats.objectives?.B||!Array.isArray(before.mapStats.routes)||before.mapStats.routes.length<3)throw new Error('Claude Stage 1 map is missing its authored spawns, objectives or connected routes: '+JSON.stringify(before.mapStats));
