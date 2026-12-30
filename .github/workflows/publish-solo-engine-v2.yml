@@ -6,6 +6,7 @@ on:
       - ".github/workflows/publish-solo-engine-v2.yml"
       - "engine/v2/poison-river-worldforge.mjs"
       - "engine/v2/engine.js"
+      - "engine/v2/engine-core.mjs"
       - "engine/v2/engine.test.mjs"
       - "engine/v2/world-intelligence-game-adapter.mjs"
       - "engine/v2/world-intelligence-game-adapter.test.mjs"
