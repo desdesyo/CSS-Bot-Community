@@ -45,7 +45,7 @@ canvas{display:block;width:100%;height:auto;aspect-ratio:1.55;touch-action:manip
 <section class="panel"><h2>СОСТОЯНИЕ СИМУЛЯЦИИ</h2><div class="statgrid"><div class="stat"><small>ВРЕМЯ</small><strong id="clock">0.00s</strong></div><div class="stat"><small>ТИКИ</small><strong id="ticks">0</strong></div><div class="stat"><small>БОТЫ</small><strong id="count">0</strong></div><div class="stat"><small>СОБЫТИЯ</small><strong id="eventCount">0</strong></div></div></section>
 <section class="panel"><h2>АГЕНТЫ · ВЫБОР ДЛЯ ИНСПЕКТОРА</h2><div id="agentList"></div></section>
 <section class="panel"><h2>ИНСПЕКТОР АГЕНТА</h2><div id="inspector" class="hint">Выбери бойца на карте или в списке.</div></section>
-<section class="panel wide"><h2>РУЧНЫЕ ТРИГГЕРЫ</h2><div class="trigger-row"><button id="noise">＋ ШУМ</button><button id="spawn">＋ ПРОТИВНИК</button><button id="block">▰ ЗАКРЫТЬ ПРОХОД</button><button id="unblock">▱ ОТКРЫТЬ ПРОХОД</button></div><p class="hint">События поступают в память агентов как наблюдения; неизвестный шум не раскрывает точную позицию противника.</p></section>
+<section class="panel wide"><h2>РУЧНЫЕ ТРИГГЕРЫ</h2><div class="trigger-row"><button id="noise">＋ ШУМ</button><button id="spawn">＋ ПРОТИВНИК</button><button id="block">▰ ЗАКРЫТЬ ПРОХОД</button><button id="unblock">▱ СНЯТЬ БЛОК</button><button id="gateOpen">↗ ОТКРЫТЬ ВОРОТА</button><button id="gateClose">↘ ЗАКРЫТЬ ВОРОТА</button></div><p class="hint">События поступают в память агентов как наблюдения; неизвестный шум не раскрывает точную позицию противника.</p></section>
 <section class="panel wide"><h2>ЛЕНТА СОБЫТИЙ</h2><div id="events" aria-live="polite"></div></section>
 </aside>
 </div>
@@ -53,14 +53,14 @@ canvas{display:block;width:100%;height:auto;aspect-ratio:1.55;touch-action:manip
 import { TacticalSandbox } from "./world-intelligence-sandbox-core.mjs";
 const $=id=>document.getElementById(id),canvas=$("map"),ctx=canvas.getContext("2d");
 const presets={
- skirmish:{agents:[["CT-01","CT",120,150],["CT-02","CT",155,230],["CT-03","CT",220,180],["T-01","T",790,150],["T-02","T",835,245],["T-03","T",740,300]],obstacles:[["block-a",350,80,95,170],["block-b",540,310,110,190],["wall-c",390,430,210,35]]},
- crossfire:{agents:[["CT-01","CT",120,100],["CT-02","CT",120,500],["CT-03","CT",230,300],["T-01","T",850,100],["T-02","T",850,500],["T-03","T",740,300]],obstacles:[["cover-a",330,70,65,160],["cover-b",330,410,65,160],["building",500,210,100,220],["cover-c",650,70,65,160],["cover-d",650,410,65,160]]},
- warehouse:{agents:[["CT-01","CT",130,300],["CT-02","CT",190,390],["CT-03","CT",210,210],["T-01","T",850,300],["T-02","T",800,410],["T-03","T",800,190]],obstacles:[["warehouse-a",330,70,110,210],["warehouse-b",330,360,110,210],["warehouse-c",560,70,110,210],["warehouse-d",560,360,110,210],["partition",470,280,60,80]]}
+ skirmish:{agents:[["CT-01","CT",120,150],["CT-02","CT",155,230],["CT-03","CT",220,180],["T-01","T",790,150],["T-02","T",835,245],["T-03","T",740,300]],obstacles:[["block-a",350,80,95,170],["block-b",540,310,110,190],["wall-c",390,430,210,35],["gate-east",465,300,70,12],["water-zone",710,420,130,70],["ridge",70,500,130,70]]},
+ crossfire:{agents:[["CT-01","CT",120,100],["CT-02","CT",120,500],["CT-03","CT",230,300],["T-01","T",850,100],["T-02","T",850,500],["T-03","T",740,300]],obstacles:[["cover-a",330,70,65,160],["cover-b",330,410,65,160],["building",500,210,100,220],["cover-c",650,70,65,160],["cover-d",650,410,65,160],["gate-east",465,300,70,12]]},
+ warehouse:{agents:[["CT-01","CT",130,300],["CT-02","CT",190,390],["CT-03","CT",210,210],["T-01","T",850,300],["T-02","T",800,410],["T-03","T",800,190]],obstacles:[["warehouse-a",330,70,110,210],["warehouse-b",330,360,110,210],["warehouse-c",560,70,110,210],["warehouse-d",560,360,110,210],["partition",470,280,60,80],["gate-east",465,300,70,12]]}
 };
 let sim,selected="CT-01",lastFrame=0,spawnIndex=0,selectedObstacle="block-a",eventUnsub=null;
 const mapPoint=p=>({x:p.x/100*canvas.width,y:p.z/64*canvas.height});
 function createScenario(name){const p=presets[name],agents=p.agents.map(([id,team,x,z])=>({id,team,position:{x:x/10,z:z/10},sightRadius:18,speed:3.2}));
- const obstacles=p.obstacles.map(([id,x,y,w,h])=>({id,x:x/10,z:y/10,width:w/10,depth:h/10,kind:id.includes("cover")?"cover":id.includes("wall")||id.includes("partition")?"wall":"building"}));
+ const obstacles=p.obstacles.map(([id,x,y,w,h])=>({id,x:x/10,z:y/10,width:w/10,depth:h/10,kind:id.includes("cover")?"cover":id.includes("wall")||id.includes("partition")?"wall":id.includes("gate")?"gate":id.includes("water")?"water":id.includes("ridge")?"elevation":"building",elevation:id==="ridge"?3:0}));
  sim=new TacticalSandbox({seed:20261230,width:100,height:64,agents,obstacles,objectives:[{id:"A",position:{x:50,z:8}},{id:"B",position:{x:50,z:56}}],eventInterval:9,autoEvents:true});
  selected=agents[0].id;eventUnsub?.();eventUnsub=sim.subscribe(renderEvent);render();
 }
@@ -71,7 +71,7 @@ function draw(){
  ctx.strokeStyle="#20323a";ctx.lineWidth=1;for(let x=0;x<w;x+=50){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,h);ctx.stroke()}for(let y=0;y<h;y+=50){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke()}
  ctx.fillStyle="#17262c";ctx.fillRect(0,285,w,70);ctx.fillRect(465,0,70,h);
  ctx.strokeStyle="#40535a";ctx.setLineDash([12,12]);ctx.beginPath();ctx.moveTo(0,320);ctx.lineTo(w,320);ctx.moveTo(500,0);ctx.lineTo(500,h);ctx.stroke();ctx.setLineDash([]);
- for(const o of sim.obstacles){const x=o.x/100*w,z=o.z/64*h,ww=o.width/100*w,hh=o.depth/64*h;ctx.fillStyle=o.active?"#35444a":"#1c2a2e";ctx.strokeStyle=o.active?"#82949a":"#52666a";ctx.lineWidth=2;ctx.fillRect(x,z,ww,hh);ctx.strokeRect(x,z,ww,hh);ctx.fillStyle="#b7c5c6";ctx.font="12px system-ui";ctx.fillText(o.kind.toUpperCase(),x+6,z+17);}
+ for(const o of sim.obstacles){const x=o.x/100*w,z=o.z/64*h,ww=o.width/100*w,hh=o.depth/64*h;ctx.fillStyle=o.kind==="water"?"rgba(40,132,155,.34)":o.kind==="elevation"?"rgba(135,116,82,.35)":o.active&&!o.open?"#35444a":"#1c2a2e";ctx.strokeStyle=o.active&&!o.open?"#82949a":"#52666a";ctx.lineWidth=2;ctx.fillRect(x,z,ww,hh);ctx.strokeRect(x,z,ww,hh);ctx.fillStyle="#b7c5c6";ctx.font="12px system-ui";ctx.fillText(o.kind.toUpperCase()+(o.kind==="gate"?(o.open?" · OPEN":" · CLOSED"):""),x+6,z+17);}
  for(const obj of sim.objectives){const p=mapPoint(obj.position);ctx.strokeStyle="#e4bd7d";ctx.lineWidth=2;ctx.beginPath();ctx.arc(p.x,p.y,15,0,Math.PI*2);ctx.stroke();ctx.fillStyle="#e4bd7d";ctx.font="bold 13px system-ui";ctx.fillText(obj.id,p.x+20,p.y+5);}
  const agents=sim.snapshot().agents;
  for(const a of agents){if(!a.alive)continue;const p=mapPoint(a.position),col=a.team==="CT"?"#5aa9ff":"#ff6b68";
@@ -94,7 +94,7 @@ $("noise").onclick=()=>{sim.trigger("noise",{position:{x:50,z:32},radius:28,sour
 $("spawn").onclick=()=>{spawnIndex++;const x=68+(spawnIndex%3)*5,z=15+(spawnIndex%4)*8;sim.trigger("enemy-spawn",{id:"T-extra-"+spawnIndex,team:"T",position:{x,z},sightRadius:18,speed:3});render()};
 $("block").onclick=()=>{const o=sim.obstacles.find(x=>x.id===selectedObstacle)||sim.obstacles[0];if(o){sim.trigger("block-obstacle",{obstacleId:o.id});renderEvent({type:"obstacle-blocked",time:sim.time,data:{obstacleId:o.id}});draw();}};
 $("unblock").onclick=()=>{const o=sim.obstacles.find(x=>x.id===selectedObstacle)||sim.obstacles[0];if(o){sim.trigger("unblock-obstacle",{obstacleId:o.id});renderEvent({type:"obstacle-cleared",time:sim.time,data:{obstacleId:o.id}});draw();}};
-canvas.addEventListener("click",e=>{const r=canvas.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*100,z=(e.clientY-r.top)/r.height*64;const a=sim.snapshot().agents.filter(a=>a.alive).sort((a,b)=>Math.hypot(a.position.x-x,a.position.z-z)-Math.hypot(b.position.x-x,b.position.z-z))[0];if(a&&Math.hypot(a.position.x-x,a.position.z-z)<5){selected=a.id;render();}});
+\n$("gateOpen").onclick=()=>{const o=sim.obstacles.find(x=>x.kind==="gate");if(o){sim.trigger("open-obstacle",{obstacleId:o.id});draw();}};\n$("gateClose").onclick=()=>{const o=sim.obstacles.find(x=>x.kind==="gate");if(o){sim.trigger("close-obstacle",{obstacleId:o.id});draw();}};\ncanvas.addEventListener("click",e=>{const r=canvas.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*100,z=(e.clientY-r.top)/r.height*64;const a=sim.snapshot().agents.filter(a=>a.alive).sort((a,b)=>Math.hypot(a.position.x-x,a.position.z-z)-Math.hypot(b.position.x-x,b.position.z-z))[0];if(a&&Math.hypot(a.position.x-x,a.position.z-z)<5){selected=a.id;render();}});
 createScenario("skirmish");requestAnimationFrame(frame);
 </script>
 </body></html>
