@@ -65,9 +65,9 @@ export function buildRiver(B,scene){
 /** Исток на поверхности горы: узкое русло по склону и водопад в существующую реку. */
 export function buildSourceStream(B,scene){
   const material=new B.PBRMaterial('PR mountain source stream water',scene);
-  material.albedoColor=new B.Color3(.58,.68,.24);material.emissiveColor=new B.Color3(.075,.095,.018);
-  material.roughness=.24;material.metallic=0;material.alpha=.94;
-  material.transparencyMode=B.PBRMaterial.PBRMATERIAL_ALPHABLEND;material.backFaceCulling=false;material.useVertexColors=true;
+  material.albedoColor=new B.Color3(.72,.84,.34);material.emissiveColor=new B.Color3(.16,.22,.045);
+  material.roughness=.2;material.metallic=0;material.alpha=1;
+  material.transparencyMode=B.PBRMaterial.PBRMATERIAL_OPAQUE;material.backFaceCulling=false;material.useVertexColors=true;
   const positions=[],indices=[],colors=[],segments=112,across=6;
   for(let i=0;i<=segments;i++){
     const t=i/segments,p=L.sourceStreamPointAt(t),a=L.sourceStreamPointAt(Math.max(0,t-.004)),b=L.sourceStreamPointAt(Math.min(1,t+.004));
@@ -95,9 +95,9 @@ export function buildSourceStream(B,scene){
   }
   poolColors.unshift(...linearColour([.68,.78,.34],.95));
   const springPool=mesh(B,scene,'PR mountain source spring pool',poolPositions,poolIndices,poolColors,material);
-  const end=L.sourceStreamPointAt(1),joinX=L.SOURCE_STREAM.riverJoinX,joinZ=L.riverCentreZ(joinX);
+  const end=L.sourceStreamPointAt(1),joinX=L.RIVER.endX-1.25,joinZ=L.riverCentreZ(joinX);
   const topY=L.sourceStreamWaterHeightAt(end.x,end.z),bottomY=L.waterHeight(joinX)+.055;
-  const fallPositions=[],fallIndices=[],fallColors=[],rows=28,cols=6,half=L.SOURCE_STREAM.waterfallWidth*.5;
+  const fallPositions=[],fallIndices=[],fallColors=[],rows=36,cols=10,half=L.SOURCE_STREAM.waterfallWidth*.5;
   for(let j=0;j<=rows;j++){
     const v=j/rows,x=end.x+(joinX-end.x)*v,zCenter=end.z+(joinZ-end.z)*v;
     for(let k=0;k<=cols;k++){
@@ -114,10 +114,11 @@ export function buildSourceStream(B,scene){
   const waterfall=mesh(B,scene,'PR mountain source waterfall',fallPositions,fallIndices,fallColors,material);
   const samples=Array.from({length:33},(_,i)=>L.sourceStreamPointAt(i/32));
   const length=samples.slice(1).reduce((sum,p,i)=>sum+Math.hypot(p.x-samples[i].x,p.z-samples[i].z),0);
+  const audit=m=>{const b=m.getBoundingInfo().boundingBox;return{name:m.name,visible:m.isVisible,visibility:m.visibility,vertices:m.getTotalVertices(),min:{x:+b.minimumWorld.x.toFixed(2),y:+b.minimumWorld.y.toFixed(2),z:+b.minimumWorld.z.toFixed(2)},max:{x:+b.maximumWorld.x.toFixed(2),y:+b.maximumWorld.y.toFixed(2),z:+b.maximumWorld.z.toFixed(2)}};};
   return {
     source:{x:samples[0].x,y:L.sourceStreamWaterHeightAt(samples[0].x,samples[0].z),z:samples[0].z},
     outlet:{x:end.x,y:topY,z:end.z},riverJoin:{x:joinX,y:bottomY,z:joinZ},
     length:+length.toFixed(2),drop:+(topY-bottomY).toFixed(2),
-    meshes:[springPool.name,stream.name,waterfall.name]
+    meshes:[springPool.name,stream.name,waterfall.name],renderAudit:[audit(springPool),audit(stream),audit(waterfall)]
   };
 }
