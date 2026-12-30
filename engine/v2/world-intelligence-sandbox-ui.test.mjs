@@ -69,3 +69,9 @@ test("sandbox inspector and renderer expose incendiary inventory and hazards",()
   assert.match(moduleScript,/rgba\(255,92,34,.28\)/);
   assert.match(moduleScript,/ordnance\?\.incendiary/);
 });
+
+
+test("agent inspector exposes navigation progress diagnostics",()=>{
+  assert.match(moduleScript,/navStuckTime/);
+  assert.match(moduleScript,/navFailureCount/);
+});
