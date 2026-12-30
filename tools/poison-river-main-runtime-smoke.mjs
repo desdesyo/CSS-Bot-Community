@@ -79,6 +79,10 @@ try{
   await clickStart(page);
   const startedImmediately=await page.evaluate(()=>window.__SOLO_RUNTIME_AUDIT__?.()?.gameplay?.started===true);
   if(!startedImmediately)await page.waitForFunction(()=>{const audit=window.__SOLO_RUNTIME_AUDIT__;return typeof audit==='function'&&audit()?.gameplay?.started===true;},null,{polling:100,timeout:30000});
+  const shadowCoordination=await page.evaluate(()=>window.__SOLO_BOT_TEST_HOOK__.testWorldIntelligenceShadow());
+  const shadowTasks=new Set(shadowCoordination.assignments.map(item=>item.task));
+  const shadowTargets=new Set(shadowCoordination.assignments.map(item=>item.target.x.toFixed(2)+":"+item.target.z.toFixed(2)));
+  if(!shadowCoordination.leaderId||shadowCoordination.assignments.length<3||shadowTasks.size<3||shadowTargets.size<3)throw new Error('Live Babylon shadow team coordination did not produce separated leader/role targets: '+JSON.stringify(shadowCoordination));
   const movementStart=await page.evaluate(()=>window.__SOLO_RUNTIME_AUDIT__().camera);
   await page.keyboard.down('w');
   let movementDuring=null,movementEnd=movementStart,movementDistance=0;
