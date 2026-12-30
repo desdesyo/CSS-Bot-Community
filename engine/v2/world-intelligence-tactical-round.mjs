@@ -35,13 +35,17 @@ export class TeamTacticalCoordinator {
     if(!site)return this.snapshot();
     const siteA=sites.find(s=>id(s.id)==="A")??sites[0],siteB=sites.find(s=>id(s.id)==="B")??sites[1];
     if(force||now>=this.nextRefresh){
+      const priorCarrierId=[...this.assignments.values()].find(a=>a.task==="bomb-carrier")?.agentId;
       this.assignments.clear();
       if(attackers.length){
-        const carrier=[...attackers].sort((a,b)=>dist(a.position,site.position)-dist(b.position,site.position))[0];
-        attackers.forEach((a,i)=>{
-          const task=a.id===carrier.id?"bomb-carrier":i===0?"entry":i===1?"support-cover":i===2?"flank":"reserve";
-          const target=task==="flank"?{x:clamp(site.position.x+(site.position.x<this.width/2?1:-1)*10,0,this.width),z:clamp(site.position.z+(site.position.z<this.height/2?1:-1)*9,0,this.height)}:site.position;
-          this.assignments.set(id(a.id),{agentId:id(a.id),team:a.team,task,target:{...target},siteId:this.siteId,updatedAt:now});
+        const carrier=attackers.find(a=>id(a.id)===priorCarrierId)??[...attackers].sort((a,b)=>dist(a.position,site.position)-dist(b.position,site.position))[0];
+        let roleIndex=0;
+        attackers.forEach(a=>{
+          const task=a.id===carrier.id?"bomb-carrier":(["entry","support-cover","flank","reserve"][roleIndex++]??"reserve");
+          const offsets={"bomb-carrier":[0,0],"entry":[-5,2],"support-cover":[6,-5],"flank":[-10,8],"reserve":[11,8]};
+          const [ox,oz]=offsets[task]??[0,0];
+          const target={x:clamp(site.position.x+ox,0,this.width),z:clamp(site.position.z+oz,0,this.height)};
+          this.assignments.set(id(a.id),{agentId:id(a.id),team:a.team,task,target,siteId:this.siteId,updatedAt:now});
         });
       }
       defenders.forEach((a,i)=>{
