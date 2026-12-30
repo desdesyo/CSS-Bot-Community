@@ -124,7 +124,9 @@ export class AgentBrain{
  }
  learningSnapshot(){
   const actions=Object.fromEntries([...this.learning.actions.entries()].sort((a,b)=>a[0]<b[0]?-1:a[0]>b[0]?1:0).map(([action,item])=>[action,{...item}]));
-  return immutableSnapshot({schema:LEARNING_SCHEMA,samples:this.learning.samples,actions,decisionMemory:{failures:Object.fromEntries(this.failureMemory),commitment:this.goalCommitment?{...this.goalCommitment}:null,plan:this.activePlan?{...this.activePlan}:null}});
+  const goalSwitches=this.decisionHistory.slice(1).reduce((count,entry,index)=>count+(entry.goalKey===this.decisionHistory[index].goalKey?0:1),0);
+  const diagnostics=Object.freeze({decisions:this.decisionHistory.length,goalSwitches,goalSwitchRate:this.decisionHistory.length>1?goalSwitches/(this.decisionHistory.length-1):0});
+  return immutableSnapshot({schema:LEARNING_SCHEMA,samples:this.learning.samples,actions,decisionMemory:{failures:Object.fromEntries(this.failureMemory),commitment:this.goalCommitment?{...this.goalCommitment}:null,plan:this.activePlan?{...this.activePlan}:null,diagnostics}});
  }
  exportLearningState(){return this.learningSnapshot();}
  ingestEvidence(input,now=input?.receivedAt){const r=createEvidenceRecord(input);if(r.observerId!==this.id&&r.recipientId!==this.id)return{accepted:false,reason:"outside-knowledge-boundary"};if(!this.memory.ingest(r,now))return{accepted:false,reason:"duplicate"};if(r.subjectId&&r.claim){const key=r.subjectId+"|"+r.claim,p=this.beliefs.get(key),weight=r.confidence*(r.observedAt===r.receivedAt?1:.85);this.beliefs.set(key,Object.freeze({subjectId:r.subjectId,claim:r.claim,confidence:p?clamp(p.confidence*.55+weight*.45):weight,position:r.position??p?.position??null,lastEvidenceId:r.evidenceId,observedAt:r.observedAt,receivedAt:r.receivedAt,sourceId:r.sourceId}));}return{accepted:true,record:r};}
