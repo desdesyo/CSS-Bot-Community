@@ -48,12 +48,12 @@ try{
  const ordnanceAcceptance=await page.evaluate(()=>{
   const Base=window.__SOLO_TACTICAL_SANDBOX__;
   const sim=new Base.constructor({seed:322,width:50,height:30,autoEvents:false,
-   agents:[{id:"T-ord",team:"T",position:{x:2,z:5},speed:0},{id:"CT-ord",team:"CT",position:{x:12,z:5},speed:0}]});
+   agents:[{id:"T-ord",team:"T",position:{x:2,z:5},speed:0},{id:"CT-ord",team:"CT",position:{x:12,z:5},speed:0},{id:"T-listener",team:"T",position:{x:30,z:5},speed:0}]});
   const thrower=sim.agents.get("T-ord"),enemy=sim.agents.get("CT-ord");
   const thrown=sim.resolveIntent(thrower,{action:"throw-grenade",ordnanceType:"he",target:{x:12,z:5}},.25);
   sim.start();sim.advance(2.5,{stepSeconds:.25});
   const snap=sim.snapshot();
-  return{thrown:thrown.success,inventory:thrower.ordnance.he,enemyHealth:enemy.health,detonated:snap.events.some(e=>e.type==="ordnance-detonated"),heard:enemy?sim.runtime.getAgent(enemy.id).memory.snapshot(sim.time).some(e=>e.kind==="sound-contact"&&String(e.sourceId).startsWith("ordnance:")):false,effects:snap.ordnance.effects.length};
+  return{thrown:thrown.success,inventory:thrower.ordnance.he,enemyHealth:enemy.health,detonated:snap.events.some(e=>e.type==="ordnance-detonated"),heard:sim.runtime.getAgent("T-listener").memory.snapshot(sim.time).some(e=>e.kind==="sound-contact"&&String(e.sourceId).startsWith("ordnance:")),effects:snap.ordnance.effects.length};
  });
  if(!ordnanceAcceptance.thrown||ordnanceAcceptance.inventory!==0||ordnanceAcceptance.enemyHealth>=100||!ordnanceAcceptance.detonated||!ordnanceAcceptance.heard)throw new Error("Tactical ordnance browser acceptance failed: "+JSON.stringify(ordnanceAcceptance));
  const before=await page.evaluate(()=>window.__SOLO_TACTICAL_SANDBOX__.snapshot());
