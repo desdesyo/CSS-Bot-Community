@@ -10,7 +10,6 @@ on:
       - "tools/solo-map-photo-audit-contract.test.mjs"
       - "tools/ui-smoke.mjs"
       - "tools/poison-river-preview-capture.mjs"
-      - ".github/workflows/solo-ui-acceptance.yml"
 
 permissions:
   contents: read
