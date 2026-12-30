@@ -308,7 +308,7 @@ export class TacticalSandbox {
     for(const event of this.events)if(event.type==="noise-heard"&&event.time<=this.time&&!this.consumedNoise.has(event.id)) {
       this.consumedNoise.add(event.id);
       for(const a of this.agents.values())if(a.alive&&distance(a.position,event.data.position)<=event.data.radius) {
-        this.runtime.ingest(a.id,{evidenceId:"sim-evidence:"+(++this.evidenceSequence),kind:"sound-contact",observerId:a.id,sourceId:event.data.sourceId,observedAt:this.time,receivedAt:this.time,confidence:.45,claim:"possible-enemy-nearby",subjectId:"unknown",position:event.data.position},this.time);
+        this.runtime.ingest(a.id,{evidenceId:"sim-evidence:"+(++this.evidenceSequence),kind:"sound-contact",observerId:a.id,sourceId:event.data.sourceId,observedAt:this.time,receivedAt:this.time,confidence:.45,claim:"possible-enemy-nearby",subjectId:"unknown",position:event.data.position,expiresAt:this.time+10},this.time);
       }
     }
     return visibleByAgent;
@@ -322,6 +322,8 @@ export class TacticalSandbox {
       if(belief&&position)known.push({enemy,belief,visible,position});
     }
     const nearest=known.sort((a,b)=>distance(agent.position,a.position)-distance(agent.position,b.position))[0];
+    const sound=brain.memory.recent(this.time,{kind:"sound-contact",minConfidence:.3}).filter(e=>e.position).sort((a,b)=>b.receivedAt-a.receivedAt)[0];
+
     const profiles={
       rifle:{objective:.8,threat:.8,survival:.55,information:.65,route:.7,role:.6,coordination:.55,cover:.65},
       entry:{objective:.9,threat:.95,survival:.3,information:.65,route:.8,role:.9,coordination:.5,cover:.45},
@@ -334,6 +336,7 @@ export class TacticalSandbox {
     const objectives=this.objectives.filter(o=>o.ownerTeam!==agent.team).sort((a,b)=>distance(agent.position,a.position)-distance(agent.position,b.position));
     const objective=objectives[0];
     if(objective)candidates.push({id:"capture:"+objective.id,action:"capture",goalId:objective.id,target:objective.position,scores:{objective:profile.objective,route:profile.route,role:profile.role,coordination:profile.coordination,commitment:.65},reasonCodes:["capture-control-point","objective:"+objective.id,"role:"+agent.role]});
+    if(sound&&(!nearest||!nearest.visible)&&this.time-sound.receivedAt<=10)candidates.push({id:"investigate-sound:"+sound.evidenceId,action:"investigate",goalId:"unknown-sound",target:sound.position,scores:{information:.95,route:.85,threat:.35,survival:.65,role:profile.role,coordination:.45,commitment:.5},reasonCodes:["sound-only-evidence","uncertain-source","investigate-last-known-sound"]});
     if(nearest) {
       for(const type of ["he","smoke","flash"])if((agent.ordnance?.[type]??0)>0&&distance(agent.position,nearest.position)<=({he:24,smoke:22,flash:22}[type])&&!(type==="he"&&[...this.agents.values()].some(a=>a.alive&&a.team===agent.team&&distance(a.position,nearest.position)<=7)))candidates.push({id:"ordnance:"+type+":"+nearest.enemy.id,action:"throw-grenade",ordnanceType:type,goalId:nearest.enemy.id,target:nearest.position,scores:{threat:type==="he"?.9:type==="flash"?.55:.35,objective:.55,survival:type==="he"?.4:.65,information:.45,role:profile.role,resources:.45,coordination:.5},reasonCodes:["enemy-evidence", "ordnance-utility:"+type,"check-friendly-risk-before-throw"]});
       if(nearest.visible)candidates.push({id:"investigate-contact",action:"investigate",goalId:nearest.enemy.id,target:nearest.position,scores:{threat:profile.threat,information:profile.information,survival:profile.survival*.65,route:profile.route},reasonCodes:["visual-contact","role:"+agent.role]});
