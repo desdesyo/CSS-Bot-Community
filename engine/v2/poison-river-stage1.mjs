@@ -86,7 +86,7 @@ export function buildSourceStream(B,scene){
   }
   const stream=mesh(B,scene,'PR mountain source stream',positions,indices,colors,material);
   const start=L.sourceStreamPointAt(0),poolPositions=[start.x,L.sourceStreamWaterHeightAt(start.x,start.z)+.025,start.z],poolIndices=[],poolColors=[];
-  const poolSegments=24,poolRadiusX=1.9,poolRadiusZ=1.5;
+  const poolSegments=24,poolRadiusX=1.1,poolRadiusZ=1.5;
   for(let i=0;i<poolSegments;i++){
     const a=i*Math.PI*2/poolSegments,x=start.x+Math.cos(a)*poolRadiusX,z=start.z+Math.sin(a)*poolRadiusZ;
     poolPositions.push(x,L.sourceStreamWaterHeightAt(x,z)+.025,z);
