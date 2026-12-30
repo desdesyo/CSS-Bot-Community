@@ -83,8 +83,7 @@ test('issue diagnostics record touch movement and camera swipe deltas with throt
   assert.match(engine, /lastStickTrace>120/);
   assert.match(engine, /lastLookTrace>120/);
   assert.match(engine, /gamepad-connected/);
-  assert.match(engine, /const SOLO_BUILD_ID = new URL\(import\.meta\.url\)\.searchParams\.get\('v'\)/);
-  assert.match(engine, /build:SOLO_BUILD_ID/);
+  assert.match(engine, /build:'2026-11-29-map-mode-realmodel1'/);
 });
 
 test('issue report never attaches a restored gameplay segment from a previous page', () => {
@@ -402,8 +401,7 @@ test('SOLO menu exposes working play, settings and diagnostics panels with local
   assert.match(engine, /function installMenuControls\(\)/);
   assert.match(engine, /function downloadGameplayLog\(\)/);
   assert.match(engine, /function buildGameplayLogPayload\(createdAt=/);
-  assert.match(engine, /const SOLO_BUILD_ID = new URL\(import\.meta\.url\)\.searchParams\.get\('v'\)/);
-  assert.match(engine, /build:SOLO_BUILD_ID/);
+  assert.match(engine, /build:'2026-11-29-map-mode-realmodel1'/);
   assert.match(engine, /localStorage\.setItem\('solo_menu_settings_v1'/);
   assert.match(engine, /function startGameplayLog\(\)/);
   assert.match(engine, /function stopAndUploadGameplayLog\(\)/);
@@ -443,7 +441,7 @@ test('WG2 game excludes geometry authoring while manual QA cameras remain in-gam
    assert.match(engine, /let BOT_SYSTEM_ENABLED=/);
    assert.match(engine, /if\(!BOT_SYSTEM_ENABLED\)\{state\.bots\.length=0;return;\}/);
    assert.match(engine, /humanBotAssets=null;state\.bots\.length=0/);
-   assert.match(engine, /if\(state\.started&&BOT_SYSTEM_ENABLED&&!renderDiagnostic\?\.active\)/);
+   assert.match(engine, /if\(state\.started&&BOT_SYSTEM_ENABLED\)/);
    assert.match(engine, /if\(BOT_SYSTEM_ENABLED&&!MAP_EDIT_MODE\)\{[\s\S]*?updateBotAI\(\)[\s\S]*?updateSpectatorCamera\(\)/);
    assert.match(engine, /botAssetsLoadSkipped:!humanBotAssets/);
    assert.match(engine, /botAIEnabled:BOT_SYSTEM_ENABLED/);
@@ -1258,7 +1256,7 @@ test('player-provided screenshots are the visual review path; no capture mode is
   const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
   assert.doesNotMatch(engine, /MAP_CAPTURE_MODE/);
   assert.doesNotMatch(engine, /__SOLO_CAPTURE_API__/);
-  assert.match(engine, /SOLO_BUILD_ID/);
+  assert.match(engine, /2026-11-29-map-mode-realmodel1/);
 });
 
 test('small shop and spawn signs share one pre-baked atlas instead of individual dynamic textures', async () => {
@@ -1283,7 +1281,7 @@ test('gamepad input is polled every render frame and maps standard axes and butt
  assert.match(engine,/if\(rising\(2\)\)reload\(\)/);
  assert.doesNotMatch(engine,/if\(rising\(0\)\)selectWeapon/);
  assert.match(engine,/buttons\[7\].value/);
- assert.match(engine,/pollGamepadInput\(dt\);\s*if\(state\.started&&!renderDiagnostic\?\.active\)\s*\{\s*updatePlayer\(dt\)/);
+ assert.match(engine,/pollGamepadInput\(dt\);\s*if\(state\.started\)\s*\{\s*updatePlayer\(dt\)/);
  assert.match(engine,/state\.gamepadMove\.y/);
  assert.match(engine,/gamepad-input-active/);
 });
@@ -1371,7 +1369,7 @@ test('HUD v3 keeps the map report controls in the field tools panel', async () =
  assert.match(html,/data-menu-tab="logs"/);
  assert.match(html,/#mapOverviewQuick\{top:70px!important/);
  assert.match(html,/#mapOverviewStatus\{top:100px!important/);
- assert.match(engine,/\['mapOverviewQuick','logsQuick','issueQuick','fpsQuick','cameraToolbarToggle','problemPointQuick','manualScreensQuick'\]/);
+ assert.match(engine,/\['mapOverviewQuick','logsQuick','issueQuick','cameraToolbarToggle','problemPointQuick','manualScreensQuick'\]/);
  assert.match(engine,/const cameraMode=\$\('cameraModeQuick'\);if\(cameraMode\)tools\.append\(cameraMode\)/);
  assert.match(html,/id="cameraModeQuick"/);
  assert.match(html, /engine\.js\?v=[^'"]+/);
@@ -1464,7 +1462,7 @@ test('gamepad connection swaps touch controls for an on-screen control legend', 
  assert.match(html,/body\.gamepad-connected #touch\{display:none!important\}/);
  assert.match(html,/id="gamepadHint" hidden/);
  assert.match(engine,/function setGamepadHudActive\(active\)/);
- assert.match(engine,/pollGamepadInput\(dt\);\s*if\(state\.started&&!renderDiagnostic\?\.active\)/);
+ assert.match(engine,/pollGamepadInput\(dt\);\s*if\(state\.started\)/);
  assert.match(engine,/setGamepadHudActive\(true\)/);
  assert.match(engine,/setGamepadHudActive\(false\)/);
 });
@@ -1483,7 +1481,7 @@ test('WG2 game excludes geometry editing but exposes the independent 30-camera Q
    const html = await readFile(new URL('./index.html', import.meta.url), 'utf8');
    assert.match(engine, /let BOT_SYSTEM_ENABLED=/);
    assert.match(engine, /if\(!BOT_SYSTEM_ENABLED\)\{state\.bots\.length=0;return;\}/);
-   assert.match(engine, /if\(state\.started&&BOT_SYSTEM_ENABLED&&!renderDiagnostic\?\.active\)/);
+   assert.match(engine, /if\(state\.started&&BOT_SYSTEM_ENABLED\)/);
    assert.match(engine, /botAssetsLoadSkipped:!humanBotAssets/);
    assert.match(engine, /const MAP_EDIT_MODE=false/);
    assert.doesNotMatch(html, /mapEditLaunch|mapEditorPanel/);

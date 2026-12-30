@@ -2,6 +2,7 @@
 import { createAK74Model } from './worldforge-ak74.mjs?v=ak74-exterior-r2';
 import { createMuzzleFlash } from './weapon-effects.mjs';
 import { reloadPose, createRecoil } from './ak74-animation.mjs';
+import { canBatch, batchKey, mergeParts, groupBy } from './mesh-batching.mjs';
 
 const REST=[.135,-.232,.50];
 export function createAK74Viewmodel(B,scene,camera){
@@ -12,6 +13,7 @@ export function createAK74Viewmodel(B,scene,camera){
   const dress=mesh=>{mesh.isPickable=false;mesh.renderingGroupId=1;mesh.alwaysSelectAsActiveMesh=true;return mesh;};
   model.meshes.forEach(dress);
 
+  const parts=[...model.meshes];
   const material=(name,hex,roughness)=>{const m=new B.PBRMaterial(name,scene);m.albedoColor=B.Color3.FromHexString(hex);m.roughness=roughness;m.metallic=0;m.environmentIntensity=.7;return m;};
   const skin={sleeve:material('vm sleeve','#46503a',.95),cuff:material('vm cuff','#343c2c',.9),glove:material('vm glove','#24282a',.82),pad:material('vm glove pad','#3a3f40',.7),brass:material('vm brass','#b08a45',.35)};
   skin.brass.metallic=.8;
@@ -22,8 +24,8 @@ export function createAK74Viewmodel(B,scene,camera){
     tube.position.copyFrom(av.add(bv).scale(.5));
     const dir=d.normalize(),axis=B.Vector3.Cross(B.Axis.Y,dir);
     if(axis.lengthSquared()>1e-7)tube.rotationQuaternion=B.Quaternion.RotationAxis(axis.normalize(),Math.acos(Math.max(-1,Math.min(1,B.Vector3.Dot(B.Axis.Y,dir)))));
-    tube.parent=parent;tube.material=mat;dress(tube);
-    for(const [p,r] of [[a,ra],[b,rb]]){const ball=B.MeshBuilder.CreateSphere(name+' joint',{diameter:r*2,segments:8},scene);ball.position.set(...p);ball.parent=parent;ball.material=mat;dress(ball);}
+    tube.parent=parent;tube.material=mat;dress(tube);parts.push(tube);
+    for(const [p,r] of [[a,ra],[b,rb]]){const ball=B.MeshBuilder.CreateSphere(name+' joint',{diameter:r*2,segments:8},scene);ball.position.set(...p);ball.parent=parent;ball.material=mat;dress(ball);parts.push(ball);}
   };
   const chain=(name,parent,points,radius,mat)=>{for(let i=0;i+1<points.length;i++)limb(name+i,parent,points[i],points[i+1],radius*(1-i*.09),radius*(1-(i+1)*.09),mat);};
   const node=(name,parent)=>{const n=new B.TransformNode(name,scene);n.parent=parent;return n;};
@@ -54,6 +56,18 @@ export function createAK74Viewmodel(B,scene,camera){
   const handle=node('ak74-charging-handle',gun);
   limb('charging handle stem',handle,[.030,.196,.036],[.030,.196,.066],.006,.006,model.meshes[0].material);
   limb('charging handle knob',handle,[.030,.196,.066],[.012,.196,.070],.007,.008,model.meshes[0].material);
+
+  // Сотни деталей рук и автомата рисуются несколькими мешами: отдельными остаются
+  // только узлы, которые двигаются друг относительно друга (левая рука, магазин, рукоять).
+  if(canBatch(B)){
+    const moving=new Set([left,magazine,handle]);
+    const anchor=mesh=>moving.has(mesh.parent)?mesh.parent:gun;
+    let index=0;
+    for(const group of groupBy(parts,mesh=>anchor(mesh).name+'|'+batchKey(B,mesh))){
+      dress(mergeParts(B,scene,(anchor(group[0])===magazine?'ak74 magazine batch ':'ak74 batch ')+index++,group,anchor(group[0])));
+      for(const mesh of group)mesh.dispose(false,false);
+    }
+  }
 
   const flash=createMuzzleFlash(B,scene,'rifle-muzzle-flash-ak74');flash.parent=gun;flash.position.set(-.515,.171,0);flash.rotation.y=-Math.PI/2;
   const shells=Array.from({length:8},()=>{
@@ -112,6 +126,6 @@ export function createAK74Viewmodel(B,scene,camera){
     }
   }
   apply(reloadPose(0,false));
-  return{root,meshes:model.meshes,muzzle:flash,fire,beginReload,completeReload,update,
+  return{root,meshes:gun.getChildMeshes?.(false)??model.meshes,muzzle:flash,fire,beginReload,completeReload,update,
     setEnabled(value){root.setEnabled(value);if(!value){flash.isVisible=false;for(const s of shells){s.life=0;s.mesh.isVisible=false;}}}};
 }

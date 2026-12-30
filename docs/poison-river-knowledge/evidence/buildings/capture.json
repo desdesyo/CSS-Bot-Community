@@ -3,43 +3,43 @@
     {
       "id": "A",
       "side": "west",
-      "depth": 1.35,
-      "entered": true
-    },
-    {
-      "id": "A",
-      "side": "north",
       "depth": 1.23,
       "entered": true
     },
     {
       "id": "A",
-      "side": "east",
-      "depth": 1.36,
+      "side": "north",
+      "depth": 1.35,
       "entered": true
     },
     {
       "id": "A",
-      "side": "south",
-      "depth": 1.39,
-      "entered": true
-    },
-    {
-      "id": "B",
       "side": "east",
-      "depth": 1.39,
+      "depth": 1.51,
       "entered": true
     },
     {
-      "id": "B",
+      "id": "A",
       "side": "south",
       "depth": 1.31,
       "entered": true
     },
     {
       "id": "B",
+      "side": "east",
+      "depth": 1.41,
+      "entered": true
+    },
+    {
+      "id": "B",
+      "side": "south",
+      "depth": 1.25,
+      "entered": true
+    },
+    {
+      "id": "B",
       "side": "west",
-      "depth": 1.35,
+      "depth": 1.4,
       "entered": true
     },
     {
@@ -50,11 +50,11 @@
     }
   ],
   "colliders": 340,
-  "fps": 28,
-  "meshes": 1334,
-  "active": 604,
+  "fps": 26,
+  "meshes": 1160,
+  "active": 220,
   "errors": [
-    "BJS - [06:09:01]: Babylon.js v7.54.3 - WebGL2",
+    "BJS - [11:14:33]: Babylon.js v7.54.3 - WebGL2",
     "WebGL: INVALID_OPERATION: texParameter: no texture bound to target",
     "WebGL: INVALID_OPERATION: texParameter: no texture bound to target"
   ]

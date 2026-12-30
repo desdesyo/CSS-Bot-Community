@@ -98,16 +98,26 @@ const FRAGMENT={
     varying vec4 vSplat;varying vec3 vPrPos;
     uniform sampler2D prForest;uniform sampler2D prDirt;uniform sampler2D prGravel;uniform sampler2D prRock;
     float prHeight=0.0;
+    // Слой читается из текстуры, только если он виден в этом пикселе или соседнем
+    // (fwidth удерживает весь блок 2×2 в одной ветке, поэтому выбор мипа не меняется).
+    #define PR_USED(w) ((w)+fwidth(w)>0.005)
     vec3 prLayer(sampler2D map,vec2 p,float tile){
       vec2 q=mat2(0.80,0.60,-0.60,0.80)*p/(tile*3.7)+vec2(0.37,0.11);
       return mix(texture2D(map,p/tile).rgb,texture2D(map,q).rgb,0.28);
     }`,
   CUSTOM_FRAGMENT_UPDATE_ALBEDO:`{
     vec2 prXZ=vPrPos.xz;
-    vec3 prSide=prLayer(prRock,vec2(vPrPos.x+vPrPos.z,vPrPos.y*1.6),6.0);
-    vec3 forest=prLayer(prForest,prXZ,4.0),dirt=prLayer(prDirt,prXZ,3.2),gravel=prLayer(prGravel,prXZ,2.6),rock=prLayer(prRock,prXZ,6.0);
     vec3 face=abs(normalize(cross(dFdx(vPrPos),dFdy(vPrPos))));
-    rock=mix(prSide,rock,smoothstep(0.45,0.8,face.y));
+    vec3 forest=prLayer(prForest,prXZ,4.0),dirt=vec3(0.0),gravel=vec3(0.0),rock=vec3(0.0);
+    if(PR_USED(vSplat.x))dirt=prLayer(prDirt,prXZ,3.2);
+    if(PR_USED(vSplat.y))gravel=prLayer(prGravel,prXZ,2.6);
+    if(PR_USED(vSplat.z)){
+      float top=smoothstep(0.45,0.8,face.y);
+      vec3 prSide=vec3(0.0);
+      if(face.y<0.82)prSide=prLayer(prRock,vec2(vPrPos.x+vPrPos.z,vPrPos.y*1.6),6.0);
+      if(face.y>0.43)rock=prLayer(prRock,prXZ,6.0);
+      rock=mix(prSide,rock,top);
+    }
     float grain=dot(forest,vec3(0.6,0.9,0.3))-0.3;
     vec3 c=forest;
     c=mix(c,dirt,smoothstep(0.32,0.68,vSplat.x+grain*0.7*step(0.01,vSplat.x)));
@@ -182,9 +192,9 @@ export function scatterGroundDetail(B,scene,mobile){
   };
   const material=new B.StandardMaterial('PR ground detail',scene);
   material.diffuseColor=new B.Color3(1,1,1);material.specularColor=B.Color3.Black();material.emissiveColor=new B.Color3(.025,.03,.012);material.backFaceCulling=false;material.twoSidedLighting=true;
-  const build=(name,shape,items)=>{
+  const build=(name,shape,items,size=30)=>{
     const cells=new Map();
-    for(const item of items){const key=Math.floor(item.x/30)+':'+Math.floor(item.z/30);(cells.get(key)||cells.set(key,[]).get(key)).push(item);}
+    for(const item of items){const key=Math.floor(item.x/size)+':'+Math.floor(item.z/size);(cells.get(key)||cells.set(key,[]).get(key)).push(item);}
     for(const [key,list] of cells){
       const mesh=new B.Mesh(`PR ground ${name} ${key}`,scene),data=new B.VertexData(),{positions,indices,colors}=shape(),normals=[];
       for(let i=0;i<positions.length;i+=3)normals.push(0,1,0);
@@ -195,7 +205,7 @@ export function scatterGroundDetail(B,scene,mobile){
       mesh.thinInstanceSetBuffer('matrix',matrices,16,true);mesh.thinInstanceRefreshBoundingInfo(false);
     }
   };
-  build('grass',blade,tuft);build('pebbles',stone,pebble);
+  build('grass',blade,tuft);build('pebbles',stone,pebble,60); // камешки дешёвые: крупнее участки, меньше вызовов
   return{tufts:tuft.length,pebbles:pebble.length};
 }
 

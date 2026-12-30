@@ -1,0 +1,50 @@
+name: Redmi 12 Render Comparison
+on:
+  push:
+    branches: [claude/poison-river-build]
+    paths:
+      - "engine/v2/**"
+      - "tools/redmi12-perf-capture.mjs"
+      - ".github/workflows/redmi12-perf-capture.yml"
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      BASE_SHA: 1fe2dfc3354871263a3a11566ac20ff194eb43a2  # одобренная версия с зданиями A/B
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Prepare both builds
+        run: |
+          npm install --no-save playwright babylonjs babylonjs-loaders
+          npx playwright install --with-deps chromium
+          mkdir -p /tmp/site/base /tmp/site/head
+          git archive "$BASE_SHA" engine/v2 | tar -x -C /tmp/site/base
+          git archive HEAD engine/v2 | tar -x -C /tmp/site/head
+          for v in base head; do
+            mkdir -p /tmp/site/$v/engine/v2/vendor
+            cp node_modules/babylonjs/babylon.js /tmp/site/$v/engine/v2/vendor/babylon.js
+            cp node_modules/babylonjs-loaders/babylonjs.loaders.min.js /tmp/site/$v/engine/v2/vendor/babylonjs.loaders.min.js
+          done
+      - name: Compare
+        run: |
+          (cd /tmp/site && python3 -m http.server 4173 --bind 127.0.0.1 >/tmp/server.log 2>&1 &)
+          sleep 3
+          node tools/redmi12-perf-capture.mjs
+      - name: Commit evidence
+        if: always()
+        run: |
+          git config user.name github-actions
+          git config user.email github-actions@users.noreply.github.com
+          git add docs/performance/evidence/redmi12-opt || exit 0
+          git commit -m "redmi12 render comparison evidence [skip ci]" || exit 0
+          git pull --rebase origin "$GITHUB_REF_NAME"
+          git push

@@ -2,9 +2,8 @@ const $ = (id) => document.getElementById(id);
 const canvas = $('renderCanvas');
 const mobile = matchMedia('(pointer:coarse)').matches || /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);
 const QA_MODE = new URLSearchParams(location.search).get('qa') === '1';
-const SOLO_BUILD_ID = new URL(import.meta.url).searchParams.get('v') || 'local-unversioned';
 import { updateMobileFallback } from './gameplay-performance-governor.mjs?v=20261204-720p-first-r1';
-import { createBabylonRenderProfiler, summarizeRenderProfile } from './render-performance-diagnostics.mjs';
+import { medianOf, nextRenderScale } from './mobile-resolution.mjs?v=20261230-r1';
 import { getLatestCartographyPlan, getGeneratedAssetById } from './worldforge-bridge.mjs?v=7';
 import { importWorldForgePlacedAssets } from './worldforge-runtime-assets.mjs?v=2';
 import { adaptWorldForgeNavigationForRuntime } from './worldforge-runtime-handoff.mjs?v=3';
@@ -68,6 +67,9 @@ function mat(name, color, roughness=0.8, metallic=0) {
   if(m.clearCoat){m.clearCoat.isEnabled=true;m.clearCoat.intensity=.12;m.clearCoat.roughness=.32;}
   return m;
 }
+// ?res=native отключает динамическое разрешение (для сравнения на телефоне).
+const DYNAMIC_RESOLUTION=mobile&&new URLSearchParams(location.search).get('res')!=='native';
+const resolutionMemory={};
 const renderPixelRatio=mobile?Math.min(Math.max(1,window.devicePixelRatio||1),3):Math.min(Math.max(1,window.devicePixelRatio||1),1.5);
 function renderResolution(){
  const width=Math.max(1,Math.round((canvas.clientWidth||innerWidth)*renderPixelRatio*state.scale));
@@ -83,7 +85,6 @@ function setLoadProgress(percent,label){
   if(label&&status)status.textContent=label;
 }
 let engine, scene, camera, shadowGen, enemyMaterial, allyMaterial, humanBotAssets, botWeaponMaterials, botAssetsLoading=null;
-let renderDiagnostic=null;
 function publishBotAssetAudit(){
   const a=humanBotAssets;
   window.__SOLO_BOT_ASSET_AUDIT__=a?{
@@ -1065,7 +1066,6 @@ function initInput() {
   $('fullScreen').addEventListener('click',toggleFullscreen);
   $('logsQuick').addEventListener('click',handleGameplayLogs);
   $('issueQuick').addEventListener('click',submitIssueReport);
-  $('fpsQuick')?.addEventListener('click',startRenderDiagnostic);
   $('manualScreensQuick').addEventListener('click',openManualScreensPanel);
   $('hudScreensQuick')?.addEventListener('click',openManualScreensPanel);
   $('manualScreensClose').addEventListener('click',closeManualScreensPanel);
@@ -1388,7 +1388,7 @@ function installHudV3(){
  const tools=$('hudV3Tools'),actions=$('actions');if(!tools||!actions||tools.dataset.bound)return;tools.dataset.bound='1';
  const eye=$('eyeToggle'),fps=$('fps'),full=$('fullScreen'),pause=$('pause'),ammo=$('ammo');
  if(fps)tools.append(fps);if(full)tools.append(full);if(pause)tools.append(pause);if(eye)tools.append(eye);if(ammo)tools.append(ammo);const cameraMode=$('cameraModeQuick');if(cameraMode)tools.append(cameraMode);
- for(const id of ['mapOverviewQuick','logsQuick','issueQuick','fpsQuick','cameraToolbarToggle','problemPointQuick','manualScreensQuick']){
+ for(const id of ['mapOverviewQuick','logsQuick','issueQuick','cameraToolbarToggle','problemPointQuick','manualScreensQuick']){
   const el=$(id);if(el)actions.append(el);
  }
  const legacyClose=$('reportsClose');legacyClose?.addEventListener('click',()=>{actions.classList.remove('open');eye?.setAttribute('aria-pressed','false');});
@@ -1691,7 +1691,7 @@ function gameLogEvent(type,detail={}){
 }
 function captureGameplayLog(dt,now){
  const ms=Math.max(0,dt*1000),renderMs=Math.max(0,state.lastRenderMs||0);
- if(now-issuePerformanceLastSample>=1000){issuePerformanceLastSample=now;appendBoundedLog(issuePerformanceRing,{wall:new Date().toISOString(),frameMs:+ms.toFixed(2),renderMs:+renderMs.toFixed(2),renderTiming:'synchronous JS wall time around scene.render; not GPU execution time',updateMs:+(state.lastUpdateMs||0).toFixed(2),fps:state.fps,p95:Number.isFinite(state.lastP95)?+state.lastP95.toFixed(2):null,scale:state.scale,playing:state.started,activeMeshes:scene?.getActiveMeshes?.().length??null,totalMeshes:scene?.meshes?.length??null,materials:scene?.materials?.length??null,textures:scene?.textures?.length??null,canvas:{width:canvas.width,height:canvas.height}},90);}
+ if(now-issuePerformanceLastSample>=1000){issuePerformanceLastSample=now;appendBoundedLog(issuePerformanceRing,{wall:new Date().toISOString(),frameMs:+ms.toFixed(2),renderMs:+renderMs.toFixed(2),updateMs:+(state.lastUpdateMs||0).toFixed(2),fps:state.fps,drawCalls:engine?._drawCalls?.current??null,p95:Number.isFinite(state.lastP95)?+state.lastP95.toFixed(2):null,scale:state.scale,playing:state.started,activeMeshes:scene?.getActiveMeshes?.().length??null,totalMeshes:scene?.meshes?.length??null,materials:scene?.materials?.length??null,textures:scene?.textures?.length??null,canvas:{width:canvas.width,height:canvas.height}},90);}
  if(!gameLogRecording)return;
  gameLogPerf.frames++;
  if(ms>50)gameLogPerf.hitches50++;if(ms>100)gameLogPerf.hitches100++;if(ms>250)gameLogPerf.hitches250++;
@@ -1721,7 +1721,7 @@ function updateLogStatus(){
  const start=$('logsStart');if(start)start.textContent=gameLogRecording?'ОСТАНОВИТЬ ЗАПИСЬ':'НАЧАТЬ ЗАПИСЬ';
 }
 function buildGameplayLogPayload(createdAt=new Date().toISOString()){
- return {app:'SOLO: Wet Ground',build:SOLO_BUILD_ID,renderTimingMeaning:'renderMs is synchronous JavaScript wall time around scene.render(), not GPU execution time',format:5,session:gameLogSession?.id||null,sessionMeta:gameLogSession,branch:GAME_LOG_BRANCH,createdAt,durationMs:gameLogSession?.pageId===gameLogPageId?Math.max(0,Date.now()-gameLogSession.startedAtEpoch):0,userAgent:navigator.userAgent,screen:{width:screen.width,height:screen.height,dpr:devicePixelRatio},performance:{...gameLogPerf,frameMs:gameLogFrameMs,renderMs:gameLogRenderMs,averageFrameMs:gameLogFrameMs.length?+(gameLogFrameMs.reduce((a,b)=>a+b,0)/gameLogFrameMs.length).toFixed(2):null,averageRenderMs:gameLogRenderMs.length?+(gameLogRenderMs.reduce((a,b)=>a+b,0)/gameLogRenderMs.length).toFixed(2):null},fieldAtlas:{...fieldAtlas,coverage:scene?fieldCoverageStats():null},events:gameLogEvents,records:gameLogRecords};
+ return {app:'SOLO: Wet Ground',build:'2026-11-28-mapoverview11',format:4,session:gameLogSession?.id||null,sessionMeta:gameLogSession,branch:GAME_LOG_BRANCH,createdAt,durationMs:gameLogSession?.pageId===gameLogPageId?Math.max(0,Date.now()-gameLogSession.startedAtEpoch):0,userAgent:navigator.userAgent,screen:{width:screen.width,height:screen.height,dpr:devicePixelRatio},performance:{...gameLogPerf,frameMs:gameLogFrameMs,renderMs:gameLogRenderMs,averageFrameMs:gameLogFrameMs.length?+(gameLogFrameMs.reduce((a,b)=>a+b,0)/gameLogFrameMs.length).toFixed(2):null,averageRenderMs:gameLogRenderMs.length?+(gameLogRenderMs.reduce((a,b)=>a+b,0)/gameLogRenderMs.length).toFixed(2):null},fieldAtlas:{...fieldAtlas,coverage:scene?fieldCoverageStats():null},events:gameLogEvents,records:gameLogRecords};
 }
 function downloadGameplayLog(){
  const payload=buildGameplayLogPayload(),blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});
@@ -2168,7 +2168,7 @@ async function submitIssueReport(){
   const jsonPath=datedReportPath('bugs',reportDate,stamp+'-'+id+'.json'),imagePath=screenshot?datedReportPath('screenshots',reportDate,stamp+'-'+id+'.png'):null;
   const topDownPath=null;
  const playingSamples=issuePerformanceRing.filter(s=>s.playing),perfValues=playingSamples.map(s=>s.frameMs),renderValues=playingSamples.map(s=>s.renderMs);const recentPerformance={samples:issuePerformanceRing.slice(-90),sampleCount:issuePerformanceRing.length,averageFrameMs:perfValues.length?+(perfValues.reduce((a,b)=>a+b,0)/perfValues.length).toFixed(2):null,averageRenderMs:renderValues.length?+(renderValues.reduce((a,b)=>a+b,0)/renderValues.length).toFixed(2):null,maxFrameMs:perfValues.length?Math.max(...perfValues):null,maxRenderMs:renderValues.length?Math.max(...renderValues):null,hitches50:perfValues.filter(v=>v>50).length,hitches100:perfValues.filter(v=>v>100).length};
- const report={app:'SOLO: Wet Ground',build:SOLO_BUILD_ID,format:4,type:'player-marked-visual-or-world-issue',id,createdAt:reportCreatedAt,description:description.trim(),userAgent:navigator.userAgent,screen:{width:screen.width,height:screen.height,dpr:devicePixelRatio},game:{started:state.started,paused:state.paused??false,roundTime:+state.roundTime.toFixed(2),kills:state.kills,fps:state.fps,scale:state.scale,round:state.roundNumber,team:state.playerTeam},context,recentEvents:issueEventRing.slice(-100),runtimeErrors:issueRuntimeErrors.slice(-20),recentPerformance,screenshot:{captured:!!screenshot,format:'image/png',path:imagePath,error:screenshot?null:'Canvas screenshot unavailable (WebGL buffer may not be preserved)'},topDownMapScreenshot:{captured:false,format:'image/png',path:null,error:mapCapture.error,worldBounds:null},recentGameplayLog:buildIssueLogAttachment({recording:gameLogRecording,session:gameLogSession,pageId:gameLogPageId,records:gameLogRecords,events:gameLogEvents,performance:{...gameLogPerf,frameMs:gameLogFrameMs,renderMs:gameLogRenderMs}})};
+ const report={app:'SOLO: Wet Ground',build:'2026-11-29-map-mode-realmodel1',format:3,type:'player-marked-visual-or-world-issue',id,createdAt:reportCreatedAt,description:description.trim(),userAgent:navigator.userAgent,screen:{width:screen.width,height:screen.height,dpr:devicePixelRatio},game:{started:state.started,paused:state.paused??false,roundTime:+state.roundTime.toFixed(2),kills:state.kills,fps:state.fps,scale:state.scale,round:state.roundNumber,team:state.playerTeam},context,recentEvents:issueEventRing.slice(-100),runtimeErrors:issueRuntimeErrors.slice(-20),recentPerformance,screenshot:{captured:!!screenshot,format:'image/png',path:imagePath,error:screenshot?null:'Canvas screenshot unavailable (WebGL buffer may not be preserved)'},topDownMapScreenshot:{captured:false,format:'image/png',path:null,error:mapCapture.error,worldBounds:null},recentGameplayLog:buildIssueLogAttachment({recording:gameLogRecording,session:gameLogSession,pageId:gameLogPageId,records:gameLogRecords,events:gameLogEvents,performance:{...gameLogPerf,frameMs:gameLogFrameMs,renderMs:gameLogRenderMs}})};
  issueReportBusy=true;const btn=$('issueQuick'),mapBtn=$('mapOverviewQuick');btn.disabled=true;btn.textContent='СБОР…';if(mapBtn){mapBtn.disabled=true;mapBtn.title='Сначала дождись завершения отчёта об ошибке.';setMapOverviewStatus('Собираю отчёт об ошибке. Обзор карты временно заблокирован.','working');}
  try{
   const reportFiles=[{path:jsonPath,base64:encodeGameplayLog(JSON.stringify(report))}];if(screenshot)reportFiles.push({path:imagePath,base64:screenshot});
@@ -2334,71 +2334,6 @@ async function loadWorldForgeRuntimeOverlay(B,scene){
  }
 }
 
-
-const RENDER_DIAGNOSTIC_PHASES=[
- {id:'baseline',label:'BASELINE',scale:'original',shadows:'original'},
- {id:'resolution_72',label:'РАЗРЕШЕНИЕ 72%',scale:.72,shadows:'original'},
- {id:'shadows_off',label:'ТЕНИ ВЫКЛ.',scale:'original',shadows:false}
-];
-const RENDER_DIAGNOSTIC_PHASE_MS=7000,RENDER_DIAGNOSTIC_WARMUP_MS=1200;
-function applyRenderDiagnosticPhase(index,now){
- const d=renderDiagnostic;if(!d)return;const phase=RENDER_DIAGNOSTIC_PHASES[index];d.phaseIndex=index;d.phaseStartedAt=now;
- state.scale=phase.scale==='original'?d.original.scale:phase.scale;
- scene.shadowsEnabled=phase.shadows==='original'?d.original.shadows:phase.shadows;
- applyRenderScale();const button=$('fpsQuick');if(button)button.textContent='FPS '+phase.label;
-}
-function startRenderDiagnostic(){
- if(renderDiagnostic?.active)return;
- if(!state.started){alert('Сначала запусти игру, затем нажми FPS ТЕСТ.');return;}
- if(issueReportBusy){alert('Сначала дождись завершения текущего отчёта.');return;}
- const now=performance.now(),cameraStart={x:camera.position.x,y:camera.position.y,z:camera.position.z,yaw:camera.rotation.y,pitch:camera.rotation.x};
- let profiler;try{profiler=createBabylonRenderProfiler(BABYLON,engine,scene);}catch(error){alert('Не удалось включить профилировщик: '+(error?.message||error));return;}
- renderDiagnostic={active:true,startedAt:now,phaseStartedAt:now,phaseIndex:0,original:{scale:state.scale,shadows:scene.shadowsEnabled},cameraStart,profiler,samples:[],droppedStalls:0,resizeEvents:0,visibilityChanges:0,lastGpuSampleAt:0,visibilityHandler:null,resizeHandler:null};
- state.keys.clear();state.joy.x=0;state.joy.y=0;state.look.x=0;state.look.y=0;state.gamepadMove.x=0;state.gamepadMove.y=0;state.gamepadLook.x=0;state.gamepadLook.y=0;state.firing=false;state.gamepadFire=false;
- renderDiagnostic.visibilityHandler=()=>{if(renderDiagnostic?.active)renderDiagnostic.visibilityChanges++;};
- renderDiagnostic.resizeHandler=()=>{if(renderDiagnostic?.active)renderDiagnostic.resizeEvents++;};
- document.addEventListener('visibilitychange',renderDiagnostic.visibilityHandler);window.addEventListener('resize',renderDiagnostic.resizeHandler);
- applyRenderDiagnosticPhase(0,now);gameLogEvent('render-diagnostic-start',{build:SOLO_BUILD_ID,phases:RENDER_DIAGNOSTIC_PHASES.map(p=>p.id),durationMs:RENDER_DIAGNOSTIC_PHASE_MS*RENDER_DIAGNOSTIC_PHASES.length});
- const button=$('fpsQuick');if(button){button.disabled=true;button.title='Идёт 21-секундный тест. Не двигай камеру.';}
-}
-function advanceRenderDiagnostic(now){
- const d=renderDiagnostic;if(!d?.active)return;const elapsed=now-d.startedAt,total=RENDER_DIAGNOSTIC_PHASE_MS*RENDER_DIAGNOSTIC_PHASES.length;
- if(elapsed>=total){void finishRenderDiagnostic();return;}
- const next=Math.min(RENDER_DIAGNOSTIC_PHASES.length-1,Math.floor(elapsed/RENDER_DIAGNOSTIC_PHASE_MS));if(next!==d.phaseIndex)applyRenderDiagnosticPhase(next,now);
-}
-function captureRenderDiagnosticFrame(now,rawDt){
- const d=renderDiagnostic;if(!d?.active)return;const frameMs=rawDt*1000;
- if(frameMs>250){d.droppedStalls++;return;}
- const metrics=d.profiler.read(),gpuDue=now-d.lastGpuSampleAt>=500;let gpuMs=null;if(gpuDue){gpuMs=metrics.gpuMs;d.lastGpuSampleAt=now;}
- const phase=RENDER_DIAGNOSTIC_PHASES[d.phaseIndex],renderWidth=engine.getRenderWidth(),renderHeight=engine.getRenderHeight(),p=camera.position;
- d.samples.push({phase:phase.id,warmup:now-d.phaseStartedAt<RENDER_DIAGNOSTIC_WARMUP_MS,frameMs:+frameMs.toFixed(2),updateMs:+(state.lastUpdateMs||0).toFixed(2),renderSubmitMs:+(state.lastRenderMs||0).toFixed(2),sceneFrameMs:metrics.sceneFrameMs,sceneRenderMs:metrics.sceneRenderMs,activeMeshesMs:metrics.activeMeshesMs,renderTargetsMs:metrics.renderTargetsMs,gpuMs,drawCalls:metrics.drawCalls,activeMeshes:scene.getActiveMeshes?.().length??null,activeIndices:scene.getActiveIndices?.()??null,totalVertices:scene.getTotalVertices?.()??null,renderWidth,renderHeight,pixelCount:renderWidth*renderHeight,scale:state.scale,hardwareScaling:engine.getHardwareScalingLevel(),shadowsEnabled:scene.shadowsEnabled,camera:{x:+p.x.toFixed(2),y:+p.y.toFixed(2),z:+p.z.toFixed(2),yaw:+camera.rotation.y.toFixed(3),pitch:+camera.rotation.x.toFixed(3)}});
- if(d.samples.length>1600)d.samples.splice(0,d.samples.length-1600);
-}
-async function finishRenderDiagnostic(){
- const d=renderDiagnostic;if(!d?.active||d.finishing)return;d.finishing=true;d.active=false;
- state.scale=d.original.scale;scene.shadowsEnabled=d.original.shadows;applyRenderScale();
- document.removeEventListener('visibilitychange',d.visibilityHandler);window.removeEventListener('resize',d.resizeHandler);
- const instrumentation=d.profiler.availability;d.profiler.dispose();
- const cameraEnd={x:camera.position.x,y:camera.position.y,z:camera.position.z,yaw:camera.rotation.y,pitch:camera.rotation.x};
- const cameraDelta={position:Math.hypot(cameraEnd.x-d.cameraStart.x,cameraEnd.y-d.cameraStart.y,cameraEnd.z-d.cameraStart.z),yaw:Math.abs(Math.atan2(Math.sin(cameraEnd.yaw-d.cameraStart.yaw),Math.cos(cameraEnd.yaw-d.cameraStart.yaw))),pitch:Math.abs(cameraEnd.pitch-d.cameraStart.pitch)};
- const caps=engine.getCaps?.()||{},glInfo=engine.getGlInfo?.()||null,renderWidth=engine.getRenderWidth(),renderHeight=engine.getRenderHeight();
- const report={app:'SOLO:WG',type:'controlled-redmi12-render-profile',format:1,build:SOLO_BUILD_ID,createdAt:new Date().toISOString(),
- device:{userAgent:navigator.userAgent,screen:{width:screen.width,height:screen.height,dpr:devicePixelRatio},viewport:{width:canvas.clientWidth,height:canvas.clientHeight},orientation:screen.orientation?.type||null,hardwareConcurrency:navigator.hardwareConcurrency||null,deviceMemory:navigator.deviceMemory||null},
- renderer:{glInfo,caps:{maxTextureSize:caps.maxTextureSize||null,maxCubemapTextureSize:caps.maxCubemapTextureSize||null,instancedArrays:!!caps.instancedArrays,timerQuery:!!caps.timerQuery},canvas:{width:canvas.width,height:canvas.height},render:{width:renderWidth,height:renderHeight,pixels:renderWidth*renderHeight,hardwareScaling:engine.getHardwareScalingLevel(),devicePixelRatio,scale:state.scale},scene:{totalMeshes:scene.meshes.length,activeMeshes:scene.getActiveMeshes?.().length??null,totalVertices:scene.getTotalVertices?.()??null,activeIndices:scene.getActiveIndices?.()??null,materials:scene.materials.length,textures:scene.textures.length,lights:scene.lights.length,particles:scene.particleSystems.length,shadowsEnabled:scene.shadowsEnabled}},
- instrumentation:{...instrumentation,gpuTimerMeaning:'Babylon EngineInstrumentation GPU timer query; lastSecAverage converted from ns to ms; unavailable on browsers without EXT_disjoint_timer_query support',sceneCountersMeaning:'Babylon SceneInstrumentation counters in milliseconds',renderSubmitMeaning:'synchronous JavaScript wall time around scene.render(); not GPU execution time'},
- test:{durationMs:RENDER_DIAGNOSTIC_PHASE_MS*RENDER_DIAGNOSTIC_PHASES.length,phaseDurationMs:RENDER_DIAGNOSTIC_PHASE_MS,warmupExcludedMs:RENDER_DIAGNOSTIC_WARMUP_MS,phases:RENDER_DIAGNOSTIC_PHASES.map(p=>({id:p.id,scale:p.scale,shadows:p.shadows})),droppedLongFrameStalls:d.droppedStalls,resizeEvents:d.resizeEvents,visibilityChanges:d.visibilityChanges,cameraStart:d.cameraStart,cameraEnd,cameraDelta,comparisonValid:cameraDelta.position<.5&&cameraDelta.yaw<.08&&cameraDelta.pitch<.08&&d.resizeEvents===0&&d.visibilityChanges===0},
- phaseSummary:summarizeRenderProfile(d.samples),samples:d.samples};
- renderDiagnostic=null;const button=$('fpsQuick');if(button){button.disabled=false;button.textContent='FPS ТЕСТ';button.title='Провести контролируемый тест рендера и отправить результаты.';}
- gameLogEvent('render-diagnostic-complete',{build:SOLO_BUILD_ID,phases:Object.keys(report.phaseSummary),sampleCount:d.samples.length,comparisonValid:report.test.comparisonValid});
- try{
-  const token=await requestReportToken();if(!token){alert('Тест завершён, но отправка отменена.');return;}
-  const stamp=report.createdAt.replace(/[:.]/g,'-'),id='render-profile-'+Date.now().toString(36),path=datedReportPath('bugs',reportDateFolder(report.createdAt),stamp+'-'+id+'.json');
-  const result=await uploadMapReportBatch([{path,base64:encodeGameplayLog(JSON.stringify(report))}],token,'Add controlled Redmi 12 render profile '+id);
-  if(button){button.textContent='✓ FPS ОТПРАВЛЕН';button.title='Диагностический профиль загружен в GitHub.';}
-  alert('Тест FPS отправлен.\n'+path+'\nCommit: '+(result.commit||'ok')+'\nСравнение достоверно: '+(report.test.comparisonValid?'да':'нет, камера/экран изменились'));
- }catch(error){console.error('Render diagnostic upload failed',error);if(button){button.textContent='↻ ПОВТОРИТЬ FPS';button.title='Не удалось отправить отчёт: '+String(error?.message||error);}alert('Тест завершён, но отправка не удалась: '+(error?.message||error));}
-}
-
 async function boot() {
   try {
     if(!window.BABYLON)throw new Error('Babylon.js CDN недоступен');
@@ -2407,7 +2342,7 @@ async function boot() {
     engine=new B.Engine(canvas,false,{preserveDrawingBuffer:false,stencil:false,antialias:false,powerPreference:'high-performance',audioEngine:false},false);
     state.scale=1;refreshViewportAfterRotation();applyRenderScale();
     setLoadProgress(10,'Графическое ядро готово. Подготовка города…');
-    scene=new B.Scene(engine);scene.clearColor=POISON_RIVER_STAGE1_MODE?new B.Color4(.55,.6,.62,1):new B.Color4(.055,.055,.105,1);scene.ambientColor=new B.Color3(.18,.16,.20);scene.fogMode=POISON_RIVER_STAGE1_MODE?B.Scene.FOGMODE_NONE:B.Scene.FOGMODE_EXP2;scene.fogDensity=mobile?.0025:.0020;scene.fogColor=new B.Color3(.24,.16,.21);
+    scene=new B.Scene(engine);scene.skipPointerMovePicking=true;scene.clearColor=POISON_RIVER_STAGE1_MODE?new B.Color4(.55,.6,.62,1):new B.Color4(.055,.055,.105,1);scene.ambientColor=new B.Color3(.18,.16,.20);scene.fogMode=POISON_RIVER_STAGE1_MODE?B.Scene.FOGMODE_NONE:B.Scene.FOGMODE_EXP2;scene.fogDensity=mobile?.0025:.0020;scene.fogColor=new B.Color3(.24,.16,.21);
     scene.imageProcessingConfiguration.toneMappingEnabled=true;
     scene.imageProcessingConfiguration.toneMappingType=B.ImageProcessingConfiguration.TONEMAPPING_ACES;
     scene.imageProcessingConfiguration.exposure=POISON_RIVER_MODE?1.08:(mobile?1.02:.94);scene.imageProcessingConfiguration.contrast=POISON_RIVER_MODE?1.04:1.16;
@@ -2579,11 +2514,11 @@ async function boot() {
     let last=performance.now();
     engine.runRenderLoop(()=>{
       const now=performance.now(),rawDt=Math.max(0,(now-last)/1000),dt=Math.min(.05,rawDt);last=now;
-      if(state.started&&BOT_SYSTEM_ENABLED&&!renderDiagnostic?.active)sampleBotWalkLocations(now);
+      if(state.started&&BOT_SYSTEM_ENABLED)sampleBotWalkLocations(now);
       const updateStarted=performance.now();
       syncStage1Weapon();
       pollGamepadInput(dt);
-      if(state.started&&!renderDiagnostic?.active) {
+      if(state.started) {
         updatePlayer(dt);weaponViewmodel?.update(dt,Math.max(Math.hypot(state.joy.x,state.joy.y),Math.hypot(state.gamepadMove.x,state.gamepadMove.y),state.keys.has('KeyW')||state.keys.has('KeyA')||state.keys.has('KeyS')||state.keys.has('KeyD')?1:0,(state.keys.has('ShiftLeft')||state.keys.has('ShiftRight'))?1.25:0));resolvePlayerMeleeImpact();updateBulletPhysics(dt);if(ak74Viewmodel)ak74Viewmodel.update(dt,{speed:motorFrame.speed,grounded:motorFrame.grounded,vy:motorFrame.vy,dip:motorFrame.offset});if(BOT_SYSTEM_ENABLED){updateBotMotion(dt);updateAimAssist(dt);state.aiAccumulator+=dt;state.roundTime-=dt;}state.simTime+=dt;
         if(!MAP_EDIT_MODE&&state.firing&&now-state.lastShot>=105)fire();
         if(now-state.lastHud>=250){
@@ -2604,7 +2539,7 @@ async function boot() {
       }
       state.lastUpdateMs=performance.now()-updateStarted;
       if(state.roundEnding){const seconds=Math.max(0,Math.ceil((state.roundEndAt-now)/1000));$('roundCountdown').textContent=seconds>0?'СЛЕДУЮЩИЙ РАУНД ЧЕРЕЗ '+seconds:'ЗАГРУЗКА СЛЕДУЮЩЕГО РАУНДА';if(now>=state.roundEndAt){state.roundEnding=false;state.roundNumber++;$('roundEnd').hidden=true;start();}}
-      if(state.started&&!renderDiagnostic?.active&&now-state.minimapAt>=120){drawMinimap();state.minimapAt=now;}
+      if(state.started&&now-state.minimapAt>=120){drawMinimap();state.minimapAt=now;}
       captureGameplayLog(rawDt,now);
       const frameIntervalMs=rawDt*1000;
       if(frameIntervalMs>0&&frameIntervalMs<=250)state.frameSamples.push(frameIntervalMs);
@@ -2613,17 +2548,16 @@ async function boot() {
         if(state.frameSamples.length){
           state.frameSamples.sort((a,b)=>a-b);
           const p95=state.frameSamples[Math.min(state.frameSamples.length-1,Math.floor(state.frameSamples.length*.95))]||16.7;state.lastP95=p95;
-          const fallbackAction=mobile&&!renderDiagnostic?.active?updateMobileFallback(state,{p95,scale:state.scale,minScale:state.scale}):null;if(fallbackAction==='disable-shadows'){scene.shadowsEnabled=false;gameLogEvent('adaptive-shadow-fallback',{action:fallbackAction,p95:+p95.toFixed(2),resolution:renderResolution()});}else if(fallbackAction==='restore-shadows'){scene.shadowsEnabled=true;gameLogEvent('adaptive-shadow-fallback',{action:fallbackAction,p95:+p95.toFixed(2),resolution:renderResolution()});}
+          const fallbackAction=mobile?updateMobileFallback(state,{p95,scale:state.scale,minScale:state.scale}):null;if(fallbackAction==='disable-shadows'){scene.shadowsEnabled=false;gameLogEvent('adaptive-shadow-fallback',{action:fallbackAction,p95:+p95.toFixed(2),resolution:renderResolution()});}else if(fallbackAction==='restore-shadows'){scene.shadowsEnabled=true;gameLogEvent('adaptive-shadow-fallback',{action:fallbackAction,p95:+p95.toFixed(2),resolution:renderResolution()});}
+          if(DYNAMIC_RESOLUTION&&POISON_RIVER_STAGE1_MODE&&state.started){const scale=nextRenderScale(resolutionMemory,{medianMs:medianOf(state.frameSamples),scale:state.scale});if(scale!==state.scale){state.scale=scale;applyRenderScale();gameLogEvent('adaptive-resolution',{scale,resolution:renderResolution()});}}
           const average=state.frameSamples.reduce((a,b)=>a+b,0)/state.frameSamples.length;
           state.fps=Math.round(1000/average);
           $('fps').textContent=state.fps+' FPS';
-          const resolution=renderResolution();$('quality').textContent=(mobile?'MOBILE':'DESKTOP')+' · '+resolution.width+'×'+resolution.height+' · SCALE '+Math.round(state.scale*100)+'% · P95 '+Math.round(p95)+'ms · UPDATE '+state.lastUpdateMs.toFixed(1)+'ms / SUBMIT '+state.lastRenderMs.toFixed(1)+'ms'+(state.shadowsDisabled?' · SHADOWS OFF':'');
+          const resolution=renderResolution();$('quality').textContent=(mobile?'MOBILE':'DESKTOP')+' · '+resolution.width+'×'+resolution.height+' · SCALE '+Math.round(state.scale*100)+'% · P95 '+Math.round(p95)+'ms · CPU '+state.lastUpdateMs.toFixed(1)+'ms / GPU '+state.lastRenderMs.toFixed(1)+'ms'+(state.shadowsDisabled?' · SHADOWS OFF':'');
         }
         state.frameSamples.length=0;state.sampleAt=now;
       }
-      advanceRenderDiagnostic(now);
-       const renderStarted=performance.now();scene.render();state.lastRenderMs=performance.now()-renderStarted;
-       captureRenderDiagnosticFrame(now,rawDt);
+      const renderStarted=performance.now();scene.render();state.lastRenderMs=performance.now()-renderStarted;
     });
   } catch(error) { console.error(error);const failedOverlay=$('overlay');if(failedOverlay){failedOverlay.dataset.engineState='error';failedOverlay.classList.remove('is-loading');failedOverlay.classList.add('is-error');}status.textContent='Ошибка запуска: '+error.message;$('quality').textContent='ENGINE ERROR'; }
 }

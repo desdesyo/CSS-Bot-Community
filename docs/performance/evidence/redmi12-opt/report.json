@@ -1,0 +1,558 @@
+{
+ "note": "SwiftShader CI, not a phone FPS measurement",
+ "before": {
+  "babylon": "9.40.0",
+  "totalMeshes": 1332,
+  "drawableByGroup": {
+   "map-parts": 222,
+   "buildings": 69,
+   "grass-pebbles": 113,
+   "other": 19,
+   "weapon": 197
+  },
+  "colliders": 340
+ },
+ "after": {
+  "babylon": "9.40.0",
+  "totalMeshes": 1159,
+  "drawableByGroup": {
+   "map-parts": 23,
+   "buildings": 52,
+   "grass-pebbles": 83,
+   "map-batches": 34,
+   "other": 19,
+   "weapon": 20
+  },
+  "colliders": 340
+ },
+ "views": [
+  {
+   "view": "phone-report",
+   "before": {
+    "drawCalls": 621,
+    "activeMeshes": 620,
+    "activeIndices": 1241136,
+    "cpuSubmitMs": 7.6,
+    "activeMeshEvalMs": 2,
+    "softwareFrameMs": 1928.3,
+    "size": [
+     2461,
+     1080
+    ]
+   },
+   "after": {
+    "drawCalls": 232,
+    "activeMeshes": 231,
+    "activeIndices": 1241136,
+    "cpuSubmitMs": 4.2,
+    "activeMeshEvalMs": 1.3,
+    "softwareFrameMs": 1328.2,
+    "size": [
+     2461,
+     1080
+    ]
+   },
+   "changedPixelsPercent": 0.804,
+   "meanDiff": 0.367,
+   "rayMismatches": []
+  },
+  {
+   "view": "phone-fps-test",
+   "before": {
+    "drawCalls": 620,
+    "activeMeshes": 619,
+    "activeIndices": 1241037,
+    "cpuSubmitMs": 7.3,
+    "activeMeshEvalMs": 2,
+    "softwareFrameMs": 2186.4,
+    "size": [
+     2461,
+     1080
+    ]
+   },
+   "after": {
+    "drawCalls": 231,
+    "activeMeshes": 230,
+    "activeIndices": 1241037,
+    "cpuSubmitMs": 4,
+    "activeMeshEvalMs": 1.2,
+    "softwareFrameMs": 1492.8,
+    "size": [
+     2461,
+     1080
+    ]
+   },
+   "changedPixelsPercent": 0.781,
+   "meanDiff": 0.339,
+   "rayMismatches": []
+  },
+  {
+   "view": "bridge",
+   "before": {
+    "drawCalls": 405,
+    "activeMeshes": 404,
+    "activeIndices": 905709,
+    "cpuSubmitMs": 4.7,
+    "activeMeshEvalMs": 1.7,
+    "softwareFrameMs": 2335.5,
+    "size": [
+     2461,
+     1080
+    ]
+   },
+   "after": {
+    "drawCalls": 133,
+    "activeMeshes": 132,
+    "activeIndices": 907455,
+    "cpuSubmitMs": 2.9,
+    "activeMeshEvalMs": 1.1,
+    "softwareFrameMs": 1590.3,
+    "size": [
+     2461,
+     1080
+    ]
+   },
+   "changedPixelsPercent": 0.805,
+   "meanDiff": 0.409,
+   "rayMismatches": []
+  },
+  {
+   "view": "cubes",
+   "before": {
+    "drawCalls": 502,
+    "activeMeshes": 501,
+    "activeIndices": 937890,
+    "cpuSubmitMs": 5.7,
+    "activeMeshEvalMs": 1.7,
+    "softwareFrameMs": 2313.3,
+    "size": [
+     2461,
+     1080
+    ]
+   },
+   "after": {
+    "drawCalls": 154,
+    "activeMeshes": 153,
+    "activeIndices": 940572,
+    "cpuSubmitMs": 3.1,
+    "activeMeshEvalMs": 1.1,
+    "softwareFrameMs": 1556.8,
+    "size": [
+     2461,
+     1080
+    ]
+   },
+   "changedPixelsPercent": 0.832,
+   "meanDiff": 0.485,
+   "rayMismatches": []
+  },
+  {
+   "view": "tunnel",
+   "before": {
+    "drawCalls": 455,
+    "activeMeshes": 454,
+    "activeIndices": 942159,
+    "cpuSubmitMs": 5.2,
+    "activeMeshEvalMs": 1.7,
+    "softwareFrameMs": 2350.2,
+    "size": [
+     2461,
+     1080
+    ]
+   },
+   "after": {
+    "drawCalls": 154,
+    "activeMeshes": 153,
+    "activeIndices": 946293,
+    "cpuSubmitMs": 3.2,
+    "activeMeshEvalMs": 1.1,
+    "softwareFrameMs": 1825.8,
+    "size": [
+     2461,
+     1080
+    ]
+   },
+   "changedPixelsPercent": 0.837,
+   "meanDiff": 0.453,
+   "rayMismatches": []
+  },
+  {
+   "view": "tunnel-inside",
+   "before": {
+    "drawCalls": 338,
+    "activeMeshes": 337,
+    "activeIndices": 899046,
+    "cpuSubmitMs": 4.3,
+    "activeMeshEvalMs": 1.7,
+    "softwareFrameMs": 3799.1,
+    "size": [
+     2461,
+     1080
+    ]
+   },
+   "after": {
+    "drawCalls": 130,
+    "activeMeshes": 129,
+    "activeIndices": 901440,
+    "cpuSubmitMs": 2.9,
+    "activeMeshEvalMs": 1.1,
+    "softwareFrameMs": 2722.8,
+    "size": [
+     2461,
+     1080
+    ]
+   },
+   "changedPixelsPercent": 0.844,
+   "meanDiff": 0.453,
+   "rayMismatches": []
+  },
+  {
+   "view": "a-out",
+   "before": {
+    "drawCalls": 269,
+    "activeMeshes": 268,
+    "activeIndices": 692538,
+    "cpuSubmitMs": 3.6,
+    "activeMeshEvalMs": 1.5,
+    "softwareFrameMs": 1657.6,
+    "size": [
+     2461,
+     1080
+    ]
+   },
+   "after": {
+    "drawCalls": 84,
+    "activeMeshes": 83,
+    "activeIndices": 692880,
+    "cpuSubmitMs": 2.3,
+    "activeMeshEvalMs": 1,
+    "softwareFrameMs": 1103.3,
+    "size": [
+     2461,
+     1080
+    ]
+   },
+   "changedPixelsPercent": 0.768,
+   "meanDiff": 0.371,
+   "rayMismatches": []
+  },
+  {
+   "view": "a-hall",
+   "before": {
+    "drawCalls": 564,
+    "activeMeshes": 563,
+    "activeIndices": 1100820,
+    "cpuSubmitMs": 5.7,
+    "activeMeshEvalMs": 1.9,
+    "softwareFrameMs": 2638.4,
+    "size": [
+     2461,
+     1080
+    ]
+   },
+   "after": {
+    "drawCalls": 197,
+    "activeMeshes": 196,
+    "activeIndices": 1103568,
+    "cpuSubmitMs": 3.2,
+    "activeMeshEvalMs": 1.1,
+    "softwareFrameMs": 2097.1,
+    "size": [
+     2461,
+     1080
+    ]
+   },
+   "changedPixelsPercent": 0.848,
+   "meanDiff": 0.458,
+   "rayMismatches": []
+  },
+  {
+   "view": "a-reactor",
+   "before": {
+    "drawCalls": 253,
+    "activeMeshes": 252,
+    "activeIndices": 597924,
+    "cpuSubmitMs": 3.8,
+    "activeMeshEvalMs": 1.6,
+    "softwareFrameMs": 2420,
+    "size": [
+     2461,
+     1080
+    ]
+   },
+   "after": {
+    "drawCalls": 73,
+    "activeMeshes": 72,
+    "activeIndices": 599064,
+    "cpuSubmitMs": 2.2,
+    "activeMeshEvalMs": 1,
+    "softwareFrameMs": 1939,
+    "size": [
+     2461,
+     1080
+    ]
+   },
+   "changedPixelsPercent": 0.787,
+   "meanDiff": 0.401,
+   "rayMismatches": []
+  },
+  {
+   "view": "a-clean",
+   "before": {
+    "drawCalls": 589,
+    "activeMeshes": 588,
+    "activeIndices": 1189593,
+    "cpuSubmitMs": 6.2,
+    "activeMeshEvalMs": 1.9,
+    "softwareFrameMs": 2686.8,
+    "size": [
+     2461,
+     1080
+    ]
+   },
+   "after": {
+    "drawCalls": 207,
+    "activeMeshes": 206,
+    "activeIndices": 1190181,
+    "cpuSubmitMs": 3.4,
+    "activeMeshEvalMs": 1.1,
+    "softwareFrameMs": 2064,
+    "size": [
+     2461,
+     1080
+    ]
+   },
+   "changedPixelsPercent": 0.822,
+   "meanDiff": 0.437,
+   "rayMismatches": []
+  },
+  {
+   "view": "a-silos",
+   "before": {
+    "drawCalls": 304,
+    "activeMeshes": 303,
+    "activeIndices": 784389,
+    "cpuSubmitMs": 4.3,
+    "activeMeshEvalMs": 1.7,
+    "softwareFrameMs": 1904.3,
+    "size": [
+     2461,
+     1080
+    ]
+   },
+   "after": {
+    "drawCalls": 111,
+    "activeMeshes": 110,
+    "activeIndices": 786477,
+    "cpuSubmitMs": 2.6,
+    "activeMeshEvalMs": 1.1,
+    "softwareFrameMs": 1295.3,
+    "size": [
+     2461,
+     1080
+    ]
+   },
+   "changedPixelsPercent": 0.778,
+   "meanDiff": 0.366,
+   "rayMismatches": []
+  },
+  {
+   "view": "b-out",
+   "before": {
+    "drawCalls": 274,
+    "activeMeshes": 273,
+    "activeIndices": 704160,
+    "cpuSubmitMs": 4.2,
+    "activeMeshEvalMs": 1.6,
+    "softwareFrameMs": 1779.5,
+    "size": [
+     2461,
+     1080
+    ]
+   },
+   "after": {
+    "drawCalls": 87,
+    "activeMeshes": 86,
+    "activeIndices": 705996,
+    "cpuSubmitMs": 2.4,
+    "activeMeshEvalMs": 1,
+    "softwareFrameMs": 1145.8,
+    "size": [
+     2461,
+     1080
+    ]
+   },
+   "changedPixelsPercent": 0.776,
+   "meanDiff": 0.363,
+   "rayMismatches": []
+  },
+  {
+   "view": "b-hall",
+   "before": {
+    "drawCalls": 264,
+    "activeMeshes": 263,
+    "activeIndices": 672642,
+    "cpuSubmitMs": 4,
+    "activeMeshEvalMs": 1.6,
+    "softwareFrameMs": 2437.1,
+    "size": [
+     2461,
+     1080
+    ]
+   },
+   "after": {
+    "drawCalls": 79,
+    "activeMeshes": 78,
+    "activeIndices": 673548,
+    "cpuSubmitMs": 2.2,
+    "activeMeshEvalMs": 1,
+    "softwareFrameMs": 1890.1,
+    "size": [
+     2461,
+     1080
+    ]
+   },
+   "changedPixelsPercent": 0.831,
+   "meanDiff": 0.522,
+   "rayMismatches": []
+  },
+  {
+   "view": "b-aisle",
+   "before": {
+    "drawCalls": 261,
+    "activeMeshes": 260,
+    "activeIndices": 676884,
+    "cpuSubmitMs": 3.6,
+    "activeMeshEvalMs": 1.6,
+    "softwareFrameMs": 2913.1,
+    "size": [
+     2461,
+     1080
+    ]
+   },
+   "after": {
+    "drawCalls": 80,
+    "activeMeshes": 79,
+    "activeIndices": 678258,
+    "cpuSubmitMs": 2.2,
+    "activeMeshEvalMs": 1,
+    "softwareFrameMs": 2321.8,
+    "size": [
+     2461,
+     1080
+    ]
+   },
+   "changedPixelsPercent": 0.771,
+   "meanDiff": 0.427,
+   "rayMismatches": []
+  },
+  {
+   "view": "b-noc",
+   "before": {
+    "drawCalls": 265,
+    "activeMeshes": 264,
+    "activeIndices": 693114,
+    "cpuSubmitMs": 3.8,
+    "activeMeshEvalMs": 1.6,
+    "softwareFrameMs": 2574.9,
+    "size": [
+     2461,
+     1080
+    ]
+   },
+   "after": {
+    "drawCalls": 83,
+    "activeMeshes": 82,
+    "activeIndices": 695382,
+    "cpuSubmitMs": 2.2,
+    "activeMeshEvalMs": 1.1,
+    "softwareFrameMs": 1887.4,
+    "size": [
+     2461,
+     1080
+    ]
+   },
+   "changedPixelsPercent": 0.849,
+   "meanDiff": 0.482,
+   "rayMismatches": []
+  },
+  {
+   "view": "b-van",
+   "before": {
+    "drawCalls": 294,
+    "activeMeshes": 293,
+    "activeIndices": 766809,
+    "cpuSubmitMs": 4,
+    "activeMeshEvalMs": 1.6,
+    "softwareFrameMs": 2346.9,
+    "size": [
+     2461,
+     1080
+    ]
+   },
+   "after": {
+    "drawCalls": 100,
+    "activeMeshes": 99,
+    "activeIndices": 767817,
+    "cpuSubmitMs": 2.3,
+    "activeMeshEvalMs": 1.1,
+    "softwareFrameMs": 1618.9,
+    "size": [
+     2461,
+     1080
+    ]
+   },
+   "changedPixelsPercent": 0.765,
+   "meanDiff": 0.354,
+   "rayMismatches": []
+  },
+  {
+   "view": "overview",
+   "before": {
+    "drawCalls": 620,
+    "activeMeshes": 619,
+    "activeIndices": 1241037,
+    "cpuSubmitMs": 6.4,
+    "activeMeshEvalMs": 2.1,
+    "softwareFrameMs": 1342.7,
+    "size": [
+     2461,
+     1080
+    ]
+   },
+   "after": {
+    "drawCalls": 231,
+    "activeMeshes": 230,
+    "activeIndices": 1241037,
+    "cpuSubmitMs": 3.4,
+    "activeMeshEvalMs": 1.2,
+    "softwareFrameMs": 928.7,
+    "size": [
+     2461,
+     1080
+    ]
+   },
+   "changedPixelsPercent": 0.805,
+   "meanDiff": 0.451,
+   "rayMismatches": []
+  }
+ ],
+ "playing": {
+  "base": {
+   "quality": "MOBILE · 1232×550 · SCALE 100% · P95 30ms · CPU 0.5ms / GPU 11.6ms · SHADOWS OFF",
+   "width": 1232,
+   "ammo": "28 / 180",
+   "errors": []
+  },
+  "head": {
+   "quality": "MOBILE · 1232×550 · SCALE 100% · P95 56ms · CPU 0.6ms / GPU 9.7ms · SHADOWS OFF",
+   "width": 1232,
+   "ammo": "27 / 180",
+   "errors": []
+  }
+ },
+ "errors": {
+  "before": [],
+  "after": []
+ }
+}
