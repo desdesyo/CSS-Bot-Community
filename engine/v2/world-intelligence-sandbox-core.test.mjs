@@ -122,23 +122,19 @@ test("visual contacts are shared with allies only after communication latency",(
   assert.ok(snap.events.some(e=>e.type==="team-report-received"&&e.data.recipientId==="blue-2"));
 });
 
-test("squad members can accept a verified leader proposal for a shared objective",()=>{
+test("squad members independently infer the same objective from their local world views",()=>{
   const sim=fixture({agents:[
     {id:"blue-1",team:"blue",position:{x:10,z:10},sightRadius:12,speed:4},
     {id:"blue-2",team:"blue",position:{x:12,z:12},sightRadius:12,speed:4},
     {id:"red-1",team:"red",position:{x:85,z:60},sightRadius:12,speed:3}
   ]});
-  const wingBrain=sim.runtime.getAgent("blue-2");
-  wingBrain.social.adjust("blue-1","trust",.5);
-  wingBrain.social.adjust("blue-1","authority",.5);
-  wingBrain.social.adjust("blue-1","willingness",.5);
-  wingBrain.social.adjust("blue-1","competence",.5,{task:"tactical-coordination"});
   sim.start();const snap=sim.step(.25);
   const leader=snap.agents.find(a=>a.id==="blue-1"),wing=snap.agents.find(a=>a.id==="blue-2");
   assert.equal(leader.lastAction,"move");
   assert.equal(leader.perception.intent.plan.steps.at(-1).action,"capture");
-  assert.equal(wing.perception.intent.teamResponse,"follow");
-  assert.ok(wing.perception.intent.reasonCodes.includes("team-proposal-accepted"));
+  assert.equal(wing.perception.intent.teamResponse,"independent");
+  assert.equal(wing.perception.intent.goalId,"A");
+  assert.ok(wing.perception.intent.reasonCodes.includes("brain-generated-goal"));
 });
 
 test("team reports never cross team boundaries",()=>{
