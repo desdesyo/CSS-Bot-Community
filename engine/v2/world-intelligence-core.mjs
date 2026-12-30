@@ -152,7 +152,7 @@ export class AgentBrain{
   }
   threats.sort((a,b)=>b.confidence-a.confidence);
   const allies=Array.isArray(context.allies)?context.allies.filter(a=>a&&a.position&&finite(a.position.x)&&finite(a.position.z)).map(a=>({id:String(a.id),position:{x:a.position.x,z:a.position.z},goalId:a.goalId??null,role:a.role??null})): [];
-  return Object.freeze({position,healthRatio,suppression,ammo:finite(self.ammo)?Math.max(0,self.ammo):null,threats:Object.freeze(threats),allies:Object.freeze(allies),bounds:context.bounds??null,visibleThreatIds:Object.freeze(Array.isArray(context.visibleThreatIds)?context.visibleThreatIds.map(String):[])});
+  return immutableSnapshot({position,healthRatio,suppression,ammo:finite(self.ammo)?Math.max(0,self.ammo):null,threats,allies,bounds:context.bounds??null,visibleThreatIds:Array.isArray(context.visibleThreatIds)?context.visibleThreatIds.map(String):[]});
  }
  inferGoalHypotheses(candidates,world) {
   const groups=new Map();
@@ -166,7 +166,7 @@ export class AgentBrain{
    const threatRelevant=world.threats.some(t=>goal.goalId!=null&&String(goal.goalId)===t.id);
    return Object.freeze({...goal,priority:goal.priority+(threatRelevant ? .18 : 0),evidenceBacked:threatRelevant});
   }).sort((a,b)=>b.priority-a.priority||(a.goalKey<b.goalKey?-1:a.goalKey>b.goalKey?1:0));
-  return Object.freeze(ranked.slice(0,8));
+  return immutableSnapshot(ranked.slice(0,8));
  }
  deliberateCandidate(candidate,world,baseScore) {
   const action=String(candidate.action).toLowerCase(),target=candidate.target&&finite(candidate.target.x)&&finite(candidate.target.z)?candidate.target:null;
