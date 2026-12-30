@@ -198,3 +198,60 @@ test("invalid adapter payload cannot mutate learned policy before outcome valida
  assert.equal(a.learningSnapshot().samples,0);
  assert.equal(a.pendingIntents.has(intent.intentId),true);
 });
+
+
+test("strategic goal commitment prevents low-value oscillation but yields to urgent combat",()=>{
+ const a=new AgentBrain({id:"committed",team:"blue"});
+ const candidates=(aScore,bScore)=>[
+  {id:"move-a",action:"move",goalId:"site-a",scores:{objective:aScore}},
+  {id:"move-b",action:"move",goalId:"site-b",scores:{objective:bScore}}
+ ];
+ const first=a.decide({now:1,candidates:candidates(1,.7)});
+ assert.equal(first.goalId,"site-a");
+ const held=a.decide({now:2,candidates:candidates(.7,1)});
+ assert.equal(held.goalId,"site-a");
+ assert.equal(held.commitment.held,true);
+ const urgent=a.decide({now:2.25,candidates:[...candidates(.7,1),{id:"engage-red",action:"engage",goalId:"enemy-red",urgent:true,scores:{threat:1}}]});
+ assert.equal(urgent.action,"engage");
+ assert.equal(urgent.goalId,"enemy-red");
+});
+
+test("verified repeated route failure penalizes the failed goal and permits replanning",()=>{
+ const a=new AgentBrain({id:"replanner",team:"blue"});
+ const candidates=[
+  {id:"route-a",action:"team-move",goalId:"route-a",scores:{objective:1,route:1}},
+  {id:"route-b",action:"team-move",goalId:"route-b",scores:{objective:.9,route:1}}
+ ];
+ const first=a.decide({now:1,candidates});
+ assert.equal(first.goalId,"route-a");
+ assert.equal(a.recordOutcome(first.intentId,{success:false,failureReason:"blocked"},2).accepted,true);
+ const next=a.decide({now:2.25,candidates});
+ assert.equal(next.goalId,"route-b");
+ assert.ok(next.reasonCodes.includes("strategic-goal-selected"));
+});
+
+test("multi-step tactical plan advances only after confirmed completion and survives profile restore",()=>{
+ const runtime=new GameBrainRuntime();
+ runtime.registerAgent({id:"planner",team:"blue"});
+ const plan={id:"reach-and-plant",steps:[{id:"reach",action:"team-move",target:{x:10,z:10}},{id:"plant",action:"plant",target:{x:10,z:10}}]};
+ const first=runtime.decide("planner",{now:1,candidates:[{id:"reach",action:"team-move",goalId:"site-a",target:{x:10,z:10},plan,scores:{objective:1}}]});
+ assert.equal(first.plan.currentStep,0);
+ runtime.recordOutcome("planner",first.intentId,{success:true,actualResult:{reached:true}},2);
+ const second=runtime.decide("planner",{now:2.25,candidates:[{id:"plant",action:"plant",goalId:"site-a",target:{x:10,z:10},plan,scores:{objective:1}}]});
+ assert.equal(second.plan.currentStep,1);
+ const restored=new GameBrainRuntime({learningState:runtime.exportLearningState()});
+ const brain=restored.registerAgent({id:"planner",team:"blue"});
+ assert.equal(brain.learningSnapshot().decisionMemory.plan.currentStep,1);
+});
+
+test("failure memory is included in exported decision profile and expires",()=>{
+ const a=new AgentBrain({id:"memory",team:"blue"});
+ const intent=a.decide({now:1,candidates:[{action:"move",goalId:"lane-a",scores:{route:1}}]});
+ a.recordOutcome(intent.intentId,{success:false,failureReason:"blocked"},2);
+ const exported=a.exportLearningState();
+ assert.equal(Object.keys(exported.decisionMemory.failures).length,1);
+ const restored=new AgentBrain({id:"memory",team:"blue",learningState:exported});
+ assert.equal(restored.failureMemory.size,1);
+ restored.decide({now:70000,candidates:[{action:"move",goalId:"lane-a",scores:{route:1}}]});
+ assert.equal(restored.failureMemory.size,0);
+});
