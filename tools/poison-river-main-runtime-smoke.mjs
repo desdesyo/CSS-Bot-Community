@@ -74,6 +74,8 @@ try{
   if(claudeStage1){
     if(!before.mapStats.ready||!(before.mapStats.meshCount>0)||before.mapStats.terrain!=='PR terrain'||before.mapStats.water!=='PR toxic river')throw new Error('Claude Stage 1 map did not build its terrain and toxic river in the live game: '+JSON.stringify(before.mapStats));
     if(!before.mapStats.spawnAnchors?.T||!before.mapStats.spawnAnchors?.CT||!before.mapStats.objectives?.A||!before.mapStats.objectives?.B||!Array.isArray(before.mapStats.routes)||before.mapStats.routes.length<3)throw new Error('Claude Stage 1 map is missing its authored spawns, objectives or connected routes: '+JSON.stringify(before.mapStats));
+    const stream=before.mapStats.sourceStream;
+    if(!(stream?.source?.y>35&&stream?.outlet?.y>stream?.riverJoin?.y+20&&stream?.drop>20&&stream?.meshes?.includes('PR mountain source stream')&&stream?.meshes?.includes('PR mountain source waterfall')))throw new Error('The mountain spring is not integrated into the active game scene or does not reach the toxic river: '+JSON.stringify(stream));
     if(!before.runtime.sky?.exists&&!claudeStage1)throw new Error('Poison River atmosphere is missing from the live scene: '+JSON.stringify(before.runtime.sky));
   }else{
     if(!before.mapStats?.geometry?.terrain?.visible)throw new Error('Poison River terrain surface is not visible in the live scene: '+JSON.stringify(before.mapStats?.geometry?.terrain));
@@ -148,7 +150,28 @@ try{
   for(const expectedHp of [88,72,52,28,0]){await page.evaluate(()=>window.__SOLO_BOT_TEST_HOOK__.advancePlayerToxicWater(22,.05));const vitals=await page.evaluate(()=>window.__SOLO_RUNTIME_AUDIT__().player);damageSequence.push({hp:vitals.hp,dead:vitals.dead,exposureSeconds:vitals.poisonExposureSeconds});if(vitals.hp!==expectedHp)throw new Error('Live toxic-water damage mismatch: expected HP '+expectedHp+', received '+JSON.stringify(vitals));}
   if(!damageSequence[4].dead)throw new Error('Player survived five seconds in toxic water');
   await page.evaluate(()=>window.__SOLO_BOT_TEST_HOOK__.restorePlayerAfterHazard());
-  const report={schema:'poison-river-runtime-v3',createdAt:new Date().toISOString(),url,mapMode:before.runtime.mapMode,botCount:before.runtime.bots.length,initial:before.runtime,shadowCoordination,playerMovementAcceptance,noclipAcceptance,jumpTest,simulatedSteps:jumpRun.steps,jumpTraversal,bridgeTest,bridgeSteps:bridgeRun.steps,bridgeTraversal,tunnelTest,tunnelSteps:tunnelRun.steps,tunnelTraversal,after,hazardStart,damageSequence,errors:pageErrors};
+  let sourceStreamView=null;
+  if(claudeStage1){
+    sourceStreamView=await page.evaluate(()=>{
+      const p=window.__SOLO_MAP_STATS__?.sourceStream;
+      if(!p||!window.__SOLO_SET_QA_CAMERA__)throw new Error('QA camera or live source-stream metadata is missing');
+      const target={x:(p.source.x+p.riverJoin.x)/2,y:(p.source.y+p.riverJoin.y)/2,z:(p.source.z+p.riverJoin.z)/2};
+      const camera={x:p.source.x+15,y:p.source.y+18,z:p.source.z-32};
+      const dx=target.x-camera.x,dy=target.y-camera.y,dz=target.z-camera.z,horizontal=Math.hypot(dx,dz);
+      window.__SOLO_SET_QA_CAMERA__({...camera,pitch:Math.atan2(-dy,horizontal),yaw:Math.atan2(dx,dz)});
+      return{camera,target,source:p.source,outlet:p.outlet,riverJoin:p.riverJoin,drop:p.drop};
+    });
+    await page.waitForTimeout(900);
+    await page.screenshot({path:join(out,'poison-river-mountain-source-stream.png'),fullPage:false});
+    await page.evaluate(()=>{
+      const p=window.__SOLO_MAP_STATS__?.sourceStream,target={x:p.outlet.x-4,y:p.riverJoin.y+4,z:p.riverJoin.z-18},camera={x:p.outlet.x-18,y:p.outlet.y+12,z:p.outlet.z-22};
+      const dx=target.x-camera.x,dy=target.y-camera.y,dz=target.z-camera.z;
+      window.__SOLO_SET_QA_CAMERA__({...camera,pitch:Math.atan2(-dy,Math.hypot(dx,dz)),yaw:Math.atan2(dx,dz)});
+    });
+    await page.waitForTimeout(500);
+    await page.screenshot({path:join(out,'poison-river-waterfall-river-join.png'),fullPage:false});
+  }
+  const report={schema:'poison-river-runtime-v4',createdAt:new Date().toISOString(),url,mapMode:before.runtime.mapMode,botCount:before.runtime.bots.length,initial:before.runtime,sourceStreamView,shadowCoordination,playerMovementAcceptance,noclipAcceptance,jumpTest,simulatedSteps:jumpRun.steps,jumpTraversal,bridgeTest,bridgeSteps:bridgeRun.steps,bridgeTraversal,tunnelTest,tunnelSteps:tunnelRun.steps,tunnelTraversal,after,hazardStart,damageSequence,errors:pageErrors};
   await writeFile(join(out,'poison-river-runtime-report.json'),JSON.stringify(report,null,2)+'\\n');
   console.log(JSON.stringify({ok:true,botCount:report.botCount,shadowCoordination,playerMovementAcceptance,noclipAcceptance,simulatedSteps:jumpRun.steps,jumpTraversal,bridgeSteps:bridgeRun.steps,bridgeTraversal,tunnelSteps:tunnelRun.steps,tunnelTraversal,damageSequence,report:join(out,'poison-river-runtime-report.json')},null,2));
 }catch(error){
