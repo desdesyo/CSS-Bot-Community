@@ -485,7 +485,7 @@ export class TacticalSandbox {
   }
   candidates(agent,visibleIds=[]) {
     const brain=this.runtime.getAgent(agent.id),cognitiveContext={self:{position:agent.position,health:agent.health,maxHealth:agent.maxHealth,ammo:agent.ammo,suppression:agent.suppression},
-      allies:[...this.agents.values()].filter(other=>other.alive&&other.team===agent.team&&other.id!==agent.id).map(other=>({id:other.id,position:other.position,goalId:other.goal,role:other.role})),
+      allies:[...this.agents.values()].filter(other=>other.alive&&other.team===agent.team&&other.id!==agent.id&&distance(agent.position,other.position)<=perceptionRadius&&!blockedByGeometry(agent.position,other.position,this.obstacles,"sight")).map(other=>({id:other.id,position:other.position,role:other.role})),
       visibleThreatIds:visibleIds,bounds:{width:this.width,height:this.height},affordances:this.agentAffordances(agent,visibleIds)};
     return brain.generateCandidates(brain.buildWorldModel(this.time,cognitiveContext),cognitiveContext);
   }
@@ -652,11 +652,7 @@ export class TacticalSandbox {
     const visible=this.observe();
     for(const agent of this.agents.values()) {
       if(!agent.alive)continue;
-      const candidates=[],visibleIds=visible.get(agent.id)??[],brain=this.runtime.getAgent(agent.id);
-      const electedLeaderId=this.coordinator?.getLeader(agent.team);
-      const commander=electedLeaderId?this.agents.get(electedLeaderId):[...this.agents.values()].filter(a=>a.alive&&a.team===agent.team&&a.id!==agent.id&&a.lastIntentId).sort((a,b)=>a.id.localeCompare(b.id))[0];
-      const leaderIntent=commander&&commander.id!==agent.id?this.runtime.getAgent(commander.id)?.lastDecision:null;
-      const urgentEvidence=visibleIds.length>0||brain.memory.recent(this.time,{kind:"sound-contact",minConfidence:.45}).some(e=>this.time-e.receivedAt<=8);const teamProposal=leaderIntent&&!urgentEvidence?{senderId:commander.id,action:leaderIntent.action,goalId:leaderIntent.goalId,task:"tactical-coordination"}:null;
+      const candidates=[],visibleIds=visible.get(agent.id)??[],brain=this.runtime.getAgent(agent.id),perceptionRadius=Math.max(12,agent.sightRadius??18);
       const cognitiveContext={
         self:{position:agent.position,health:agent.health,maxHealth:agent.maxHealth,ammo:agent.ammo,suppression:agent.suppression},
         allies:[...this.agents.values()].filter(other=>other.alive&&other.team===agent.team&&other.id!==agent.id).map(other=>({id:other.id,position:other.position,goalId:other.goal,role:other.role})),
@@ -664,7 +660,7 @@ export class TacticalSandbox {
         bounds:{width:this.width,height:this.height},
         affordances:this.agentAffordances(agent,visibleIds)
       };
-      const intent=this.runtime.decide(agent.id,{now:this.time,candidates,teamProposal,cognitiveContext});
+      const intent=this.runtime.decide(agent.id,{now:this.time,candidates,cognitiveContext});
       if(!intent?.intentId)continue;
       agent.lastIntentId=intent.intentId;agent.lastAction=intent.action;agent.goal=intent.goalId;
       const beforePosition={...agent.position},result=this.resolveIntent(agent,intent,scaled);
