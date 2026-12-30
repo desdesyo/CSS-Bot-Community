@@ -1302,3 +1302,17 @@
 - **Исправление:** тот же action разрешён только при изменённом approach или trajectory; одинаковая попытка остаётся запрещена.
 - **Проверка:** [World Intelligence Core](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/52755260634) — 19/19; [SOLO Engine V2 source checks](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/52755260601) — success.
 - Record: SOLO-WI-TRAVERSAL-RETRY-001; incident: INC-SOLO-WI-TRAVERSAL-52755072865.
+
+
+### ERR-083 — 2026-12-30 — Stage 1 player jump smoke timed out before the observed jump apex
+
+**Статус:** NEW / NEEDS RESEARCH. Не исправлять jump physics или smoke threshold в рамках World Intelligence PR.
+
+- Run: [52755379825](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/52755379825), job [163282494640](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/52755379825/job/163282494640), tested head \`dff7aa81c6b026d8c838b260c088807b03e07891\`.
+- Упал только live Stage 1 player Space jump wait. Roster/layout и предшествующие проверки прошли.
+- Audit в момент timeout: camera Y 11.856 при start Y 11.72; playerMotor grounded=false, vy=2.481; gameplay started=true, paused=false, simTime=0.15, FPS=19.
+- Следовательно, audit показывает игрока в воздухе с положительной вертикальной скоростью и подъёмом на 0.136 м, но тест не дождался ожидаемого apex +0.35 м за 10 секунд wall-clock.
+- **Причина пока не подтверждена:** возможна проблема продвижения simulation clock/headless frames, различие synthetic document Space event и реального ввода либо ошибка ожидания теста. Это не доказательство поломки физики прыжка.
+- **Следующий шаг:** сравнить с baseline без World Intelligence PR; проверить simulation time/requestAnimationFrame и тот же прыжок реальным вводом.
+- **Запрещено:** ослаблять ожидаемую высоту ради зелёного CI, менять jump handler в рамках этого PR или объявлять smoke успешным.
+- Record: SOLO-PLAYER-JUMP-SMOKE-SIMTIME-001; incident: INC-SOLO-PLAYER-JUMP-SMOKE-52755379825.
