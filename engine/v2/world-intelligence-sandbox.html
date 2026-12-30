@@ -72,6 +72,7 @@ function createScenario(name){
  }
  sim=new TacticalSandbox(config);
  window.__SOLO_TACTICAL_SANDBOX__=sim;
+ window.__SOLO_CREATE_POISON_RIVER_SCENARIO__=createPoisonRiverScenario;
  window.__SOLO_POISON_RIVER_SCENARIO__=name==="poison-river"?config:null;
  selected=config.agents[0].id;selectedObject={type:"agent",id:selected};eventUnsub?.();eventUnsub=sim.subscribe(renderEvent);sim.emit("scenario-loaded",{scenario:name,agentCount:config.agents.length,mapVersion:config.map?.version??null});render();
 }
