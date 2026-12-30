@@ -624,7 +624,7 @@ test("CT must visually discover the device before receiving a defuser assignment
  sim.step(.25);
  assert.equal(sim.coordinator.get("CT-visual")?.task,"defuser");
  const visible=sim.observe(),postPlantActions=sim.candidates(sim.agents.get("CT-visual"),visible.get("CT-visual"));
- assert.ok(sim.roundController.defuserId==="CT-visual"||postPlantActions.some(candidate=>candidate.action==="defuse"),"confirmed bomb knowledge and defuser assignment must start or expose defusing");
+ assert.ok(sim.roundController.defuserId==="CT-visual"||postPlantActions.some(candidate=>candidate.action==="defuse"),"confirmed bomb knowledge and defuser assignment must start or expose defusing: "+JSON.stringify({round:sim.roundController.snapshot(),assignment:sim.coordinator.get("CT-visual"),belief:sim.runtime.getAgent("CT-visual").belief("bomb","bomb-planted-at-site"),memory:sim.runtime.getAgent("CT-visual").memory.recent(sim.time,{kind:"objective-alert"}),actions:postPlantActions,decision:sim.runtime.getAgent("CT-visual").lastDecision,events:sim.events.slice(-15)}));
 });
 
 
