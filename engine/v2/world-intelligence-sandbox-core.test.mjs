@@ -241,7 +241,7 @@ test("danger assessment can select a retreat when an agent is critically wounded
   const sim=fixture({agents:[
     {id:"blue-1",team:"blue",role:"anchor",position:{x:20,z:10},health:20,maxHealth:100,sightRadius:30,speed:4},
     {id:"red-1",team:"red",position:{x:30,z:10},sightRadius:30,speed:3}
-  ],obstacles:[{id:"rear-cover",kind:"cover",x:12,z:5,width:2,depth:10}]});
+  ],obstacles:[{id:"rear-cover",kind:"cover",x:18,z:13,width:2,depth:4}]});
   const visible=sim.observe(),agent=sim.agents.get("blue-1");
   const candidates=sim.candidates(agent,visible.get(agent.id));
   const retreat=candidates.find(c=>c.action==="retreat");
