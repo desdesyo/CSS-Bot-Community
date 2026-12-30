@@ -356,7 +356,8 @@ export class TacticalSandbox {
         if(attacking) {
           const target=assignment?.target??site.position;
           if(agent.id===round.carrierId) {
-            if(round.phase==="attack"&&distance(agent.position,site.position)<=round.config.plantRadius)
+            if(round.phase==="planting")candidates.push({id:"hold-plant:"+site.id,action:"hold",goalId:site.id,target:agent.position,scores:{objective:1,survival:1,role:1,commitment:1},reasonCodes:["plant-in-progress","maintain-interaction"]});
+            else if(round.phase==="attack"&&distance(agent.position,site.position)<=round.config.plantRadius)
               candidates.push({id:"plant:"+site.id,action:"plant",goalId:site.id,target:agent.position,scores:{objective:1,role:1,coordination:1,commitment:1,survival:.8},reasonCodes:["single-round-objective","assigned-bomb-carrier","inside-plant-zone"]});
             else candidates.push({id:"reach-plant:"+site.id,action:"team-move",goalId:site.id,target:site.position,scores:{objective:1,route:1,role:1,coordination:1,commitment:1},reasonCodes:["assigned-bomb-carrier","move-to-selected-site"]});
           } else candidates.push({id:"team-task:"+agent.id,action:"team-move",goalId:round.siteId,target:target,scores:{objective:.9,route:1,role:1,coordination:1,commitment:.9},reasonCodes:["team-assignment:"+String(assignment?.task??"support"),"single-selected-site"]});
