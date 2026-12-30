@@ -9,6 +9,7 @@ on:
       - "engine/v2/poison-river-layout.mjs"
       - "engine/v2/poison-river-stage1.mjs"
       - "engine/v2/poison-river-stage1-runtime.mjs"
+      - "engine/v2/poison-river-batching.mjs"
       - "engine/v2/poison-river-source-stream.test.mjs"
       - "tools/poison-river-published-game-smoke.mjs"
       - "engine/v2/poison-river-map.test.mjs"
