@@ -180,7 +180,8 @@ export class AgentBrain{
   return immutableSnapshot(ranked.slice(0,12));
  }
  generateCandidates(world,context={}) {
-  const affordances=context.affordances??{},generated=[],self=affordances.self??context.self??{},position=world.position;
+  if(!context.affordances)return[];
+  const affordances=context.affordances,generated=[],self=affordances.self??context.self??{},position=world.position;
   const maxTravel=finite(affordances.maxTravelDistance)?Math.max(1,affordances.maxTravelDistance):Math.max(20,Math.hypot(world.bounds?.width??100,world.bounds?.height??100)*.55);
   const exposureAt=target=>{if(!target)return 0;return world.threats.reduce((value,threat)=>Math.max(value,clamp(1-Math.hypot(target.x-threat.position.x,target.z-threat.position.z)/30)*threat.confidence),0);};
   for(const goal of Array.isArray(affordances.goals)?affordances.goals:[]){
