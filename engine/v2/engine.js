@@ -3,6 +3,7 @@ const canvas = $('renderCanvas');
 const mobile = matchMedia('(pointer:coarse)').matches || /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);
 const QA_MODE = new URLSearchParams(location.search).get('qa') === '1';
 import { updateMobileFallback } from './gameplay-performance-governor.mjs?v=20261204-720p-first-r1';
+import { medianOf, nextRenderScale } from './mobile-resolution.mjs?v=20261230-r1';
 import { getLatestCartographyPlan, getGeneratedAssetById } from './worldforge-bridge.mjs?v=7';
 import { importWorldForgePlacedAssets } from './worldforge-runtime-assets.mjs?v=2';
 import { adaptWorldForgeNavigationForRuntime } from './worldforge-runtime-handoff.mjs?v=3';
@@ -66,6 +67,9 @@ function mat(name, color, roughness=0.8, metallic=0) {
   if(m.clearCoat){m.clearCoat.isEnabled=true;m.clearCoat.intensity=.12;m.clearCoat.roughness=.32;}
   return m;
 }
+// ?res=native отключает динамическое разрешение (для сравнения на телефоне).
+const DYNAMIC_RESOLUTION=mobile&&new URLSearchParams(location.search).get('res')!=='native';
+const resolutionMemory={};
 const renderPixelRatio=mobile?Math.min(Math.max(1,window.devicePixelRatio||1),3):Math.min(Math.max(1,window.devicePixelRatio||1),1.5);
 function renderResolution(){
  const width=Math.max(1,Math.round((canvas.clientWidth||innerWidth)*renderPixelRatio*state.scale));
@@ -1687,7 +1691,7 @@ function gameLogEvent(type,detail={}){
 }
 function captureGameplayLog(dt,now){
  const ms=Math.max(0,dt*1000),renderMs=Math.max(0,state.lastRenderMs||0);
- if(now-issuePerformanceLastSample>=1000){issuePerformanceLastSample=now;appendBoundedLog(issuePerformanceRing,{wall:new Date().toISOString(),frameMs:+ms.toFixed(2),renderMs:+renderMs.toFixed(2),updateMs:+(state.lastUpdateMs||0).toFixed(2),fps:state.fps,p95:Number.isFinite(state.lastP95)?+state.lastP95.toFixed(2):null,scale:state.scale,playing:state.started,activeMeshes:scene?.getActiveMeshes?.().length??null,totalMeshes:scene?.meshes?.length??null,materials:scene?.materials?.length??null,textures:scene?.textures?.length??null,canvas:{width:canvas.width,height:canvas.height}},90);}
+ if(now-issuePerformanceLastSample>=1000){issuePerformanceLastSample=now;appendBoundedLog(issuePerformanceRing,{wall:new Date().toISOString(),frameMs:+ms.toFixed(2),renderMs:+renderMs.toFixed(2),updateMs:+(state.lastUpdateMs||0).toFixed(2),fps:state.fps,drawCalls:engine?._drawCalls?.current??null,p95:Number.isFinite(state.lastP95)?+state.lastP95.toFixed(2):null,scale:state.scale,playing:state.started,activeMeshes:scene?.getActiveMeshes?.().length??null,totalMeshes:scene?.meshes?.length??null,materials:scene?.materials?.length??null,textures:scene?.textures?.length??null,canvas:{width:canvas.width,height:canvas.height}},90);}
  if(!gameLogRecording)return;
  gameLogPerf.frames++;
  if(ms>50)gameLogPerf.hitches50++;if(ms>100)gameLogPerf.hitches100++;if(ms>250)gameLogPerf.hitches250++;
@@ -2338,7 +2342,7 @@ async function boot() {
     engine=new B.Engine(canvas,false,{preserveDrawingBuffer:false,stencil:false,antialias:false,powerPreference:'high-performance',audioEngine:false},false);
     state.scale=1;refreshViewportAfterRotation();applyRenderScale();
     setLoadProgress(10,'Графическое ядро готово. Подготовка города…');
-    scene=new B.Scene(engine);scene.clearColor=POISON_RIVER_STAGE1_MODE?new B.Color4(.55,.6,.62,1):new B.Color4(.055,.055,.105,1);scene.ambientColor=new B.Color3(.18,.16,.20);scene.fogMode=POISON_RIVER_STAGE1_MODE?B.Scene.FOGMODE_NONE:B.Scene.FOGMODE_EXP2;scene.fogDensity=mobile?.0025:.0020;scene.fogColor=new B.Color3(.24,.16,.21);
+    scene=new B.Scene(engine);scene.skipPointerMovePicking=true;scene.clearColor=POISON_RIVER_STAGE1_MODE?new B.Color4(.55,.6,.62,1):new B.Color4(.055,.055,.105,1);scene.ambientColor=new B.Color3(.18,.16,.20);scene.fogMode=POISON_RIVER_STAGE1_MODE?B.Scene.FOGMODE_NONE:B.Scene.FOGMODE_EXP2;scene.fogDensity=mobile?.0025:.0020;scene.fogColor=new B.Color3(.24,.16,.21);
     scene.imageProcessingConfiguration.toneMappingEnabled=true;
     scene.imageProcessingConfiguration.toneMappingType=B.ImageProcessingConfiguration.TONEMAPPING_ACES;
     scene.imageProcessingConfiguration.exposure=POISON_RIVER_MODE?1.08:(mobile?1.02:.94);scene.imageProcessingConfiguration.contrast=POISON_RIVER_MODE?1.04:1.16;
@@ -2545,6 +2549,7 @@ async function boot() {
           state.frameSamples.sort((a,b)=>a-b);
           const p95=state.frameSamples[Math.min(state.frameSamples.length-1,Math.floor(state.frameSamples.length*.95))]||16.7;state.lastP95=p95;
           const fallbackAction=mobile?updateMobileFallback(state,{p95,scale:state.scale,minScale:state.scale}):null;if(fallbackAction==='disable-shadows'){scene.shadowsEnabled=false;gameLogEvent('adaptive-shadow-fallback',{action:fallbackAction,p95:+p95.toFixed(2),resolution:renderResolution()});}else if(fallbackAction==='restore-shadows'){scene.shadowsEnabled=true;gameLogEvent('adaptive-shadow-fallback',{action:fallbackAction,p95:+p95.toFixed(2),resolution:renderResolution()});}
+          if(DYNAMIC_RESOLUTION&&POISON_RIVER_STAGE1_MODE&&state.started){const scale=nextRenderScale(resolutionMemory,{medianMs:medianOf(state.frameSamples),scale:state.scale});if(scale!==state.scale){state.scale=scale;applyRenderScale();gameLogEvent('adaptive-resolution',{scale,resolution:renderResolution()});}}
           const average=state.frameSamples.reduce((a,b)=>a+b,0)/state.frameSamples.length;
           state.fps=Math.round(1000/average);
           $('fps').textContent=state.fps+' FPS';
