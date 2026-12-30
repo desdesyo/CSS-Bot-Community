@@ -1,0 +1,81 @@
+# SOLO:WG Tactical Intelligence Sandbox Core
+
+**Status:** interactive browser sandbox and deterministic simulation kernel; production game adapter is a separate integration slice.  
+**Depends on:** `world-intelligence-core.mjs` (the real World Intelligence Core).  
+**Purpose:** exercise the same agent brains in a small abstract world before the full game map and bot adapter are ready.
+
+## Design boundary
+
+The sandbox does not implement a second AI. It creates a lightweight world, generates per-agent observations, asks the existing `GameBrainRuntime` to decide, executes the selected movement intent in simulated space, and reports the actual result back to that brain. This keeps the decision authority in World Intelligence Core.
+
+The sandbox owns:
+- deterministic simulation clock, seed and reproducible ambient event scheduling;
+- 2D world bounds, typed obstacles (buildings, walls, cover, barriers, doors/gates), water movement-cost zones, elevation zones and objective markers;
+- agents represented by stable IDs, teams, positions, speed and perception radius;
+- separate movement and line-of-sight blocking rules; doors and gates can open/close; water slows movement and elevation changes effective sight range;
+- separate evidence ingestion for each observer (no global omniscient enemy list in an agent's memory);
+- manual triggers for noise, agent spawn/removal, obstacle blocking/unblocking and door/gate open/close;
+- simulated movement, collision/block outcomes and event history;
+- snapshots suitable for a minimap renderer and selected-agent inspector.
+
+## Public API
+
+```js
+import { TacticalSandbox } from "./world-intelligence-sandbox-core.mjs";
+
+const sandbox = new TacticalSandbox({
+  seed: 42,
+  width: 100,
+  height: 70,
+  agents: [
+    { id: "blue-1", team: "blue", position: { x: 10, z: 10 } },
+    { id: "red-1", team: "red", position: { x: 75, z: 50 } }
+  ],
+  obstacles: [{ id: "warehouse", x: 35, z: 20, width: 12, depth: 18 }],
+  objectives: [{ id: "A", position: { x: 80, z: 10 } }]
+});
+
+sandbox.start();
+sandbox.step(0.25);
+const viewModel = sandbox.snapshot();
+sandbox.pause();
+```
+
+- `start()`, `pause()`, `step(dt)`, `advance(seconds)`, `reset()` control the simulation.
+- `setSpeed(0.1..16)` changes simulation speed.
+- `trigger(type, payload)` injects `noise`, `enemy-spawn`, `remove-agent`, `block-obstacle`, or `unblock-obstacle`.
+- `subscribe(listener)` receives immutable event records.
+- `snapshot()` returns map geometry, agents, per-agent perception/knowledge, last decision and recent events.
+- `getAgent(id)` returns one agent's inspector view.
+
+## Current sandbox limits
+
+The browser page is interactive, but the world remains an abstract 2D simulation. It currently uses abstract movement and rectangular obstacles, not Babylon physics or production pathfinding. Tactical candidate generation is intentionally small (objective, investigate, patrol, hold) so that the integration path can be validated without duplicating game tactics. It does not yet include team message relay, cover evaluation, combat/weapon simulation, scenario editor, timeline scrubbing, or visual minimap/vision halos. Those are follow-up slices built on this kernel, not claims about current functionality.
+
+## Verification
+
+Run:
+```sh
+node --test engine/v2/world-intelligence-sandbox-core.test.mjs
+node --test engine/v2/world-intelligence-sandbox-ui.test.mjs
+```
+
+Tests cover pause/start, isolated observations, obstacle occlusion, noise evidence, spawn triggers, obstacle state changes, seeded reproducibility, reset semantics and invalid input rejection.
+
+## User-facing browser page
+
+Open `engine/v2/world-intelligence-sandbox.html` on the repository's GitHub Pages deployment (same `engine/v2/` directory as the game). The page is an independent development tool and does not start or modify the live game.
+
+The page currently provides:
+- three repeatable miniature scenarios (street contact, crossfire and warehouse lanes);
+- live canvas minimap with CT/T agents, sight-radius halos, observer-specific visual-contact and unknown-noise markers, typed obstacles and objectives;
+- start, pause, single-step, reset and simulation-speed controls;
+- selected-agent inspector with position, last action, goal, decision reason codes and received evidence;
+- event feed and manual noise, enemy-spawn, obstacle block/unblock and gate open/close triggers;
+- responsive layout for desktop and mobile browsers.
+
+The browser page imports the same `TacticalSandbox` kernel and `GameBrainRuntime`; it does not contain a second decision engine. UI contract and module syntax are checked in CI by `world-intelligence-sandbox-ui.test.mjs`.
+
+### Current visual/simulation boundary
+
+The minimap is a 2D abstract test world. Sight halos show configured sensor radius; actual evidence ingestion is obstacle-aware. The selected-agent overlay shows only that agent’s recorded last-known contacts and unknown sound locations, not the current hidden positions of opponents. Obstacles are still axis-aligned rectangles, but now have distinct semantics: buildings/walls/cover/barriers block movement and sight; water slows movement without blocking sight; elevation increases observer range; doors and gates can be opened or closed. Cover is represented as metadata but does not yet grant combat protection because combat is not simulated. Movement remains abstract and does not represent weapon fire, damage, cover bonuses, elevation or production navigation. The browser sandbox is now interactive, but production game adapter and live-game bot integration remain separate follow-up work.

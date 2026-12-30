@@ -1,0 +1,235 @@
+/**
+ * SOLO:WG deterministic tactical sandbox simulation.
+ * Runs the real World Intelligence Core against a small abstract world.
+ * The sandbox owns simulation time, geometry, sensing, event injection and
+ * movement outcomes; AgentBrain remains the only decision authority.
+ */
+import { GameBrainRuntime, DeterministicRandom, createEvidenceRecord } from "./world-intelligence-core.mjs";
+
+const finite = Number.isFinite;
+const clone = value => structuredClone(value);
+const idOf = value => {
+  if ((typeof value !== "string" && !Number.isInteger(value)) || String(value).length === 0) throw new TypeError("id must be a non-empty string or integer");
+  return String(value);
+};
+const distance = (a,b) => Math.hypot(a.x-b.x,a.z-b.z);
+const clamp = (v,min,max) => Math.max(min,Math.min(max,v));
+const point = p => ({x:Number(p.x),z:Number(p.z)});
+const nextPoint = (p,dx,dz,step) => ({x:p.x+dx*step,z:p.z+dz*step});
+
+function validatePoint(p,label="point") {
+  if (!p || !finite(p.x) || !finite(p.z)) throw new TypeError(label+" requires finite x/z");
+  return {x:p.x,z:p.z};
+}
+function segmentIntersectsRect(a,b,r) {
+  const dx=b.x-a.x,dz=b.z-a.z;
+  let lo=0,hi=1;
+  for (const [p,q] of [[-dx,a.x-r.x],[dx,r.x+r.width-a.x],[-dz,a.z-r.z],[dz,r.z+r.depth-a.z]]) {
+    if (p===0) { if(q<0)return false; }
+    else { const t=q/p; if(p<0){if(t>hi)return false;lo=Math.max(lo,t);}else{if(t<lo)return false;hi=Math.min(hi,t);} }
+  }
+  return lo<=hi;
+}
+function obstacleBlocks(o,mode) {
+  if(o.active===false)return false;
+  if((o.kind==="door"||o.kind==="gate")&&o.open)return false;
+  return mode==="sight"?o.blocksSight:o.blocksMovement;
+}
+function blockedByGeometry(a,b,obstacles,mode="movement") {
+  return obstacles.some(o => obstacleBlocks(o,mode) && segmentIntersectsRect(a,b,o));
+}
+function containsPoint(p,o) {
+  return p.x>=o.x&&p.x<=o.x+o.width&&p.z>=o.z&&p.z<=o.z+o.depth;
+}
+function normalizeAgent(input) {
+  const id=idOf(input.id),team=idOf(input.team),position=validatePoint(input.position,"agent position");
+  const sightRadius=input.sightRadius??18,speed=input.speed??3;
+  if(!finite(sightRadius)||sightRadius<=0||!finite(speed)||speed<0)throw new RangeError("agent sightRadius and speed are invalid");
+  return {id,team,position,spawnPosition:{...position},sightRadius,speed,alive:input.alive!==false,role:input.role??"rifle",lastAction:"spawn",lastIntentId:null,knownThreats:[],observedAt:0,goal:null};
+}
+
+export class TacticalSandbox {
+  constructor({seed=1,width=100,height=70,agents=[],obstacles=[],objectives=[],eventInterval=12,autoEvents=true}={}) {
+    if(!finite(width)||!finite(height)||width<=0||height<=0)throw new RangeError("world dimensions must be positive");
+    if(!finite(eventInterval)||eventInterval<=0)throw new RangeError("eventInterval must be positive");
+    this.seed=seed;this.random=new DeterministicRandom(seed);this.width=width;this.height=height;
+    this.time=0;this.tick=0;this.running=false;this.speed=1;this.eventInterval=eventInterval;this.nextAutoEvent=eventInterval;this.autoEvents=autoEvents;
+    this.agents=new Map();this.obstacles=[];this.objectives=[];this.events=[];this.consumedNoise=new Set();this.eventSequence=0;this.evidenceSequence=0;this.listeners=new Set();
+    this.runtime=new GameBrainRuntime({seed});
+    for(const obstacle of obstacles)this.addObstacle(obstacle);
+    for(const objective of objectives)this.addObjective(objective);
+    for(const agent of agents)this.addAgent(agent);
+    this.emit("sandbox-created",{seed,width,height,agentCount:this.agents.size});
+  }
+  addAgent(input) {
+    const agent=normalizeAgent(input);if(agent.position.x<0||agent.position.z<0||agent.position.x>this.width||agent.position.z>this.height)throw new RangeError("agent position is outside world bounds");if(this.agents.has(agent.id))throw new Error("duplicate sandbox agent: "+agent.id);
+    this.runtime.registerAgent({id:agent.id,team:agent.team});this.agents.set(agent.id,agent);
+    this.emit("agent-added",{agentId:agent.id,team:agent.team,position:agent.position});return this.getAgent(agent.id);
+  }
+  addObstacle(input) {
+    const id=idOf(input.id),x=Number(input.x),z=Number(input.z),width=Number(input.width),depth=Number(input.depth);
+    if(this.obstacles.some(o=>o.id===id))throw new Error("duplicate obstacle: "+id);
+    if(![x,z,width,depth].every(finite)||width<=0||depth<=0||x<0||z<0||x+width>this.width||z+depth>this.height)throw new RangeError("obstacle is outside world bounds or invalid");
+    const kind=input.kind??"building";
+    if(typeof kind!=="string")throw new TypeError("obstacle kind must be a string");
+    const defaults={
+      building:{blocksMovement:true,blocksSight:true,movementCost:1,cover:0},
+      wall:{blocksMovement:true,blocksSight:true,movementCost:1,cover:0},
+      cover:{blocksMovement:true,blocksSight:true,movementCost:1,cover:.65},
+      barrier:{blocksMovement:true,blocksSight:true,movementCost:1,cover:.35},
+      door:{blocksMovement:true,blocksSight:true,movementCost:1,cover:0},
+      gate:{blocksMovement:true,blocksSight:true,movementCost:1,cover:0},
+      water:{blocksMovement:false,blocksSight:false,movementCost:1.8,cover:0},
+      elevation:{blocksMovement:false,blocksSight:false,movementCost:1,cover:0}
+    };
+    if(!defaults[kind])throw new RangeError("unsupported obstacle kind: "+kind);
+    const base=defaults[kind],movementCost=input.movementCost??base.movementCost,cover=input.cover??base.cover;
+    if(!finite(movementCost)||movementCost<1||!finite(cover)||cover<0||cover>1)throw new RangeError("obstacle movementCost or cover is invalid");
+    const o={id,x,z,width,depth,kind,active:input.active!==false,open:input.open===true,
+      blocksMovement:input.blocksMovement??base.blocksMovement,blocksSight:input.blocksSight??base.blocksSight,
+      movementCost,cover,elevation:input.elevation??(kind==="elevation"?2:0)};
+    if(!finite(o.elevation)||o.elevation<0)throw new RangeError("obstacle elevation must be non-negative");
+    if(typeof o.blocksMovement!=="boolean"||typeof o.blocksSight!=="boolean")throw new TypeError("obstacle blocking flags must be boolean");
+    this.obstacles.push(o);return clone(o);
+  }
+  addObjective(input) {
+    const objective={id:idOf(input.id),position:validatePoint(input.position,"objective position"),kind:input.kind??"objective"};
+    if(objective.position.x<0||objective.position.z<0||objective.position.x>this.width||objective.position.z>this.height)throw new RangeError("objective position is outside world bounds");
+    if(this.objectives.some(o=>o.id===objective.id))throw new Error("duplicate objective: "+objective.id);
+    this.objectives.push(objective);return clone(objective);
+  }
+  subscribe(listener) { if(typeof listener!=="function")throw new TypeError("listener must be a function");this.listeners.add(listener);return()=>this.listeners.delete(listener); }
+  emit(type,data={}) {
+    const event=Object.freeze({id:"sim-event:"+(++this.eventSequence),time:this.time,tick:this.tick,type,data:clone(data)});
+    this.events.push(event);if(this.events.length>1000)this.events.shift();
+    for(const listener of this.listeners)listener(event);return event;
+  }
+  start(){this.running=true;this.emit("simulation-started");return this.snapshot();}
+  pause(){this.running=false;this.emit("simulation-paused");return this.snapshot();}
+  reset({keepAgents=true}={}) {
+    this.running=false;this.time=0;this.tick=0;this.nextAutoEvent=this.eventInterval;this.events=[];this.consumedNoise.clear();this.eventSequence=0;this.evidenceSequence=0;
+    for(const a of this.agents.values()){a.position={...a.spawnPosition};a.alive=true;a.lastAction="spawn";a.lastIntentId=null;a.knownThreats=[];a.goal=null;}
+    this.runtime=new GameBrainRuntime({seed:this.seed});for(const a of this.agents.values())this.runtime.registerAgent({id:a.id,team:a.team});
+    if(!keepAgents){this.agents.clear();this.runtime=new GameBrainRuntime({seed:this.seed});}
+    this.emit("simulation-reset");return this.snapshot();
+  }
+  setSpeed(value){if(!finite(value)||value<0.1||value>16)throw new RangeError("speed must be between 0.1 and 16");this.speed=value;this.emit("speed-changed",{speed:value});return value;}
+  trigger(type,payload={}) {
+    if(type==="enemy-spawn"||type==="agent-spawn") {
+      const agent={...payload,alive:true};const added=this.addAgent(agent);this.emit("trigger:enemy-spawn",{agentId:added.id,team:added.team,position:added.position});return added;
+    }
+    if(type==="noise") {
+      const position=validatePoint(payload.position,"noise position"),radius=payload.radius??20;
+      if(position.x<0||position.z<0||position.x>this.width||position.z>this.height)throw new RangeError("noise position is outside world bounds");
+      if(!finite(radius)||radius<=0)throw new RangeError("noise radius must be positive");
+      this.emit("noise-heard",{position,radius,sourceId:payload.sourceId??"unknown"});return true;
+    }
+    if(type==="block-obstacle") {
+      const obstacle=this.obstacles.find(o=>o.id===idOf(payload.obstacleId));if(!obstacle)throw new RangeError("unknown obstacle");
+      obstacle.active=true;this.emit("obstacle-blocked",{obstacleId:obstacle.id});return true;
+    }
+    if(type==="unblock-obstacle") {
+      const obstacle=this.obstacles.find(o=>o.id===idOf(payload.obstacleId));if(!obstacle)throw new RangeError("unknown obstacle");
+      obstacle.active=false;this.emit("obstacle-cleared",{obstacleId:obstacle.id});return true;
+    }
+    if(type==="open-obstacle"||type==="close-obstacle") {
+      const obstacle=this.obstacles.find(o=>o.id===idOf(payload.obstacleId));if(!obstacle)throw new RangeError("unknown obstacle");
+      if(obstacle.kind!=="door"&&obstacle.kind!=="gate")throw new RangeError("only doors and gates can be opened or closed");
+      obstacle.open=type==="open-obstacle";this.emit(obstacle.open?"obstacle-opened":"obstacle-closed",{obstacleId:obstacle.id});return true;
+    }
+    if(type==="remove-agent") {
+      const agent=this.agents.get(idOf(payload.agentId));if(!agent)throw new RangeError("unknown agent");
+      agent.alive=false;this.emit("agent-disabled",{agentId:agent.id});return true;
+    }
+    throw new RangeError("unknown sandbox trigger: "+type);
+  }
+  visible(observer,target) {
+    const observerHeight=this.obstacles.filter(o=>o.active&&o.kind==="elevation"&&containsPoint(observer.position,o)).reduce((h,o)=>Math.max(h,o.elevation),0);
+    const targetHeight=this.obstacles.filter(o=>o.active&&o.kind==="elevation"&&containsPoint(target.position,o)).reduce((h,o)=>Math.max(h,o.elevation),0);
+    const effectiveRange=observer.sightRadius+observerHeight*3-targetHeight;
+    return observer.alive&&target.alive&&observer.team!==target.team&&distance(observer.position,target.position)<=effectiveRange&&!blockedByGeometry(observer.position,target.position,this.obstacles,"sight");
+  }
+  observe() {
+    const visibleByAgent=new Map();
+    for(const observer of this.agents.values()) {
+      if(!observer.alive)continue;
+      const visible=[];
+      for(const target of this.agents.values())if(this.visible(observer,target)) {
+        visible.push(target.id);
+        const evidence=createEvidenceRecord({evidenceId:"sim-evidence:"+(++this.evidenceSequence),kind:"visual-contact",observerId:observer.id,sourceId:observer.id,observedAt:this.time,receivedAt:this.time,confidence:1,subjectId:target.id,claim:"enemy-visible",position:target.position});
+        this.runtime.ingest(observer.id,evidence,this.time);
+      }
+      visibleByAgent.set(observer.id,visible);
+    }
+    for(const event of this.events)if(event.type==="noise-heard"&&event.time<=this.time&&!this.consumedNoise.has(event.id)) {
+      this.consumedNoise.add(event.id);
+      for(const a of this.agents.values())if(a.alive&&distance(a.position,event.data.position)<=event.data.radius) {
+        this.runtime.ingest(a.id,{evidenceId:"sim-evidence:"+(++this.evidenceSequence),kind:"sound-contact",observerId:a.id,sourceId:event.data.sourceId,observedAt:this.time,receivedAt:this.time,confidence:.45,claim:"possible-enemy-nearby",subjectId:"unknown",position:event.data.position},this.time);
+      }
+    }
+    return visibleByAgent;
+  }
+  candidates(agent,visibleIds) {
+    const brain=this.runtime.getAgent(agent.id),known=[];
+    for(const enemy of this.agents.values())if(enemy.team!==agent.team&&enemy.alive) {
+      const belief=brain.belief(enemy.id,"enemy-visible");
+      if(belief)known.push({enemy,belief,visible:visibleIds.includes(enemy.id)});
+    }
+    const nearest=known.sort((a,b)=>distance(agent.position,a.enemy.position)-distance(agent.position,b.enemy.position))[0];
+    const candidates=[{id:"hold",action:"hold",target:agent.position,scores:{survival:.45,information:.2,role:.2,commitment:.25},reasonCodes:["maintain-position"]}];
+    const objective=this.objectives[0];
+    if(objective)candidates.push({id:"objective",action:"move",goalId:objective.id,target:objective.position,scores:{objective:.85,route:.6,role:.45,commitment:.4},reasonCodes:["advance-objective"]});
+    if(nearest) {
+      if(nearest.visible)candidates.push({id:"investigate-contact",action:"investigate",goalId:nearest.enemy.id,target:nearest.enemy.position,scores:{threat:.8,information:.8,survival:.35,route:.7},reasonCodes:["visual-contact"]});
+      else candidates.push({id:"search-last-known",action:"investigate",goalId:nearest.enemy.id,target:nearest.belief.position??nearest.enemy.position,scores:{information:.7,threat:.4,route:.55},reasonCodes:["search-last-known-position"]});
+    } else candidates.push({id:"patrol",action:"patrol",target:{x:this.width*.5,z:this.height*.5},scores:{information:.35,route:.5,role:.4,objective:.25},reasonCodes:["no-known-contact"]});
+    return candidates;
+  }
+  moveAgent(agent,intent,dt) {
+    if(!intent||!["move","investigate","patrol"].includes(intent.action)||!intent.target)return {success:true,actualResult:{stationary:true}};
+    const target=point(intent.target),dx=target.x-agent.position.x,dz=target.z-agent.position.z,len=Math.hypot(dx,dz);
+    if(len<.05)return {success:true,actualResult:{reached:true}};
+    const waterCost=this.obstacles.filter(o=>o.active&&o.kind==="water"&&containsPoint(nextPoint(agent.position,dx/len,dz/len,Math.min(len,agent.speed*dt)),o)).reduce((cost,o)=>Math.max(cost,o.movementCost),1);
+    const step=Math.min(len,agent.speed*dt/waterCost),next={x:agent.position.x+dx/len*step,z:agent.position.z+dz/len*step};
+    if(next.x<0||next.z<0||next.x>this.width||next.z>this.height||blockedByGeometry(agent.position,next,this.obstacles,"movement"))return {success:false,failureReason:"blocked",actualResult:{position:agent.position}};
+    agent.position=next;return {success:true,actualResult:{position:next,reached:step>=len,movementCost:waterCost}};
+  }
+  step(dt=0.25) {
+    if(!finite(dt)||dt<=0||dt>2)throw new RangeError("step dt must be in (0, 2]");
+    if(!this.running)return this.snapshot();
+    const scaled=dt*this.speed;this.time=Number((this.time+scaled).toFixed(6));this.tick++;
+    if(this.autoEvents&&this.time>=this.nextAutoEvent) {
+      const live=[...this.agents.values()].filter(a=>a.alive);
+      if(live.length){const a=live[this.random.integer(live.length)],angle=this.random.next()*Math.PI*2,radius=8+this.random.next()*12;
+        this.trigger("noise",{position:{x:clamp(a.position.x+Math.cos(angle)*radius,0,this.width),z:clamp(a.position.z+Math.sin(angle)*radius,0,this.height)},radius:18,sourceId:"ambient-event"});}
+      this.nextAutoEvent+=this.eventInterval;
+    }
+    const visible=this.observe();
+    for(const agent of this.agents.values()) {
+      if(!agent.alive)continue;
+      const candidates=this.candidates(agent,visible.get(agent.id)??[]);
+      const intent=this.runtime.decide(agent.id,{now:this.time,candidates});
+      if(!intent?.intentId)continue;
+      agent.lastIntentId=intent.intentId;agent.lastAction=intent.action;agent.goal=intent.goalId;
+      const result=this.moveAgent(agent,intent,scaled);
+      const outcome=this.runtime.recordOutcome(agent.id,intent.intentId,result,this.time);
+      if(!result.success)this.emit("movement-failed",{agentId:agent.id,action:intent.action,reason:result.failureReason});
+      this.emit("agent-decision",{agentId:agent.id,team:agent.team,intent,success:result.success,actualResult:result.actualResult,outcomeAccepted:outcome.accepted});
+    }
+    this.emit("simulation-tick",{tick:this.tick,agentCount:this.agents.size});
+    return this.snapshot();
+  }
+  advance(realSeconds,{maxSteps=1000,stepSeconds=.25}={}) {
+    if(!finite(realSeconds)||realSeconds<0||!Number.isInteger(maxSteps)||maxSteps<1)throw new RangeError("invalid advance request");
+    let remaining=realSeconds,steps=0;while(this.running&&remaining>0&&steps<maxSteps){const dt=Math.min(stepSeconds,remaining);this.step(dt);remaining-=dt;steps++;}
+    return {steps,remaining,snapshot:this.snapshot()};
+  }
+  getAgent(id) {
+    const a=this.agents.get(String(id));if(!a)return null;
+    const brain=this.runtime.getAgent(a.id);
+    return Object.freeze({...clone(a),perception:Object.freeze({sightRadius:a.sightRadius,knownEvidence:brain.memory.snapshot(this.time),beliefs:Object.freeze([...brain.beliefs.values()]),intent:brain.lastDecision??null})});
+  }
+  snapshot() {
+    return Object.freeze({time:this.time,tick:this.tick,running:this.running,speed:this.speed,world:Object.freeze({width:this.width,height:this.height,obstacles:clone(this.obstacles),objectives:clone(this.objectives)}),agents:Object.freeze([...this.agents.values()].map(a=>this.getAgent(a.id))),events:Object.freeze(this.events.slice(-120))});
+  }
+}
