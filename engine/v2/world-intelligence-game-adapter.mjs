@@ -25,6 +25,7 @@ export class WorldIntelligenceGameAdapter {
   beginFrame(bots=[],now=0) {
     if(!Number.isFinite(now)||now<this.lastFrameTime)throw new RangeError("game adapter time must be monotonic");
     this.lastFrameTime=now;this.syncBots(bots);
+    for(const [team,coordinator] of this.teamCoordinators)coordinator.electLeaders(bots.filter(bot=>bot.alive&&bot.team===team).map(bot=>({id:botAgentId(bot),team:bot.team,role:bot.role,alive:bot.alive})),now);
     const delivered=this.runtime.communication.deliver(now);
     for(const message of delivered) {
       const payload=message.payload,recipient=this.bots.get(message.recipientId);
