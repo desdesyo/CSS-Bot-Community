@@ -33,7 +33,7 @@ test("sandbox UI includes deterministic scenario presets and perception renderin
   assert.match(moduleScript, /a\.role/);
   assert.match(moduleScript, /a\.health\/a\.maxHealth/);
   assert.match(moduleScript, /a\.weapon/);
-  assert.match(moduleScript, /Гранаты HE \/ дым \/ flash/);
+  assert.match(moduleScript, /Гранаты HE \/ дым \/ flash \/ зажигательная/);
   assert.match(moduleScript, /a\.ordnance/);
   assert.match(moduleScript, /sim\.ordnance\.snapshot\(\)\.effects/);
   assert.match(moduleScript, /sim\.ordnance\.snapshot\(\)\.active/);
@@ -61,4 +61,11 @@ test("public sandbox exposes typed sound event controls and handlers",()=>{
   assert.match(html,/id="soundEvent"/);
   assert.match(moduleScript,/sim\.trigger\("sound-event"/);
   assert.match(moduleScript,/soundType:\$\("soundType"\)\.value/);
+});
+
+
+test("sandbox inspector and renderer expose incendiary inventory and hazards",()=>{
+  assert.match(moduleScript,/incendiary/);
+  assert.match(moduleScript,/rgba\(255,92,34,.28\)/);
+  assert.match(moduleScript,/ordnance\?\.incendiary/);
 });
