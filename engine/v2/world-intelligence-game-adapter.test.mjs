@@ -1,0 +1,58 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { WorldIntelligenceGameAdapter } from "./world-intelligence-game-adapter.mjs";
+
+const bot=(id,team,x,z,role="entry")=>({id,team,role,alive:true,root:{position:{x,z}},lastThreatPosition:null,lastThreatAt:0,lastThreatId:null});
+
+test("live adapter registers game bots and lets the shared brain choose among visible targets",()=>{
+  const adapter=new WorldIntelligenceGameAdapter({seed:42});
+  const bots=[bot(1,"ally",0,0),bot(2,"enemy",5,0),bot(3,"enemy",12,0)];
+  adapter.beginFrame(bots,0);
+  const visible=bots.slice(1).map(target=>({kind:"bot",bot:target,position:target.root.position}));
+  const decision=adapter.selectVisibleTarget(bots[0],visible,bots,0);
+  assert.equal(decision.target.bot.id,2);
+  assert.equal(decision.intent.goalId,"bot-2");
+  assert.equal(adapter.runtime.getAgent("bot-1").lastDecision.action,"engage");
+});
+
+test("visible reports reach same-team game bots after deterministic latency",()=>{
+  const adapter=new WorldIntelligenceGameAdapter({seed:7,reportLatency:.18,reportTtl:2});
+  const ally=bot(1,"ally",0,0),recipient=bot(2,"ally",0,8),enemy=bot(3,"enemy",6,0),enemyAlly=bot(4,"enemy",8,8);
+  const bots=[ally,recipient,enemy,enemyAlly];
+  adapter.beginFrame(bots,0);
+  adapter.selectVisibleTarget(ally,[{kind:"bot",bot:enemy,position:enemy.root.position}],bots,0);
+  assert.equal(adapter.beginFrame(bots,.1).delivered,0);
+  assert.equal(adapter.beginFrame(bots,.2).delivered,1);
+  assert.deepEqual(recipient.lastThreatPosition,{x:6,y:0,z:0});
+  assert.equal(recipient.lastThreatId,"bot-3");
+  assert.equal(enemyAlly.lastThreatPosition,null);
+  assert.deepEqual(adapter.runtime.getAgent("bot-2").belief("bot-3","ally-reported-enemy").position,{x:6,z:0});
+});
+
+test("game adapter never gives an agent hidden contacts it did not observe or receive",()=>{
+  const adapter=new WorldIntelligenceGameAdapter();
+  const ally=bot(1,"ally",0,0),visible=bot(2,"enemy",5,0),hidden=bot(3,"enemy",80,80),bots=[ally,visible,hidden];
+  adapter.beginFrame(bots,0);
+  adapter.selectVisibleTarget(ally,[{kind:"bot",bot:visible,position:visible.root.position}],bots,0);
+  const brain=adapter.runtime.getAgent("bot-1");
+  assert.ok(brain.belief("bot-2","enemy-visible"));
+  assert.equal(brain.belief("bot-3","enemy-visible"),null);
+});
+
+test("target selection is deterministic for the same seed and visible world",()=>{
+  const run=()=>{
+    const adapter=new WorldIntelligenceGameAdapter({seed:99});
+    const bots=[bot(1,"ally",0,0),bot(2,"enemy",7,1),bot(3,"enemy",7,-1)];
+    adapter.beginFrame(bots,0);
+    return adapter.selectVisibleTarget(bots[0],bots.slice(1).map(target=>({kind:"bot",bot:target,position:target.root.position})),bots,0).intent.goalId;
+  };
+  assert.equal(run(),run());
+});
+
+test("game adapter rejects backward simulation time and resets its brain roster",()=>{
+  const adapter=new WorldIntelligenceGameAdapter();
+  adapter.beginFrame([bot(1,"ally",0,0)],1);
+  assert.throws(()=>adapter.beginFrame([],0),/monotonic/);
+  adapter.reset();
+  assert.equal(adapter.runtime.getAgent("bot-1"),null);
+});
