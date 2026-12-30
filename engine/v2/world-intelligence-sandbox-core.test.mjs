@@ -610,7 +610,7 @@ test("CT must visually discover the device before receiving a defuser assignment
  const sim=new TacticalSandbox({seed:83,width:100,height:64,autoEvents:false,roundMode:"demolition",roundOptions:{plantDuration:.25,bombTimer:30},
   agents:[
    {id:"T-carrier",team:"T",position:{x:50,z:8},sightRadius:4,speed:0},
-   {id:"CT-visual",team:"CT",position:{x:50,z:8},sightRadius:6,speed:0}
+   {id:"CT-visual",team:"CT",position:{x:50,z:8},sightRadius:6,speed:0,ammo:0}
   ],objectives:[{id:"A",position:{x:50,z:8}},{id:"B",position:{x:50,z:56}}]});
  const site=sim.objectives.find(o=>o.id===sim.roundController.siteId),carrier=sim.agents.get("T-carrier");
  carrier.position={...site.position};sim.agents.get("CT-visual").position={...site.position};
