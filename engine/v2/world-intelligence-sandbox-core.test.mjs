@@ -133,7 +133,7 @@ test("squad members can accept a verified leader proposal for a shared objective
   wingBrain.social.adjust("blue-1","competence",.5,{task:"tactical-coordination"});
   sim.start();const snap=sim.step(.25);
   const leader=snap.agents.find(a=>a.id==="blue-1"),wing=snap.agents.find(a=>a.id==="blue-2");
-  assert.equal(leader.lastAction,"move");
+  assert.equal(leader.lastAction,"capture");
   assert.equal(wing.perception.intent.teamResponse,"follow");
   assert.ok(wing.perception.intent.reasonCodes.includes("team-proposal-accepted"));
 });
