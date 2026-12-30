@@ -2514,23 +2514,32 @@ async function boot() {
         testPlayerToxicWater:()=>{if(!POISON_RIVER_MODE||!state.started)throw new Error('Start the Poison River round before the player hazard test');const p=POISON_RIVER_STAGE1_MODE?getStage1WaterProbe():poisonRiverChannelToWorld(0,0),floor=activeMapWalkHeight(p.x,p.z),water=activeMapWaterAt(p.x,p.z,floor);if(!water)throw new Error('QA water position is not inside the toxic river: '+JSON.stringify({p,floor,water}));state.keys.clear();state.joy.x=0;state.joy.y=0;state.cameraMode=false;state.jumpVelocity=0;state.hp=100;state.playerDead=false;state.poisonExposureSeconds=0;state.spawnProtectedUntil=0;state.spectatorBotId=null;camera.position.set(p.x,floor+1.72,p.z);state.jumpGroundY=camera.position.y;$('health').textContent='HP 100';gameLogEvent('qa-player-toxic-water-entry',{x:p.x,z:p.z,footY:floor});return{position:p,footY:floor,water,expectedDamage:[12,16,20,24,28]};},
          restorePlayerAfterHazard:()=>{state.hp=100;state.playerDead=false;state.poisonExposureSeconds=0;state.spawnProtectedUntil=0;state.spectatorBotId=null;state.cameraMode=false;state.jumpVelocity=0;state.keys.clear();camera.position.set(playerSpawn.x,activeMapWalkHeight(playerSpawn.x,playerSpawn.z)+1.72,playerSpawn.z);state.jumpGroundY=camera.position.y;$('health').textContent='HP 100';return{hp:state.hp,dead:state.playerDead,position:{x:camera.position.x,z:camera.position.z}};},
         testWorldIntelligenceShadow:()=>{
-          const saved=state.bots.map(bot=>({bot,lastThreatPosition:bot.lastThreatPosition?{...bot.lastThreatPosition}:null,lastThreatAt:bot.lastThreatAt,lastThreatId:bot.lastThreatId,worldTacticalTask:bot.worldTacticalTask,worldTacticalTarget:bot.worldTacticalTarget?{...bot.worldTacticalTarget}:null}));
+          const liveBots=state.bots.filter(bot=>bot.alive);
+          const liveTeams=[...new Set(liveBots.map(bot=>bot.team))].map(value=>({value,members:liveBots.filter(bot=>bot.team===value)})).sort((a,b)=>b.members.length-a.members.length);
+          let qaBots=liveBots,team=liveTeams.find(item=>item.members.length>=3),enemy=team?liveBots.find(bot=>bot.team!==team.value):null,source="live-babylon-bots";
+          if(!team||!enemy){
+            const base=liveBots[0]||state.bots[0];if(!base)throw new Error('No bot available for shadow-coordination QA');
+            const p=base.root?.position||{x:0,z:0};
+            qaBots=[
+              {id:"qa-ally-1",team:"ally",role:"entry",alive:true,root:{position:{x:p.x,z:p.z}}},
+              {id:"qa-ally-2",team:"ally",role:"support",alive:true,root:{position:{x:p.x+2,z:p.z+2}}},
+              {id:"qa-ally-3",team:"ally",role:"anchor",alive:true,root:{position:{x:p.x+4,z:p.z+4}}},
+              {id:"qa-enemy-1",team:"enemy",role:"entry",alive:true,root:{position:{x:p.x+10,z:p.z}}}
+            ];
+            team={value:"ally",members:qaBots.filter(bot=>bot.team==="ally")};enemy=qaBots.find(bot=>bot.team==="enemy");source="synthetic-fallback";
+          }
+          const saved=qaBots.map(bot=>({bot,lastThreatPosition:bot.lastThreatPosition?{...bot.lastThreatPosition}:null,lastThreatAt:bot.lastThreatAt,lastThreatId:bot.lastThreatId,worldTacticalTask:bot.worldTacticalTask,worldTacticalTarget:bot.worldTacticalTarget?{...bot.worldTacticalTarget}:null}));
           const now=Math.max(performance.now()/1000,worldIntelligenceGameAdapter.lastFrameTime);
           let result=null;
           try{
-            worldIntelligenceGameAdapter.beginFrame(state.bots,now);
-            const teams=[...new Set(state.bots.filter(bot=>bot.alive).map(bot=>bot.team))];
-            const team=teams.map(value=>({value,members:state.bots.filter(bot=>bot.alive&&bot.team===value)})).sort((a,b)=>b.members.length-a.members.length)[0];
-            if(!team||team.members.length<3)throw new Error('Need at least three live bots on one team for shadow-coordination QA');
-            const enemy=state.bots.find(bot=>bot.alive&&bot.team!==team.value);
-            if(!enemy)throw new Error('No opposing live bot for shadow-coordination QA');
+            worldIntelligenceGameAdapter.beginFrame(qaBots,now);
             const assignments=[];
             for(const bot of team.members){
-              const selection=worldIntelligenceGameAdapter.selectVisibleTarget(bot,[{kind:'bot',bot:enemy,position:enemy.root.position}],state.bots,now);
+              const selection=worldIntelligenceGameAdapter.selectVisibleTarget(bot,[{kind:'bot',bot:enemy,position:enemy.root.position}],qaBots,now);
               if(selection?.teamAssignment){const p=bot.root.position,t=selection.teamAssignment.target,legacy=bot.navGoal;assignments.push({id:bot.id,task:selection.teamAssignment.task,target:t,position:{x:p.x,z:p.z},distanceToAssignedTarget:+Math.hypot(p.x-t.x,p.z-t.z).toFixed(2),legacyNavAlignment:legacy?+Math.hypot(legacy.x-t.x,legacy.z-t.z).toFixed(2):null});}
             }
             const coordinator=worldIntelligenceGameAdapter.teamCoordinators.get(team.value);
-            result={team:team.value,leaderId:coordinator?.getLeader(team.value)||null,assignments};
+            result={source,team:team.value,leaderId:coordinator?.getLeader(team.value)||null,assignments};
           }finally{
             for(const item of saved){item.bot.lastThreatPosition=item.lastThreatPosition;item.bot.lastThreatAt=item.lastThreatAt;item.bot.lastThreatId=item.lastThreatId;item.bot.worldTacticalTask=item.worldTacticalTask;item.bot.worldTacticalTarget=item.worldTacticalTarget;}
             worldIntelligenceGameAdapter.reset();
