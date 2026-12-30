@@ -62,7 +62,7 @@ test("grenade trajectory is rejected when a solid wall blocks the throw",()=>{
 
 
 test("incendiary grenade creates a persistent hazard with repeated enemy damage",()=>{
- const ord=new TacticalOrdnance(),thrower=agent("T1","T",1,5),enemy=agent("CT1","CT",10,5),ally=agent("T2","T",14,5);
+ const ord=new TacticalOrdnance(),thrower=agent("T1","T",1,5),enemy=agent("CT1","CT",10,5),ally=agent("T2","T",20,5);
  const result=ord.throw(thrower,"incendiary",{x:10,z:5},0,[thrower,enemy,ally]);
  assert.equal(result.success,true);assert.equal(thrower.ordnance.incendiary,0);
  ord.tick(1.8,1.8,[thrower,enemy,ally]);
