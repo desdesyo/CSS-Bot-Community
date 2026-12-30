@@ -96,7 +96,7 @@ export class WorldIntelligenceGameAdapter {
         reasonCodes:["low-health-cover-candidate","line-of-sight-blocked","role:"+role]});
     }
     const electedLeader=this.teamCoordinators.get(bot.team)?.getLeader(bot.team),commander=electedLeader?bots.find(ally=>botAgentId(ally)===electedLeader):bots.filter(ally=>ally.alive&&ally.team===bot.team&&ally.id!==bot.id&&this.runtime.getAgent(botAgentId(ally))?.lastDecision).sort((a,b)=>a.id-b.id)[0];
-    const leaderDecision=commander?this.runtime.getAgent(botAgentId(commander))?.lastDecision:null;
+    const leaderDecision=commander&&botAgentId(commander)!==observerId?this.runtime.getAgent(botAgentId(commander))?.lastDecision:null;
     const teamProposal=leaderDecision&&candidates.some(candidate=>candidate.action===leaderDecision.action&&candidate.goalId===leaderDecision.goalId)
       ?{senderId:botAgentId(commander),action:leaderDecision.action,goalId:leaderDecision.goalId,task:"tactical-action-selection"}:null;
     const intent=this.runtime.decide(observerId,{now,candidates,teamProposal});
