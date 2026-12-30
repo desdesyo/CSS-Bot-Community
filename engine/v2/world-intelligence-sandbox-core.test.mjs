@@ -637,7 +637,12 @@ test("assigned CT defuser keeps bomb priority over a flank when contact is visib
   assert.equal(sim.coordinator.get("CT-1")?.task,"defuser");
   assert.ok(reach?.urgent,"assigned defuser must have an urgent route to the known device");
   assert.equal(candidates.some(c=>c.action==="flank"),false,"defuser must not abandon the device to flank");
-  assert.equal(sim.runtime.decide("CT-1",{now:2,candidates}).action,"team-move");
+  const screen=sim.runtime.decide("CT-1",{now:2,candidates});
+  assert.equal(screen.action,"throw-grenade","defuser should screen a concentrated visible threat before crossing its firing lane");
+  assert.equal(screen.ordnanceType,"smoke");
+  assert.equal(sim.resolveIntent(defuser,screen,.25).success,true);
+  const afterScreen=sim.candidates(defuser,sim.observe().get(defuser.id));
+  assert.equal(sim.runtime.decide("CT-1",{now:3,candidates:afterScreen}).action,"team-move","after screening the lane, defuser should resume the device route");
 });
 
 test("typed footsteps, gunshot and objective sounds create distinct bounded evidence without source identity",()=>{
