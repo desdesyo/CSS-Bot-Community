@@ -1,9 +1,10 @@
 /** Claude Stage 1 prototype adapter for the existing SOLO Babylon.js game scene. */
-import * as L from './poison-river-layout.mjs?v=stage1-mountain-r4';
-import { buildTerrain, buildRiver, buildSourceStream, buildOvercastSky } from './poison-river-stage1.mjs?v=stage1-mountain-r4';
-import { buildCrossings } from './poison-river-crossings.mjs?v=stage1-mountain-r4';
+import * as L from './poison-river-layout.mjs?v=stage1-mountain-r5';
+import { buildTerrain, buildRiver, buildSourceStream, buildOvercastSky } from './poison-river-stage1.mjs?v=stage1-mountain-r5';
+import { buildCrossings } from './poison-river-crossings.mjs?v=stage1-mountain-r5';
 import { buildTactics } from './poison-river-tactics-view.mjs';
 import { applyNaturalGround } from './poison-river-ground.mjs';
+import { buildBackdrop } from './poison-river-backdrop.mjs';
 import { buildBuildings } from './poison-river-buildings-view.mjs';
 import { buildStage1Forest } from './poison-river-stage1-forest.mjs';
 import { buildStage1StoryProps } from './poison-river-stage1-story-props.mjs';
@@ -31,6 +32,7 @@ export function buildPoisonRiverStage1Map(B,scene,mobile=false){
  const terrain=buildTerrain(B,scene,{step:mobile?1.15:.75,margin:12}),water=buildRiver(B,scene),sourceStream=buildSourceStream(B,scene);
  buildCrossings(B,scene);buildTactics(B,scene,{overlay:false});
  buildBuildings(B,scene,{A:L.ELEVATIONS.A,B:L.ELEVATIONS.B});
+ buildBackdrop(B,scene);
  applyNaturalGround(B,scene,terrain,mobile);
  const forest=buildStage1Forest(B,scene,mobile);
  const storyProps=buildStage1StoryProps(B,scene,mobile);
