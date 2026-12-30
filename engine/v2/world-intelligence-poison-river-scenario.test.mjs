@@ -122,3 +122,20 @@ test("visible enemy outside weapon range causes an advance instead of passive si
   assert.ok(advance.scores.threat>=(hold?.scores.threat??0));
   assert.ok(advance.scores.route>=(hold?.scores.route??0));
 });
+
+
+test("removing a defuser cancels the interaction instead of allowing a dead agent to finish",()=>{
+  const config=createPoisonRiverScenario(111),sim=new TacticalSandbox({...config,autoEvents:false});
+  const site=sim.objectives.find(o=>o.id===sim.roundController.siteId);
+  const carrier=sim.agents.get(sim.roundController.carrierId),defender=sim.agents.get("CT-01");
+  carrier.position={...site.position};defender.position={...site.position};
+  assert.equal(sim.roundController.startPlant(carrier,site,0).success,true);
+  sim.roundController.tick(3.2,3.2);
+  assert.equal(sim.roundController.phase,"planted");
+  assert.equal(sim.roundController.startDefuse(defender,site.position,3.2).success,true);
+  assert.equal(sim.roundController.phase,"defusing");
+  sim.trigger("remove-agent",{agentId:defender.id});
+  assert.equal(sim.roundController.phase,"planted");
+  assert.equal(sim.roundController.defuserId,null);
+  assert.equal(sim.roundController.defuseProgress,0);
+});
