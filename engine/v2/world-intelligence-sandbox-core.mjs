@@ -533,7 +533,7 @@ export class TacticalSandbox {
           scores:{objective:.25,threat:.92,information:.95,survival:.85,route:1,role:profile.role,coordination:.9,commitment:.9},
           reasonCodes:["enemy-contact","weapon-out-of-range","seek-flanking-angle","use-known-contact-position",...(currentlyProtected?["reposition-from-cover","avoid-cover-camping"]:[])]});
       }
-      if(defuserDuty&&nearest.visible&&enemyCluster>=2&&nearestDistance>18&&nearestDistance<=22&&(agent.ordnance?.smoke??0)>0) {
+      if(defuserDuty&&nearest.visible&&enemyCluster>=2&&nearestDistance<=22&&(agent.ordnance?.smoke??0)>0) {
         const target={x:(agent.position.x+nearest.position.x)/2,z:(agent.position.z+nearest.position.z)/2};
         candidates.push({id:"defuser-smoke-screen:"+nearest.enemy.id,action:"throw-grenade",ordnanceType:"smoke",goalId:nearest.enemy.id,target,urgent:true,
           scores:{objective:.95,threat:.85,survival:1,information:.3,role:profile.role,resources:.9,route:.8,coordination:1,commitment:1},
