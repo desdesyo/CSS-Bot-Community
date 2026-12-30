@@ -97,24 +97,22 @@ export class WorldIntelligenceGameAdapter {
     }
   }
   cognitiveContext(bot,bots,now,visibleThreatIds=[],{coverPlan=null,combatPlan=null,chosen=null}={}) {
-    const selfPosition=bot.root?.position??bot.position??{x:0,z:0},activeWeapon=String(bot.activeWeapon??bot.weaponType??"rifle");
+    const selfPosition=bot.root?.position??bot.position??{x:0,z:0},activeWeapon=String(bot.activeWeapon??bot.weaponType??"rifle"),perceptionRadius=Number.isFinite(bot.communicationRange)?bot.communicationRange:Number.isFinite(bot.sightRadius)?bot.sightRadius:24;
     const weaponRange=Number.isFinite(bot.weaponRange)?bot.weaponRange:Number.isFinite(bot.currentWeapon?.range)?bot.currentWeapon.range:activeWeapon==="knife"?3.2:activeWeapon==="pistol"?22:36;
     const goals=[];
     if(chosen?.kind==="suppression")goals.push({id:String(chosen.threatId??"reported-threat"),kind:"threat-response",position:{x:chosen.position.x,z:chosen.position.z},action:"suppress",moveAction:"suppress",interactionRange:9999,priority:.96,urgent:true});
     else if(combatPlan?.goal&&["approach","reposition"].includes(combatPlan.mode))goals.push({id:"combat-position:"+String(chosen?targetId(chosen):"contact"),kind:"combat-position",position:{x:combatPlan.goal.x,z:combatPlan.goal.z},moveAction:combatPlan.mode,priority:combatPlan.mode==="approach" ? .94 : .88});
     const safePositions=coverPlan?[{id:String(coverPlan.id??"cover"),position:{x:coverPlan.x,z:coverPlan.z},action:"take-cover",urgent:true}]:[];
     return {self:{position:{x:selfPosition.x,z:selfPosition.z},health:bot.health,maxHealth:bot.maxHealth,ammo:bot.ammo,suppression:bot.suppression},
-      allies:bots.filter(ally=>ally.alive&&ally.team===bot.team&&ally.id!==bot.id).map(ally=>{const p=ally.root?.position??ally.position??{x:0,z:0};return{id:botAgentId(ally),position:{x:p.x,z:p.z},goalId:ally.goal??null,role:ally.role??null};}),
+      allies:bots.filter(ally=>{const p=ally.root?.position??ally.position??{x:0,z:0};return ally.alive&&ally.team===bot.team&&ally.id!==bot.id&&Math.hypot(selfPosition.x-p.x,selfPosition.z-p.z)<=perceptionRadius;}).map(ally=>{const p=ally.root?.position??ally.position??{x:0,z:0};return{id:botAgentId(ally),position:{x:p.x,z:p.z},role:ally.role??null};}),
       visibleThreatIds,affordances:{goals,safePositions,weapon:{canEngage:true,range:weaponRange,approachAction:"approach",magazine:bot.magazine,canReload:Number.isFinite(bot.ammo)&&Number.isFinite(bot.magazine)&&bot.ammo<bot.magazine},
         learningContext:{role:String(bot.role??"general"),mode:"live",task:"autonomous-combat"}}};
   }
   selectTacticalAction(bot,{chosen,chosenDistance,combatPlan,coverPlan=null,bots=[],now}) {
     if(!chosen||!Number.isFinite(chosenDistance)||!Number.isFinite(now))return null;
     const observerId=botAgentId(bot),visibleThreatIds=this.runtime.getAgent(observerId).memory.recent(now,{kind:"visual-contact",minConfidence:.5}).map(e=>e.subjectId);
-    const electedLeader=this.teamCoordinators.get(bot.team)?.getLeader(bot.team),commander=electedLeader?bots.find(ally=>botAgentId(ally)===electedLeader):bots.filter(ally=>ally.alive&&ally.team===bot.team&&ally.id!==bot.id&&this.runtime.getAgent(botAgentId(ally))?.lastDecision).sort((a,b)=>a.id-b.id)[0];
-    const leaderDecision=commander&&botAgentId(commander)!==observerId?this.runtime.getAgent(botAgentId(commander))?.lastDecision:null;
     const cognitiveContext=this.cognitiveContext(bot,bots,now,visibleThreatIds,{coverPlan,combatPlan,chosen});
-    const intent=this.runtime.decide(observerId,{now,candidates:[],teamProposal:leaderDecision?{senderId:botAgentId(commander),action:leaderDecision.action,goalId:leaderDecision.goalId,task:"tactical-coordination"}:null,cognitiveContext});
+    const intent=this.runtime.decide(observerId,{now,candidates:[],cognitiveContext});
     if(intent?.intentId){
       if(this.pendingOutcomes.has(observerId))this.runtime.discardIntent(observerId,intent.intentId);
       else{
@@ -132,11 +130,8 @@ export class WorldIntelligenceGameAdapter {
     const observerId=botAgentId(bot);
     this.observeVisibleContacts(bot,visibleTargets,bots,now);
     const candidates=[];
-    const electedLeader=this.teamCoordinators.get(bot.team)?.getLeader(bot.team),commander=electedLeader?bots.find(ally=>botAgentId(ally)===electedLeader):bots.filter(ally=>ally.alive&&ally.team===bot.team&&ally.id!==bot.id&&this.runtime.getAgent(botAgentId(ally))?.lastDecision).sort((a,b)=>a.id-b.id)[0];
-    const leaderDecision=commander?this.runtime.getAgent(botAgentId(commander))?.lastDecision:null;
-    const teamProposal=leaderDecision?{senderId:botAgentId(commander),action:leaderDecision.action,goalId:leaderDecision.goalId,task:"visible-target-selection"}:null;
     const cognitiveContext=this.cognitiveContext(bot,bots,now,visibleTargets.map(targetId));
-    const intent=this.runtime.decide(observerId,{now,candidates:[],teamProposal,cognitiveContext});
+    const intent=this.runtime.decide(observerId,{now,candidates:[],cognitiveContext});
     this.runtime.discardIntent(observerId,intent.intentId);
     const selected=visibleTargets.find(target=>targetId(target)===intent.goalId)??null;
     let teamAssignment=null;
