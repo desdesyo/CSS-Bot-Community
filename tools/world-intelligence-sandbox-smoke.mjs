@@ -42,6 +42,8 @@ try{
  const crossfire=await page.evaluate(()=>({agents:window.__SOLO_TACTICAL_SANDBOX__.snapshot().agents.length,cover:window.__SOLO_TACTICAL_SANDBOX__.obstacles.some(o=>o.kind==="cover")}));
  const coverDecision=await page.evaluate(()=>{const sim=window.__SOLO_TACTICAL_SANDBOX__,ally=sim.agents.get("CT-01"),enemy=sim.agents.get("T-01");ally.position={x:20,z:3};enemy.position={x:37,z:3};sim.observe();sim.addObstacle({id:"qa-cover",kind:"cover",x:28,z:0,width:2,depth:6});const visible=sim.observe(),choice=sim.candidates(ally,visible.get(ally.id)).find(c=>c.action==="take-cover");return{role:ally.role,found:Boolean(choice),reasonCodes:choice?.reasonCodes||[]};});
  if(!coverDecision.found)throw new Error("Agent did not choose evidence-backed cover: "+JSON.stringify(coverDecision));
+ const combat=await page.evaluate(()=>{const sim=window.__SOLO_TACTICAL_SANDBOX__,ally=sim.agents.get("CT-01"),enemy=sim.agents.get("T-01");sim.obstacles.find(o=>o.id==="qa-cover").active=false;ally.position={x:20,z:3};enemy.position={x:37,z:3};ally.ammo=30;enemy.health=enemy.maxHealth;sim.observe();sim.start();sim.step(.25);sim.pause();return{fired:sim.events.some(e=>e.type==="weapon-fired"),shots:sim.events.filter(e=>e.type==="weapon-fired").length,allyAmmo:ally.ammo,enemyHealth:enemy.health,hit:sim.events.some(e=>e.type==="weapon-hit")};});
+ if(!combat.fired||combat.shots<1||combat.allyAmmo>=30)throw new Error("Visible agents did not fire in the combat simulation: "+JSON.stringify(combat));
  await page.locator("#scenario").selectOption("warehouse");
  const warehouse=await page.evaluate(()=>({agents:window.__SOLO_TACTICAL_SANDBOX__.snapshot().agents.length,buildings:window.__SOLO_TACTICAL_SANDBOX__.obstacles.filter(o=>o.kind==="building").length}));
  if(crossfire.agents!==6||!crossfire.cover||warehouse.agents!==6||warehouse.buildings<2)throw new Error("Scenario switching did not rebuild the expected world: "+JSON.stringify({crossfire,warehouse}));
@@ -50,7 +52,7 @@ try{
  if(mobile.width<320||mobile.height<320||mobile.bodyWidth>mobile.viewport+2)throw new Error("Mobile sandbox layout overflow: "+JSON.stringify(mobile));
  if(errors.length)throw new Error("Sandbox browser errors: "+errors.join(" | "));
  await page.screenshot({path:out+"/intelligence-sandbox-mobile.png",fullPage:true});
- const report={ok:true,url,initial,navigation,coverDecision,moved,spawned,gateOpen,gateClosed,blocked,unblocked,crossfire,warehouse,mobile,browserErrors:errors};
+ const report={ok:true,url,initial,navigation,coverDecision,combat,moved,spawned,gateOpen,gateClosed,blocked,unblocked,crossfire,warehouse,mobile,browserErrors:errors};
  await writeFile(out+"/intelligence-sandbox-report.json",JSON.stringify(report,null,2)+"\n");
  console.log("SOLO tactical intelligence sandbox browser acceptance passed: "+JSON.stringify(report));
 }catch(error){
