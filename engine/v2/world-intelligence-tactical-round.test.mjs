@@ -140,3 +140,19 @@ test("team commander is elected by role and automatically succeeds after death",
  assert.notEqual(c.getLeader("T"),c.getLeader("CT"));
  assert.ok(c.snapshot().history.some(event=>event.type==="commander-elected"&&event.leaderId==="T-3"));
 });
+
+
+test("round ends when a team has no surviving agents and its count key is absent",()=>{
+  const bomb=new BombRoundController({attackingTeam:"T",defendingTeam:"CT"});
+  bomb.begin({siteId:"A",carrierId:"T-1",now:0});
+  const result=bomb.tick(.25,.25,{aliveByTeam:{CT:3}});
+  assert.equal(result.phase,"eliminated");
+  assert.equal(result.winner,"CT");
+  assert.equal(result.reason,"attackers-eliminated");
+  const reverse=new BombRoundController({attackingTeam:"T",defendingTeam:"CT"});
+  reverse.begin({siteId:"B",carrierId:"T-1",now:0});
+  const opposite=reverse.tick(.25,.25,{aliveByTeam:{T:2}});
+  assert.equal(opposite.phase,"eliminated");
+  assert.equal(opposite.winner,"T");
+  assert.equal(opposite.reason,"defenders-eliminated");
+});
