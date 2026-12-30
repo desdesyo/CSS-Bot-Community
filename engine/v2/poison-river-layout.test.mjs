@@ -104,7 +104,8 @@ test('на краю выемки (2,64 м) подложка опущена, чт
 test('профиль по листу 04.12: гора справа, ровный MID, ущелье слева',()=>{
   const bx=L.planToWorld(L.CROSSINGS.bridge.u,1000).x,mx=L.planToWorld(L.CROSSINGS.cubes.u,1000).x,tx=L.planToWorld(L.CROSSINGS.tunnel.u,1000).x;
   assert.ok([-6,0,6,12].some(z=>L.terrainHeight(tx+8,z)>10),'гора у тоннеля');
-  let last=Infinity;for(let x=70;x>=mx;x-=2){assert.ok(L.mountainCrest(x)<=last+1e-9);last=L.mountainCrest(x);}
+  let last=-Infinity;for(let x=mx;x<=tx;x+=2){assert.ok(L.mountainCrest(x)>=last-1e-9,'гребень поднимается к тоннелю');last=L.mountainCrest(x);}
+  last=Infinity;for(let x=tx;x<=70;x+=2){assert.ok(L.mountainCrest(x)<=last+1e-9,'гребень плавно снижается за тоннелем');last=L.mountainCrest(x);}
   for(const z of [-9,-6,6,9])assert.ok(Math.abs(L.terrainHeight(mx,z))<.4,'MID ровный');
   assert.ok(L.bedHeight(bx)<-10&&L.bedHeight(mx)>-3,'слева глубокое ущелье');
   assert.ok(L.terrainHeight(-70,0)<-10,'ущелье доходит до края');
