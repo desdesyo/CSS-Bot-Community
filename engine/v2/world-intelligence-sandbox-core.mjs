@@ -511,6 +511,7 @@ export class TacticalSandbox {
         }
       }
     }
+    for(const candidate of candidates){const codes=candidate.reasonCodes??[],assignment=codes.find(code=>code.startsWith("team-assignment:")),task=assignment?assignment.slice("team-assignment:".length):codes.some(code=>code.includes("retake"))?"retake":codes.some(code=>code.includes("defuse")||code.includes("bomb"))?"bomb-response":codes.some(code=>code.includes("capture")||code.includes("objective"))?"objective":codes.some(code=>code.includes("cover"))?"cover":codes.some(code=>code.includes("contact")||code.includes("enemy"))?"combat":"general";candidate.learningContext={role:agent.role,mode:this.roundMode,task};}
     return candidates;
   }
   updateObjectives(dt) {
@@ -572,8 +573,8 @@ export class TacticalSandbox {
     if(!result.success)return -0.35;
     const actual=result.actualResult??{};
     if(intent.action==="engage"&&actual.fired)return actual.hit?0.75:-0.12;
-    if(intent.action==="plant"||intent.action==="defuse")return 0.35;
-    if(intent.action==="throw-grenade")return 0.06;
+    if(intent.action==="plant"||intent.action==="defuse")return null;
+    if(intent.action==="throw-grenade")return null;
     const target=intent.target&&finite(intent.target.x)&&finite(intent.target.z)?intent.target:agent.teamTarget;
     if(target&&["team-move","move","investigate","patrol","take-cover","capture"].includes(intent.action)){
       const before=distance(beforePosition,target),after=distance(agent.position,target);
