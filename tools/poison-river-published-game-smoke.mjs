@@ -23,7 +23,7 @@ try{
   const stream=state.mapStats.sourceStream;
   if(!(stream?.source?.y>35&&stream?.outlet?.y>stream?.riverJoin?.y+20&&stream?.drop>12))throw new Error('Published game is missing the mountain source stream/waterfall: '+JSON.stringify(stream));
   const forest=state.mapStats.forest;
-  if(!forest?.instanced||forest.treeCount!==280||forest.shrubCount!==90||forest.style!=='layered-conifer-boughs')throw new Error('Published game is missing the active Stage 1 forest: '+JSON.stringify(forest));
+  if(!forest?.instanced||forest.treeCount!==460||forest.shrubCount!==160||forest.style!=='dense-layered-spruce')throw new Error('Published game is missing the active Stage 1 forest: '+JSON.stringify(forest));
   await page.locator('#start').click({timeout:30000});
   await page.waitForFunction(()=>window.__SOLO_RUNTIME_AUDIT__?.()?.gameplay?.started===true,null,{timeout:30000});
   const view=await page.evaluate(()=>{
