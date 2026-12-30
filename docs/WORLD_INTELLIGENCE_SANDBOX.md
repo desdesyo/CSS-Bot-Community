@@ -53,7 +53,7 @@ sandbox.pause();
 
 ## Current sandbox limits
 
-The browser page is interactive, but the world remains an abstract 2D simulation. It uses deterministic grid-based A* routing around rectangular obstacles, not Babylon physics or production navigation meshes. Tactical candidate generation is intentionally small (objective, investigate, patrol, hold). Team reports now propagate observed contacts with a simulated delay and never cross team boundaries; agents can accept verified same-team intent proposals through the existing brain runtime. This is coordination scaffolding, not yet full squad tactics: role-specific planning, cover evaluation, combat/weapon simulation, scenario authoring and timeline scrubbing remain future slices. Those are follow-up slices built on this kernel, not claims about current functionality.
+The browser page is interactive, but the world remains an abstract 2D simulation. It uses deterministic grid-based A* routing around rectangular obstacles (2.5 world-unit cells by default, with a 0.45-unit clearance margin), not Babylon physics or production navigation meshes. Tactical candidate generation is intentionally small (objective, investigate, patrol, hold). Team reports now propagate observed contacts with a simulated delay and never cross team boundaries; agents can accept verified same-team intent proposals through the existing brain runtime. This is coordination scaffolding, not yet full squad tactics: role-specific planning, cover evaluation, combat/weapon simulation, scenario authoring and timeline scrubbing remain future slices. Those are follow-up slices built on this kernel, not claims about current functionality.
 
 ## Verification
 
