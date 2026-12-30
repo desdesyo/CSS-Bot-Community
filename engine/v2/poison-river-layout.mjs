@@ -109,7 +109,7 @@ export function mountainHeight(x,z){
 }
 const SOURCE_STREAM_START_X=tunnelX()-3.8;
 const SOURCE_STREAM_END_X=RIVER.endX+.35;
-const SOURCE_STREAM_START_Z=3+5*Math.sin(SOURCE_STREAM_START_X/17)+4;
+const SOURCE_STREAM_START_Z=3+5*Math.sin(SOURCE_STREAM_START_X/17);
 const SOURCE_STREAM_END_Z=riverCentreZ(SOURCE_STREAM_END_X);
 export const SOURCE_STREAM=Object.freeze({
   width:2.3,channelHalfWidth:2.55,channelDepth:.52,waterfallWidth:3.8,
@@ -120,7 +120,7 @@ export const SOURCE_STREAM=Object.freeze({
 export function sourceStreamPointAt(t){
   const q=clamp(Number(t)||0,0,1);
   return {x:lerp(SOURCE_STREAM.startX,SOURCE_STREAM.endX,q),
-    z:lerp(SOURCE_STREAM.startZ,SOURCE_STREAM.endZ,q)+1.8*Math.sin(2*Math.PI*q)};
+    z:lerp(SOURCE_STREAM.startZ,SOURCE_STREAM.endZ,q)+0.3*Math.sin(2*Math.PI*q)};
 }
 export function sourceStreamProjection(x,z){
   let best={distance:Infinity,t:0,x:SOURCE_STREAM.startX,z:SOURCE_STREAM.startZ};
