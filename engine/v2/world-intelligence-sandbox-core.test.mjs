@@ -218,6 +218,70 @@ test("role profiles change risk priorities and cover is a feasible tactical acti
   assert.equal(sim.moveAgent(anchor,cover,.25).success,true);
 });
 
+test("agents stop selecting cover after reaching an occluded position",()=>{
+  const sim=fixture({agents:[
+    {id:"blue-1",team:"blue",role:"anchor",position:{x:10,z:10},sightRadius:30,speed:4},
+    {id:"red-1",team:"red",position:{x:25,z:10},sightRadius:30,speed:3}
+  ]});
+  sim.observe();
+  sim.addObstacle({id:"sandbag",kind:"cover",x:16,z:15,width:2,depth:10});
+  let visible=sim.observe(),agent=sim.agents.get("blue-1");
+  const cover=sim.candidates(agent,visible.get(agent.id)).find(c=>c.action==="take-cover");
+  assert.ok(cover,"an exposed agent should initially seek cover");
+  assert.equal(sim.moveAgent(agent,cover,1).success,true);
+  for(let i=0;i<5&&distanceForTest(agent.position,cover.target)>.1;i++)
+    assert.equal(sim.moveAgent(agent,cover,1).success,true);
+  assert.ok(distanceForTest(agent.position,cover.target)<.1,"agent should reach the selected protected position");
+  visible=sim.observe();
+  assert.equal(sim.candidates(agent,visible.get(agent.id)).some(c=>c.action==="take-cover"),false,
+    "already-occluded agents must not receive another cover objective");
+});
+
+test("danger assessment can select a retreat when an agent is critically wounded",()=>{
+  const sim=fixture({agents:[
+    {id:"blue-1",team:"blue",role:"anchor",position:{x:20,z:10},health:20,maxHealth:100,sightRadius:30,speed:4},
+    {id:"red-1",team:"red",position:{x:30,z:10},sightRadius:30,speed:3}
+  ]});
+  const visible=sim.observe(),agent=sim.agents.get("blue-1");
+  const candidates=sim.candidates(agent,visible.get(agent.id));
+  const retreat=candidates.find(c=>c.action==="retreat");
+  assert.ok(retreat,"critical health under known enemy contact should create a retreat option");
+  assert.equal(retreat.urgent,true);
+  assert.ok(Math.hypot(retreat.target.x-agent.position.x,retreat.target.z-agent.position.z)>5);
+  const decision=sim.runtime.decide(agent.id,{now:1,candidates});
+  assert.equal(decision.action,"retreat","critical survival pressure should override a routine engagement");
+  const before={...agent.position};
+  assert.equal(sim.moveAgent(agent,decision,.25).success,true);
+  assert.ok(distanceForTest(before,agent.position)>0);
+});
+
+test("visible out-of-range contact creates a reachable flank option",()=>{
+  const sim=fixture({agents:[
+    {id:"blue-1",team:"blue",role:"entry",weapon:"shotgun",position:{x:10,z:10},sightRadius:30,speed:4},
+    {id:"red-1",team:"red",position:{x:30,z:10},sightRadius:30,speed:3}
+  ]});
+  const visible=sim.observe(),agent=sim.agents.get("blue-1");
+  const candidates=sim.candidates(agent,visible.get(agent.id));
+  const flank=candidates.find(c=>c.action==="flank");
+  assert.ok(flank,"a visible target outside weapon range should create a flank maneuver");
+  assert.ok(flank.reasonCodes.includes("seek-flanking-angle"));
+  assert.equal(sim.moveAgent(agent,flank,.25).success,true);
+});
+
+test("unseen nearby enemies do not inflate threat clusters or trigger cluster grenades",()=>{
+  const sim=fixture({agents:[
+    {id:"blue-1",team:"blue",position:{x:10,z:10},sightRadius:30,speed:4},
+    {id:"red-visible",team:"red",position:{x:20,z:10},sightRadius:30,speed:3},
+    {id:"red-hidden",team:"red",position:{x:22,z:16},sightRadius:30,speed:3}
+  ],obstacles:[{id:"occluder",kind:"wall",x:15,z:12,width:2,depth:4}]});
+  const visible=sim.observe();
+  assert.ok(visible.get("blue-1").includes("red-visible"));
+  assert.equal(visible.get("blue-1").includes("red-hidden"),false);
+  const candidates=sim.candidates(sim.agents.get("blue-1"),visible.get("blue-1"));
+  assert.equal(candidates.some(c=>c.action==="throw-grenade"),false,
+    "a hidden live enemy must not affect the agent's cluster assessment");
+});
+
 test("unsupported tactical roles are rejected",()=>{
   assert.throws(()=>fixture({agents:[{id:"x",team:"blue",position:{x:1,z:1},role:"commander"}]}),/unsupported agent role/);
 });
