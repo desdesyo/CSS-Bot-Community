@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { WorldIntelligenceGameAdapter } from "./world-intelligence-game-adapter.mjs";
+import { selectSquadSuppressionTarget } from "./bot-suppression.mjs";
 
 const bot=(id,team,x,z,role="entry")=>({id,team,role,alive:true,root:{position:{x,z}},lastThreatPosition:null,lastThreatAt:0,lastThreatId:null});
 
@@ -80,4 +81,16 @@ test("shared brain chooses feasible approach, cover and suppression actions for 
   assert.equal(cover.action,"take-cover");
   const suppress=adapter.selectTacticalAction(ally,{chosen:{kind:"suppression",threatId:"bot-2",position:{x:15,z:0}},chosenDistance:15,combatPlan:null,bots,now:0});
   assert.equal(suppress.action,"suppress");
+});
+
+
+test("live visual contact becomes a short-lived last-known target for squad suppression",()=>{
+  const adapter=new WorldIntelligenceGameAdapter({seed:17});
+  const ally=bot(1,"ally",0,0),enemy=bot(2,"enemy",6,0),bots=[ally,enemy];
+  adapter.beginFrame(bots,0);
+  adapter.selectVisibleTarget(ally,[{kind:"bot",bot:enemy,position:enemy.root.position}],bots,0);
+  const report=selectSquadSuppressionTarget({bot:{id:1,team:"ally",position:{x:0,z:0}},teammates:[ally],now:100,maxAge:2400,maxDistance:24});
+  assert.equal(report.threatId,"bot-2");
+  assert.deepEqual(report.position,{x:6,y:0,z:0});
+  assert.equal(selectSquadSuppressionTarget({bot:{id:1,team:"ally",position:{x:0,z:0}},teammates:[ally],now:3000,maxAge:2400,maxDistance:24}),null);
 });
