@@ -56,14 +56,16 @@ export class WorldIntelligenceGameAdapter {
       const progress=pending.startGoalDistance!=null&&goalDistanceNow!=null?pending.startGoalDistance-goalDistanceNow:pending.startDistance!=null&&distanceNow!=null?pending.startDistance-distanceNow:0;
       const damageDealt=target&&Number.isFinite(pending.targetHealth)&&Number.isFinite(target.health)?Math.max(0,pending.targetHealth-target.health):target&&!target.alive?100:0;
       const damageTaken=Number.isFinite(pending.startHealth)&&Number.isFinite(bot.health)?Math.max(0,pending.startHealth-bot.health):0;
-      const ammoSpent=Number.isFinite(pending.startAmmo)&&Number.isFinite(bot.ammo)?Math.max(0,pending.startAmmo-bot.ammo):0;
+      const ammoSpent=Number.isFinite(pending.startAmmo)&&Number.isFinite(bot.ammo)?Math.max(0,pending.startAmmo-bot.ammo):0,ammoGained=Number.isFinite(pending.startAmmo)&&Number.isFinite(bot.ammo)?Math.max(0,bot.ammo-pending.startAmmo):0;
       let reward=null,reason="no-measurable-effect";
       if(damageDealt>0){reward=clamp(.45+damageDealt/100,0,1);reason="measured-damage-dealt";}
-      else if(progress>1){reward=clamp(.2+progress/12,0,.65);reason="measured-goal-progress";}
-      else if(pending.action==="take-cover"&&damageTaken===0){reward=.2;reason="cover-held-without-damage";}
-      else if(damageTaken>0){reward=-.65;reason="damage-taken-without-progress";}
+      else if(damageTaken>0&&progress<1){reward=-.65;reason="damage-taken-without-progress";}
+      else if(pending.action==="reload"&&ammoGained>0){reward=.3;reason="measured-ammunition-recovery";}
+      else if(progress>1){reward=clamp(.2+progress/12-damageTaken/100,0,.65);reason="measured-goal-progress";}
+      else if(pending.action==="take-cover"&&progress>.5&&damageTaken===0){reward=.2;reason="cover-reached-without-damage";}
       else if(pending.action==="engage"&&ammoSpent>0){reward=-.18;reason="ammunition-spent-without-hit";}
       else if(elapsed>=1.2&&progress<.5){reward=-.2;reason="no-progress-after-action-window";}
+      if(reward==null&&elapsed<1.2)continue;
       this.runtime.recordOutcome(agentId,pending.intentId,{success:reward==null||reward>=0,failureReason:reward!=null&&reward<0?reason:undefined,
         ...(reward==null?{}:{learningReward:reward,learningSource:"measured-live-game-outcome"}),
         actualResult:{elapsed,progress:+progress.toFixed(3),damageDealt,damageTaken,ammoSpent,reason}},now);
