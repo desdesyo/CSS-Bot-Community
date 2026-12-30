@@ -167,10 +167,7 @@ test("pathfinder routes around solid obstacles instead of leaving agents permane
 });
 
 test("pathfinder reports unreachable destinations and rejects invalid settings",()=>{
-  const sim=fixture({obstacles:[
-    {id:"north",kind:"wall",x:20,z:0,width:4,depth:30},
-    {id:"south",kind:"wall",x:20,z:32,width:4,depth:38}
-  ]});
+  const sim=fixture({obstacles:[{id:"divider",kind:"wall",x:20,z:0,width:4,depth:70}]});
   assert.deepEqual(sim.findPath({x:10,z:10},{x:30,z:10}),[]);
   assert.throws(()=>sim.findPath({x:1,z:1},{x:2,z:2},{cellSize:0}),/pathfinding/);
   assert.deepEqual(sim.findPath({x:-1,z:1},{x:2,z:2}),[]);
