@@ -1027,13 +1027,14 @@ test("agents carry tactical lessons across consecutive completed rounds and chan
   const brain=sim.runtime.getAgent("T-learner"),agent=sim.agents.get("T-learner");
   const intent=brain.decide({now:.01,candidates:[
    {action:"team-move",goalId:"blocked-lane-"+round,learningContext:context,scores:{objective:.8,route:.8}},
-   {action:"hold",goalId:"safe-hold-"+round,learningContext:{...context,task:"wait"},scores:{objective:.7,survival:.6}}
+   {action:"hold",goalId:"safe-hold-"+round,learningContext:{...context,task:"wait"},scores:{objective:.75,survival:.4}}
   ]});
   assert.equal(intent.action,"team-move","the first isolated failure should not erase a useful action");
   const outcome={success:false,failureReason:"repeated-no-route",actualResult:{position:agent.position}};
-  brain.recordOutcome(intent.intentId,{...outcome,learningReward:-.35,learningSource:"verified-navigation-failure"},.02);
+  brain.recordOutcome(intent.intentId,outcome,.02);
   sim.recordRoundExperience(agent,intent,outcome,-.35);
-  sim.roundController.tick=()=>({phase:"defused",winner:"CT",reason:"verified-round-"+round});
+  agent.alive=false;
+  sim.roundController.tick=()=>({phase:"defused",winner:"T",reason:"verified-round-"+round});
   sim.start();sim.step(.25);
   assert.ok(sim.events.some(event=>event.type==="round-learning-settled"&&event.data.roundNumber===round));
  };
@@ -1047,7 +1048,7 @@ test("agents carry tactical lessons across consecutive completed rounds and chan
  assert.equal(sim.snapshot().round.roundNumber,3);
  const learned=sim.runtime.getAgent("T-learner").decide({now:.01,candidates:[
   {action:"team-move",goalId:"new-blocked-lane",learningContext:context,scores:{objective:.8,route:.8}},
-  {action:"hold",goalId:"new-safe-hold",learningContext:{...context,task:"wait"},scores:{objective:.7,survival:.6}}
+  {action:"hold",goalId:"new-safe-hold",learningContext:{...context,task:"wait"},scores:{objective:.75,survival:.4}}
  ]});
  assert.equal(learned.action,"hold","after the same tactical failure across two rounds the agent must change its choice");
  assert.ok(learned.reasonCodes.includes("learned-from-repeated-failure"));
