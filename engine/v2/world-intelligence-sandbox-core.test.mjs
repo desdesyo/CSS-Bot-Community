@@ -148,3 +148,30 @@ test("team reports never cross team boundaries",()=>{
   const red= snap.agents.find(a=>a.id==="red-2");
   assert.equal(red.perception.knownEvidence.some(e=>e.subjectId==="red-1"&&e.sourceId==="blue-1"),false);
 });
+
+
+test("pathfinder routes around solid obstacles instead of leaving agents permanently blocked",()=>{
+  const sim=fixture({obstacles:[{id:"wall",kind:"wall",x:16,z:5,width:2,depth:10}]});
+  const route=sim.findPath({x:10,z:10},{x:25,z:10});
+  assert.ok(route.length>1);
+  assert.ok(route.some(p=>p.z<5||p.z>15));
+  let agent=sim.agents.get("blue-1");
+  let result;
+  for(let i=0;i<60;i++){
+    result=sim.moveAgent(agent,{action:"move",target:{x:25,z:10}},.25);
+    if(!result.success)break;
+    if(result.actualResult.reached)break;
+  }
+  assert.equal(result.success,true);
+  assert.ok(agent.position.x>18);
+});
+
+test("pathfinder reports unreachable destinations and rejects invalid settings",()=>{
+  const sim=fixture({obstacles:[
+    {id:"north",kind:"wall",x:20,z:0,width:4,depth:30},
+    {id:"south",kind:"wall",x:20,z:32,width:4,depth:38}
+  ]});
+  assert.deepEqual(sim.findPath({x:10,z:10},{x:30,z:10}),[]);
+  assert.throws(()=>sim.findPath({x:1,z:1},{x:2,z:2},{cellSize:0}),/pathfinding/);
+  assert.deepEqual(sim.findPath({x:-1,z:1},{x:2,z:2}),[]);
+});
