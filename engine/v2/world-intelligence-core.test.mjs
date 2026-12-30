@@ -411,3 +411,14 @@ test("predicted consequences participate in independent candidate deliberation",
  assert.equal(result.goalId,"sound");
  assert.ok(result.reasonCodes.includes("predicted-outcome-evaluated"));
 });
+
+test("AgentBrain discounts untrusted relayed reports and decays old threat evidence",()=>{
+ const a=new AgentBrain({id:"skeptic",team:"blue"});
+ a.social.adjust("untrusted-ally","trust",-.5);
+ a.ingestEvidence({evidenceId:"relay",kind:"visual-contact",observerId:"skeptic",sourceId:"untrusted-ally",observedAt:1,receivedAt:1,confidence:1,subjectId:"red-relayed",claim:"ally-reported-enemy",position:{x:10,z:10}},1);
+ a.ingestEvidence({evidenceId:"direct",kind:"visual-contact",observerId:"skeptic",sourceId:"skeptic",observedAt:1,receivedAt:1,confidence:1,subjectId:"red-direct",claim:"enemy-visible",position:{x:20,z:20}},1);
+ const fresh=a.buildWorldModel(2,{});
+ assert.ok(fresh.threats.find(t=>t.id==="red-direct").confidence>fresh.threats.find(t=>t.id==="red-relayed").confidence);
+ const stale=a.buildWorldModel(40,{});
+ assert.ok(stale.threats.every(t=>t.confidence<.1));
+});
