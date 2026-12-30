@@ -13,7 +13,7 @@ export class WorldIntelligenceGameAdapter {
   reset() {
     this.runtime=new GameBrainRuntime({seed:this.seed});
     this.teamCoordinators=new Map();
-    this.bots=new Map();this.lastObserved=new Map();this.lastShared=new Map();this.evidenceSequence=0;this.lastFrameTime=-Infinity;
+    this.bots=new Map();this.lastObserved=new Map();this.lastShared=new Map();this.pendingOutcomes=new Map();this.evidenceSequence=0;this.lastFrameTime=-Infinity;
   }
   syncBots(bots=[]) {
     for(const bot of bots) {
@@ -24,7 +24,7 @@ export class WorldIntelligenceGameAdapter {
   }
   beginFrame(bots=[],now=0) {
     if(!Number.isFinite(now)||now<this.lastFrameTime)throw new RangeError("game adapter time must be monotonic");
-    this.lastFrameTime=now;this.syncBots(bots);
+    this.lastFrameTime=now;this.syncBots(bots);this.settlePendingOutcomes(bots,now);
     for(const [team,coordinator] of this.teamCoordinators)coordinator.electLeaders(bots.filter(bot=>bot.alive&&bot.team===team).map(bot=>({id:botAgentId(bot),team:bot.team,role:bot.role,alive:bot.alive})),now);
     const delivered=this.runtime.communication.deliver(now);
     for(const message of delivered) {
@@ -44,6 +44,31 @@ export class WorldIntelligenceGameAdapter {
       }
     }
     return {delivered:delivered.length};
+  }
+  settlePendingOutcomes(bots,now) {
+    for(const [agentId,pending] of this.pendingOutcomes){
+      const bot=this.bots.get(agentId),elapsed=now-pending.startedAt;
+      if(!bot||elapsed<.45)continue;
+      const position=bot.root?.position??bot.position??{x:0,z:0},target=pending.targetRef;
+      const targetPosition=target?.root?.position??pending.targetPositionRef??null;
+      const distanceNow=targetPosition?Math.hypot(position.x-targetPosition.x,position.z-targetPosition.z):null;
+      const goalDistanceNow=pending.intentTarget?Math.hypot(position.x-pending.intentTarget.x,position.z-pending.intentTarget.z):null;
+      const progress=pending.startGoalDistance!=null&&goalDistanceNow!=null?pending.startGoalDistance-goalDistanceNow:pending.startDistance!=null&&distanceNow!=null?pending.startDistance-distanceNow:0;
+      const damageDealt=target&&Number.isFinite(pending.targetHealth)&&Number.isFinite(target.health)?Math.max(0,pending.targetHealth-target.health):target&&!target.alive?100:0;
+      const damageTaken=Number.isFinite(pending.startHealth)&&Number.isFinite(bot.health)?Math.max(0,pending.startHealth-bot.health):0;
+      const ammoSpent=Number.isFinite(pending.startAmmo)&&Number.isFinite(bot.ammo)?Math.max(0,pending.startAmmo-bot.ammo):0;
+      let reward=null,reason="no-measurable-effect";
+      if(damageDealt>0){reward=clamp(.45+damageDealt/100,0,1);reason="measured-damage-dealt";}
+      else if(progress>1){reward=clamp(.2+progress/12,0,.65);reason="measured-goal-progress";}
+      else if(pending.action==="take-cover"&&damageTaken===0){reward=.2;reason="cover-held-without-damage";}
+      else if(damageTaken>0){reward=-.65;reason="damage-taken-without-progress";}
+      else if(pending.action==="engage"&&ammoSpent>0){reward=-.18;reason="ammunition-spent-without-hit";}
+      else if(elapsed>=1.2&&progress<.5){reward=-.2;reason="no-progress-after-action-window";}
+      this.runtime.recordOutcome(agentId,pending.intentId,{success:reward==null||reward>=0,failureReason:reward!=null&&reward<0?reason:undefined,
+        ...(reward==null?{}:{learningReward:reward,learningSource:"measured-live-game-outcome"}),
+        actualResult:{elapsed,progress:+progress.toFixed(3),damageDealt,damageTaken,ammoSpent,reason}},now);
+      this.pendingOutcomes.delete(agentId);
+    }
   }
   observeVisibleContacts(bot,visibleTargets,bots,now) {
     const observerId=botAgentId(bot);
@@ -87,7 +112,15 @@ export class WorldIntelligenceGameAdapter {
     const electedLeader=this.teamCoordinators.get(bot.team)?.getLeader(bot.team),commander=electedLeader?bots.find(ally=>botAgentId(ally)===electedLeader):bots.filter(ally=>ally.alive&&ally.team===bot.team&&ally.id!==bot.id&&this.runtime.getAgent(botAgentId(ally))?.lastDecision).sort((a,b)=>a.id-b.id)[0];
     const leaderDecision=commander&&botAgentId(commander)!==observerId?this.runtime.getAgent(botAgentId(commander))?.lastDecision:null;
     const cognitiveContext=this.cognitiveContext(bot,bots,now,visibleThreatIds,{coverPlan,combatPlan,chosen});
-    return this.runtime.decide(observerId,{now,candidates:[],teamProposal:leaderDecision?{senderId:botAgentId(commander),action:leaderDecision.action,goalId:leaderDecision.goalId,task:"tactical-coordination"}:null,cognitiveContext});
+    const intent=this.runtime.decide(observerId,{now,candidates:[],teamProposal:leaderDecision?{senderId:botAgentId(commander),action:leaderDecision.action,goalId:leaderDecision.goalId,task:"tactical-coordination"}:null,cognitiveContext});
+    if(intent?.intentId&&!this.pendingOutcomes.has(observerId)){
+      const position=bot.root?.position??bot.position??{x:0,z:0},intentTarget=intent.target&&Number.isFinite(intent.target.x)&&Number.isFinite(intent.target.z)?{x:intent.target.x,z:intent.target.z}:null;
+      this.pendingOutcomes.set(observerId,{intentId:intent.intentId,action:intent.action,startedAt:now,startHealth:bot.health,startAmmo:bot.ammo,
+        startPosition:{x:position.x,z:position.z},startDistance:Number.isFinite(chosenDistance)?chosenDistance:null,
+        startGoalDistance:intentTarget?Math.hypot(position.x-intentTarget.x,position.z-intentTarget.z):null,intentTarget,
+        targetRef:chosen.bot??null,targetPositionRef:chosen.position??null,targetHealth:chosen.bot?.health??null});
+    }
+    return intent;
   }
   selectVisibleTarget(bot,visibleTargets,bots,now) {
     if(!Array.isArray(visibleTargets)||!visibleTargets.length)return null;
@@ -99,6 +132,7 @@ export class WorldIntelligenceGameAdapter {
     const teamProposal=leaderDecision?{senderId:botAgentId(commander),action:leaderDecision.action,goalId:leaderDecision.goalId,task:"visible-target-selection"}:null;
     const cognitiveContext=this.cognitiveContext(bot,bots,now,visibleTargets.map(targetId));
     const intent=this.runtime.decide(observerId,{now,candidates:[],teamProposal,cognitiveContext});
+    this.runtime.discardIntent(observerId,intent.intentId);
     const selected=visibleTargets.find(target=>targetId(target)===intent.goalId)??null;
     let teamAssignment=null;
     if(selected) {
