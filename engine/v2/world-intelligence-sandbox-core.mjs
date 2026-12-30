@@ -203,11 +203,14 @@ export class TacticalSandbox {
     if(type==="enemy-spawn"||type==="agent-spawn") {
       const agent={...payload,alive:true};const added=this.addAgent(agent);this.emit("trigger:enemy-spawn",{agentId:added.id,team:added.team,position:added.position});return added;
     }
-    if(type==="noise") {
-      const position=validatePoint(payload.position,"noise position"),radius=payload.radius??20;
-      if(position.x<0||position.z<0||position.x>this.width||position.z>this.height)throw new RangeError("noise position is outside world bounds");
-      if(!finite(radius)||radius<=0)throw new RangeError("noise radius must be positive");
-      this.emit("noise-heard",{position,radius,sourceId:payload.sourceId??"unknown"});return true;
+    if(type==="noise"||type==="sound-event") {
+      const soundType=type==="noise"?"unknown":String(payload.soundType??"");
+      const profiles={unknown:{radius:20,confidence:.45,claim:"possible-enemy-nearby"},footsteps:{radius:15,confidence:.48,claim:"possible-movement-nearby"},gunshot:{radius:34,confidence:.72,claim:"possible-combat-nearby"},reload:{radius:9,confidence:.4,claim:"possible-weapon-handling-nearby"},plant:{radius:18,confidence:.68,claim:"possible-objective-interaction-nearby"},defuse:{radius:16,confidence:.7,claim:"possible-objective-interaction-nearby"},explosion:{radius:42,confidence:.9,claim:"explosion-heard"},door:{radius:11,confidence:.42,claim:"possible-door-interaction-nearby"}};
+      const profile=profiles[soundType];if(!profile)throw new RangeError("unsupported sound event type");
+      const position=validatePoint(payload.position,"sound position"),radius=payload.radius??profile.radius;
+      if(position.x<0||position.z<0||position.x>this.width||position.z>this.height)throw new RangeError("sound position is outside world bounds");
+      if(!finite(radius)||radius<=0)throw new RangeError("sound radius must be positive");
+      this.emit("noise-heard",{position,radius,soundType,confidence:profile.confidence,claim:profile.claim,sourceId:"sound:"+soundType});return true;
     }
     if(type==="block-obstacle") {
       const obstacle=this.obstacles.find(o=>o.id===idOf(payload.obstacleId));if(!obstacle)throw new RangeError("unknown obstacle");
@@ -324,7 +327,7 @@ export class TacticalSandbox {
     for(const event of this.events)if(event.type==="noise-heard"&&event.time<=this.time&&!this.consumedNoise.has(event.id)) {
       this.consumedNoise.add(event.id);
       for(const a of this.agents.values())if(a.alive&&distance(a.position,event.data.position)<=event.data.radius) {
-        this.runtime.ingest(a.id,{evidenceId:"sim-evidence:"+(++this.evidenceSequence),kind:"sound-contact",observerId:a.id,sourceId:event.data.sourceId,observedAt:this.time,receivedAt:this.time,confidence:.45,claim:"possible-enemy-nearby",subjectId:"unknown",position:event.data.position,expiresAt:this.time+10},this.time);
+        this.runtime.ingest(a.id,{evidenceId:"sim-evidence:"+(++this.evidenceSequence),kind:"sound-contact",observerId:a.id,sourceId:event.data.sourceId,observedAt:event.time,receivedAt:this.time,confidence:event.data.confidence??.45,claim:event.data.claim??"possible-enemy-nearby",subjectId:"unknown",position:event.data.position,expiresAt:this.time+(event.data.soundType==="explosion"?6:10),tags:["sound:"+String(event.data.soundType??"unknown")]},this.time);
       }
     }
     return visibleByAgent;
