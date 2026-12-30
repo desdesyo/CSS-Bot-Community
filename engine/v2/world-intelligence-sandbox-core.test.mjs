@@ -618,7 +618,7 @@ test("assigned CT defuser keeps bomb priority over a flank when contact is visib
     agents:[
       {id:"T-1",team:"T",position:{x:10,z:10}},
       {id:"T-2",team:"T",position:{x:14,z:12}},
-      {id:"CT-1",team:"CT",weapon:"shotgun",position:{x:30,z:8},sightRadius:40},
+      {id:"CT-1",team:"CT",weapon:"shotgun",ordnance:{he:1,smoke:1,flash:1},position:{x:30,z:8},sightRadius:40},
       {id:"CT-2",team:"CT",position:{x:90,z:56}}
     ],objectives:[{id:"A",position:{x:50,z:8}},{id:"B",position:{x:50,z:56}}]});
   const site=sim.objectives.find(o=>o.id===sim.roundController.siteId),carrier=sim.agents.get(sim.roundController.carrierId),defuser=sim.agents.get("CT-1");
