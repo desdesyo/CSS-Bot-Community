@@ -396,7 +396,7 @@ test("AgentBrain weighs team support as evidence before committing to a risky ac
  ];
  const unsupported=a.decide({now:1,candidates,cognitiveContext:{self:{position:{x:50,z:50},health:100,maxHealth:100,ammo:20},bounds:{width:100,height:100}}});
  const supported=new AgentBrain({id:"supported-2",team:"blue"}).decide({now:1,candidates,cognitiveContext:{self:{position:{x:50,z:50},health:100,maxHealth:100,ammo:20},allies:[{id:"ally",position:{x:54,z:50}}],bounds:{width:100,height:100}}});
- assert.equal(unsupported.action,"engage");
+ assert.equal(unsupported.action,"hold");
  assert.equal(supported.action,"engage");
  assert.ok(supported.nearbySupport>unsupported.nearbySupport);
  assert.ok(supported.reasonCodes.includes("deliberated-team-support"));
