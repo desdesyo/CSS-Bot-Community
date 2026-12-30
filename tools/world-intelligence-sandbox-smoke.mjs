@@ -44,6 +44,8 @@ try{
  if(!coverDecision.found)throw new Error("Agent did not choose evidence-backed cover: "+JSON.stringify(coverDecision));
  const combat=await page.evaluate(()=>{const sim=window.__SOLO_TACTICAL_SANDBOX__,ally=sim.agents.get("CT-01"),enemy=sim.agents.get("T-01");for(const a of sim.agents.values())a.alive=false;ally.alive=true;enemy.alive=true;sim.obstacles.forEach(o=>o.active=false);ally.position={x:10,z:10};enemy.position={x:20,z:10};ally.sightRadius=50;enemy.sightRadius=50;ally.ammo=30;ally.reloadRemaining=0;enemy.health=enemy.maxHealth;sim.observe();const visible=sim.observe().get(ally.id),candidateActions=sim.candidates(ally,visible).map(c=>c.action);sim.start();sim.step(.25);sim.pause();return{fired:sim.events.some(e=>e.type==="weapon-fired"),shots:sim.events.filter(e=>e.type==="weapon-fired").length,allyAmmo:ally.ammo,enemyHealth:enemy.health,hit:sim.events.some(e=>e.type==="weapon-hit"),candidateActions};});
  if(!combat.candidateActions.includes("engage")||!combat.fired||combat.shots<1||combat.allyAmmo>=30)throw new Error("Visible agents did not fire in the combat simulation: "+JSON.stringify(combat));
+ const objectives=await page.evaluate(()=>{const base=window.__SOLO_TACTICAL_SANDBOX__,sim=new base.constructor({seed:77,width:40,height:30,agents:[{id:"blue",team:"CT",position:{x:20,z:15}},{id:"red",team:"T",position:{x:35,z:28}}],objectives:[{id:"A",position:{x:20,z:15},captureTime:1}],autoEvents:false});sim.start();sim.advance(1,{stepSeconds:.25});return{owner:sim.objectives[0].ownerTeam,captured:sim.events.some(e=>e.type==="objective-captured"),status:sim.snapshot().world.objectives[0]};});
+ if(objectives.owner!=="CT"||!objectives.captured)throw new Error("Control-point capture did not complete: "+JSON.stringify(objectives));
  await page.locator("#scenario").selectOption("warehouse");
  const warehouse=await page.evaluate(()=>({agents:window.__SOLO_TACTICAL_SANDBOX__.snapshot().agents.length,buildings:window.__SOLO_TACTICAL_SANDBOX__.obstacles.filter(o=>o.kind==="building").length}));
  if(crossfire.agents!==6||!crossfire.cover||warehouse.agents!==6||warehouse.buildings<2)throw new Error("Scenario switching did not rebuild the expected world: "+JSON.stringify({crossfire,warehouse}));
@@ -52,7 +54,7 @@ try{
  if(mobile.width<320||mobile.height<320||mobile.bodyWidth>mobile.viewport+2)throw new Error("Mobile sandbox layout overflow: "+JSON.stringify(mobile));
  if(errors.length)throw new Error("Sandbox browser errors: "+errors.join(" | "));
  await page.screenshot({path:out+"/intelligence-sandbox-mobile.png",fullPage:true});
- const report={ok:true,url,initial,navigation,coverDecision,combat,moved,spawned,gateOpen,gateClosed,blocked,unblocked,crossfire,warehouse,mobile,browserErrors:errors};
+ const report={ok:true,url,initial,navigation,coverDecision,combat,objectives,moved,spawned,gateOpen,gateClosed,blocked,unblocked,crossfire,warehouse,mobile,browserErrors:errors};
  await writeFile(out+"/intelligence-sandbox-report.json",JSON.stringify(report,null,2)+"\n");
  console.log("SOLO tactical intelligence sandbox browser acceptance passed: "+JSON.stringify(report));
 }catch(error){
