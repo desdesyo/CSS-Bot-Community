@@ -1,0 +1,43 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  HEIGHTS,RIVER,SOURCE_STREAM,mountainCrest,mountainHeight,riverCentreZ,
+  sourceStreamPointAt,sourceStreamDistance,sourceStreamWaterHeightAt,terrainHeight,waterHeight
+} from './poison-river-layout.mjs';
+
+test('Poison River mountain is a large continuous massif above the right tunnel',()=>{
+  assert.equal(HEIGHTS.mountainM,48);
+  const tunnelX=(851-500)*.15;
+  assert.ok(mountainCrest(tunnelX-2)>40);
+  assert.ok(mountainHeight(tunnelX-5,4)>35,'mountain shoulder must rise above the tunnel approach');
+  assert.ok(mountainHeight(tunnelX+7,4)>40,'mountain continues beyond the tunnel instead of ending as a short berm');
+});
+
+test('mountain spring follows the mountain surface downhill into the existing toxic river',()=>{
+  const samples=Array.from({length:41},(_,i)=>sourceStreamPointAt(i/40));
+  const start=samples[0],end=samples.at(-1),startY=sourceStreamWaterHeightAt(start.x,start.z),endY=sourceStreamWaterHeightAt(end.x,end.z);
+  assert.ok(start.x<SOURCE_STREAM.startX+.001&&start.x>RIVER.endX);
+  assert.ok(startY>35,'spring must visibly begin on the mountain surface');
+  assert.ok(end.x>RIVER.endX&&end.x<SOURCE_STREAM.startX);
+  assert.ok(Math.abs(end.z-riverCentreZ(end.x))<.1,'stream outlet must point into the main river axis');
+  assert.ok(startY>endY+4,'the surface channel must descend along the mountain');
+  let previous=Infinity;
+  for(const p of samples){
+    const y=sourceStreamWaterHeightAt(p.x,p.z);
+    assert.ok(y<=previous+.03,'stream must not reverse uphill along its centreline');
+    previous=y;
+    assert.ok(sourceStreamDistance(p.x,p.z)<.2,'authored centreline must remain inside its own channel');
+  }
+  const joinY=waterHeight(SOURCE_STREAM.riverJoinX);
+  assert.ok(endY>joinY+20,'the mountain stream must visibly cascade down into the lower river');
+  assert.ok(terrainHeight(start.x,start.z)<mountainHeight(start.x,start.z),'the source channel must be incised into the mountain surface');
+});
+
+test('the spring does not replace the three existing crossings or shift their shared map axis',()=>{
+  assert.equal(RIVER.endX,40);
+  assert.ok(Math.abs(SOURCE_STREAM.startX-48.85)<.01);
+  assert.ok(Math.abs(SOURCE_STREAM.endX-40.35)<.01);
+  assert.equal(SOURCE_STREAM.riverJoinX,39.78);
+  assert.ok(sourceStreamDistance(-48,0)>10,'the left bridge stays outside the new channel');
+  assert.ok(sourceStreamDistance(3.3,0)>10,'the four central cubes stay outside the new channel');
+});
