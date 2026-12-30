@@ -758,8 +758,8 @@ test("sandbox derives movement learning only from measured progress toward the s
 test("live sandbox agents hold a strategic objective and make steady progress instead of oscillating",()=>{
  const sim=new TacticalSandbox({seed:901,width:100,height:64,autoEvents:false,
   agents:[
-   {id:"blue-planner",team:"blue",role:"entry",position:{x:10,z:10},sightRadius:4,speed:4,ammo:0},
-   {id:"red-distant",team:"red",role:"anchor",position:{x:90,z:60},sightRadius:4,speed:0,ammo:0}
+   {id:"blue-planner",team:"blue",role:"entry",position:{x:10,z:10},sightRadius:4,speed:4},
+   {id:"red-distant",team:"red",role:"anchor",position:{x:90,z:60},sightRadius:4,speed:0}
   ],
   objectives:[
    {id:"A",position:{x:80,z:10},captureTime:20},
