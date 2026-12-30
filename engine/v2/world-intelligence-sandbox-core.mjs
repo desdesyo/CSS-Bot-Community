@@ -210,7 +210,7 @@ export class TacticalSandbox {
       const position=validatePoint(payload.position,"sound position"),radius=payload.radius??profile.radius;
       if(position.x<0||position.z<0||position.x>this.width||position.z>this.height)throw new RangeError("sound position is outside world bounds");
       if(!finite(radius)||radius<=0)throw new RangeError("sound radius must be positive");
-      this.emit("noise-heard",{position,radius,soundType,confidence:profile.confidence,claim:profile.claim,sourceId:"sound:"+soundType});return true;
+      this.emit("noise-heard",{position,radius,soundType,confidence:profile.confidence,claim:profile.claim,sourceId:type==="noise"?(payload.sourceId??"unknown-noise"):"sound:"+soundType});return true;
     }
     if(type==="block-obstacle") {
       const obstacle=this.obstacles.find(o=>o.id===idOf(payload.obstacleId));if(!obstacle)throw new RangeError("unknown obstacle");
