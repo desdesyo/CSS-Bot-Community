@@ -679,7 +679,7 @@ export class TacticalSandbox {
     const winner=round?.winner;if(!winner)return[];const updates=[];
     for(const [agentId,actions] of this.roundExperience){const agent=this.agents.get(agentId);if(!agent)continue;const outcome=winner===agent.team?1:-1;
       for(const entry of actions.values()){const local=entry.rewardSamples?entry.rewardTotal/entry.rewardSamples:0,contribution=clamp(entry.damage/Math.max(1,agent.maxHealth)+entry.reached/Math.max(1,entry.attempts)*.35,0,1),reward=clamp(local*.65+outcome*.25+contribution*.1,-1,1);
-        const feedback=this.runtime.learnFromFeedback(agentId,entry.action,reward,"verified-round-outcome",this.time,entry.context);if(feedback?.agentId){const update={...feedback,roundNumber:this.coordinator?.roundNumber??null,attempts:entry.attempts,successes:entry.successes,failures:entry.failures,localOutcome:Number(local.toFixed(4)),roundOutcome:outcome,contribution:Number(contribution.toFixed(4)),credit:Number(reward.toFixed(4))};updates.push(update);this.emit("agent-learning-updated",update);}
+        const feedback=this.runtime.learnFromFeedback(agentId,entry.action,reward,"verified-round-outcome",this.time,entry.context);if(feedback?.agentId){const update={...feedback,context:{...entry.context},roundNumber:this.coordinator?.roundNumber??null,attempts:entry.attempts,successes:entry.successes,failures:entry.failures,localOutcome:Number(local.toFixed(4)),roundOutcome:outcome,contribution:Number(contribution.toFixed(4)),credit:Number(reward.toFixed(4))};updates.push(update);this.emit("agent-learning-updated",update);}
       }
     }
     this.lastRoundCredit=updates;this.roundExperience.clear();return updates;
