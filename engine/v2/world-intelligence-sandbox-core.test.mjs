@@ -431,3 +431,9 @@ test("sandbox rejects HE grenade when a teammate is inside blast radius",()=>{
   assert.equal(result.failureReason,"friendly-risk");
   assert.equal(sim.agents.get("T-1").ordnance.he,1);
 });
+
+
+test("agent ordnance inventory rejects invalid counts",()=>{
+  assert.throws(()=>new TacticalSandbox({agents:[{id:"bad",team:"T",position:{x:1,z:1},ordnance:{he:-1}}]}),/ordnance inventory/);
+  assert.throws(()=>new TacticalSandbox({agents:[{id:"bad",team:"T",position:{x:1,z:1},ordnance:{flash:1.5}}]}),/ordnance inventory/);
+});
