@@ -140,12 +140,74 @@ export class AgentBrain{
  ingestEvidence(input,now=input?.receivedAt){const r=createEvidenceRecord(input);if(r.observerId!==this.id&&r.recipientId!==this.id)return{accepted:false,reason:"outside-knowledge-boundary"};if(!this.memory.ingest(r,now))return{accepted:false,reason:"duplicate"};if(r.subjectId&&r.claim){const key=r.subjectId+"|"+r.claim,p=this.beliefs.get(key),weight=r.confidence*(r.observedAt===r.receivedAt?1:.85);this.beliefs.set(key,Object.freeze({subjectId:r.subjectId,claim:r.claim,confidence:p?clamp(p.confidence*.55+weight*.45):weight,position:r.position??p?.position??null,lastEvidenceId:r.evidenceId,observedAt:r.observedAt,receivedAt:r.receivedAt,sourceId:r.sourceId}));}return{accepted:true,record:r};}
  belief(subjectId,claim){return this.beliefs.get(String(subjectId)+"|"+String(claim))??null;}
  updateState(patch={}){if(!patch||typeof patch!=="object"||Array.isArray(patch))throw new TypeError("state patch must be an object");const next={...this.dynamicState};for(const k of ["stress","confidence","morale","pressure"])if(own(patch,k)){if(!finite(patch[k]))throw new TypeError(k+" must be finite");next[k]=clamp(patch[k]);}this.dynamicState=next;return Object.freeze({...next});}
- decide({now,candidates,teamProposal=null}={}){if(!finite(now)||now<0)throw new TypeError("decision time must be finite and non-negative");if(!Array.isArray(candidates))throw new TypeError("candidates must be an array");
+ buildWorldModel(now,context={}) {
+  const self=context.self??{},position=self.position&&finite(self.position.x)&&finite(self.position.z)?{x:self.position.x,z:self.position.z}:null;
+  const healthRatio=finite(self.health)&&finite(self.maxHealth)&&self.maxHealth>0?clamp(self.health/self.maxHealth):1;
+  const suppression=finite(self.suppression)?clamp(self.suppression):0;
+  const threats=[];
+  for(const belief of this.beliefs.values()){
+   if(!["enemy-visible","ally-reported-enemy","enemy-last-known","possible-enemy"].includes(belief.claim)||!belief.position)continue;
+   const age=Math.max(0,now-belief.receivedAt),freshness=Math.exp(-age/12),confidence=clamp(belief.confidence*freshness);
+   if(confidence>=.08)threats.push({id:belief.subjectId,position:belief.position,confidence,age,claim:belief.claim});
+  }
+  threats.sort((a,b)=>b.confidence-a.confidence);
+  const allies=Array.isArray(context.allies)?context.allies.filter(a=>a&&a.position&&finite(a.position.x)&&finite(a.position.z)).map(a=>({id:String(a.id),position:{x:a.position.x,z:a.position.z},goalId:a.goalId??null,role:a.role??null})): [];
+  return Object.freeze({position,healthRatio,suppression,ammo:finite(self.ammo)?Math.max(0,self.ammo):null,threats:Object.freeze(threats),allies:Object.freeze(allies),bounds:context.bounds??null,visibleThreatIds:Object.freeze(Array.isArray(context.visibleThreatIds)?context.visibleThreatIds.map(String):[])});
+ }
+ inferGoalHypotheses(candidates,world) {
+  const groups=new Map();
+  for(const candidate of candidates){
+   const key=candidate.goalId!=null?"goal:"+String(candidate.goalId):"candidate:"+String(candidate.id??candidate.action);
+   const scores=candidate.scores??{},priority=(scores.objective??0)*1.15+(scores.threat??0)*.95+(scores.survival??0)*1.25+(scores.information??0)*.7+(scores.coordination??0)*.45+(scores.role??0)*.25;
+   const prior=groups.get(key)??{goalKey:key,goalId:candidate.goalId??null,priority:0,options:0,actions:[]};
+   prior.priority=Math.max(prior.priority,priority);prior.options++;if(!prior.actions.includes(candidate.action))prior.actions.push(candidate.action);groups.set(key,prior);
+  }
+  const ranked=[...groups.values()].map(goal=>{
+   const threatRelevant=world.threats.some(t=>goal.goalId!=null&&String(goal.goalId)===t.id);
+   return Object.freeze({...goal,priority:goal.priority+(threatRelevant?.18:0),evidenceBacked:threatRelevant});
+  }).sort((a,b)=>b.priority-a.priority||String(a.goalKey).localeCompare(String(b.goalKey)));
+  return Object.freeze(ranked.slice(0,8));
+ }
+ deliberateCandidate(candidate,world,baseScore) {
+  const action=String(candidate.action).toLowerCase(),target=candidate.target&&finite(candidate.target.x)&&finite(candidate.target.z)?candidate.target:null;
+  const combat=["engage","suppress","attack","fire","throw-grenade"].includes(action),defensive=["retreat","take-cover","cover","hold"].includes(action),informational=["investigate","search","scout","patrol"].includes(action);
+  let exposure=0,nearestThreat=null;
+  if(target)for(const threat of world.threats){
+   const distance=Math.hypot(target.x-threat.position.x,target.z-threat.position.z),proximity=clamp(1-distance/30);
+   const contribution=proximity*threat.confidence;
+   if(contribution>exposure){exposure=contribution;nearestThreat=threat;}
+  }
+  const healthRisk=(1-world.healthRatio)*1.25+world.suppression*.35;
+  const threatPenalty=exposure*(.18+healthRisk*.72)*(combat?-.25:1);
+  const nearbySupport=target?world.allies.reduce((n,ally)=>n+(Math.hypot(target.x-ally.position.x,target.z-ally.position.z)<=14?1:0),0):0;
+  const supportBonus=combat?Math.min(.24,nearbySupport*.08):0;
+  const isolationPenalty=combat&&nearbySupport===0&&world.healthRatio<.55?.18:0;
+  const ammoPenalty=combat&&world.ammo!=null&&world.ammo<=2?.22:0;
+  const distancePenalty=target&&world.position&&world.bounds?clamp(Math.hypot(target.x-world.position.x,target.z-world.position.z)/Math.max(1,Math.hypot(world.bounds.width,world.bounds.height)))*.16:0;
+  const expected=candidate.expectedOutcome??candidate.prediction??{};
+  const progress=finite(expected.progress)?clamp(expected.progress):0;
+  const informationGain=finite(expected.informationGain)?clamp(expected.informationGain):0;
+  const predictedRisk=finite(expected.risk)?clamp(expected.risk):0;
+  const resourceCost=finite(expected.resourceCost)?clamp(expected.resourceCost):0;
+  const uncertainty=finite(expected.confidence)?1-clamp(expected.confidence):0;
+  const predictionValue=progress*.3+informationGain*.2-predictedRisk*.45-resourceCost*.2-uncertainty*.08;
+  const defensiveValue=defensive?exposure*(.12+healthRisk*.18):0;
+  const cognitiveAdjustment=supportBonus+defensiveValue-threatPenalty-isolationPenalty-ammoPenalty-distancePenalty+predictionValue;
+  return Object.freeze({score:baseScore+cognitiveAdjustment,cognitiveAdjustment,threatExposure:exposure,nearestThreatId:nearestThreat?.id??null,nearbySupport,reasonCodes:Object.freeze([
+   ...(exposure>=.35&& !combat?["world-model-threat-exposure"]:[]),
+   ...(combat&&nearbySupport>0?["deliberated-team-support"]:[]),
+   ...(combat&&nearbySupport===0&&world.healthRatio<.55?["deliberated-isolation-risk"]:[]),
+   ...(ammoPenalty>0?["deliberated-low-ammunition"]:[]),
+   ...(predictionValue!==0?["predicted-outcome-evaluated"]:[])
+  ])});
+ }
+ decide({now,candidates,teamProposal=null,cognitiveContext={}}={}){if(!finite(now)||now<0)throw new TypeError("decision time must be finite and non-negative");if(!Array.isArray(candidates))throw new TypeError("candidates must be an array");if(!cognitiveContext||typeof cognitiveContext!=="object"||Array.isArray(cognitiveContext))throw new TypeError("cognitiveContext must be an object");
   const goalKeyOf=c=>c.goalId!=null?"goal:"+String(c.goalId):"candidate:"+String(c.id??c.action);
   for(const [key,entry] of this.failureMemory)if(now-entry.lastFailedAt>this.config.decision.failureMemoryMs)this.failureMemory.delete(key);
    for(const [key,entry] of this.mistakeMemory)if(now-entry.lastFailedAt>this.config.decision.failureMemoryMs)this.mistakeMemory.delete(key);
-  const feasible=candidates.filter(c=>{if(!c||typeof c.action!=="string"||!c.action)throw new TypeError("each candidate requires an action");return c.feasible!==false&&c.safetyVeto!==true;}).map(candidate=>{const goalKey=goalKeyOf(candidate),failure=this.failureMemory.get(candidate.action+"|"+goalKey),age=failure?Math.max(0,now-failure.lastFailedAt):Infinity,penalty=failure?Math.min(this.config.decision.maxFailurePenalty,failure.count*this.config.decision.failurePenalty)*Math.max(0,1-age/this.config.decision.failureMemoryMs):0,lesson=this.mistakeMemory.get(learningContextKey(candidate.action,candidate.learningContext)),lessonAge=lesson?Math.max(0,now-lesson.lastFailedAt):Infinity,lessonPenalty=lesson&&lesson.count>=2&&!candidate.urgent&&!candidate.interrupt?Math.min(.9,(lesson.count-1)*.18)*Math.max(0,1-lessonAge/this.config.decision.failureMemoryMs):0;return{candidate,goalKey,failurePenalty:penalty,lessonPenalty,score:scoreCandidate(candidate,this.config.decision.weights)+this.learningBias(candidate.action,candidate.learningContext)-penalty-lessonPenalty};}).filter(x=>x.score>=this.config.decision.minimumCandidateScore).sort((a,b)=>b.score-a.score||(String(a.candidate.id??a.candidate.action)<String(b.candidate.id??b.candidate.action)?-1:String(a.candidate.id??a.candidate.action)>String(b.candidate.id??b.candidate.action)?1:0));
+  const feasible=candidates.filter(c=>{if(!c||typeof c.action!=="string"||!c.action)throw new TypeError("each candidate requires an action");return c.feasible!==false&&c.safetyVeto!==true;}).map(candidate=>{const goalKey=goalKeyOf(candidate),failure=this.failureMemory.get(candidate.action+"|"+goalKey),age=failure?Math.max(0,now-failure.lastFailedAt):Infinity,penalty=failure?Math.min(this.config.decision.maxFailurePenalty,failure.count*this.config.decision.failurePenalty)*Math.max(0,1-age/this.config.decision.failureMemoryMs):0,lesson=this.mistakeMemory.get(learningContextKey(candidate.action,candidate.learningContext)),lessonAge=lesson?Math.max(0,now-lesson.lastFailedAt):Infinity,lessonPenalty=lesson&&lesson.count>=2&&!candidate.urgent&&!candidate.interrupt?Math.min(.9,(lesson.count-1)*.18)*Math.max(0,1-lessonAge/this.config.decision.failureMemoryMs):0;const world=this.buildWorldModel(now,cognitiveContext),baseScore=scoreCandidate(candidate,this.config.decision.weights)+this.learningBias(candidate.action,candidate.learningContext)-penalty-lessonPenalty,deliberation=this.deliberateCandidate(candidate,world,baseScore);return{candidate,goalKey,failurePenalty:penalty,lessonPenalty,score:deliberation.score,deliberation};}).filter(x=>x.score>=this.config.decision.minimumCandidateScore).sort((a,b)=>b.score-a.score||(String(a.candidate.id??a.candidate.action)<String(b.candidate.id??b.candidate.action)?-1:String(a.candidate.id??a.candidate.action)>String(b.candidate.id??b.candidate.action)?1:0));
   if(!feasible.length){this.lastDecision=Object.freeze({status:"no-feasible-action",agentId:this.id,at:now});return this.lastDecision;}
+  const worldModel=this.buildWorldModel(now,cognitiveContext),goalHypotheses=this.inferGoalHypotheses(feasible.map(x=>x.candidate),worldModel);
   const cutoff=now-this.config.pending.ttlMs;
   for(const [id,pending] of this.pendingIntents)if(pending.createdAt+this.config.pending.ttlMs<=now)this.pendingIntents.delete(id);
   if(this.pendingIntents.size>=this.config.pending.maxIntents){this.lastDecision=Object.freeze({status:"intent-capacity-reached",agentId:this.id,at:now});return this.lastDecision;}
@@ -173,7 +235,7 @@ export class AgentBrain{
   const suppliedPlan=selected.candidate.plan;
   if(suppliedPlan!=null){if(!suppliedPlan||typeof suppliedPlan!=="object"||!Array.isArray(suppliedPlan.steps)||!suppliedPlan.steps.length)throw new TypeError("candidate plan requires non-empty steps");this.activePlan={id:String(suppliedPlan.id??goalKey),goalKey,steps:immutableSnapshot(suppliedPlan.steps),startedAt:this.activePlan?.goalKey===goalKey?this.activePlan.startedAt:now,currentStep:this.activePlan?.goalKey===goalKey?this.activePlan.currentStep??0:0};}
   else if(switched)this.activePlan=null;
-  const intent=Object.freeze({schema:INTENT_SCHEMA,intentId,agentId:this.id,team:this.team,action:selected.candidate.action,ordnanceType:selected.candidate.ordnanceType??null,target:immutableSnapshot(selected.candidate.target??null),goalId:selected.candidate.goalId??null,goalKey,createdAt:now,decisionScore:selected.score,learningAdjustment:this.learningBias(selected.candidate.action,selected.candidate.learningContext),learningContext:immutableSnapshot(selected.candidate.learningContext??{}),learningExploration:Boolean(exploration),failurePenalty:selected.failurePenalty,lessonPenalty:selected.lessonPenalty,commitment:Object.freeze({held:Boolean(held),since:this.goalCommitment.since,until:this.goalCommitment.until}),plan:this.activePlan?immutableSnapshot(this.activePlan):null,teamResponse,proposalScore,reasonCodes:Object.freeze(["highest-feasible-utility",...(interrupt?["urgent-tactical-interrupt"]:[]),...(held?["goal-commitment-held"]:[]),...(switched?["strategic-goal-selected"]:[]),...(exploration?["learning-exploration"]:[]),...(feasible.some(item=>item.lessonPenalty>0)?["learned-from-repeated-failure"]:[]),...(teamResponse==="follow"?["team-proposal-accepted"]:[]),...(teamResponse==="adapt"?["team-proposal-adapted"]:[]),...(teamResponse==="decline"?["team-proposal-declined"]:[]),...(selected.candidate.reasonCodes||[])])});
+  const intent=Object.freeze({schema:INTENT_SCHEMA,intentId,agentId:this.id,team:this.team,action:selected.candidate.action,ordnanceType:selected.candidate.ordnanceType??null,target:immutableSnapshot(selected.candidate.target??null),goalId:selected.candidate.goalId??null,goalKey,createdAt:now,decisionScore:selected.score,learningAdjustment:this.learningBias(selected.candidate.action,selected.candidate.learningContext),learningContext:immutableSnapshot(selected.candidate.learningContext??{}),learningExploration:Boolean(exploration),failurePenalty:selected.failurePenalty,lessonPenalty:selected.lessonPenalty,cognitiveAdjustment:selected.deliberation.cognitiveAdjustment,threatExposure:selected.deliberation.threatExposure,nearbySupport:selected.deliberation.nearbySupport,goalHypotheses,worldModel:Object.freeze({knownThreats:worldModel.threats.length,visibleThreats:worldModel.visibleThreatIds.length,healthRatio:worldModel.healthRatio}),commitment:Object.freeze({held:Boolean(held),since:this.goalCommitment.since,until:this.goalCommitment.until}),plan:this.activePlan?immutableSnapshot(this.activePlan):null,teamResponse,proposalScore,reasonCodes:Object.freeze(["highest-feasible-utility",...(interrupt?["urgent-tactical-interrupt"]:[]),...(held?["goal-commitment-held"]:[]),...(switched?["strategic-goal-selected"]:[]),...(exploration?["learning-exploration"]:[]),...(feasible.some(item=>item.lessonPenalty>0)?["learned-from-repeated-failure"]:[]),...selected.deliberation.reasonCodes,...(teamResponse==="follow"?["team-proposal-accepted"]:[]),...(teamResponse==="adapt"?["team-proposal-adapted"]:[]),...(teamResponse==="decline"?["team-proposal-declined"]:[]),...(selected.candidate.reasonCodes||[])])});
   this.pendingIntents.set(intentId,{...intent,goalKey});this.decisionHistory.push({at:now,goalKey,action:intent.action,score:intent.decisionScore});if(this.decisionHistory.length>64)this.decisionHistory.shift();this.lastDecision=intent;return intent;}
  recordOutcome(intentId,outcome,now){
   const id=requireId(intentId,"intentId");
