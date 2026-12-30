@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {AgentBrain,AgentMemory,CommunicationBus,DeterministicRandom,GameBrainRuntime,createEvidenceRecord,resolveTraversalFailure,EVIDENCE_SCHEMA,INTENT_SCHEMA} from "./world-intelligence-core.mjs";
+import {AgentBrain,AgentMemory,CommunicationBus,DeterministicRandom,GameBrainRuntime,createEvidenceRecord,resolveTraversalFailure,EVIDENCE_SCHEMA,INTENT_SCHEMA,LEARNING_SCHEMA} from "./world-intelligence-core.mjs";
 
 test("evidence is validated, immutable and provenance-aware",()=>{const e=createEvidenceRecord({evidenceId:"e1",kind:"visual-contact",observerId:"bot-1",sourceId:"sensor",observedAt:10,receivedAt:10,confidence:.9,subjectId:"enemy",claim:"seen",position:{x:2,z:4},relayChain:["bot-0"]});assert.equal(e.schema,EVIDENCE_SCHEMA);assert.equal(e.sourceId,"sensor");assert.deepEqual(e.position,{x:2,z:4});assert.ok(Object.isFrozen(e));assert.throws(()=>createEvidenceRecord({...e,confidence:2}),/confidence/);});
 test("memory deduplicates and prunes by age and capacity",()=>{const m=new AgentMemory({maxEntries:2,maxAgeMs:20}),make=(id,t)=>createEvidenceRecord({evidenceId:id,kind:"test",observerId:"a",observedAt:t,receivedAt:t,confidence:.5});assert.equal(m.ingest(make("1",1),1),true);assert.equal(m.ingest(make("1",1),1),false);m.ingest(make("2",2),2);m.ingest(make("3",3),3);assert.deepEqual(m.snapshot(3).map(x=>x.evidenceId),["2","3"]);assert.deepEqual(m.snapshot(30),[]);});
@@ -161,7 +161,7 @@ test("runtime exports and restores learned policy profiles across agent recreati
  const restored=new GameBrainRuntime({seed:7,learningState:saved});
  const loaded=restored.registerAgent({id:"persistent-bot",team:"blue"});
  assert.equal(loaded.learningSnapshot().actions["team-move"].samples,1);
- assert.equal(loaded.learningSnapshot().actions["team-move"].value,-.16000000000000003);
+ assert.ok(Math.abs(loaded.learningSnapshot().actions["team-move"].value+.16)<1e-12);
  assert.equal(restored.learningSummary().samples,1);
 });
 
@@ -178,4 +178,14 @@ test("invalid learning feedback is rejected without consuming the pending intent
  const intent=a.decide({now:1,candidates:[{action:"engage",scores:{threat:1}}]});
  assert.throws(()=>a.recordOutcome(intent.intentId,{success:true,learningReward:2},2),/learning reward/);
  assert.equal(a.pendingIntents.has(intent.intentId),true);
+});
+
+
+test("runtime export retains learned profiles for agents from other scenarios",()=>{
+ const profile={schema:LEARNING_SCHEMA,samples:2,actions:{engage:{value:-.3,samples:2,lastReward:-.5,lastUpdatedAt:12}}};
+ const runtime=new GameBrainRuntime({learningState:{schema:LEARNING_SCHEMA,agents:{"old-scenario-bot":profile}}});
+ runtime.registerAgent({id:"new-scenario-bot",team:"blue"});
+ const exported=runtime.exportLearningState();
+ assert.deepEqual(exported.agents["old-scenario-bot"],profile);
+ assert.equal(runtime.learningSummary().samples,2);
 });
