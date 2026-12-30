@@ -1003,3 +1003,38 @@ test("completed rounds deliver delayed team-outcome feedback to each agent polic
  assert.ok(updates.every(event=>event.data.reward===(event.data.agentId==="CT-last"?0.45:-0.45)));
  for(const id of sim.agents.keys())assert.ok(sim.runtime.getAgent(id).learning.samples>=before.get(id)+1);
 });
+
+
+test("seeded path randomization produces varied but repeatable obstacle routes",()=>{
+  const routeFor=seed=>new TacticalSandbox({seed,width:40,height:40,autoEvents:false,
+    obstacles:[{id:"divider",kind:"wall",x:18,z:8,width:4,depth:24}]})
+    .findPath({x:10,z:20},{x:30,z:20});
+  const first=routeFor(11),repeat=routeFor(11),other=routeFor(12);
+  assert.ok(first.length>1&&other.length>1);
+  assert.deepEqual(first,repeat,"same seed must reproduce the same route");
+  assert.notDeepEqual(first,other,"different seeds should explore different equal-cost lanes");
+});
+
+test("CT actively sweeps its assigned defensive sector and never receives a plant action",()=>{
+  const sim=new TacticalSandbox({seed:913,width:100,height:64,autoEvents:false,roundMode:"demolition",
+    agents:[
+      {id:"T-carrier",team:"T",position:{x:10,z:10},sightRadius:8},
+      {id:"CT-searcher",team:"CT",position:{x:90,z:10},sightRadius:8}
+    ],objectives:[{id:"A",position:{x:50,z:8}},{id:"B",position:{x:50,z:56}}]});
+  const ct=sim.agents.get("CT-searcher"),candidates=sim.candidates(ct,[]);
+  assert.equal(candidates.some(candidate=>candidate.action==="plant"),false);
+  const search=candidates.find(candidate=>candidate.reasonCodes?.includes("search-for-terrorists"));
+  assert.ok(search,"CT should actively search for the bomb carrier instead of remaining on a static anchor");
+  assert.equal(search.action,"team-move");
+  assert.ok(search.target.x>=0&&search.target.x<=100&&search.target.z>=0&&search.target.z<=64);
+});
+
+test("an agent behind cover repositions toward a new line of sight instead of camping",()=>{
+  const sim=fixture({obstacles:[{id:"short-cover",kind:"cover",x:16,z:9,width:2,depth:2}]});
+  sim.observe();
+  const agent=sim.agents.get("blue-1"),visible=sim.observe();
+  assert.equal(visible.get(agent.id).includes("red-1"),false);
+  const reposition=sim.candidates(agent,visible.get(agent.id)).find(candidate=>candidate.reasonCodes?.includes("reposition-from-cover"));
+  assert.ok(reposition,"a protected agent with a known hidden contact should receive a reposition objective");
+  assert.equal(reposition.action,"flank");
+});
