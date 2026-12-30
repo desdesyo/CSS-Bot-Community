@@ -144,7 +144,7 @@ export class BombRoundController {
     return this.snapshot();
   }
   startPlant(agent,site,now=this.time) {
-    if(this.phase!=="attack"||!agent?.alive||id(agent.id)!==this.carrierId||id(site?.id)!==this.siteId)return{success:false,reason:"plant-not-authorized"};
+    if(this.phase!=="attack"||!agent?.alive||agent.team!==this.config.attackingTeam||id(agent.id)!==this.carrierId||id(site?.id)!==this.siteId)return{success:false,reason:"plant-not-authorized"};
     if(dist(agent.position,site.position)>this.config.plantRadius)return{success:false,reason:"outside-plant-radius"};
     this.phase="planting";this.plantProgress=0;this.time=now;this.record("plant-started",{agentId:this.carrierId,siteId:this.siteId});return{success:true};
   }
