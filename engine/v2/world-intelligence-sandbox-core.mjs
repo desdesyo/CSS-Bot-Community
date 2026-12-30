@@ -55,7 +55,7 @@ export class TacticalSandbox {
     this.seed=seed;this.random=new DeterministicRandom(seed);this.width=width;this.height=height;
     this.time=0;this.tick=0;this.running=false;this.speed=1;this.eventInterval=eventInterval;this.nextAutoEvent=eventInterval;this.autoEvents=autoEvents;
     this.agents=new Map();this.obstacles=[];this.objectives=[];this.events=[];this.consumedNoise=new Set();this.eventSequence=0;this.evidenceSequence=0;this.listeners=new Set();
-    this.runtime=new GameBrainRuntime({seed});
+    this.runtime=new GameBrainRuntime({seed});this.lastShared=new Map();
     for(const obstacle of obstacles)this.addObstacle(obstacle);
     for(const objective of objectives)this.addObjective(objective);
     for(const agent of agents)this.addAgent(agent);
@@ -109,7 +109,7 @@ export class TacticalSandbox {
   reset({keepAgents=true}={}) {
     this.running=false;this.time=0;this.tick=0;this.nextAutoEvent=this.eventInterval;this.events=[];this.consumedNoise.clear();this.eventSequence=0;this.evidenceSequence=0;
     for(const a of this.agents.values()){a.position={...a.spawnPosition};a.alive=true;a.lastAction="spawn";a.lastIntentId=null;a.knownThreats=[];a.goal=null;}
-    this.runtime=new GameBrainRuntime({seed:this.seed});for(const a of this.agents.values())this.runtime.registerAgent({id:a.id,team:a.team});
+    this.runtime=new GameBrainRuntime({seed:this.seed});this.lastShared=new Map();for(const a of this.agents.values())this.runtime.registerAgent({id:a.id,team:a.team});
     if(!keepAgents){this.agents.clear();this.runtime=new GameBrainRuntime({seed:this.seed});}
     this.emit("simulation-reset");return this.snapshot();
   }
@@ -158,8 +158,21 @@ export class TacticalSandbox {
         visible.push(target.id);
         const evidence=createEvidenceRecord({evidenceId:"sim-evidence:"+(++this.evidenceSequence),kind:"visual-contact",observerId:observer.id,sourceId:observer.id,observedAt:this.time,receivedAt:this.time,confidence:1,subjectId:target.id,claim:"enemy-visible",position:target.position});
         this.runtime.ingest(observer.id,evidence,this.time);
+        const shareKey=observer.id+":"+target.id,last=this.lastShared.get(shareKey)??-Infinity;
+        if(this.time-last>=2) {
+          const recipients=[...this.agents.values()].filter(a=>a.alive&&a.team===observer.team&&a.id!==observer.id).map(a=>a.id);
+          if(recipients.length) {
+            const sent=this.runtime.communication.send({senderId:observer.id,recipientIds:recipients,sentAt:this.time,latencyMs:.25,ttlMs:8,payload:{kind:"visual-contact",subjectId:target.id,position:target.position,observedAt:this.time,confidence:.78,claim:"ally-reported-enemy"}});
+            if(sent.accepted){this.lastShared.set(shareKey,this.time);this.emit("team-report-sent",{senderId:observer.id,subjectId:target.id,recipientIds:recipients});}
+          }
+        }
       }
       visibleByAgent.set(observer.id,visible);
+    }
+    for(const message of this.runtime.communication.deliver(this.time)) {
+      const payload=message.payload;
+      const accepted=this.runtime.ingest(message.recipientId,{evidenceId:"relay:"+message.messageId+":"+message.recipientId,kind:payload.kind,observerId:message.recipientId,recipientId:message.recipientId,sourceId:message.senderId,observedAt:payload.observedAt,receivedAt:this.time,confidence:payload.confidence,claim:payload.claim,subjectId:payload.subjectId,position:payload.position,parentEvidenceId:message.originalMessageId,relayChain:[message.senderId],expiresAt:message.expiresAt},this.time);
+      if(accepted.accepted)this.emit("team-report-received",{senderId:message.senderId,recipientId:message.recipientId,subjectId:payload.subjectId});
     }
     for(const event of this.events)if(event.type==="noise-heard"&&event.time<=this.time&&!this.consumedNoise.has(event.id)) {
       this.consumedNoise.add(event.id);
@@ -208,7 +221,10 @@ export class TacticalSandbox {
     for(const agent of this.agents.values()) {
       if(!agent.alive)continue;
       const candidates=this.candidates(agent,visible.get(agent.id)??[]);
-      const intent=this.runtime.decide(agent.id,{now:this.time,candidates});
+      const commander=[...this.agents.values()].filter(a=>a.alive&&a.team===agent.team&&a.id!==agent.id&&a.lastIntentId).sort((a,b)=>a.id.localeCompare(b.id))[0];
+      const leaderIntent=commander?this.runtime.getAgent(commander.id)?.lastDecision:null;
+      const teamProposal=leaderIntent?{senderId:commander.id,action:leaderIntent.action,goalId:leaderIntent.goalId,task:"tactical-coordination"}:null;
+      const intent=this.runtime.decide(agent.id,{now:this.time,candidates,teamProposal});
       if(!intent?.intentId)continue;
       agent.lastIntentId=intent.intentId;agent.lastAction=intent.action;agent.goal=intent.goalId;
       const result=this.moveAgent(agent,intent,scaled);

@@ -14,6 +14,8 @@ The sandbox owns:
 - agents represented by stable IDs, teams, positions, speed and perception radius;
 - separate movement and line-of-sight blocking rules; doors and gates can open/close; water slows movement and elevation changes effective sight range;
 - separate evidence ingestion for each observer (no global omniscient enemy list in an agent's memory);
+- delayed team intelligence relay through the shared `GameBrainRuntime` communication bus, with sender identity, recipient boundaries, expiry and deterministic delivery;
+- verified squad intent proposals: teammates can accept a trusted same-team leader's feasible action/goal while retaining independent candidate validation;
 - manual triggers for noise, agent spawn/removal, obstacle blocking/unblocking and door/gate open/close;
 - simulated movement, collision/block outcomes and event history;
 - snapshots suitable for a minimap renderer and selected-agent inspector.
@@ -50,7 +52,7 @@ sandbox.pause();
 
 ## Current sandbox limits
 
-The browser page is interactive, but the world remains an abstract 2D simulation. It currently uses abstract movement and rectangular obstacles, not Babylon physics or production pathfinding. Tactical candidate generation is intentionally small (objective, investigate, patrol, hold) so that the integration path can be validated without duplicating game tactics. It does not yet include team message relay, cover evaluation, combat/weapon simulation, scenario editor, timeline scrubbing, or visual minimap/vision halos. Those are follow-up slices built on this kernel, not claims about current functionality.
+The browser page is interactive, but the world remains an abstract 2D simulation. It currently uses abstract movement and rectangular obstacles, not Babylon physics or production pathfinding. Tactical candidate generation is intentionally small (objective, investigate, patrol, hold). Team reports now propagate observed contacts with a simulated delay and never cross team boundaries; agents can accept verified same-team intent proposals through the existing brain runtime. This is coordination scaffolding, not yet full squad tactics: role-specific planning, cover evaluation, combat/weapon simulation, scenario authoring and timeline scrubbing remain future slices. Those are follow-up slices built on this kernel, not claims about current functionality.
 
 ## Verification
 
@@ -60,7 +62,7 @@ node --test engine/v2/world-intelligence-sandbox-core.test.mjs
 node --test engine/v2/world-intelligence-sandbox-ui.test.mjs
 ```
 
-Tests cover pause/start, isolated observations, obstacle occlusion, noise evidence, spawn triggers, obstacle state changes, seeded reproducibility, reset semantics and invalid input rejection.
+Tests cover pause/start, isolated observations, obstacle occlusion, noise evidence, spawn triggers, obstacle state changes, seeded reproducibility, reset semantics, invalid input rejection, delayed ally reports, team-boundary isolation and verified squad proposal acceptance.
 
 ## User-facing browser page
 
