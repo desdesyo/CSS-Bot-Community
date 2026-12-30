@@ -507,6 +507,19 @@ export class TacticalSandbox {
         }
       }
       const currentlyProtected=blockedByGeometry(nearest.position,agent.position,this.obstacles,"sight");
+      if(currentlyProtected&&!nearest.visible&&!defuserDuty) {
+        const dx=nearest.position.x-agent.position.x,dz=nearest.position.z-agent.position.z,len=Math.hypot(dx,dz)||1,px=-dz/len,pz=dx/len;
+        const repositionPoints=[
+          {x:agent.position.x+px*8,z:agent.position.z+pz*8},
+          {x:agent.position.x-px*8,z:agent.position.z-pz*8},
+          {x:agent.position.x+px*5-dx/len*4,z:agent.position.z+pz*5-dz/len*4},
+          {x:agent.position.x-px*5-dx/len*4,z:agent.position.z-pz*5-dz/len*4}
+        ];
+        const reposition=safeFlankPoint(repositionPoints,this.width,this.height,p=>!blockedByGeometry(nearest.position,p,this.obstacles,"sight")&&this.findPath(agent.position,p,{riskAgent:agent}).length>0);
+        if(reposition)candidates.push({id:"cover-reposition:"+nearest.enemy.id,action:"flank",goalId:nearest.enemy.id,target:reposition,
+          scores:{objective:.62,threat:.9,information:1,survival:.82,route:1,role:profile.role,coordination:.9,commitment:.92},
+          reasonCodes:["reposition-from-cover","avoid-cover-camping","seek-new-line-of-sight","search-known-threat"]});
+      }
       if(!defuserDuty&&(nearest.visible||currentlyProtected)&&nearestDistance>WEAPONS[agent.weapon].range&&nearestDistance<=Math.min(agent.sightRadius,WEAPONS[agent.weapon].range*2.5)) {
         const dx=nearest.position.x-agent.position.x,dz=nearest.position.z-agent.position.z,len=Math.hypot(dx,dz)||1;
         const fx=dx/len,fz=dz/len,px=-fz,pz=fx;
