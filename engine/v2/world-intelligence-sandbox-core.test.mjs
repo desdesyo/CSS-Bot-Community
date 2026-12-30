@@ -566,7 +566,7 @@ test("typed sound events reject unknown event types and out-of-world positions",
 test("sound contacts are shared with teammates as uncertain reports without revealing a shooter",()=>{
  const sim=fixture({agents:[
   {id:"blue-1",team:"blue",position:{x:10,z:10},sightRadius:4,speed:4},
-  {id:"blue-2",team:"blue",position:{x:42,z:10},sightRadius:4,speed:4},
+  {id:"blue-2",team:"blue",position:{x:60,z:10},sightRadius:4,speed:4},
   {id:"red-1",team:"red",position:{x:90,z:60},sightRadius:4,speed:3}
  ]});
  sim.trigger("sound-event",{soundType:"gunshot",position:{x:12,z:10}});
