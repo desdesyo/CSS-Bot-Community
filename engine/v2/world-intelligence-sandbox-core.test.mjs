@@ -126,6 +126,11 @@ test("squad members can accept a verified leader proposal for a shared objective
     {id:"blue-2",team:"blue",position:{x:12,z:12},sightRadius:12,speed:4},
     {id:"red-1",team:"red",position:{x:85,z:60},sightRadius:12,speed:3}
   ]});
+  const wingBrain=sim.runtime.getAgent("blue-2");
+  wingBrain.social.adjust("blue-1","trust",.5);
+  wingBrain.social.adjust("blue-1","authority",.5);
+  wingBrain.social.adjust("blue-1","willingness",.5);
+  wingBrain.social.adjust("blue-1","competence",.5,{task:"tactical-coordination"});
   sim.start();const snap=sim.step(.25);
   const leader=snap.agents.find(a=>a.id==="blue-1"),wing=snap.agents.find(a=>a.id==="blue-2");
   assert.equal(leader.lastAction,"move");
