@@ -274,14 +274,14 @@ export class TacticalSandbox {
     const observerHeight=this.obstacles.filter(o=>o.active&&o.kind==="elevation"&&containsPoint(observer.position,o)).reduce((h,o)=>Math.max(h,o.elevation),0);
     const targetHeight=this.obstacles.filter(o=>o.active&&o.kind==="elevation"&&containsPoint(target.position,o)).reduce((h,o)=>Math.max(h,o.elevation),0);
     const effectiveRange=observer.sightRadius+observerHeight*3-targetHeight;
-    return observer.alive&&target.alive&&observer.team!==target.team&&distance(observer.position,target.position)<=effectiveRange&&!blockedByGeometry(observer.position,target.position,this.obstacles,"sight");
+    const smoke=this.ordnance?.effects?.some(e=>e.type==="smoke"&&(distance(observer.position,e.position)<=e.radius||distance(target.position,e.position)<=e.radius));\n    return observer.alive&&observer.flashRemaining<=0&&target.alive&&observer.team!==target.team&&distance(observer.position,target.position)<=effectiveRange&&!smoke&&!blockedByGeometry(observer.position,target.position,this.obstacles,"sight");
   }
   observe() {
     const visibleByAgent=new Map();
     for(const observer of this.agents.values()) {
       if(!observer.alive)continue;
       const visible=[];
-      for(const target of this.agents.values())if(this.visible(observer,target)&&!(target.flashRemaining>0)) {
+      for(const target of this.agents.values())if(this.visible(observer,target)) {
         visible.push(target.id);
         const evidence=createEvidenceRecord({evidenceId:"sim-evidence:"+(++this.evidenceSequence),kind:"visual-contact",observerId:observer.id,sourceId:observer.id,observedAt:this.time,receivedAt:this.time,confidence:1,subjectId:target.id,claim:"enemy-visible",position:target.position});
         this.runtime.ingest(observer.id,evidence,this.time);
@@ -330,7 +330,7 @@ export class TacticalSandbox {
     const objectives=this.objectives.filter(o=>o.ownerTeam!==agent.team).sort((a,b)=>distance(agent.position,a.position)-distance(agent.position,b.position));
     const objective=objectives[0];
     if(objective)candidates.push({id:"capture:"+objective.id,action:"capture",goalId:objective.id,target:objective.position,scores:{objective:profile.objective,route:profile.route,role:profile.role,coordination:profile.coordination,commitment:.65},reasonCodes:["capture-control-point","objective:"+objective.id,"role:"+agent.role]});
-    if(nearest) {\n      for(const type of ["he","smoke","flash"])if((agent.ordnance?.[type]??0)>0&&distance(agent.position,nearest.position)<=({he:24,smoke:22,flash:22}[type]))candidates.push({id:"ordnance:"+type+":"+nearest.enemy.id,action:"throw-grenade",ordnanceType:type,goalId:nearest.enemy.id,target:nearest.position,scores:{threat:type==="he"?.9:type==="flash"?.55:.35,objective:.55,survival:type==="he"?.4:.65,information:.45,role:profile.role,resources:.45,coordination:.5},reasonCodes:["enemy-evidence", "ordnance-utility:"+type,"check-friendly-risk-before-throw"]});
+    if(nearest) {\n      for(const type of ["he","smoke","flash"])if((agent.ordnance?.[type]??0)>0&&distance(agent.position,nearest.position)<=({he:24,smoke:22,flash:22}[type])&&!(type==="he"&&[...this.agents.values()].some(a=>a.alive&&a.team===agent.team&&distance(a.position,nearest.position)<=7)))candidates.push({id:"ordnance:"+type+":"+nearest.enemy.id,action:"throw-grenade",ordnanceType:type,goalId:nearest.enemy.id,target:nearest.position,scores:{threat:type==="he"?.9:type==="flash"?.55:.35,objective:.55,survival:type==="he"?.4:.65,information:.45,role:profile.role,resources:.45,coordination:.5},reasonCodes:["enemy-evidence", "ordnance-utility:"+type,"check-friendly-risk-before-throw"]});
       if(nearest.visible)candidates.push({id:"investigate-contact",action:"investigate",goalId:nearest.enemy.id,target:nearest.position,scores:{threat:profile.threat,information:profile.information,survival:profile.survival*.65,route:profile.route},reasonCodes:["visual-contact","role:"+agent.role]});
       else candidates.push({id:"search-last-known",action:"investigate",goalId:nearest.enemy.id,target:nearest.position,scores:{information:profile.information,threat:.4,survival:profile.survival,route:profile.route},reasonCodes:["search-last-known-position","ally-intelligence-or-memory"]});
       if(nearest.visible&&distance(agent.position,nearest.position)<=WEAPONS[agent.weapon].range&&agent.ammo>0&&agent.reloadRemaining<=0)candidates.push({id:"engage:"+nearest.enemy.id,action:"engage",goalId:nearest.enemy.id,target:nearest.position,scores:{threat:profile.threat,information:.2,survival:profile.survival*.7,resources:.9,role:profile.role,coordination:profile.coordination,commitment:.9},reasonCodes:["visible-contact","weapon-in-range","role:"+agent.role]});
