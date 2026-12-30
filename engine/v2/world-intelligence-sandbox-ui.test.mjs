@@ -33,6 +33,11 @@ test("sandbox UI includes deterministic scenario presets and perception renderin
   assert.match(moduleScript, /sound-contact/);
   assert.match(moduleScript, /evidence\.position/);
   assert.match(moduleScript, /reasonCodes/);
+  assert.match(moduleScript, /intent\\.reasonCodes/);
+  assert.match(moduleScript, /tacticalRound\\?\\.device\\?\\.position/);
+  assert.match(moduleScript, /informedCT/);
+  assert.match(moduleScript, /roundMode:sim\\.roundMode/);
+  assert.match(moduleScript, /roundMode:data\\.roundMode/);
   assert.match(moduleScript, /a\.role/);
   assert.match(moduleScript, /a\.health\/a\.maxHealth/);
   assert.match(moduleScript, /a\.weapon/);
