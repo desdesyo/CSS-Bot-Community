@@ -90,12 +90,16 @@ async function play(variant){
   await page.locator('#start').click({timeout:60000,force:true});
   await page.waitForFunction(()=>window.__SOLO_RUNTIME_AUDIT__?.().gameplay?.started===true,null,{timeout:120000});
   await page.waitForTimeout(3000);
-  await page.keyboard.press('r');await page.waitForTimeout(1100);
+  const fire=await page.evaluate(()=>{const e=[...document.querySelectorAll('button,div')].find(n=>n.textContent.trim()==='FIRE'&&n.offsetParent);const r=e?.getBoundingClientRect();return r&&{x:r.x+r.width/2,y:r.y+r.height/2,id:e.id};});
+  await page.keyboard.down('Space');await page.keyboard.up('Space');
+  if(fire){await page.mouse.move(fire.x,fire.y);await page.mouse.down();await page.waitForTimeout(1500);await page.mouse.up();}
+  await page.keyboard.press('r');await page.waitForTimeout(1200);
+  const ammo=await page.evaluate(()=>document.getElementById('ammo')?.textContent);
   await page.screenshot({path:`${out}/${variant}-reload.jpg`,type:'jpeg',quality:80});
   await page.waitForTimeout(25000);
   const state=await page.evaluate(()=>({quality:document.getElementById('quality')?.textContent,width:window.BABYLON.EngineStore.LastCreatedEngine.getRenderWidth()}));
   await context.close();
-  return{...state,errors:[...new Set(errors)].slice(0,10)};
+  return{...state,ammo,errors:[...new Set(errors)].slice(0,10)};
 }
 
 const base=await measure('base'),head=await measure('head');

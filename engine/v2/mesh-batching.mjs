@@ -2,16 +2,12 @@
  * Объединение неподвижных деталей с одним материалом в один вызов отрисовки.
  * Геометрия переносится без изменений; меняется только число мешей, которые рисует GPU.
  */
-export const canBatch=B=>!!(B?.Matrix&&B?.VertexData&&B?.Mesh&&B?.VertexBuffer&&B?.Vector3&&B?.Quaternion);
+export const canBatch=B=>!!(B?.Matrix&&B?.VertexData&&B?.Mesh&&B?.VertexBuffer&&B?.Vector3);
 
-/** Локальная матрица меша относительно предка (без участия камеры и остальной иерархии). */
-function relativeMatrix(B,node,ancestor){
-  let result=B.Matrix.Identity();
-  for(let n=node;n&&n!==ancestor;n=n.parent){
-    const rotation=n.rotationQuaternion||B.Quaternion.FromEulerAngles(n.rotation.x,n.rotation.y,n.rotation.z);
-    result=result.multiply(B.Matrix.Compose(n.scaling,rotation,n.position));
-  }
-  return result;
+/** Мировая матрица ровно такая, какую использует движок при отрисовке. */
+function worldMatrix(node){
+  if(node.parent)worldMatrix(node.parent);
+  return node.computeWorldMatrix(true);
 }
 
 export function batchKey(B,mesh){
@@ -22,8 +18,9 @@ export function batchKey(B,mesh){
 /** Один меш из parts в системе координат parent. Исходные меши не меняются. */
 export function mergeParts(B,scene,name,parts,parent){
   const K=B.VertexBuffer,positions=[],normals=[],uvs=[],colors=[],indices=[],out=new B.Vector3();
+  const toParent=parent?B.Matrix.Invert(worldMatrix(parent)):B.Matrix.Identity();
   for(const part of parts){
-    const matrix=relativeMatrix(B,part,parent),normalMatrix=B.Matrix.Transpose(B.Matrix.Invert(matrix));
+    const matrix=worldMatrix(part).multiply(toParent),normalMatrix=B.Matrix.Transpose(B.Matrix.Invert(matrix));
     const p=part.getVerticesData(K.PositionKind,true,true),n=part.getVerticesData(K.NormalKind,true,true);
     const uv=part.getVerticesData(K.UVKind),c=part.getVerticesData(K.ColorKind),first=positions.length/3;
     for(let i=0;i<p.length;i+=3){
