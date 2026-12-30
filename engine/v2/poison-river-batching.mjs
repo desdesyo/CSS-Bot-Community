@@ -11,7 +11,7 @@ export const GROUND_MATERIAL='PR natural ground';
 export function batchStage1Map(B,scene,meshes,root){
   if(!canBatch(B))return null;
   const candidates=meshes.filter(m=>m.material&&m.visibility>0&&m.isVisible&&!m.thinInstanceCount&&
-    m.getTotalVertices()>0&&m.material.name!==GROUND_MATERIAL&&m.name!=='PR terrain'&&m.name!=='PR toxic river');
+    m.getTotalVertices()>0&&m.material.name!==GROUND_MATERIAL&&m.material.name!=='PR mountain source stream water'&&m.name!=='PR terrain'&&m.name!=='PR toxic river');
   for(const m of candidates)m.computeWorldMatrix(true);
   const cell=m=>{const c=m.getBoundingInfo().boundingBox.centerWorld;return Math.floor(c.x/CELL)+':'+Math.floor(c.z/CELL);};
   let sources=0,batches=0;
