@@ -10,11 +10,11 @@ The sandbox does not implement a second AI. It creates a lightweight world, gene
 
 The sandbox owns:
 - deterministic simulation clock, seed and reproducible ambient event scheduling;
-- 2D world bounds, rectangular obstacles and objective markers;
+- 2D world bounds, typed obstacles (buildings, walls, cover, barriers, doors/gates), water movement-cost zones, elevation zones and objective markers;
 - agents represented by stable IDs, teams, positions, speed and perception radius;
-- line-of-sight checks against active obstacles;
+- separate movement and line-of-sight blocking rules; doors and gates can open/close; water slows movement and elevation changes effective sight range;
 - separate evidence ingestion for each observer (no global omniscient enemy list in an agent's memory);
-- manual triggers for noise, agent spawn/removal and obstacle blocking/unblocking;
+- manual triggers for noise, agent spawn/removal, obstacle blocking/unblocking and door/gate open/close;
 - simulated movement, collision/block outcomes and event history;
 - snapshots suitable for a minimap renderer and selected-agent inspector.
 
@@ -71,11 +71,11 @@ The page currently provides:
 - live canvas minimap with CT/T agents, sight-radius halos, active obstacles and objectives;
 - start, pause, single-step, reset and simulation-speed controls;
 - selected-agent inspector with position, last action, goal and received evidence;
-- event feed and manual noise, enemy-spawn and obstacle block/unblock triggers;
+- event feed and manual noise, enemy-spawn, obstacle block/unblock and gate open/close triggers;
 - responsive layout for desktop and mobile browsers.
 
 The browser page imports the same `TacticalSandbox` kernel and `GameBrainRuntime`; it does not contain a second decision engine. UI contract and module syntax are checked in CI by `world-intelligence-sandbox-ui.test.mjs`.
 
 ### Current visual/simulation boundary
 
-The minimap is a 2D abstract test world. Sight halos show configured sensor radius; actual evidence ingestion is still obstacle-aware. Obstacles are rectangular opaque blockers with a descriptive `kind` field, not yet distinct physics or tactical cover classes. Movement remains abstract and does not represent weapon fire, damage, cover bonuses, elevation or production navigation. The browser sandbox is now interactive, but production game adapter and live-game bot integration remain separate follow-up work.
+The minimap is a 2D abstract test world. Sight halos show configured sensor radius; actual evidence ingestion is still obstacle-aware. Obstacles are still axis-aligned rectangles, but now have distinct semantics: buildings/walls/cover/barriers block movement and sight; water slows movement without blocking sight; elevation increases observer range; doors and gates can be opened or closed. Cover is represented as metadata but does not yet grant combat protection because combat is not simulated. Movement remains abstract and does not represent weapon fire, damage, cover bonuses, elevation or production navigation. The browser sandbox is now interactive, but production game adapter and live-game bot integration remain separate follow-up work.
