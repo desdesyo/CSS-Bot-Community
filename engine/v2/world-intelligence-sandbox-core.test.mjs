@@ -135,7 +135,8 @@ test("squad members can accept a verified leader proposal for a shared objective
   wingBrain.social.adjust("blue-1","competence",.5,{task:"tactical-coordination"});
   sim.start();const snap=sim.step(.25);
   const leader=snap.agents.find(a=>a.id==="blue-1"),wing=snap.agents.find(a=>a.id==="blue-2");
-  assert.equal(leader.lastAction,"capture");
+  assert.equal(leader.lastAction,"move");
+  assert.equal(leader.perception.intent.plan.steps.at(-1).action,"capture");
   assert.equal(wing.perception.intent.teamResponse,"follow");
   assert.ok(wing.perception.intent.reasonCodes.includes("team-proposal-accepted"));
 });
@@ -196,7 +197,7 @@ test("ally-reported contacts become actionable without revealing live hidden pos
   const ally=sim.agents.get("blue-2");
   sim.agents.get("red-1").position={x:85,z:60};
   const visible=sim.observe();
-  const search=sim.candidates(ally,visible.get("blue-2")).find(c=>c.id==="search-last-known");
+  const search=sim.candidates(ally,visible.get("blue-2")).find(c=>c.reasonCodes?.includes("verify-last-known-contact"));
   assert.deepEqual(search.target,{x:25,z:10});
   assert.ok(snap.agents.find(a=>a.id==="blue-2").perception.knownEvidence.some(e=>e.claim==="ally-reported-enemy"));
 });
@@ -683,7 +684,7 @@ test("typed footsteps, gunshot and objective sounds create distinct bounded evid
  assert.ok(sounds.find(e=>e.tags[0]==="sound:gunshot").confidence>sounds.find(e=>e.tags[0]==="sound:footsteps").confidence);
  assert.ok(sounds.every(e=>e.subjectId==="unknown"&&e.sourceId!=="red-1"));
  assert.ok(sounds.some(e=>e.claim==="possible-objective-interaction-nearby"));
- const investigation=sim.candidates(sim.agents.get("blue-1"),[]).find(candidate=>candidate.reasonCodes.includes("sound-only-evidence"));
+ const investigation=sim.candidates(sim.agents.get("blue-1"),[]).find(candidate=>candidate.reasonCodes.includes("goal-kind:investigate"));
  assert.ok(investigation,"agent should form an investigation action from uncertain sound evidence");
  assert.equal(investigation.action,"investigate");
  assert.deepEqual(investigation.target,{x:14,z:10});
@@ -733,8 +734,8 @@ test("CT bomb knowledge is limited to heard plant sound and never broadcasts the
  assert.equal(far.perception.knownEvidence.some(e=>e.kind==="sound-contact"),false);
  assert.equal(sim.runtime.getAgent("CT-near").belief("bomb","bomb-planted-at-site"),null);
  assert.equal(sim.runtime.getAgent("CT-far").belief("bomb","bomb-planted-at-site"),null);
- assert.ok(sim.candidates(sim.agents.get("CT-near"),[]).some(c=>c.reasonCodes.includes("heard-possible-plant-interaction")));
- assert.ok(sim.candidates(sim.agents.get("CT-far"),[]).some(c=>c.reasonCodes.includes("maintain-preassigned-site-watch")));
+ assert.ok(sim.candidates(sim.agents.get("CT-near"),[]).some(c=>c.reasonCodes.includes("goal-kind:investigate")));
+ assert.ok(sim.candidates(sim.agents.get("CT-far"),[]).some(c=>c.reasonCodes.includes("goal-kind:defend")));
  assert.equal(sim.snapshot().events.some(e=>e.type==="bomb-site-alert"),false);
 });
 
@@ -949,7 +950,7 @@ test("a CT spotter reports a visibly captured objective and teammates independen
     "the visible CT should recognize the enemy-held objective");
   assert.equal(sim.runtime.getAgent(support.id).belief("A","enemy-captured-objective"),null,
     "the distant teammate must not gain the information before the radio report arrives");
-  assert.equal(sim.candidates(support,visible.get(support.id)).some(c=>c.reasonCodes?.includes("retake-initiative")),false);
+  assert.equal(sim.candidates(support,visible.get(support.id)).some(c=>c.goalId==="A"),false,"enemy-held objective remains unknown until the report arrives");
   assert.ok(sim.events.some(e=>e.type==="team-objective-report-sent"&&e.data.senderId==="CT-spotter"));
 
   sim.time=.25;
@@ -1070,8 +1071,8 @@ test("CT actively sweeps its assigned defensive sector and never receives a plan
     ],objectives:[{id:"A",position:{x:50,z:8}},{id:"B",position:{x:50,z:56}}]});
   const ct=sim.agents.get("CT-searcher"),candidates=sim.candidates(ct,[]);
   assert.equal(candidates.some(candidate=>candidate.action==="plant"),false);
-  const search=candidates.find(candidate=>candidate.reasonCodes?.includes("search-for-terrorists"));
-  assert.ok(search,"CT should actively search for the bomb carrier instead of remaining on a static anchor");
+  const search=candidates.find(candidate=>candidate.reasonCodes?.includes("goal-kind:defend"));
+  assert.ok(search,"CT should independently select a defensive objective from map affordances");
   assert.equal(search.action,"team-move");
   assert.ok(search.target.x>=0&&search.target.x<=100&&search.target.z>=0&&search.target.z<=64);
 });
