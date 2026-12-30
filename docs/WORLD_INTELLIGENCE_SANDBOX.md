@@ -211,3 +211,16 @@ The Poison River scenario tests verify the map-derived roster/sites/crossings, 1
 A round-state bug was found during this batch: an eliminated team could be absent from the alive-count object, and the controller treated the missing key as one survivor. Missing team counts now mean zero, and the sandbox initializes both team counts explicitly. This allows elimination to terminate the round instead of leaving the surviving team indefinitely holding its site.
 
 The three miniature training presets remain available; the public sandbox now has four selectable presets total. This does not claim nine scenarios, and the 2D tactical projection is still separate from production Babylon navigation and live-match bot integration.
+
+## Persistent policy learning — 2026-12-31
+
+The sandbox now feeds verified execution outcomes back into the same shared AgentBrain that scores future candidate actions. This is bounded online policy adaptation, not neural-network weight training and not a separate sandbox-only decision engine.
+
+- LEARNING_SCHEMA is solo.wg.policy-learning/v1. Each agent maintains a bounded EMA value per action in [-1, 1]; the learned value contributes a small, capped preference adjustment to later candidate scores. Candidate feasibility and safety vetoes run before learned scoring and cannot be overridden by experience.
+- recordOutcome() learns only when the authoritative adapter explicitly supplies a finite learningReward in [-1, 1]. A successful action call by itself is not treated as strategic success.
+- The sandbox derives feedback from measured movement toward the selected target, confirmed weapon hit/miss, plant/defuse interaction acceptance, grenade throw acceptance and failed execution. Movement rewards are based on before/after distance, not requested movement.
+- GameBrainRuntime.exportLearningState() and its learningState constructor input serialize/hydrate agent profiles. Profiles for agents not currently in the roster are retained, so switching scenarios does not erase another scenario's experience.
+- TacticalSandbox.reset() resets tactical/world state but preserves learned policy profiles. The browser page stores the profile set in same-origin localStorage and restores it on scenario load/reload; this persistence is local to that browser origin and is not GitHub cloud storage.
+- The public inspector displays each agent's learned action values/sample counts; the status panel displays accumulated feedback samples and trained profile counts.
+
+This is a first feedback-learning slice. It improves preferences for actions with attributable feedback; it does not yet learn full team strategy, personality, social relationships, map topology or long-horizon counterfactual plans. It does not guarantee every match is better than the previous one. Progress must be measured with fixed-seed baseline/candidate batches, objective completion, movement/spacing, combat efficiency, route failures, deadlocks and explainable decision traces. Live SOLO:WG adapters can use the same exported/imported profile contract, but persistent learning in live matches is not claimed until that adapter is wired and validated.
