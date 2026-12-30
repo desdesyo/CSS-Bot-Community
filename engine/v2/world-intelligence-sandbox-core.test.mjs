@@ -482,3 +482,16 @@ test("sound-only evidence creates an investigation intent without revealing an e
   assert.deepEqual(candidate.target,{x:10,z:5});
   assert.equal(brain.belief("T-1","enemy-visible"),null);
 });
+
+
+test("risk-aware navigation detours around a visible threat using agent knowledge",()=>{
+  const sim=new TacticalSandbox({seed:76,width:60,height:30,autoEvents:false,
+    agents:[
+      {id:"T-1",team:"T",position:{x:5,z:15},sightRadius:40},
+      {id:"CT-1",team:"CT",position:{x:30,z:15},sightRadius:40}
+    ]});
+  const agent=sim.agents.get("T-1"),path=sim.findPath(agent.position,{x:55,z:15},{riskAgent:agent});
+  assert.ok(path.length>1);
+  assert.ok(path.some(p=>Math.abs(p.z-15)>=2.5));
+  assert.equal(sim.findPath(agent.position,{x:55,z:15}).length,1);
+});
