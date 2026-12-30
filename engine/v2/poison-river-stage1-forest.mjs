@@ -4,6 +4,7 @@ import * as L from './poison-river-layout.mjs';
 
 const TREE_COUNT_DESKTOP=460,TREE_COUNT_MOBILE=320;
 const SHRUB_COUNT_DESKTOP=160,SHRUB_COUNT_MOBILE=110;
+const ROCK_COUNT_DESKTOP=80,ROCK_COUNT_MOBILE=50;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const random=(seed)=>{let s=seed>>>0;return()=>{s=(s+0x6D2B79F5)|0;let t=Math.imul(s^(s>>>15),1|s);t^=t+Math.imul(t^(t>>>7),61|t);return((t^(t>>>14))>>>0)/4294967296;};};
 
@@ -42,6 +43,7 @@ function woodlandBand(x,z,r){
 export function planStage1Forest({mobile=false,seed=0x51f15e}={}){
   const rng=random(seed),treeCount=mobile?TREE_COUNT_MOBILE:TREE_COUNT_DESKTOP;
   const shrubCount=mobile?SHRUB_COUNT_MOBILE:SHRUB_COUNT_DESKTOP;
+  const rockCount=mobile?ROCK_COUNT_MOBILE:ROCK_COUNT_DESKTOP;
   const trees=[];
   for(let tries=0;tries<60000&&trees.length<treeCount;tries++){
     const x=-84+rng()*168,z=-158+rng()*316;
@@ -58,7 +60,16 @@ export function planStage1Forest({mobile=false,seed=0x51f15e}={}){
     shrubs.push({x,z,y:L.renderTerrainHeight(x,z),scale:.72+rng()*.62,yaw:rng()*Math.PI*2});
   }
   if(shrubs.length!==shrubCount)throw new Error('Poison River understory placement failed: '+shrubs.length+'/'+shrubCount+' shrub clusters');
-  return{seed,trees,shrubs,treeCount,shrubCount,style:'dense-layered-spruce',instanced:true};
+  const rocks=[];
+  for(let tries=0;tries<40000&&rocks.length<rockCount;tries++){
+    const x=-84+rng()*168,z=-158+rng()*316;
+    if(!woodlandBand(x,z,rng)||!treeSiteAllowed(x,z)||L.trailDistance(x,z)<7.5)continue;
+    if(trees.some(p=>Math.hypot(p.x-x,p.z-z)<2.4))continue;
+    if(rocks.some(p=>Math.hypot(p.x-x,p.z-z)<3.2))continue;
+    rocks.push({x,z,y:L.renderTerrainHeight(x,z),scale:.55+rng()*1.05,yaw:rng()*Math.PI*2,pitch:(rng()-.5)*.32,roll:(rng()-.5)*.32,material:rocks.length%3});
+  }
+  if(rocks.length!==rockCount)throw new Error('Poison River rock placement failed: '+rocks.length+'/'+rockCount+' rocks');
+  return{seed,trees,shrubs,rocks,treeCount,shrubCount,rockCount,style:'dense-layered-spruce',instanced:true};
 }
 
 function material(B,scene,name,hex){
@@ -114,6 +125,14 @@ function matrices(B,points){
   }
   return new Float32Array(out);
 }
+function createRockTemplates(B,scene){
+  const specs=[['granite','#777a73'],['dark slate','#505958'],['moss stone','#666f4d']];
+  return specs.map(([name,color])=>{
+    const mesh=B.MeshBuilder.CreateIcoSphere('PR forest rock '+name,{radius:1,subdivisions:1,flat:true},scene);
+    mesh.material=material(B,scene,'PR forest rock material '+name,color);
+    mesh.isPickable=false;mesh.checkCollisions=false;return mesh;
+  });
+}
 function createShrubTemplates(B,scene){
   const mats=[material(B,scene,'PR understory green','#3a5135'),material(B,scene,'PR understory shadow','#263c2d'),material(B,scene,'PR understory moss','#536344')];
   return mats.map((m,i)=>{const mesh=B.MeshBuilder.CreateSphere('PR forest understory shrub '+i,{segments:8,diameter:2},scene);mesh.material=m;mesh.checkCollisions=false;mesh.isPickable=false;return mesh;});
@@ -132,9 +151,21 @@ export function buildStage1Forest(B,scene,mobile=false){
     }
   }
   shrubs.forEach((mesh,k)=>{mesh.thinInstanceSetBuffer('matrix',new Float32Array(lobes[k]),16,true);mesh.isVisible=true;mesh.metadata={soloStage1Forest:{kind:'understory-shrub-lobes',clusters:plan.shrubCount}};});
+  const rockTemplates=createRockTemplates(B,scene),rockMatrices=[[],[],[]];
+  for(const p of plan.rocks){
+    const q=B.Quaternion.RotationYawPitchRoll(p.yaw,p.pitch,p.roll);
+    const scale=new B.Vector3(p.scale*1.35,p.scale*.78,p.scale*1.08),position=new B.Vector3(p.x,p.y+p.scale*.48,p.z);
+    rockMatrices[p.material].push(...B.Matrix.Compose(scale,q,position).m);
+  }
+  rockTemplates.forEach((mesh,k)=>{mesh.thinInstanceSetBuffer('matrix',new Float32Array(rockMatrices[k]),16,true);mesh.isVisible=true;mesh.metadata={soloStage1Forest:{kind:'low-poly-rock-instances',count:rockMatrices[k].length/16}};});
+  const rockColliders=[];
+  plan.rocks.forEach((p,i)=>{
+    const collider=B.MeshBuilder.CreateBox('PR forest rock collider '+i,{width:p.scale*2.15,height:p.scale*1.05,depth:p.scale*1.75},scene);
+    collider.position.set(p.x,p.y+p.scale*.42,p.z);collider.visibility=0;collider.isVisible=false;collider.checkCollisions=true;collider.isPickable=true;collider.metadata={soloStage1RockCollider:true,rockIndex:i};rockColliders.push(collider);
+  });
   const treeColliders=[];
   plan.trees.forEach((p,i)=>{const collider=B.MeshBuilder.CreateCylinder('PR forest tree collider '+i,{height:p.scale*6.2,diameter:p.scale*.62,tessellation:6},scene);collider.position.set(p.x,p.y+p.scale*3.1,p.z);collider.visibility=0;collider.isVisible=false;collider.checkCollisions=true;collider.isPickable=false;collider.metadata={soloStage1ForestCollider:true,treeIndex:i};treeColliders.push(collider);});
   scene.metadata=scene.metadata||{};
-  scene.metadata.poisonRiverStage1Forest={treeCount:plan.treeCount,shrubCount:plan.shrubCount,style:'dense-layered-spruce',instanced:true,seed:plan.seed,clearOfAuthoredRoutes:true,colliders:true,colliderCount:treeColliders.length,sampleTrees:plan.trees.slice(0,8).map(({x,y,z,scale})=>({x,y,z,scale}))};
+  scene.metadata.poisonRiverStage1Forest={treeCount:plan.treeCount,shrubCount:plan.shrubCount,rockCount:plan.rockCount,style:'dense-layered-spruce',instanced:true,rocksInstanced:true,seed:plan.seed,clearOfAuthoredRoutes:true,colliders:true,colliderCount:treeColliders.length,rockColliderCount:rockColliders.length,sampleTrees:plan.trees.slice(0,8).map(({x,y,z,scale})=>({x,y,z,scale})),sampleRocks:plan.rocks.slice(0,8).map(({x,y,z,scale})=>({x,y,z,scale}))};
   return scene.metadata.poisonRiverStage1Forest;
 }
