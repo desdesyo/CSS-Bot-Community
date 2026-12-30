@@ -212,7 +212,7 @@ export function isWalkableAt(x,z,allow=['bridge','cubes','tunnel']){
   if(allow.includes('tunnel')&&inTunnelCut(x,z,-.1))return true;
   if(allow.includes('cubes')&&CUBES.some(c=>Math.abs(x-c.x)<=c.size/2&&Math.abs(z-c.z)<=c.size/2))return true;
   if(x<RIVER.endX&&Math.abs(z-riverCentreZ(x))<riverHalfWidth(x))return false;
-  if(inTunnelCut(x,z,.5))return false;
+  if(inTunnelCut(x,z,.5)&&tunnelAccessDistance(x,z)>=3.5)return false;
   return mountainHeight(x,z)<=1.2;
 }
 /** Четыре куба зигзагом: пять прыжков с берега на берег. */
