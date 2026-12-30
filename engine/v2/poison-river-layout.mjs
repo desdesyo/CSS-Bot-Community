@@ -122,7 +122,7 @@ export function mountainHeight(x,z){
   const access=tunnelAccessDistance(x,z);
   // Never flatten the authored spring channel: it must stay on the mountain surface.
   if(sourceStreamDistance(x,z)<3.2)return height;
-  return access<6?lerp(.6,height,smooth(access/6)):height;
+  return access<3.5?.6:access<9?lerp(.6,height,smooth((access-3.5)/5.5)):height;
 }
 const SOURCE_STREAM_START_X=tunnelX()-3.8;
 const SOURCE_STREAM_END_X=RIVER.endX+.35;
