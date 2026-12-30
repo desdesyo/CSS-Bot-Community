@@ -79,3 +79,8 @@ The shared core now has a first team/round vertical slice in `world-intelligence
 This module is policy/state-machine logic for simulation. In live gameplay, the SOLO engine adapter must remain the sole authority for actual device placement, position, collision/proximity checks, damage interruption, defuse completion, explosion and round result. The adapter must report confirmed outcomes back into `GameBrainRuntime`; it must not treat a requested intent as a successful physical action.
 
 Current implementation status: team assignments and demolition lifecycle are integrated in the public sandbox only. Live SOLO:WG bot integration, complete tactical perception, grenade execution, route-risk scoring and batch behavioural acceptance remain open. No Source SDK or CS:S integration is part of this target.
+
+
+## Tactical ordnance ownership
+
+The public sandbox's TacticalOrdnance service is a simulation-only resolver for timed HE/smoke/flash effects. It consumes per-agent inventory and emits outcomes; it does not become a second agent brain. The adapter boundary remains authoritative for real projectile trajectories, collision, line-of-sight, damage, sensory effects and friendly-fire. Live SOLO:WG integration must translate AgentBrain's typed throw intent into existing game-owned execution and report the confirmed result back to the same runtime.
