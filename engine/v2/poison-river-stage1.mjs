@@ -11,37 +11,43 @@ function mesh(B,scene,name,positions,indices,colors,material){
   m.material=material;return m;
 }
 const noise=(x,z)=>{const n=Math.sin(x*12.9898+z*78.233)*43758.5453;return n-Math.floor(n);};
-/** Небо закрытой лесной территории: процедурный градиент и мягкая облачность в вершинах сферы. */
+/** Небо закрытой лесной территории: unlit procedural overcast shader, без текстур и внешних ресурсов. */
 export function buildOvercastSky(B,scene,mobile=false){
-  const sky=B.MeshBuilder.CreateSphere('PR overcast sky',{diameter:520,segments:96},scene);
-  const positions=sky.getVerticesData(B.VertexBuffer.PositionKind),colors=[];
-  const smooth01=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t);};
-  for(let i=0;i<positions.length;i+=3){
-    const x=positions[i]/260,y=positions[i+1]/260,z=positions[i+2]/260;
-    const horizon=Math.exp(-Math.pow((y-.035)/.47,2));
-    const cloudWave=.5+.5*Math.sin(x*7.1+z*4.3+y*3.2)*Math.sin(z*9.7-x*4.8+y*5.1);
-    const cloud=smooth01((cloudWave-.28)/.68)*horizon;
-    const variation=(cloud-.35)*.055;
-    const top=[.25,.33,.39],light=[.69,.75,.75];
-    colors.push(
-      Math.max(0,Math.min(1,top[0]+(light[0]-top[0])*horizon+variation)),
-      Math.max(0,Math.min(1,top[1]+(light[1]-top[1])*horizon+variation)),
-      Math.max(0,Math.min(1,top[2]+(light[2]-top[2])*horizon+variation)),
-      1
-    );
-  }
-  sky.setVerticesData(B.VertexBuffer.ColorKind,colors,false,4);
-  const material=new B.StandardMaterial('PR overcast sky material',scene);
-  material.diffuseColor=new B.Color3(1,1,1);material.emissiveColor=new B.Color3(0,0,0);
-  material.disableLighting=true;material.backFaceCulling=false;material.fogEnabled=false;
-  material.disableDepthWrite=true;material.useVertexColors=true;material.specularColor=new B.Color3(0,0,0);
+  B.Effect.ShadersStore.prOvercastSkyVertexShader=`
+    precision highp float;
+    attribute vec3 position;
+    uniform mat4 worldViewProjection;
+    varying vec3 vSkyDirection;
+    void main(void){
+      vSkyDirection=normalize(position);
+      gl_Position=worldViewProjection*vec4(position,1.0);
+    }
+  `;
+  B.Effect.ShadersStore.prOvercastSkyFragmentShader=`
+    precision highp float;
+    varying vec3 vSkyDirection;
+    void main(void){
+      vec3 d=normalize(vSkyDirection);
+      float horizon=exp(-pow((d.y-0.035)/0.47,2.0));
+      float cloudWave=0.5+0.5*sin(d.x*7.1+d.z*4.3+d.y*3.2)*sin(d.z*9.7-d.x*4.8+d.y*5.1);
+      float cloud=smoothstep(0.28,0.96,cloudWave)*horizon;
+      vec3 top=vec3(0.25,0.33,0.39);
+      vec3 horizonLight=vec3(0.69,0.75,0.75);
+      vec3 colour=mix(top,horizonLight,horizon)+(cloud-0.35)*0.055;
+      gl_FragColor=vec4(colour,1.0);
+    }
+  `;
+  const sky=B.MeshBuilder.CreateSphere('PR overcast sky',{diameter:520,segments:64},scene);
+  const material=new B.ShaderMaterial('PR overcast sky material',scene,{vertex:'prOvercastSky',fragment:'prOvercastSky'},
+    {attributes:['position'],uniforms:['worldViewProjection']});
+  material.backFaceCulling=false;material.disableDepthWrite=true;material.needAlphaBlending=false;
   sky.material=material;sky.infiniteDistance=true;sky.isPickable=false;sky.renderingGroupId=0;
   sky.checkCollisions=false;sky.applyFog=false;sky.alwaysSelectAsActiveMesh=true;
   const follow=()=>{const camera=scene.activeCamera;if(camera)sky.position.copyFrom(camera.position);};
   scene.onBeforeRenderObservable.add(follow);follow();
   scene.clearColor=B.Color4.FromHexString('#aeb9bdff');scene.fogMode=B.Scene.FOGMODE_EXP2;
   scene.fogDensity=mobile?.00034:.00024;scene.fogColor=B.Color3.FromHexString('#87969b');scene.fogEnabled=true;
-  return {mesh:sky,style:'vertex-colour-overcast-cloud-layer'};
+  return {mesh:sky,style:'procedural-overcast-shader'};
 }
 /** Цвет склона горы и ущелья: выходы скалы, осыпи, земля с мхом. */
 export function slopeColour(x,y,z){
