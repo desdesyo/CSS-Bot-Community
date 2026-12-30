@@ -55,3 +55,10 @@ test("runtime rejects proposals from unregistered or opposing-team agents",()=>{
  assert.equal(result.teamResponse,"decline");
  assert.equal(result.action,"hold");
 });
+
+test("expired intents cannot be resolved by late adapter outcomes",()=>{
+ const a=new AgentBrain({id:"a",team:"blue",config:{pending:{maxIntents:2,ttlMs:10}}});
+ const intent=a.decide({now:1,candidates:[{action:"jump",scores:{route:1}}]});
+ assert.deepEqual(a.recordOutcome(intent.intentId,{success:true},11),{accepted:false,reason:"intent-expired"});
+ assert.equal(a.pendingIntents.has(intent.intentId),false);
+});
