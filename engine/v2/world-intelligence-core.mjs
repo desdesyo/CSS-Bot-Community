@@ -151,8 +151,9 @@ export class AgentBrain{
   if(now>=intent.createdAt+this.config.pending.ttlMs){this.pendingIntents.delete(id);return{accepted:false,reason:"intent-expired"};}
   if(!outcome||typeof outcome.success!=="boolean")throw new TypeError("outcome requires boolean success");
   if(outcome.learningReward!=null&&(!finite(outcome.learningReward)||outcome.learningReward< -1||outcome.learningReward>1))throw new RangeError("learning reward must be in [-1, 1]");
+  const actualResult=immutableSnapshot(outcome.actualResult??null);
   const learning=outcome.learningReward==null?null:this.learnFromFeedback(intent.action,outcome.learningReward,outcome.learningSource??"adapter-outcome",now);
-  const event=Object.freeze({kind:"action-outcome",intentId:id,agentId:this.id,action:intent.action,success:outcome.success,failureReason:outcome.failureReason==null?null:String(outcome.failureReason),completedAt:now,actualResult:immutableSnapshot(outcome.actualResult??null),learning});
+  const event=Object.freeze({kind:"action-outcome",intentId:id,agentId:this.id,action:intent.action,success:outcome.success,failureReason:outcome.failureReason==null?null:String(outcome.failureReason),completedAt:now,actualResult,learning});
   this.ingestEvidence({evidenceId:"outcome:"+id,kind:"action-outcome",sourceId:"game-adapter",observerId:this.id,observedAt:now,receivedAt:now,confidence:1,claim:outcome.success?"action-succeeded":"action-failed",subjectId:this.id,tags:[intent.action,...(outcome.failureReason?[String(outcome.failureReason)]:[])]},now);
   this.pendingIntents.delete(id);return{accepted:true,event,learning};
  }
