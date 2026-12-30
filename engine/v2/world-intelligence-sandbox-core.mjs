@@ -307,7 +307,7 @@ export class TacticalSandbox {
     const rangeFactor=clamp(1-distance(agent.position,target.position)/weapon.range*.35,.5,1);
     const accuracy=clamp(weapon.accuracy*rangeFactor*(1-agent.suppression*.45),.05,.98);
     const hit=this.random.next()<accuracy,damage=hit?weapon.damage:0;
-    if(hit){target.health=Math.max(0,target.health-damage);target.suppression=clamp(target.suppression+weapon.suppression);this.emit("weapon-hit",{shooterId:agent.id,targetId:target.id,damage,health:target.health,suppression:target.suppression});if(target.health<=0){target.alive=false;target.route=[];this.emit("agent-eliminated",{agentId:target.id,by:agent.id,weapon:agent.weapon});}}
+    if(hit){target.health=Math.max(0,target.health-damage);target.suppression=clamp(target.suppression+weapon.suppression,0,1);this.emit("weapon-hit",{shooterId:agent.id,targetId:target.id,damage,health:target.health,suppression:target.suppression});if(target.health<=0){target.alive=false;target.route=[];this.emit("agent-eliminated",{agentId:target.id,by:agent.id,weapon:agent.weapon});}}
     this.emit("weapon-fired",{agentId:agent.id,targetId:target.id,weapon:agent.weapon,hit,ammo:agent.ammo,accuracy});
     return {success:true,actualResult:{fired:true,hit,targetId:target.id,damage,targetHealth:target.health,ammo:agent.ammo,accuracy,suppression:target.suppression}};
   }
