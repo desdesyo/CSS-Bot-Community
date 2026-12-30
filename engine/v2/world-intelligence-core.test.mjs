@@ -277,7 +277,7 @@ test("contextual policy learns a role-specific tactic without poisoning unrelate
  const a=new AgentBrain({id:"context-learner",team:"blue"});
  const entry={role:"entry",task:"retake",mode:"demolition"},support={role:"support",task:"defend",mode:"demolition"};
  for(let i=0;i<12;i++){
-  const intent=a.decide({now:i*2,candidates:[{id:"a-team-move",action:"team-move",learningContext:entry,scores:{objective:.5}},{id:"z-hold",action:"hold",learningContext:entry,scores:{objective:.5}}]});
+  const intent=a.decide({now:i*2,candidates:[{id:"a-team-move",action:"team-move",goalId:"retake-site",learningContext:entry,scores:{objective:.5}},{id:"z-hold",action:"hold",learningContext:entry,scores:{objective:.5}}]});
   assert.equal(intent.action,"team-move");
   assert.equal(intent.learningContext.role,"entry");
   a.recordOutcome(intent.intentId,{success:false,failureReason:"blocked",learningReward:-1,learningSource:"verified-route-failure"},i*2+1);
@@ -286,7 +286,7 @@ test("contextual policy learns a role-specific tactic without poisoning unrelate
  assert.ok(trained.actions["team-move::entry::retake::demolition"].value<-.8);
  const retake=a.decide({now:30,candidates:[{id:"a-team-move",action:"team-move",learningContext:entry,scores:{objective:.5}},{id:"z-hold",action:"hold",learningContext:entry,scores:{objective:.5}}]});
  assert.equal(retake.action,"hold");
- const unrelated=a.decide({now:31,candidates:[{id:"a-team-move",action:"team-move",learningContext:support,scores:{objective:.6}},{id:"z-hold",action:"hold",learningContext:support,scores:{objective:.5}}]});
+ const unrelated=a.decide({now:31,candidates:[{id:"a-team-move",action:"team-move",goalId:"defend-site",learningContext:support,scores:{objective:.6}},{id:"z-hold",action:"hold",learningContext:support,scores:{objective:.5}}]});
  assert.equal(unrelated.action,"team-move");
  const restored=new GameBrainRuntime({learningState:{schema:LEARNING_SCHEMA,agents:{"context-learner":a.exportLearningState()}}});
  const loaded=restored.registerAgent({id:"context-learner",team:"blue"});
