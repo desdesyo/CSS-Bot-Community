@@ -85,6 +85,16 @@ export function buildSourceStream(B,scene){
     const a=i*(across+1)+k;indices.push(a,a+1,a+across+1,a+1,a+across+2,a+across+1);
   }
   const stream=mesh(B,scene,'PR mountain source stream',positions,indices,colors,material);
+  const start=L.sourceStreamPointAt(0),poolPositions=[start.x,L.sourceStreamWaterHeightAt(start.x,start.z)+.025,start.z],poolIndices=[],poolColors=[];
+  const poolSegments=20,poolRadiusX=1.35,poolRadiusZ=1.05;
+  for(let i=0;i<poolSegments;i++){
+    const a=i*Math.PI*2/poolSegments,x=start.x+Math.cos(a)*poolRadiusX,z=start.z+Math.sin(a)*poolRadiusZ;
+    poolPositions.push(x,L.sourceStreamWaterHeightAt(x,z)+.025,z);
+    poolColors.push(...linearColour([.62,.73,.28],.92));
+    poolIndices.push(0,1+i,1+(i+1)%poolSegments);
+  }
+  poolColors.unshift(...linearColour([.68,.78,.34],.95));
+  const springPool=mesh(B,scene,'PR mountain source spring pool',poolPositions,poolIndices,poolColors,material);
   const end=L.sourceStreamPointAt(1),joinX=L.SOURCE_STREAM.riverJoinX,joinZ=L.riverCentreZ(joinX);
   const topY=L.sourceStreamWaterHeightAt(end.x,end.z),bottomY=L.waterHeight(joinX)+.055;
   const fallPositions=[],fallIndices=[],fallColors=[],rows=28,cols=6,half=L.SOURCE_STREAM.waterfallWidth*.5;
@@ -108,6 +118,6 @@ export function buildSourceStream(B,scene){
     source:{x:samples[0].x,y:L.sourceStreamWaterHeightAt(samples[0].x,samples[0].z),z:samples[0].z},
     outlet:{x:end.x,y:topY,z:end.z},riverJoin:{x:joinX,y:bottomY,z:joinZ},
     length:+length.toFixed(2),drop:+(topY-bottomY).toFixed(2),
-    meshes:[stream.name,waterfall.name]
+    meshes:[springPool.name,stream.name,waterfall.name]
   };
 }
