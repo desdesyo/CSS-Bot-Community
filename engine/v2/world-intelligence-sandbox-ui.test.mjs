@@ -86,9 +86,9 @@ test("agent inspector exposes navigation progress diagnostics",()=>{
 });
 
 
-test("round panel exposes elected team commanders",()=>{
+test("round panel labels elected leaders as diagnostic rather than issuing commands",()=>{
   assert.match(moduleScript,/round\.leaders/);
-  assert.match(moduleScript,/Командиры/);
+  assert.match(moduleScript,/Лидеры \(наблюдение, без приказов\)/);
 });
 
 
@@ -119,4 +119,15 @@ test("sandbox inspector exposes strategic commitment, plan stage and remembered 
 test("sandbox inspector reports strategic goal-switch rate",()=>{
  assert.match(moduleScript,/Смены стратегической цели/);
  assert.match(moduleScript,/decisionMemory\.diagnostics\?\.goalSwitchRate/);
+});
+
+test("sandbox inspector exposes the agent-local world model and ranked goal hypotheses",()=>{
+  assert.match(moduleScript,/worldModel=a\.perception\.intent\?\.worldModel/);
+  assert.match(moduleScript,/goalHypotheses=a\.perception\.intent\?\.goalHypotheses/);
+  assert.match(moduleScript,/Личная модель мира/);
+  assert.match(moduleScript,/Гипотезы целей/);
+});
+test("agent roster displays the brain's own strategic goal instead of coordinator task labels",()=>{
+  assert.match(moduleScript,/a\.perception\.intent\?\.goalKey/);
+  assert.match(moduleScript,/Цель координатора \(диагностика\)/);
 });
