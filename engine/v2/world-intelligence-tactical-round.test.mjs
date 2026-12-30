@@ -136,6 +136,15 @@ test("live contact coordination keeps a stable team target through its hysteresi
 });
 
 
+test("defensive contact assignment preserves the attacking team bomb carrier",()=>{
+  const c=new TeamTacticalCoordinator({seed:42,width:100,height:70});
+  const initial=c.beginRound(roster(),sites,0),carrier=initial.assignments.find(a=>a.task==="bomb-carrier").agentId;
+  const contact=c.assignContact(roster(),{id:"T-contact",team:"CT",position:{x:50,z:8}},1,true);
+  assert.equal(contact.assignments.filter(a=>a.team==="T"&&a.task==="bomb-carrier").length,1);
+  assert.equal(contact.assignments.find(a=>a.task==="bomb-carrier")?.agentId,carrier);
+  assert.deepEqual(new Set(contact.assignments.filter(a=>a.team==="CT").map(a=>a.task)),new Set(["contact-lead","support-cover","flank"]));
+});
+
 test("team commander is elected by role and automatically succeeds after death",()=>{
  const agents=[
   {id:"T-1",team:"T",role:"entry",alive:true,position:{x:10,z:10}},
