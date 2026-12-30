@@ -95,3 +95,17 @@ test("post-plant defence assigns exactly one defuser and separates cover lanes",
   assert.ok(new Set(defenders.map(a=>a.target.x+":"+a.target.z)).size>=3);
   assert.ok(defenders.every(a=>a.siteId===site.id));
 });
+
+
+test("bomb explodes when the remaining countdown is shorter than defuse time",()=>{
+  const bomb=new BombRoundController({bombTimer:2,plantDuration:1,defuseDuration:3});
+  bomb.begin({siteId:"B",carrierId:"T-1",now:0});
+  const carrier={id:"T-1",team:"T",alive:true,position:{x:50,z:56}};
+  bomb.startPlant(carrier,sites[1],0);bomb.tick(1,1);
+  const defuser={id:"CT-1",team:"CT",alive:true,position:{x:50,z:56}};
+  assert.equal(bomb.startDefuse(defuser,sites[1].position,1).success,true);
+  const result=bomb.tick(2,3);
+  assert.equal(result.phase,"exploded");
+  assert.equal(result.winner,"T");
+  assert.equal(result.remaining,0);
+});
