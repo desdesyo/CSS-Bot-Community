@@ -245,7 +245,7 @@ export class TacticalSandbox {
     return candidates;
   }
   moveAgent(agent,intent,dt) {
-    if(!intent||!["move","investigate","patrol"].includes(intent.action)||!intent.target)return {success:true,actualResult:{stationary:true}};
+    if(!intent||!["move","investigate","patrol"].includes(intent.action)||!intent.target){agent.route=[];return {success:true,actualResult:{stationary:true}};}
     const target=point(intent.target),path=this.findPath(agent.position,target);
     if(!path.length){agent.route=[];return {success:false,failureReason:"no-route",actualResult:{position:agent.position,target}};}
     const waypoint=path[0],dx=waypoint.x-agent.position.x,dz=waypoint.z-agent.position.z,len=Math.hypot(dx,dz);
