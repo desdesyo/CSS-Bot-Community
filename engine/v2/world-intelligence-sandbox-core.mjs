@@ -278,7 +278,7 @@ export class TacticalSandbox {
         }
       }
     } else candidates.push({id:"patrol",action:"patrol",target:{x:this.width*.5,z:this.height*.5},scores:{information:profile.information,route:profile.route,role:profile.role,objective:.25},reasonCodes:["no-known-contact","role:"+agent.role]});
-    if(agent.ammo===0||agent.reloadRemaining>0)candidates.push({id:"reload",action:"reload",target:agent.position,scores:{resources:1,survival:profile.survival,role:profile.role,commitment:.8},reasonCodes:[agent.reloadRemaining>0?"reload-in-progress":"empty-magazine"]});
+    if(agent.ammo===0||agent.reloadRemaining>0)candidates.push({id:"reload",action:"reload",target:agent.position,scores:{resources:1,survival:1,role:1,commitment:1,objective:.5,route:.5},reasonCodes:[agent.reloadRemaining>0?"reload-in-progress":"empty-magazine"]});
     return candidates;
   }
   updateCombatTimers(dt) {
