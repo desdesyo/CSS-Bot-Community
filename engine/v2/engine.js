@@ -2513,20 +2513,28 @@ async function boot() {
         testPlayerToxicWater:()=>{if(!POISON_RIVER_MODE||!state.started)throw new Error('Start the Poison River round before the player hazard test');const p=POISON_RIVER_STAGE1_MODE?getStage1WaterProbe():poisonRiverChannelToWorld(0,0),floor=activeMapWalkHeight(p.x,p.z),water=activeMapWaterAt(p.x,p.z,floor);if(!water)throw new Error('QA water position is not inside the toxic river: '+JSON.stringify({p,floor,water}));state.keys.clear();state.joy.x=0;state.joy.y=0;state.cameraMode=false;state.jumpVelocity=0;state.hp=100;state.playerDead=false;state.poisonExposureSeconds=0;state.spawnProtectedUntil=0;state.spectatorBotId=null;camera.position.set(p.x,floor+1.72,p.z);state.jumpGroundY=camera.position.y;$('health').textContent='HP 100';gameLogEvent('qa-player-toxic-water-entry',{x:p.x,z:p.z,footY:floor});return{position:p,footY:floor,water,expectedDamage:[12,16,20,24,28]};},
          restorePlayerAfterHazard:()=>{state.hp=100;state.playerDead=false;state.poisonExposureSeconds=0;state.spawnProtectedUntil=0;state.spectatorBotId=null;state.cameraMode=false;state.jumpVelocity=0;state.keys.clear();camera.position.set(playerSpawn.x,activeMapWalkHeight(playerSpawn.x,playerSpawn.z)+1.72,playerSpawn.z);state.jumpGroundY=camera.position.y;$('health').textContent='HP 100';return{hp:state.hp,dead:state.playerDead,position:{x:camera.position.x,z:camera.position.z}};},
         testWorldIntelligenceShadow:()=>{
+          const saved=state.bots.map(bot=>({bot,lastThreatPosition:bot.lastThreatPosition?{...bot.lastThreatPosition}:null,lastThreatAt:bot.lastThreatAt,lastThreatId:bot.lastThreatId,worldTacticalTask:bot.worldTacticalTask,worldTacticalTarget:bot.worldTacticalTarget?{...bot.worldTacticalTarget}:null}));
           const now=Math.max(performance.now()/1000,worldIntelligenceGameAdapter.lastFrameTime);
-          worldIntelligenceGameAdapter.beginFrame(state.bots,now);
-          const teams=[...new Set(state.bots.filter(bot=>bot.alive).map(bot=>bot.team))];
-          const team=teams.map(value=>({value,members:state.bots.filter(bot=>bot.alive&&bot.team===value)})).sort((a,b)=>b.members.length-a.members.length)[0];
-          if(!team||team.members.length<3)throw new Error('Need at least three live bots on one team for shadow-coordination QA');
-          const enemy=state.bots.find(bot=>bot.alive&&bot.team!==team.value);
-          if(!enemy)throw new Error('No opposing live bot for shadow-coordination QA');
-          const assignments=[];
-          for(const bot of team.members){
-            const result=worldIntelligenceGameAdapter.selectVisibleTarget(bot,[{kind:'bot',bot:enemy,position:enemy.root.position}],state.bots,now);
-            if(result?.teamAssignment)assignments.push({id:bot.id,task:result.teamAssignment.task,target:result.teamAssignment.target});
+          let result=null;
+          try{
+            worldIntelligenceGameAdapter.beginFrame(state.bots,now);
+            const teams=[...new Set(state.bots.filter(bot=>bot.alive).map(bot=>bot.team))];
+            const team=teams.map(value=>({value,members:state.bots.filter(bot=>bot.alive&&bot.team===value)})).sort((a,b)=>b.members.length-a.members.length)[0];
+            if(!team||team.members.length<3)throw new Error('Need at least three live bots on one team for shadow-coordination QA');
+            const enemy=state.bots.find(bot=>bot.alive&&bot.team!==team.value);
+            if(!enemy)throw new Error('No opposing live bot for shadow-coordination QA');
+            const assignments=[];
+            for(const bot of team.members){
+              const selection=worldIntelligenceGameAdapter.selectVisibleTarget(bot,[{kind:'bot',bot:enemy,position:enemy.root.position}],state.bots,now);
+              if(selection?.teamAssignment)assignments.push({id:bot.id,task:selection.teamAssignment.task,target:selection.teamAssignment.target});
+            }
+            const coordinator=worldIntelligenceGameAdapter.teamCoordinators.get(team.value);
+            result={team:team.value,leaderId:coordinator?.getLeader(team.value)||null,assignments};
+          }finally{
+            for(const item of saved){item.bot.lastThreatPosition=item.lastThreatPosition;item.bot.lastThreatAt=item.lastThreatAt;item.bot.lastThreatId=item.lastThreatId;item.bot.worldTacticalTask=item.worldTacticalTask;item.bot.worldTacticalTarget=item.worldTacticalTarget;}
+            worldIntelligenceGameAdapter.reset();
           }
-          const coordinator=worldIntelligenceGameAdapter.teamCoordinators.get(team.value);
-          return{team:team.value,leaderId:coordinator?.getLeader(team.value)||null,assignments};
+          return result;
         },
         testJumpTraversal:()=>{if(!POISON_RIVER_MODE||!state.started)throw new Error('Start the Poison River round before the jump test');for(const candidate of state.bots){candidate.jumpTestActive=false;restoreTraversalTestBot(candidate);}const bot=state.bots.find(b=>b.alive);if(!bot)throw new Error('No live bot available');isolateTraversalTestBot(bot);if(POISON_RIVER_STAGE1_MODE){bot.jumpTestOriginalSpeed=bot.speed;bot.speed=6.3;}const jumpRoute=POISON_RIVER_STAGE1_MODE?getStage1JumpRoute():null,start=POISON_RIVER_STAGE1_MODE?jumpRoute.start:POISON_RIVER_JUMP_LINKS[0][0],end=POISON_RIVER_STAGE1_MODE?jumpRoute.end:POISON_RIVER_JUMP_LINKS.at(-1)[1];bot.alive=true;bot.health=100000;bot.deadAt=0;bot.target=null;bot.root.setEnabled(true);bot.body.isPickable=true;bot.head.isPickable=true;bot.pathFailures=0;bot.blockedLogged=false;bot.stuckSince=0;bot.lastProgressX=start.x;bot.lastProgressZ=start.z;bot.lastProgressAt=performance.now();bot.root.position.set(start.x,activeMapWalkHeight(start.x,start.z)+(bot.floorOffset||0),start.z);bot.navPath=[...activeMapJumpPlatforms().map(p=>({x:p.x,z:p.z})),end];bot.navIndex=0;bot.navGoal=null;bot.repathAt=0;bot.combatState='explore';bot.target=null;bot.jumpOffset=0;bot.jumpVelocity=0;bot.jumpBaseHeight=null;bot.jumpTargetPad=null;bot.jumpTestActive=true;bot.jumpTestLandings=0;gameLogEvent('bot-jump-test-start',{botId:bot.id,route:bot.navPath});return{botId:bot.id,route:bot.navPath};},
         jumpTraversalStatus:()=>{const bot=state.bots.find(b=>b.jumpTestActive);if(!bot)return null;const finished=bot.navPath.length===0&&bot.jumpOffset===0&&Math.hypot(bot.root.position.x-activeMapJumpLinks().at(-1)[1].x,bot.root.position.z-activeMapJumpLinks().at(-1)[1].z)<1;if(finished)restoreTraversalTestBot(bot);return{botId:bot.id,x:bot.root.position.x,y:bot.root.position.y,z:bot.root.position.z,landings:bot.jumpTestLandings||0,jumpOffset:bot.jumpOffset,jumpTargetPad:bot.jumpTargetPad,navIndex:bot.navIndex,pathFailures:bot.pathFailures||0,blocked:!!bot.blockedLogged,remainingWaypoints:Math.max(0,bot.navPath.length-bot.navIndex),finished};},
