@@ -47,6 +47,8 @@ test("sandbox UI includes deterministic scenario presets and perception renderin
   assert.match(moduleScript, /roundMode:\$\("roundMode"\)\.value/);
   assert.match(moduleScript, /roundOptions:sim\.roundOptions/);
   assert.match(moduleScript, /roundStatus/);
+  assert.match(moduleScript, /round\?\.device\?\.position/);
+  assert.match(moduleScript, /BOMB/);
   assert.match(moduleScript, /JSON\.stringify\(data,null,2\)/);
   assert.match(moduleScript, /JSON\.parse\(\$\("scenarioJson"\)\.value\)/);
 });
