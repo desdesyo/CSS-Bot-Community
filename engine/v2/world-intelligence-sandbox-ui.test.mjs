@@ -8,7 +8,7 @@ const moduleScript = html.match(/<script type="module">([\s\S]*?)<\/script>/)?.[
 
 test("public sandbox page exposes the required simulation controls and panels", () => {
   assert.ok(moduleScript, "module script must exist");
-  for (const id of ["start", "pause", "step", "reset", "scenario", "speed", "map", "agentList", "inspector", "events", "noise", "soundType", "soundEvent", "spawn", "block", "unblock", "gateOpen", "gateClose", "editorTool", "deleteSelected", "exportScenario", "importScenario", "scenarioJson", "editorStatus"]) {
+  for (const id of ["start", "pause", "step", "reset", "scenario", "speed", "map", "agentList", "inspector", "events", "noise", "soundType", "soundEvent", "spawn", "block", "unblock", "gateOpen", "gateClose", "editorTool", "deleteSelected", "exportScenario", "importScenario", "scenarioJson", "editorStatus", "learningSamples", "learningStatus"]) {
     assert.match(html, new RegExp('id="' + id + '"'), "missing #" + id);
   }
   assert.match(moduleScript, /import\s*\{\s*TacticalSandbox\s*\}\s*from\s*["']\.\/world-intelligence-sandbox-core\.mjs["']/);
@@ -89,4 +89,17 @@ test("agent inspector exposes navigation progress diagnostics",()=>{
 test("round panel exposes elected team commanders",()=>{
   assert.match(moduleScript,/round\.leaders/);
   assert.match(moduleScript,/Командиры/);
+});
+
+
+test("sandbox persists the shared policy-learning state between scenario iterations",()=>{
+  assert.match(moduleScript,/LEARNING_STORAGE_KEY="solo\.wg\.tactical-learning\.v1"/);
+  assert.match(moduleScript,/loadLearningState\(\)/);
+  assert.match(moduleScript,/sim\.exportLearningState\(\)/);
+  assert.match(moduleScript,/localStorage\.setItem\(LEARNING_STORAGE_KEY/);
+  assert.match(moduleScript,/learningState:loadLearningState\(\)/);
+  assert.match(moduleScript,/agent-learning-updated/);
+  assert.match(moduleScript,/snap\.learning\?\.samples/);
+  assert.match(moduleScript,/a\.learning\?\.actions/);
+  assert.match(moduleScript,/pagehide/);
 });
