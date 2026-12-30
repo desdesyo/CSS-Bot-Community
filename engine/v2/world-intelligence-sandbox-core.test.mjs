@@ -74,3 +74,20 @@ test("invalid geometry, speed and triggers are rejected",()=>{
   assert.throws(()=>sim.trigger("unknown"),/unknown sandbox trigger/);
   assert.throws(()=>sim.addObstacle({id:"bad",x:99,z:1,width:5,depth:2}),/outside world bounds/);
 });
+
+test("obstacle kinds have distinct sight, movement, water and elevation semantics",()=>{
+  const sim=fixture({obstacles:[
+    {id:"water",kind:"water",x:11,z:9,width:8,depth:5,movementCost:2},
+    {id:"ridge",kind:"elevation",x:5,z:5,width:10,depth:10,elevation:3},
+    {id:"gate",kind:"gate",x:16,z:5,width:2,depth:10}
+  ]});
+  assert.equal(sim.obstacles.find(o=>o.id==="water").blocksMovement,false);
+  assert.equal(sim.obstacles.find(o=>o.id==="water").blocksSight,false);
+  assert.equal(sim.obstacles.find(o=>o.id==="ridge").elevation,3);
+  assert.equal(sim.visible(sim.agents.get("blue-1"),sim.agents.get("red-1")),false);
+  sim.trigger("open-obstacle",{obstacleId:"gate"});
+  assert.equal(sim.obstacles.find(o=>o.id==="gate").open,true);
+  sim.trigger("close-obstacle",{obstacleId:"gate"});
+  assert.equal(sim.obstacles.find(o=>o.id==="gate").open,false);
+  assert.throws(()=>sim.trigger("open-obstacle",{obstacleId:"water"}),/only doors and gates/);
+});
