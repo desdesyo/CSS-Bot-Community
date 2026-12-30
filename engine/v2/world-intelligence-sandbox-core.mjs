@@ -36,7 +36,7 @@ function normalizeAgent(input) {
   const id=idOf(input.id),team=idOf(input.team),position=validatePoint(input.position,"agent position");
   const sightRadius=input.sightRadius??18,speed=input.speed??3;
   if(!finite(sightRadius)||sightRadius<=0||!finite(speed)||speed<0)throw new RangeError("agent sightRadius and speed are invalid");
-  return {id,team,position,sightRadius,speed,alive:input.alive!==false,role:input.role??"rifle",lastAction:"spawn",lastIntentId:null,knownThreats:[],observedAt:0,goal:null};
+  return {id,team,position,spawnPosition:{...position},sightRadius,speed,alive:input.alive!==false,role:input.role??"rifle",lastAction:"spawn",lastIntentId:null,knownThreats:[],observedAt:0,goal:null};
 }
 
 export class TacticalSandbox {
@@ -78,7 +78,7 @@ export class TacticalSandbox {
   pause(){this.running=false;this.emit("simulation-paused");return this.snapshot();}
   reset({keepAgents=true}={}) {
     this.running=false;this.time=0;this.tick=0;this.nextAutoEvent=this.eventInterval;this.events=[];this.eventSequence=0;this.evidenceSequence=0;
-    for(const a of this.agents.values()){a.position={...a.spawnPosition??a.position};a.alive=true;a.lastAction="spawn";a.lastIntentId=null;a.knownThreats=[];a.goal=null;}
+    for(const a of this.agents.values()){a.position={...a.spawnPosition};a.alive=true;a.lastAction="spawn";a.lastIntentId=null;a.knownThreats=[];a.goal=null;}\n    this.runtime=new GameBrainRuntime({seed:this.seed});for(const a of this.agents.values())this.runtime.registerAgent({id:a.id,team:a.team});
     if(!keepAgents){this.agents.clear();this.runtime=new GameBrainRuntime({seed:this.seed});}
     this.emit("simulation-reset");return this.snapshot();
   }
