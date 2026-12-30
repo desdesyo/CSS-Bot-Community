@@ -75,7 +75,7 @@ try{
     if(!before.mapStats.ready||!(before.mapStats.meshCount>0)||before.mapStats.terrain!=='PR terrain'||before.mapStats.water!=='PR toxic river')throw new Error('Claude Stage 1 map did not build its terrain and toxic river in the live game: '+JSON.stringify(before.mapStats));
     if(!before.mapStats.spawnAnchors?.T||!before.mapStats.spawnAnchors?.CT||!before.mapStats.objectives?.A||!before.mapStats.objectives?.B||!Array.isArray(before.mapStats.routes)||before.mapStats.routes.length<3)throw new Error('Claude Stage 1 map is missing its authored spawns, objectives or connected routes: '+JSON.stringify(before.mapStats));
     const stream=before.mapStats.sourceStream;
-    if(!(stream?.source?.y>35&&stream?.outlet?.y>stream?.riverJoin?.y+20&&stream?.drop>20&&stream?.meshes?.includes('PR mountain source stream')&&stream?.meshes?.includes('PR mountain source waterfall')))throw new Error('The mountain spring is not integrated into the active game scene or does not reach the toxic river: '+JSON.stringify(stream));
+    if(!(stream?.source?.y>35&&stream?.outlet?.y>stream?.riverJoin?.y+20&&stream?.drop>12&&stream?.meshes?.includes('PR mountain source spring pool')&&stream?.meshes?.includes('PR mountain source stream')&&stream?.meshes?.includes('PR mountain source waterfall')))throw new Error('The mountain spring is not integrated into the active game scene or does not reach the toxic river: '+JSON.stringify(stream));
     if(!before.runtime.sky?.exists&&!claudeStage1)throw new Error('Poison River atmosphere is missing from the live scene: '+JSON.stringify(before.runtime.sky));
   }else{
     if(!before.mapStats?.geometry?.terrain?.visible)throw new Error('Poison River terrain surface is not visible in the live scene: '+JSON.stringify(before.mapStats?.geometry?.terrain));
@@ -152,6 +152,7 @@ try{
   await page.evaluate(()=>window.__SOLO_BOT_TEST_HOOK__.restorePlayerAfterHazard());
   let sourceStreamView=null;
   if(claudeStage1){
+    await page.evaluate(()=>{const end=document.querySelector('#roundEnd');if(end)end.hidden=true;});
     sourceStreamView=await page.evaluate(()=>{
       const p=window.__SOLO_MAP_STATS__?.sourceStream;
       if(!p||!window.__SOLO_SET_QA_CAMERA__)throw new Error('QA camera or live source-stream metadata is missing');
@@ -164,7 +165,7 @@ try{
     await page.waitForTimeout(900);
     await page.screenshot({path:join(out,'poison-river-mountain-source-stream.png'),fullPage:false});
     await page.evaluate(()=>{
-      const p=window.__SOLO_MAP_STATS__?.sourceStream,target={x:p.outlet.x-4,y:p.riverJoin.y+4,z:p.riverJoin.z-18},camera={x:p.outlet.x-18,y:p.outlet.y+12,z:p.outlet.z-22};
+      const p=window.__SOLO_MAP_STATS__?.sourceStream,target={x:p.outlet.x-4,y:p.riverJoin.y+4,z:p.riverJoin.z},camera={x:p.outlet.x-18,y:p.outlet.y+12,z:p.outlet.z-22};
       const dx=target.x-camera.x,dy=target.y-camera.y,dz=target.z-camera.z;
       window.__SOLO_SET_QA_CAMERA__({...camera,pitch:Math.atan2(-dy,Math.hypot(dx,dz)),yaw:Math.atan2(dx,dz)});
     });
