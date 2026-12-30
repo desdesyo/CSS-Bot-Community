@@ -106,3 +106,8 @@ The Poison River runtime QA now invokes the real WorldIntelligenceGameAdapter ag
 ### Runtime QA parity report fields
 
 The controlled live-adapter smoke report includes the elected leader, each participating bot's assigned role and target, current world position, distance to the proposed target, legacy navigation-goal alignment when available, mean distance summaries and count of available legacy-goal samples. The test hook restores all mutated bot threat/task fields and resets the adapter in a finally block. The test is diagnostic only and never moves bots to shadow targets.
+
+
+### Stage 1 roster boundary in runtime QA
+
+The current Claude Stage 1 Poison River game runtime intentionally creates a single opposing AI bot, not the former eleven-bot roster. The runtime smoke therefore requires at least one live bot. Its controlled team-coordination check uses the real Babylon bot roster when it contains three or more same-team agents and an opponent; otherwise it builds a temporary synthetic four-agent roster for adapter validation, reports source=synthetic-fallback, and restores/reset all test state. This is not evidence that squad movement is active in the one-bot live match. Multi-agent squad behavior is validated in the public TacticalSandbox and the shared live adapter remains shadow-only until the Stage 1 roster supports team-scale testing.
