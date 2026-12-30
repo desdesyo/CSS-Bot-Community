@@ -62,7 +62,7 @@ export class TacticalSandbox {
     this.emit("sandbox-created",{seed,width,height,agentCount:this.agents.size});
   }
   addAgent(input) {
-    const agent=normalizeAgent(input);if(this.agents.has(agent.id))throw new Error("duplicate sandbox agent: "+agent.id);
+    const agent=normalizeAgent(input);if(agent.position.x<0||agent.position.z<0||agent.position.x>this.width||agent.position.z>this.height)throw new RangeError("agent position is outside world bounds");if(this.agents.has(agent.id))throw new Error("duplicate sandbox agent: "+agent.id);
     this.runtime.registerAgent({id:agent.id,team:agent.team});this.agents.set(agent.id,agent);
     this.emit("agent-added",{agentId:agent.id,team:agent.team,position:agent.position});return this.getAgent(agent.id);
   }
@@ -71,6 +71,7 @@ export class TacticalSandbox {
     if(this.obstacles.some(o=>o.id===id))throw new Error("duplicate obstacle: "+id);
     if(![x,z,width,depth].every(finite)||width<=0||depth<=0||x<0||z<0||x+width>this.width||z+depth>this.height)throw new RangeError("obstacle is outside world bounds or invalid");
     const kind=input.kind??"building";
+    if(typeof kind!=="string")throw new TypeError("obstacle kind must be a string");
     const defaults={
       building:{blocksMovement:true,blocksSight:true,movementCost:1,cover:0},
       wall:{blocksMovement:true,blocksSight:true,movementCost:1,cover:0},
@@ -88,10 +89,12 @@ export class TacticalSandbox {
       blocksMovement:input.blocksMovement??base.blocksMovement,blocksSight:input.blocksSight??base.blocksSight,
       movementCost,cover,elevation:input.elevation??(kind==="elevation"?2:0)};
     if(!finite(o.elevation)||o.elevation<0)throw new RangeError("obstacle elevation must be non-negative");
+    if(typeof o.blocksMovement!=="boolean"||typeof o.blocksSight!=="boolean")throw new TypeError("obstacle blocking flags must be boolean");
     this.obstacles.push(o);return clone(o);
   }
   addObjective(input) {
     const objective={id:idOf(input.id),position:validatePoint(input.position,"objective position"),kind:input.kind??"objective"};
+    if(objective.position.x<0||objective.position.z<0||objective.position.x>this.width||objective.position.z>this.height)throw new RangeError("objective position is outside world bounds");
     if(this.objectives.some(o=>o.id===objective.id))throw new Error("duplicate objective: "+objective.id);
     this.objectives.push(objective);return clone(objective);
   }
@@ -117,6 +120,7 @@ export class TacticalSandbox {
     }
     if(type==="noise") {
       const position=validatePoint(payload.position,"noise position"),radius=payload.radius??20;
+      if(position.x<0||position.z<0||position.x>this.width||position.z>this.height)throw new RangeError("noise position is outside world bounds");
       if(!finite(radius)||radius<=0)throw new RangeError("noise radius must be positive");
       this.emit("noise-heard",{position,radius,sourceId:payload.sourceId??"unknown"});return true;
     }
