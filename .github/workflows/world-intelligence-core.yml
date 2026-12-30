@@ -7,7 +7,7 @@ on:
       - "docs/WORLD_INTELLIGENCE_CORE.md"
       - ".github/workflows/world-intelligence-core.yml"
   push:
-    branches: [main]
+    branches: [main, feat/solo-world-intelligence-core]
     paths:
       - "engine/v2/world-intelligence-core.mjs"
       - "engine/v2/world-intelligence-core.test.mjs"
