@@ -120,3 +120,23 @@ test("live contact coordination keeps a stable team target through its hysteresi
   const refreshed=c.assignContact(agents,{id:"enemy-B",team:"ally",position:{x:30,z:30}},3);
   assert.equal(refreshed.contactId,"enemy-B");
 });
+
+
+test("team commander is elected by role and automatically succeeds after death",()=>{
+ const agents=[
+  {id:"T-1",team:"T",role:"entry",alive:true,position:{x:10,z:10}},
+  {id:"T-2",team:"T",role:"support",alive:true,position:{x:12,z:12}},
+  {id:"T-3",team:"T",role:"anchor",alive:true,position:{x:15,z:14}},
+  {id:"CT-1",team:"CT",role:"entry",alive:true,position:{x:90,z:10}},
+  {id:"CT-2",team:"CT",role:"support",alive:true,position:{x:90,z:56}}
+ ];
+ const c=new TeamTacticalCoordinator({seed:91,width:100,height:70});
+ c.beginRound(agents,sites,0);
+ assert.equal(c.getLeader("T"),"T-2");
+ assert.equal(c.getLeader("CT"),"CT-2");
+ const survivors=agents.filter(a=>a.id!=="T-2");
+ c.onDeath("T-2",survivors,sites,1);
+ assert.equal(c.getLeader("T"),"T-3");
+ assert.notEqual(c.getLeader("T"),c.getLeader("CT"));
+ assert.ok(c.snapshot().history.some(event=>event.type==="commander-elected"&&event.leaderId==="T-3"));
+});
