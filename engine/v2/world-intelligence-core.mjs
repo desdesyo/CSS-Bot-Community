@@ -238,7 +238,7 @@ export class AgentBrain{
   const uncertainty=finite(expected.confidence)?1-clamp(expected.confidence):0;
   const predictionValue=progress*.3+informationGain*.2-predictedRisk*.45-resourceCost*.2-uncertainty*.08;
   const defensiveValue=defensive?exposure*(.12+healthRisk*.18):0;
-  const survivalGoalBias=defensive?survivalPressure*.28:combat?-survivalPressure*.12:0,informationGoalBias=informational?Math.min(.18,uncertainThreats*.06):0;
+  const survivalGoalBias=defensive?survivalPressure*.65:combat?-survivalPressure*.25:0,informationGoalBias=informational?Math.min(.18,uncertainThreats*.06):0;
   const cognitiveAdjustment=supportBonus+defensiveValue+survivalGoalBias+informationGoalBias-threatPenalty-isolationPenalty-ammoPenalty-distancePenalty+predictionValue;
   return Object.freeze({score:baseScore+cognitiveAdjustment,cognitiveAdjustment,threatExposure:exposure,nearestThreatId:nearestThreat?.id??null,nearbySupport,reasonCodes:Object.freeze([
    ...(exposure>=.35&& !combat?["world-model-threat-exposure"]:[]),
