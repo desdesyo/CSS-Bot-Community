@@ -450,3 +450,22 @@ test("round reset restores ordnance inventory and clears active grenade effects"
   assert.equal(sim.snapshot().ordnance.active.length,0);
   assert.equal(sim.snapshot().ordnance.effects.length,0);
 });
+
+
+test("smoke blocks sight and flash temporarily blinds the affected observer",()=>{
+  const sim=new TacticalSandbox({seed:74,width:50,height:30,autoEvents:false,
+    agents:[{id:"T-1",team:"T",position:{x:2,z:5}},{id:"CT-1",team:"CT",position:{x:10,z:5}}]});
+  const t=sim.agents.get("T-1"),ct=sim.agents.get("CT-1");
+  assert.equal(sim.visible(t,ct),true);
+  assert.equal(sim.ordnance.throw(t,"smoke",{x:10,z:5},0,[t,ct]).success,true);
+  sim.ordnance.tick(1.6,1.6,[t,ct]);
+  assert.equal(sim.visible(t,ct),false);
+  sim.ordnance.tick(12,13.6,[t,ct]);
+  assert.equal(sim.visible(t,ct),true);
+  assert.equal(sim.ordnance.throw(t,"flash",{x:10,z:5},13.6,[t,ct]).success,true);
+  sim.ordnance.tick(1.4,15,[t,ct]);
+  assert.ok(ct.flashRemaining>0);
+  assert.equal(sim.visible(ct,t),false);
+  sim.updateCombatTimers(3.1);
+  assert.equal(sim.visible(ct,t),true);
+});
