@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import { WorldIntelligenceGameAdapter } from "./world-intelligence-game-adapter.mjs";
 
 const bot=(id,team,x,z,role="entry")=>({id,team,role,alive:true,root:{position:{x,z}},lastThreatPosition:null,lastThreatAt:0,lastThreatId:null});
@@ -55,4 +56,13 @@ test("game adapter rejects backward simulation time and resets its brain roster"
   assert.throws(()=>adapter.beginFrame([],0),/monotonic/);
   adapter.reset();
   assert.equal(adapter.runtime.getAgent("bot-1"),null);
+});
+
+
+test("Babylon game loop delegates visible target choice to the shared brain adapter",async()=>{
+  const engine=await readFile(new URL("./engine.js",import.meta.url),"utf8");
+  assert.match(engine,/WorldIntelligenceGameAdapter/);
+  assert.match(engine,/worldIntelligenceGameAdapter\.beginFrame\(state\.bots,now\/1000\)/);
+  assert.match(engine,/worldIntelligenceGameAdapter\.selectVisibleTarget\(bot,visibleCandidates,state\.bots,now\/1000\)/);
+  assert.match(engine,/bot-world-intelligence-target/);
 });
