@@ -473,7 +473,7 @@ export class TacticalSandbox {
       }
     }
     const weapon=WEAPONS[agent.weapon],ordnanceOptions=[],visibleThreats=known.threats.filter(threat=>visibleIds.includes(threat.id));
-    const defuseGoal=goals.find(goal=>goal.action==="defuse");
+    const defuseGoal=goals.find(goal=>goal.id==="bomb-response");
     if(defuseGoal&&(agent.ordnance?.smoke??0)>0&&visibleThreats.some(threat=>!blockedByGeometry(agent.position,threat.position,this.obstacles,"sight"))){
       const threat=visibleThreats.sort((a,b)=>distance(agent.position,a.position)-distance(agent.position,b.position))[0];
       ordnanceOptions.push({type:"smoke",goalId:defuseGoal.id,target:{x:(agent.position.x+defuseGoal.position.x)/2,z:(agent.position.z+defuseGoal.position.z)/2},utility:.95,risk:0,confidence:threat.confidence,urgent:true});
