@@ -392,7 +392,7 @@ test("AgentBrain weighs team support as evidence before committing to a risky ac
  const a=new AgentBrain({id:"supported",team:"blue"});
  const candidates=[
   {id:"engage",action:"engage",goalId:"contact",target:{x:55,z:50},scores:{objective:.5,threat:.5}},
-  {id:"hold",action:"hold",goalId:"hold",target:{x:50,z:50},scores:{objective:.5,threat:.5}}
+  {id:"hold",action:"hold",goalId:"hold",target:{x:50,z:50},scores:{objective:.55,threat:.5}}
  ];
  const unsupported=a.decide({now:1,candidates,cognitiveContext:{self:{position:{x:50,z:50},health:100,maxHealth:100,ammo:20},bounds:{width:100,height:100}}});
  const supported=new AgentBrain({id:"supported-2",team:"blue"}).decide({now:1,candidates,cognitiveContext:{self:{position:{x:50,z:50},health:100,maxHealth:100,ammo:20},allies:[{id:"ally",position:{x:54,z:50}}],bounds:{width:100,height:100}}});
