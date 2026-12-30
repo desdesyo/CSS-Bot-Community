@@ -550,6 +550,10 @@ test("typed footsteps, gunshot and objective sounds create distinct bounded evid
  assert.ok(sounds.find(e=>e.tags[0]==="sound:gunshot").confidence>sounds.find(e=>e.tags[0]==="sound:footsteps").confidence);
  assert.ok(sounds.every(e=>e.subjectId==="unknown"&&e.sourceId!=="red-1"));
  assert.ok(sounds.some(e=>e.claim==="possible-objective-interaction-nearby"));
+ const investigation=sim.candidates(sim.agents.get("blue-1"),[]).find(candidate=>candidate.reasonCodes.includes("sound-only-evidence"));
+ assert.ok(investigation,"agent should form an investigation action from uncertain sound evidence");
+ assert.equal(investigation.action,"investigate");
+ assert.deepEqual(investigation.target,{x:14,z:10});
 });
 
 test("typed sound events reject unknown event types and out-of-world positions",()=>{
