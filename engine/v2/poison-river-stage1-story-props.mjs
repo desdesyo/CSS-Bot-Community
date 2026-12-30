@@ -20,7 +20,7 @@ export function planStage1StoryProps(){
       spawn:{x:CT.x,z:CT.z},
       vehicle:{...at(CT,-7,-7.15,Math.PI),kind:'assault-van'},
       operationBoard:at(CT,8,-9.15,Math.PI),
-      crates:[at(CT,5,0),at(CT,-4,10.5)]
+      crates:[at(CT,5,0),at(CT,-4,8.15)]
     },
     anchoredToSpawnZones:true,
     routeClearanceMeters:8
