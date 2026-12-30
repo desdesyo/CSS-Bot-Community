@@ -107,7 +107,7 @@ export class TacticalSandbox {
     const position=validatePoint(input.position,"objective position"),captureRadius=input.captureRadius??5,captureTime=input.captureTime??4;
     if(position.x<0||position.z<0||position.x>this.width||position.z>this.height)throw new RangeError("objective position is outside world bounds");
     if(!finite(captureRadius)||captureRadius<=0||!finite(captureTime)||captureTime<=0)throw new RangeError("objective capture radius and time must be positive");
-    const objective={id:idOf(input.id),position,kind:input.kind??"control-point",captureRadius,captureTime,ownerTeam:input.ownerTeam??null,progress:{},contested:false};
+    const objective={id:idOf(input.id),position,kind:input.kind??"control-point",captureRadius,captureTime,ownerTeam:input.ownerTeam??null,spawnOwnerTeam:input.ownerTeam??null,progress:{},contested:false};
     if(objective.ownerTeam!==null)idOf(objective.ownerTeam);
     if(this.objectives.some(o=>o.id===objective.id))throw new Error("duplicate objective: "+objective.id);
     this.objectives.push(objective);return clone(objective);
@@ -123,6 +123,7 @@ export class TacticalSandbox {
   reset({keepAgents=true}={}) {
     this.running=false;this.time=0;this.tick=0;this.nextAutoEvent=this.eventInterval;this.events=[];this.consumedNoise.clear();this.eventSequence=0;this.evidenceSequence=0;
     for(const a of this.agents.values()){a.position={...a.spawnPosition};a.alive=true;a.health=a.maxHealth;a.ammo=WEAPONS[a.weapon].magazine;a.fireCooldown=0;a.reloadRemaining=0;a.suppression=0;a.lastAction="spawn";a.lastIntentId=null;a.knownThreats=[];a.goal=null;a.route=[];}
+    for(const objective of this.objectives){objective.ownerTeam=objective.spawnOwnerTeam;objective.progress={};objective.contested=false;}
     this.runtime=new GameBrainRuntime({seed:this.seed});this.lastShared=new Map();for(const a of this.agents.values())this.runtime.registerAgent({id:a.id,team:a.team});
     if(!keepAgents){this.agents.clear();this.runtime=new GameBrainRuntime({seed:this.seed});}
     this.emit("simulation-reset");return this.snapshot();
