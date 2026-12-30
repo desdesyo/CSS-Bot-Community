@@ -8,7 +8,7 @@ const moduleScript = html.match(/<script type="module">([\s\S]*?)<\/script>/)?.[
 
 test("public sandbox page exposes the required simulation controls and panels", () => {
   assert.ok(moduleScript, "module script must exist");
-  for (const id of ["start", "pause", "step", "reset", "scenario", "speed", "map", "agentList", "inspector", "events", "noise", "spawn", "block", "unblock", "gateOpen", "gateClose", "editorTool", "deleteSelected", "exportScenario", "importScenario", "scenarioJson", "editorStatus"]) {
+  for (const id of ["start", "pause", "step", "reset", "scenario", "speed", "map", "agentList", "inspector", "events", "noise", "soundType", "soundEvent", "spawn", "block", "unblock", "gateOpen", "gateClose", "editorTool", "deleteSelected", "exportScenario", "importScenario", "scenarioJson", "editorStatus"]) {
     assert.match(html, new RegExp('id="' + id + '"'), "missing #" + id);
   }
   assert.match(moduleScript, /import\s*\{\s*TacticalSandbox\s*\}\s*from\s*["']\.\/world-intelligence-sandbox-core\.mjs["']/);
@@ -53,4 +53,12 @@ test("sandbox UI includes deterministic scenario presets and perception renderin
   assert.match(moduleScript, /sim\.removeObjective/);
   assert.match(moduleScript, /JSON\.stringify\(data,null,2\)/);
   assert.match(moduleScript, /JSON\.parse\(\$\("scenarioJson"\)\.value\)/);
+});
+
+
+test("public sandbox exposes typed sound event controls and handlers",()=>{
+  assert.match(html,/id="soundType"/);
+  assert.match(html,/id="soundEvent"/);
+  assert.match(moduleScript,/sim\.trigger\("sound-event"/);
+  assert.match(moduleScript,/soundType:\$\("soundType"\)\.value/);
 });
