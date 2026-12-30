@@ -112,7 +112,8 @@ export class TacticalSandbox {
     if(round&&["planted","defusing"].includes(round.phase)) {
       const informed=[...this.agents.values()].filter(a=>a.alive&&a.team===this.coordinator.defendingTeam&&this.runtime.getAgent(a.id).memory.recent(this.time,{kind:"objective-alert",minConfidence:.5}).some(e=>e.claim==="bomb-planted-at-site")).map(a=>a.id);
       const currentDefuser=[...this.agents.values()].find(a=>a.alive&&informed.includes(a.id)&&this.coordinator.get(a.id)?.task==="defuser");
-      if(informed.length&&(force||!currentDefuser))this.coordinator.assignPostPlant([...this.agents.values()],this.objectives.find(o=>o.id===round.siteId),this.time,informed);
+      const needsAssignment=informed.some(agentId=>!["defuser","defuse-cover","retake-flank","reserve-retake"].includes(this.coordinator.get(agentId)?.task));
+      if(informed.length&&(force||!currentDefuser||needsAssignment))this.coordinator.assignPostPlant([...this.agents.values()],this.objectives.find(o=>o.id===round.siteId),this.time,informed);
     } else this.coordinator.assign([...this.agents.values()],sites,this.time,force);
     this.applyTeamAssignments();
     if(round&&["attack","planting"].includes(round.phase)) {
