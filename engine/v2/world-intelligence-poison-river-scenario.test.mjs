@@ -79,6 +79,7 @@ test("round coordinator assigns one carrier and a split CT preparation plan",()=
   assert.equal(round.assignments.filter(a=>a.team==="T"&&a.task==="bomb-carrier").length,1);
   assert.equal(new Set(round.assignments.filter(a=>a.team==="T").map(a=>a.siteId)).size,1);
   assert.deepEqual(new Set(round.assignments.filter(a=>a.team==="CT").map(a=>a.siteId)),new Set(["A","B"]));
+  for(const assignment of round.assignments){const agent=sim.agents.get(assignment.agentId);assert.ok(sim.findPath(agent.position,assignment.target).length>0,"unreachable team assignment "+assignment.agentId+" → "+JSON.stringify(assignment.target));}
   assert.equal(new TeamTacticalCoordinator({seed:123}).chooseSite(sim.objectives,1).id,round.siteId);
 });
 
