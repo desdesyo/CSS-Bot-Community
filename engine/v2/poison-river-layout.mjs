@@ -60,13 +60,16 @@ export function trailDistance(x,z){
  
 // Narrow, traversable access cuts follow the two authored approaches to the right-hand tunnel.
 // They lower only the walking corridor on the mountain flank; the summit and mountain mass remain.
-const TUNNEL_ACCESS_SEGMENTS=['fork-to-tunnel','tunnel-to-residential','tunnel-to-a'].flatMap(name=>{
+const TUNNEL_ACCESS_SEGMENTS=['fork-to-tunnel','tunnel-to-residential'].flatMap(name=>{
   const points=TRAILS[name].map(p=>planToWorld(...p));
   return points.slice(1).map((p,i)=>[points[i],p]);
 });
+const TUNNEL_TO_A_ACCESS_SEGMENTS=TRAILS['tunnel-to-a'].slice(1).map((p,i)=>[planToWorld(...TRAILS['tunnel-to-a'][i]),planToWorld(...p)]);
 export function tunnelAccessDistance(x,z){
   let best=Infinity;
   for(const [a,b] of TUNNEL_ACCESS_SEGMENTS)best=Math.min(best,segmentDistance(x,z,a.x,a.z,b.x,b.z).distance);
+  // Only the southern flank segment is an approach path; do not cut into the summit near the spring.
+  if(z<-10)for(const [a,b] of TUNNEL_TO_A_ACCESS_SEGMENTS)best=Math.min(best,segmentDistance(x,z,a.x,a.z,b.x,b.z).distance);
   return best;
 }
 export function zoneDistance(name,x,z){
@@ -122,7 +125,7 @@ export function mountainHeight(x,z){
   const access=tunnelAccessDistance(x,z);
   // Never flatten the authored spring channel: it must stay on the mountain surface.
   if(sourceStreamDistance(x,z)<3.2)return height;
-  return access<3.5?.6:access<9?lerp(.6,height,smooth((access-3.5)/5.5)):height;
+  return access<3.5?.6:access<6?lerp(.6,height,smooth((access-3.5)/2.5)):height;
 }
 const SOURCE_STREAM_START_X=tunnelX()-3.8;
 const SOURCE_STREAM_END_X=RIVER.endX+.35;
