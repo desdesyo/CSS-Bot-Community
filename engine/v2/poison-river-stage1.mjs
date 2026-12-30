@@ -138,14 +138,20 @@ export function buildSourceStream(B,scene){
   const topY=L.sourceStreamWaterHeightAt(end.x,end.z),bottomY=L.waterHeight(joinX)+.055;
   const fallPositions=[],fallIndices=[],fallColors=[],rows=36,cols=10;
   for(let j=0;j<=rows;j++){
-    const v=j/rows,wobble=Math.sin(v*Math.PI*2)*Math.sin(v*Math.PI)**2,x=end.x+(joinX-end.x)*v+.12*wobble,zCenter=end.z+(joinZ-end.z)*ease(v)+.2*wobble;
+    const v=j/rows,wobble=Math.sin(v*Math.PI*2)*Math.sin(v*Math.PI)**2,x=end.x+(joinX-end.x)*v+.18*wobble;
+    const zCenter=end.z+(joinZ-end.z)*ease(v)+.28*wobble;
     const streamHalf=L.SOURCE_STREAM.width*.5*(.9+.1*Math.sin(Math.PI*v)),flare=ease(v/.28),half=streamHalf+(L.SOURCE_STREAM.waterfallWidth*.5-streamHalf)*flare;
     for(let k=0;k<=cols;k++){
-      const side=-1+2*k/cols,z=zCenter+side*half;
-      const turbulence=.055*Math.sin(v*34+k*1.3)+.025*Math.sin(v*71-k*2);
-      fallPositions.push(x,bottomY+(topY-bottomY)*(1-v)+turbulence,z);
+      const side=-1+2*k/cols;
+      const lateral=.11*Math.sin(v*27+side*8)+.055*Math.sin(v*61-side*15);
+      const z=zCenter+side*half+lateral*Math.abs(side);
+      const xRipple=.07*Math.sin(v*19+side*11)+.035*Math.sin(v*47-side*6);
+      const turbulence=.12*Math.sin(v*38+k*1.7)+.055*Math.sin(v*79-k*2.4);
+      fallPositions.push(x+xRipple,bottomY+(topY-bottomY)*(1-v)+turbulence,z);
       const foam=Math.max(0,1-Math.abs(side))*.2,fade=.78+.22*Math.sin(v*Math.PI);
-      fallColors.push(...linearColourAlpha([.46+foam*.35,.48+foam*.35,.17+foam*.28],fade,.48+.22*(1-Math.abs(side))+.08*foam));
+      const streak=Math.max(Math.exp(-Math.pow((side+.58)/.13,2)),Math.exp(-Math.pow(side/.17,2)),Math.exp(-Math.pow((side-.58)/.13,2)));
+      const alpha=.13+.43*streak+.08*foam;
+      fallColors.push(...linearColourAlpha([.43+foam*.4,.46+foam*.4,.17+foam*.3],fade,alpha));
     }
   }
   for(let j=0;j<rows;j++)for(let k=0;k<cols;k++){
