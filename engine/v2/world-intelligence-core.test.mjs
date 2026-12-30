@@ -308,3 +308,14 @@ test("sandbox exploration samples near-equal safe alternatives and stops at the 
  assert.equal(trained.learningExploration,false);
  assert.equal(trained.action,"hold");
 });
+
+
+test("paced exploration can challenge a still-active strategic commitment",()=>{
+ const a=new AgentBrain({id:"commit-explorer",team:"blue",seed:23,config:{learning:{explorationRate:1,explorationMinSamples:20,explorationScoreWindow:1}}});
+ const candidates=[{id:"a-hold",action:"hold",scores:{objective:.8}},{id:"z-investigate",action:"investigate",goalId:"noise-lead",scores:{objective:.7}}];
+ const first=a.decide({now:1,candidates});
+ assert.equal(first.action,"investigate");
+ const second=a.decide({now:4,candidates});
+ assert.equal(second.learningExploration,true);
+ assert.equal(second.action,"hold");
+});
