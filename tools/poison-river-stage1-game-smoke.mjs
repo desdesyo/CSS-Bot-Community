@@ -79,11 +79,11 @@ try{
  await page.waitForFunction(()=>!document.pointerLockElement,null,{timeout:3000});
  await page.locator('#reload').click({force:true});
  await page.waitForFunction(()=>document.getElementById('reload')?.textContent==='RELOADING…',null,{timeout:1000});
- try{await page.waitForFunction(()=>document.getElementById('ammo')?.textContent?.startsWith('30 /'),null,{timeout:12000});}
+ try{await page.waitForFunction(()=>document.getElementById('reload')?.textContent==='RELOAD · R',null,{timeout:12000});}
  catch(error){const reloadAudit=await page.evaluate(()=>({ammo:document.getElementById('ammo')?.textContent||null,reload:{text:document.getElementById('reload')?.textContent||null,disabled:document.getElementById('reload')?.disabled??null},gameplay:window.__SOLO_RUNTIME_AUDIT__?.()?.gameplay||null,health:document.getElementById('health')?.textContent||null,overlay:document.getElementById('overlay')?.dataset.engineState||null}));throw new Error('Stage 1 AK-74 reload did not complete: '+JSON.stringify(reloadAudit));}
  const weaponCombat=await page.evaluate(()=>document.getElementById('ammo')?.textContent||'');
- const reserveAfterReload=Number(weaponCombat.split('/')[1]?.trim());
- if(!weaponCombat.startsWith('30 /')||reserveAfterReload!==180-shotsFired)throw new Error('Stage 1 AK-74 reload did not refill the magazine and decrement reserve by the fired rounds: '+JSON.stringify({ammoAfterFire,weaponCombat,shotsFired}));
+ const ammoMatch=weaponCombat.match(/^\\s*30\\s*\\/\\s*(\\d+)\\s*$/);const reserveAfterReload=ammoMatch?Number(ammoMatch[1]):NaN;
+ if(!ammoMatch||reserveAfterReload!==180-shotsFired)throw new Error('Stage 1 AK-74 reload did not refill the magazine and decrement reserve by the fired rounds: '+JSON.stringify({ammoAfterFire,weaponCombat,shotsFired}));
  await page.evaluate(()=>{const canvas=document.getElementById('renderCanvas');if(canvas){canvas.tabIndex=0;canvas.focus();}});
 
 
