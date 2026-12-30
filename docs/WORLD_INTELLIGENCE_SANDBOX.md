@@ -159,3 +159,16 @@ This is deliberately an abstract tactical simulation, not physical ballistic gam
 
 ### Grenade flight and trajectory boundary
 The ordnance slice now tracks flight duration, interpolated position and arc height before landing/fuse detonation. The map renders the moving grenade marker and its throw line. A throw is rejected if the landing point is inside solid geometry or the direct throw lane intersects sight-blocking geometry. This is a deterministic 2D arc approximation; it does not yet model true 3D ballistics, bounce/friction, vertical collision, incendiary fire or engine-owned projectile execution.
+
+
+## Evidence-limited post-plant search
+
+A planted device is no longer announced as an exact site coordinate to every CT agent. The round controller sets the physical device position, but the defending agents receive only what their own perception can establish:
+
+- Plant interaction emits a bounded typed sound event. CT agents within hearing radius receive uncertain sound-contact evidence with no enemy identity; teammates may relay that report with reduced confidence and delay.
+- A CT agent must see the device within its sight radius and unobstructed line of sight, or receive a teammate's visual discovery report, before its belief contains the confirmed bomb-planted-at-site location.
+- Agents with only plant-sound evidence investigate the approximate sound location. Agents with no relevant evidence continue their preassigned site watch and do not receive a hidden planted-site target.
+- Only living CT agents with confirmed objective evidence receive post-plant defuser/cover/retake assignments. Newly informed teammates are added to the assignment set; the coordinator keeps one defuser and separates the remaining informed roles.
+- The public simulation inspector may show the true round state to the user, but this state is not copied into uninformed agent beliefs.
+
+This closes a prior information-boundary leak in which all CT bots received the exact bomb position immediately on plant. Unit tests cover near/far hearing, visual discovery, delayed team relay, and role assignment after discovery.
