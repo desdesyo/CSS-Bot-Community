@@ -79,7 +79,7 @@ try{
     if(!(stream?.source?.y>35&&stream?.outlet?.y>stream?.riverJoin?.y+20&&stream?.drop>12&&stream?.meshes?.includes('PR mountain source spring pool')&&stream?.meshes?.includes('PR mountain source stream')&&stream?.meshes?.includes('PR mountain source waterfall')&&stream?.renderAudit?.length===3&&stream.renderAudit.every(m=>m.visible&&m.visibility>0&&m.vertices>0&&m.max.y>m.min.y)))throw new Error('The mountain spring is not integrated into the active game scene or does not reach the toxic river: '+JSON.stringify(stream));
     if(!before.runtime.sky?.exists)throw new Error('Poison River atmosphere is missing from the live scene: '+JSON.stringify(before.runtime.sky));
      
-     if(!forest?.instanced||forest.treeCount!==280||forest.shrubCount!==90||forest.style!=='layered-conifer-boughs')throw new Error('Stage 1 forest is missing from the active game scene: '+JSON.stringify(forest));
+     if(!forest?.instanced||forest.treeCount!==460||forest.shrubCount!==160||forest.style!=='dense-layered-spruce')throw new Error('Stage 1 forest is missing from the active game scene: '+JSON.stringify(forest));
   }else{
     if(!before.mapStats?.geometry?.terrain?.visible)throw new Error('Poison River terrain surface is not visible in the live scene: '+JSON.stringify(before.mapStats?.geometry?.terrain));
     if(!before.mapStats?.geometry?.ramps?.passed)throw new Error('Walkable Poison River ramps still appear in the solid collision audit: '+JSON.stringify(before.mapStats?.geometry?.ramps));
