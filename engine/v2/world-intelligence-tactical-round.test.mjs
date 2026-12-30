@@ -57,6 +57,20 @@ test("plant requires the selected site and carrier proximity, then starts one co
   assert.equal(bomb.snapshot().winner,"T");
 });
 
+test("carrier succession during planting records an interruption before retry",()=>{
+  const bomb=new BombRoundController({bombTimer:20,plantDuration:2,defuseDuration:3});
+  bomb.begin({siteId:"A",carrierId:"T-1",now:0});
+  const first={id:"T-1",team:"T",alive:true,position:{x:50,z:8}};
+  const next={id:"T-2",team:"T",alive:true,position:{x:50,z:8}};
+  assert.equal(bomb.startPlant(first,sites[0],0).success,true);
+  assert.equal(bomb.transferCarrier("T-2"),true);
+  assert.equal(bomb.snapshot().phase,"attack");
+  assert.equal(bomb.snapshot().plantProgress,0);
+  assert.ok(bomb.snapshot().history.some(event=>event.type==="plant-cancelled"&&event.data.reason==="carrier-transferred"));
+  assert.equal(bomb.startPlant(next,sites[0],1).success,true);
+  assert.equal(bomb.snapshot().history.filter(event=>event.type==="plant-started").length,2);
+});
+
 test("plant can be interrupted and CT can complete a defuse",()=>{
   const bomb=new BombRoundController({bombTimer:20,plantDuration:1,defuseDuration:2});
   bomb.begin({siteId:"A",carrierId:"T-1",now:0});
