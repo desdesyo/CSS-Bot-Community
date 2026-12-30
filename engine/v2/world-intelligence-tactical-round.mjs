@@ -58,6 +58,18 @@ export class TeamTacticalCoordinator {
     }
     return this.snapshot();
   }
+  assignPostPlant(agents,site,now=0) {
+    const defenders=agents.filter(a=>a.alive&&a.team===this.defendingTeam).sort((a,b)=>dist(a.position,site.position)-dist(b.position,site.position)||id(a.id).localeCompare(id(b.id)));
+    const defuser=defenders[0];
+    const offsets=[[-8,-5],[8,5],[10,-8],[-10,8]];
+    defenders.forEach((agent,index)=>{
+      const task=index===0?"defuser":index===1?"defuse-cover":index===2?"retake-flank":"reserve-retake";
+      const [dx,dz]=index===0?[0,0]:offsets[(index-1)%offsets.length];
+      this.assignments.set(id(agent.id),{agentId:id(agent.id),team:agent.team,task,target:{x:clamp(site.position.x+dx,0,this.width),z:clamp(site.position.z+dz,0,this.height)},siteId:id(site.id),updatedAt:now});
+    });
+    this.history.push({time:now,type:"post-plant-roles",siteId:id(site.id),defuserId:defuser?.id??null,assignments:this.snapshot().assignments});
+    return{defuserId:defuser?.id??null,assignments:this.snapshot().assignments};
+  }
   onDeath(agentId,agents,sites,now=0) {
     this.assignments.delete(id(agentId));
     this.assign(agents,sites,now,true);
