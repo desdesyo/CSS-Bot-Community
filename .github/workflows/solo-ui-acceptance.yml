@@ -6,6 +6,7 @@ on:
     branches: [main]
     paths:
       - "engine/v2/**"
+      - "!engine/v2/world-intelligence-*"
       - "tools/poison-river-browser-smoke.test.mjs"
       - "tools/solo-map-photo-audit-contract.test.mjs"
       - "tools/ui-smoke.mjs"
