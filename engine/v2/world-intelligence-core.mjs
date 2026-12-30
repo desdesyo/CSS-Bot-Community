@@ -75,7 +75,7 @@ export class SocialBeliefs{
 
 const DEFAULT_CONFIG=Object.freeze({
  memory:Object.freeze({maxEntries:256,maxAgeMs:120000}),
- decision:Object.freeze({weights:Object.freeze({objective:1.2,threat:1.1,survival:1.4,information:.65,role:.45,resources:.35,route:.8,coordination:.45,commitment:.35}),teamProposalThreshold:.56,minimumCandidateScore:-Infinity}),
+ decision:Object.freeze({weights:Object.freeze({objective:1.2,threat:1.1,survival:1.4,information:.65,role:.45,resources:.35,route:.8,coordination:.45,commitment:.35}),teamProposalThreshold:.56,minimumCandidateScore:-Infinity,commitmentMs:3000,switchMargin:1.25,failurePenalty:.35,maxFailurePenalty:2.5,failureMemoryMs:60000}),
  communication:Object.freeze({maxQueue:512}),
  pending:Object.freeze({maxIntents:128,ttlMs:30000})
 });
@@ -84,6 +84,7 @@ function mergeConfig(c={}){
  for(const [key,value] of Object.entries(config.decision.weights))if(!finite(value)||value<0)throw new RangeError("decision weight "+key+" must be finite and non-negative");
  if(!finite(config.decision.teamProposalThreshold)||config.decision.teamProposalThreshold<0||config.decision.teamProposalThreshold>1)throw new RangeError("teamProposalThreshold must be in [0, 1]");
  if(!(config.decision.minimumCandidateScore===-Infinity||finite(config.decision.minimumCandidateScore)))throw new RangeError("minimumCandidateScore must be finite or -Infinity");
+ for(const key of ["commitmentMs","switchMargin","failurePenalty","maxFailurePenalty","failureMemoryMs"])if(!finite(config.decision[key])||config.decision[key]<0)throw new RangeError("decision "+key+" must be finite and non-negative");
  if(!Number.isInteger(config.pending.maxIntents)||config.pending.maxIntents<1)throw new RangeError("pending.maxIntents must be a positive integer");
  if(!finite(config.pending.ttlMs)||config.pending.ttlMs<0)throw new RangeError("pending.ttlMs must be non-negative");
  return config;
@@ -106,7 +107,7 @@ function normalizeRuntimeLearningState(input){
 }
 
 export class AgentBrain{
- constructor({id,team,seed=1,config={},learningState=null}){this.id=requireId(id,"agent id");this.team=requireId(team,"team");this.config=mergeConfig(config);this.random=new DeterministicRandom(String(seed)+":"+this.id);this.memory=new AgentMemory(this.config.memory);this.social=new SocialBeliefs();this.beliefs=new Map();this.pendingIntents=new Map();this.sequence=0;this.dynamicState={stress:0,confidence:.5,morale:.5,pressure:0};this.lastDecision=null;this.learning=normalizeAgentLearningState(learningState);}
+ constructor({id,team,seed=1,config={},learningState=null}){this.id=requireId(id,"agent id");this.team=requireId(team,"team");this.config=mergeConfig(config);this.random=new DeterministicRandom(String(seed)+":"+this.id);this.memory=new AgentMemory(this.config.memory);this.social=new SocialBeliefs();this.beliefs=new Map();this.pendingIntents=new Map();this.sequence=0;this.dynamicState={stress:0,confidence:.5,morale:.5,pressure:0};this.lastDecision=null;this.learning=normalizeAgentLearningState(learningState);this.goalCommitment=null;this.failureMemory=new Map();this.decisionHistory=[];this.activePlan=null;}
  learningBias(action){return(this.learning.actions.get(String(action))?.value??0)*.4;}
  learnFromFeedback(action,reward,source="adapter-outcome",now=0){
   if(typeof action!=="string"||!action)throw new TypeError("learned action must be a non-empty string");
@@ -120,19 +121,26 @@ export class AgentBrain{
  }
  learningSnapshot(){
   const actions=Object.fromEntries([...this.learning.actions.entries()].sort((a,b)=>a[0]<b[0]?-1:a[0]>b[0]?1:0).map(([action,item])=>[action,{...item}]));
-  return immutableSnapshot({schema:LEARNING_SCHEMA,samples:this.learning.samples,actions});
+  return immutableSnapshot({schema:LEARNING_SCHEMA,samples:this.learning.samples,actions,decisionMemory:{failures:Object.fromEntries(this.failureMemory),commitment:this.goalCommitment?{...this.goalCommitment}:null,plan:this.activePlan?{...this.activePlan}:null}});
  }
  exportLearningState(){return this.learningSnapshot();}
  ingestEvidence(input,now=input?.receivedAt){const r=createEvidenceRecord(input);if(r.observerId!==this.id&&r.recipientId!==this.id)return{accepted:false,reason:"outside-knowledge-boundary"};if(!this.memory.ingest(r,now))return{accepted:false,reason:"duplicate"};if(r.subjectId&&r.claim){const key=r.subjectId+"|"+r.claim,p=this.beliefs.get(key),weight=r.confidence*(r.observedAt===r.receivedAt?1:.85);this.beliefs.set(key,Object.freeze({subjectId:r.subjectId,claim:r.claim,confidence:p?clamp(p.confidence*.55+weight*.45):weight,position:r.position??p?.position??null,lastEvidenceId:r.evidenceId,observedAt:r.observedAt,receivedAt:r.receivedAt,sourceId:r.sourceId}));}return{accepted:true,record:r};}
  belief(subjectId,claim){return this.beliefs.get(String(subjectId)+"|"+String(claim))??null;}
  updateState(patch={}){if(!patch||typeof patch!=="object"||Array.isArray(patch))throw new TypeError("state patch must be an object");const next={...this.dynamicState};for(const k of ["stress","confidence","morale","pressure"])if(own(patch,k)){if(!finite(patch[k]))throw new TypeError(k+" must be finite");next[k]=clamp(patch[k]);}this.dynamicState=next;return Object.freeze({...next});}
  decide({now,candidates,teamProposal=null}={}){if(!finite(now)||now<0)throw new TypeError("decision time must be finite and non-negative");if(!Array.isArray(candidates))throw new TypeError("candidates must be an array");
-  const feasible=candidates.filter(c=>{if(!c||typeof c.action!=="string"||!c.action)throw new TypeError("each candidate requires an action");return c.feasible!==false&&c.safetyVeto!==true;}).map(candidate=>({candidate,score:scoreCandidate(candidate,this.config.decision.weights)+this.learningBias(candidate.action)})).filter(x=>x.score>=this.config.decision.minimumCandidateScore).sort((a,b)=>b.score-a.score||(String(a.candidate.id??a.candidate.action)<String(b.candidate.id??b.candidate.action)?-1:String(a.candidate.id??a.candidate.action)>String(b.candidate.id??b.candidate.action)?1:0));
+  const goalKeyOf=c=>c.goalId!=null?"goal:"+String(c.goalId):"candidate:"+String(c.id??c.action);
+  for(const [key,entry] of this.failureMemory)if(now-entry.lastFailedAt>this.config.decision.failureMemoryMs)this.failureMemory.delete(key);
+  const feasible=candidates.filter(c=>{if(!c||typeof c.action!=="string"||!c.action)throw new TypeError("each candidate requires an action");return c.feasible!==false&&c.safetyVeto!==true;}).map(candidate=>{const goalKey=goalKeyOf(candidate),failure=this.failureMemory.get(candidate.action+"|"+goalKey),age=failure?Math.max(0,now-failure.lastFailedAt):Infinity,penalty=failure?Math.min(this.config.decision.maxFailurePenalty,failure.count*this.config.decision.failurePenalty)*Math.max(0,1-age/this.config.decision.failureMemoryMs):0;return{candidate,goalKey,failurePenalty:penalty,score:scoreCandidate(candidate,this.config.decision.weights)+this.learningBias(candidate.action)-penalty};}).filter(x=>x.score>=this.config.decision.minimumCandidateScore).sort((a,b)=>b.score-a.score||(String(a.candidate.id??a.candidate.action)<String(b.candidate.id??b.candidate.action)?-1:String(a.candidate.id??a.candidate.action)>String(b.candidate.id??b.candidate.action)?1:0));
   if(!feasible.length){this.lastDecision=Object.freeze({status:"no-feasible-action",agentId:this.id,at:now});return this.lastDecision;}
   const cutoff=now-this.config.pending.ttlMs;
   for(const [id,pending] of this.pendingIntents)if(pending.createdAt+this.config.pending.ttlMs<=now)this.pendingIntents.delete(id);
   if(this.pendingIntents.size>=this.config.pending.maxIntents){this.lastDecision=Object.freeze({status:"intent-capacity-reached",agentId:this.id,at:now});return this.lastDecision;}
-  const best=feasible[0];let teamResponse="independent",proposalScore=null,requested=null;
+  const best=feasible[0];
+  const committed=this.goalCommitment&&this.goalCommitment.until>now?feasible.find(x=>x.goalKey===this.goalCommitment.goalKey):null;
+  const urgent=x=>Boolean(x?.candidate.interrupt||x?.candidate.urgent||["engage","plant","defuse","reload","throw-grenade"].includes(x?.candidate.action));
+  const held=committed&&!urgent(best)&&best.score<committed.score+this.config.decision.switchMargin?committed:null;
+  const preferred=held??best;
+  let teamResponse="independent",proposalScore=null,requested=null;
   if(teamProposal&&teamProposal.senderId!=null){
    if(teamProposal[VERIFIED_TEAM_PROPOSAL]!==true||teamProposal.team!==this.team)teamResponse="decline";
    else{const sender=String(teamProposal.senderId),s=this.social.get(sender),competence=this.social.competence(sender,teamProposal.task||"general");proposalScore=s.trust*.35+s.authority*.25+competence*.2+s.willingness*.2;
@@ -140,9 +148,15 @@ export class AgentBrain{
     if(requested&&proposalScore>=this.config.decision.teamProposalThreshold)teamResponse="follow";else if(proposalScore>=this.config.decision.teamProposalThreshold)teamResponse="adapt";else teamResponse="decline";
    }
   }
-  const selected=teamResponse==="follow"?(requested||best):best,intentId=this.id+":"+(++this.sequence);
-  const intent=Object.freeze({schema:INTENT_SCHEMA,intentId,agentId:this.id,team:this.team,action:selected.candidate.action,target:immutableSnapshot(selected.candidate.target??null),goalId:selected.candidate.goalId??null,createdAt:now,decisionScore:selected.score,learningAdjustment:this.learningBias(selected.candidate.action),teamResponse,proposalScore,reasonCodes:Object.freeze(["highest-feasible-utility",...(teamResponse==="follow"?["team-proposal-accepted"]:[]),...(teamResponse==="adapt"?["team-proposal-adapted"]:[]),...(teamResponse==="decline"?["team-proposal-declined"]:[]),...(selected.candidate.reasonCodes||[])])});
-  this.pendingIntents.set(intentId,intent);this.lastDecision=intent;return intent;}
+  const selected=teamResponse==="follow"?(requested||preferred):preferred,intentId=this.id+":"+(++this.sequence);
+  const goalKey=selected.goalKey,previousGoal=this.goalCommitment?.goalKey??null,switched=previousGoal!==goalKey;
+  if(switched||!this.goalCommitment)this.goalCommitment={goalKey,action:selected.candidate.action,score:selected.score,since:now,until:now+this.config.decision.commitmentMs,target:selected.candidate.target??null};
+  else this.goalCommitment={...this.goalCommitment,action:selected.candidate.action,score:selected.score,until:now+this.config.decision.commitmentMs,target:selected.candidate.target??this.goalCommitment.target};
+  const suppliedPlan=selected.candidate.plan;
+  if(suppliedPlan!=null){if(!suppliedPlan||typeof suppliedPlan!=="object"||!Array.isArray(suppliedPlan.steps)||!suppliedPlan.steps.length)throw new TypeError("candidate plan requires non-empty steps");this.activePlan={id:String(suppliedPlan.id??goalKey),goalKey,steps:immutableSnapshot(suppliedPlan.steps),startedAt:this.activePlan?.goalKey===goalKey?this.activePlan.startedAt:now,currentStep:this.activePlan?.goalKey===goalKey?this.activePlan.currentStep??0:0};}
+  else if(switched)this.activePlan=null;
+  const intent=Object.freeze({schema:INTENT_SCHEMA,intentId,agentId:this.id,team:this.team,action:selected.candidate.action,target:immutableSnapshot(selected.candidate.target??null),goalId:selected.candidate.goalId??null,goalKey,createdAt:now,decisionScore:selected.score,learningAdjustment:this.learningBias(selected.candidate.action),failurePenalty:selected.failurePenalty,commitment:Object.freeze({held:Boolean(held),since:this.goalCommitment.since,until:this.goalCommitment.until}),plan:this.activePlan?immutableSnapshot(this.activePlan):null,teamResponse,proposalScore,reasonCodes:Object.freeze(["highest-feasible-utility",...(held?["goal-commitment-held"]:[]),...(switched?["strategic-goal-selected"]:[]),...(teamResponse==="follow"?["team-proposal-accepted"]:[]),...(teamResponse==="adapt"?["team-proposal-adapted"]:[]),...(teamResponse==="decline"?["team-proposal-declined"]:[]),...(selected.candidate.reasonCodes||[])])});
+  this.pendingIntents.set(intentId,{...intent,goalKey});this.decisionHistory.push({at:now,goalKey,action:intent.action,score:intent.decisionScore});if(this.decisionHistory.length>64)this.decisionHistory.shift();this.lastDecision=intent;return intent;}
  recordOutcome(intentId,outcome,now){
   const id=requireId(intentId,"intentId");
   if(!finite(now)||now<0)throw new TypeError("outcome time must be finite and non-negative");
@@ -153,7 +167,11 @@ export class AgentBrain{
   if(outcome.learningReward!=null&&(!finite(outcome.learningReward)||outcome.learningReward< -1||outcome.learningReward>1))throw new RangeError("learning reward must be in [-1, 1]");
   const actualResult=immutableSnapshot(outcome.actualResult??null);
   const learning=outcome.learningReward==null?null:this.learnFromFeedback(intent.action,outcome.learningReward,outcome.learningSource??"adapter-outcome",now);
-  const event=Object.freeze({kind:"action-outcome",intentId:id,agentId:this.id,action:intent.action,success:outcome.success,failureReason:outcome.failureReason==null?null:String(outcome.failureReason),completedAt:now,actualResult,learning});
+  const failureKey=intent.action+"|"+(intent.goalKey??(intent.goalId!=null?"goal:"+intent.goalId:"candidate:"+intent.action));
+  if(!outcome.success){const prior=this.failureMemory.get(failureKey)??{count:0,lastFailedAt:now,lastReason:null};this.failureMemory.set(failureKey,{count:Math.min(8,prior.count+1),lastFailedAt:now,lastReason:outcome.failureReason==null?"unspecified":String(outcome.failureReason)});}
+  else {const prior=this.failureMemory.get(failureKey);if(prior){if(prior.count<=1)this.failureMemory.delete(failureKey);else this.failureMemory.set(failureKey,{...prior,count:prior.count-1});}}
+  if(this.activePlan&&intent.goalKey===this.activePlan.goalKey&&actualResult?.planStepCompleted===true)this.activePlan={...this.activePlan,currentStep:Math.min(this.activePlan.steps.length-1,this.activePlan.currentStep+1)};
+  const event=Object.freeze({kind:"action-outcome",intentId:id,agentId:this.id,action:intent.action,goalKey:intent.goalKey??null,success:outcome.success,failureReason:outcome.failureReason==null?null:String(outcome.failureReason),completedAt:now,actualResult,learning});
   this.ingestEvidence({evidenceId:"outcome:"+id,kind:"action-outcome",sourceId:"game-adapter",observerId:this.id,observedAt:now,receivedAt:now,confidence:1,claim:outcome.success?"action-succeeded":"action-failed",subjectId:this.id,tags:[intent.action,...(outcome.failureReason?[String(outcome.failureReason)]:[])]},now);
   this.pendingIntents.delete(id);return{accepted:true,event,learning};
  }
