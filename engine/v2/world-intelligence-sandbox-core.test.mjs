@@ -600,6 +600,34 @@ test("planted-site response creates one CT defuse intent while teammates cover s
 });
 
 
+test("assigned CT defuser keeps bomb priority over a flank when contact is visible",()=>{
+  const sim=new TacticalSandbox({seed:781,width:100,height:64,autoEvents:false,roundMode:"demolition",
+    roundOptions:{plantDuration:1,bombTimer:20,defuseDuration:2},
+    agents:[
+      {id:"T-1",team:"T",position:{x:10,z:10}},
+      {id:"T-2",team:"T",position:{x:14,z:12}},
+      {id:"CT-1",team:"CT",weapon:"shotgun",position:{x:30,z:8},sightRadius:40},
+      {id:"CT-2",team:"CT",position:{x:90,z:56}}
+    ],objectives:[{id:"A",position:{x:50,z:8}},{id:"B",position:{x:50,z:56}}]});
+  const site=sim.objectives.find(o=>o.id===sim.roundController.siteId),carrier=sim.agents.get(sim.roundController.carrierId),defuser=sim.agents.get("CT-1");
+  carrier.position={...site.position};
+  defuser.position={x:site.position.x-20,z:site.position.z};
+  assert.equal(sim.roundController.startPlant(carrier,site,0).success,true);
+  sim.roundController.tick(1,1);
+  sim.coordinator.assignPostPlant([...sim.agents.values()],site,1,["CT-1"]);
+  sim.applyTeamAssignments();
+  sim.runtime.getAgent("CT-1").ingestEvidence({
+    evidenceId:"defuser-priority-alert",kind:"objective-alert",observerId:"CT-1",sourceId:"round-announcer",
+    observedAt:1,receivedAt:1,confidence:1,claim:"bomb-planted-at-site",subjectId:"bomb",position:site.position
+  },1);
+  const visible=sim.observe(),candidates=sim.candidates(defuser,visible.get(defuser.id));
+  const reach=candidates.find(c=>c.id==="reach-device:"+site.id);
+  assert.equal(sim.coordinator.get("CT-1")?.task,"defuser");
+  assert.ok(reach?.urgent,"assigned defuser must have an urgent route to the known device");
+  assert.equal(candidates.some(c=>c.action==="flank"),false,"defuser must not abandon the device to flank");
+  assert.equal(sim.runtime.decide("CT-1",{now:2,candidates}).action,"team-move");
+});
+
 test("typed footsteps, gunshot and objective sounds create distinct bounded evidence without source identity",()=>{
  const sim=fixture({agents:[
   {id:"blue-1",team:"blue",position:{x:10,z:10},sightRadius:4,speed:4},
