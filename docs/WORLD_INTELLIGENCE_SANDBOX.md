@@ -87,3 +87,40 @@ The browser page imports the same `TacticalSandbox` kernel and `GameBrainRuntime
 ### Current visual/simulation boundary
 
 The minimap is a 2D abstract test world. Sight halos show configured sensor radius; actual evidence ingestion is obstacle-aware. The selected-agent overlay shows only that agent’s recorded last-known contacts and unknown sound locations, not the current hidden positions of opponents. Obstacles are still axis-aligned rectangles, but now have distinct semantics: buildings/walls/cover/barriers block movement and sight; water slows movement without blocking sight; elevation increases observer range; doors and gates can be opened or closed. Cover is represented as metadata but does not yet grant combat protection because combat is not simulated. Movement remains abstract and does not represent weapon fire, damage, cover bonuses or production navigation meshes. The browser sandbox is now interactive, but production game adapter and live-game bot integration remain separate follow-up work.
+
+## Tactical Intelligence 2.0 — demolition round mode
+
+The public page runs the shared `GameBrainRuntime` through `TacticalSandbox` with `roundMode: "demolition"`. The new `world-intelligence-tactical-round.mjs` contains deterministic team coordination and the authoritative abstract bomb-round controller; it does not create another agent brain.
+
+Implemented in this slice:
+- exactly two bomb sites (`A` and `B`) and one selected attack site per round, selected reproducibly with a 50/50 seed bit;
+- one persistent bomb carrier selected from living attackers; carrier succession if that agent is eliminated;
+- role/task assignment for entry, support-cover, flank, reserve and CT site-anchor/roaming-cover/retake tasks;
+- separate approach targets for attacking agents and split CT coverage across A/B to reduce all-agent pile-ups;
+- carrier-only plant authorization, plant radius and timed plant interaction; interruption on carrier damage;
+- one device per round, one active countdown, configured bomb timer and explosion result;
+- CT site alert delivered into each defender's evidence memory, rather than exposing hidden device coordinates to the agent planner;
+- CT defuse radius, timed defuse, defuse interruption on damage, and a countdown that continues during defuse;
+- live round phase, chosen site, carrier, plant/defuse progress, remaining timer, winner and team assignments in snapshots and the public inspector/status panel;
+- deterministic reset of round state and agent/brain lifecycle.
+
+The current sandbox round mode is a first end-to-end vertical slice, not yet full production tactical intelligence. Still required: event-driven team replanning and leadership succession metrics, richer site search and uncertain sound evidence, risk/cover/spacing-aware navigation costs and route hysteresis, grenade inventory/trajectory/effects, broad whole-round batch acceptance, and the same round/team coordination in the live SOLO:WG adapter. Do not mark those areas complete based on this slice.
+
+### API example
+
+```js
+const sandbox = new TacticalSandbox({
+  seed: 20261230,
+  width: 100,
+  height: 64,
+  roundMode: "demolition",
+  roundOptions: { bombTimer: 40, plantDuration: 3.2, defuseDuration: 5 },
+  agents: [/* living T and CT agents */],
+  objectives: [
+    { id: "A", position: { x: 50, z: 8 } },
+    { id: "B", position: { x: 50, z: 56 } }
+  ]
+});
+```
+
+The generic control-point mode remains available when `roundMode` is omitted or set to `"none"`.
