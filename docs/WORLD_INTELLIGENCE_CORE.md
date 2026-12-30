@@ -101,3 +101,8 @@ The Babylon game loop samples each active TeamTacticalCoordinator assignment at 
 ### Live Babylon adapter browser acceptance
 
 The Poison River runtime QA now invokes the real WorldIntelligenceGameAdapter against the actual spawned Babylon bot objects with a controlled synthetic visible contact. It verifies an elected leader and at least three distinct role/target assignments. The hook snapshots and restores bot threat/task fields and resets the adapter afterward, so the QA stimulus cannot leak into subsequent gameplay traversal checks. The runtime report includes the shadow coordination result. This validates the live adapter wiring without enabling movement overrides.
+
+
+### Runtime QA parity report fields
+
+The controlled live-adapter smoke report includes the elected leader, each participating bot's assigned role and target, current world position, distance to the proposed target, legacy navigation-goal alignment when available, mean distance summaries and count of available legacy-goal samples. The test hook restores all mutated bot threat/task fields and resets the adapter in a finally block. The test is diagnostic only and never moves bots to shadow targets.
