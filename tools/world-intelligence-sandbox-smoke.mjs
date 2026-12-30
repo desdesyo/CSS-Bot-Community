@@ -28,8 +28,8 @@ try{
  const exported=JSON.parse(await page.locator("#scenarioJson").inputValue());
  if(exported.agents.length!==initial.agents+1||exported.obstacles.length!==initial.obstacles+1||exported.objectives.length!==3||!exported.agents.some(a=>a.id==="custom-agent-1"&&Math.abs(a.position.x-24)<.1))throw new Error("Scenario editor export did not preserve edits: "+JSON.stringify({agents:exported.agents.length,obstacles:exported.obstacles.length,objectives:exported.objectives.length,custom:exported.agents.find(a=>a.id==="custom-agent-1")}));
  await page.locator("#importScenario").click();
- const imported=await page.evaluate(()=>{const s=window.__SOLO_TACTICAL_SANDBOX__.snapshot();return{agents:s.agents.length,obstacles:s.world.obstacles.length,objectives:s.world.objectives.length,custom:s.agents.find(a=>a.id==="custom-agent-1")?.position};});
- if(imported.agents!==initial.agents+1||imported.obstacles!==initial.obstacles+1||imported.objectives!==3||Math.abs((imported.custom?.x??0)-24)>.1)throw new Error("Scenario editor JSON import failed: "+JSON.stringify(imported));
+ const imported=await page.evaluate(()=>{const s=window.__SOLO_TACTICAL_SANDBOX__.snapshot();return{agents:s.agents.length,obstacles:s.world.obstacles.length,objectives:s.world.objectives.length,roundMode:window.__SOLO_TACTICAL_SANDBOX__.roundMode,roundPhase:s.round?.phase,custom:s.agents.find(a=>a.id==="custom-agent-1")?.position};});
+ if(imported.agents!==initial.agents+1||imported.obstacles!==initial.obstacles+1||imported.objectives!==3||imported.roundMode!=="demolition"||imported.roundPhase!=="attack"||Math.abs((imported.custom?.x??0)-24)>.1)throw new Error("Scenario editor JSON import failed: "+JSON.stringify(imported));
  await page.locator("#scenario").selectOption("crossfire");await page.locator("#scenario").selectOption("skirmish");await page.locator("#editorTool").selectOption("select");
  const editor={exportedAgents:exported.agents.length,exportedObstacles:exported.obstacles.length,exportedObjectives:exported.objectives.length,imported};
  const navigation=await page.evaluate(()=>{const sim=window.__SOLO_TACTICAL_SANDBOX__,route=sim.findPath({x:20,z:16},{x:50,z:16});return{waypoints:route.length,detours:route.some(p=>p.z<8||p.z>25)};});
@@ -54,7 +54,7 @@ try{
   const chosen=[];for(let seed=0;seed<100&&chosen.length<4;seed++){const c=create(seed),probe=new Base({...c,autoEvents:false}),site=probe.snapshot().round.siteId;if(chosen.filter(x=>x.site===site).length<2)chosen.push({seed,site});}
   return chosen.map(({seed,site})=>{const config=create(seed),sim=new Base({...config,autoEvents:false});sim.start();sim.advance(110,{maxSteps:600,stepSeconds:.25});const s=sim.snapshot();return{seed,site,phase:s.round.phase,winner:s.round.winner,time:s.time,running:s.running,planted:s.events.some(e=>e.type==="bomb-planted"),ended:s.events.some(e=>e.type==="round-ended"),stalled:s.agents.filter(a=>a.alive&&a.navStuckTime>6).map(a=>({id:a.id,task:a.teamTask,stuck:a.navStuckTime,failures:a.navFailureCount,target:a.navTarget}))};});
  });
- if(fullRounds.length!==4||new Set(fullRounds.map(r=>r.site)).size!==2||fullRounds.some(r=>!["defused","exploded","eliminated"].includes(r.phase)||r.running))throw new Error("Full autonomous Poison River rounds did not terminate for both sites: "+JSON.stringify(fullRounds));
+ if(fullRounds.length!==4||new Set(fullRounds.map(r=>r.site)).size!==2||fullRounds.some(r=>!["defused","exploded","eliminated"].includes(r.phase)||r.running||r.stalled.length>0))throw new Error("Full autonomous Poison River rounds did not terminate for both sites: "+JSON.stringify(fullRounds));
  const ordnanceAcceptance=await page.evaluate(()=>{
   const Base=window.__SOLO_TACTICAL_SANDBOX__;
   const sim=new Base.constructor({seed:322,width:50,height:30,autoEvents:false,
