@@ -67,7 +67,7 @@ export class TacticalSandbox {
   constructor({seed=1,width=100,height=70,agents=[],obstacles=[],objectives=[],eventInterval=12,autoEvents=true,roundMode="none",roundOptions={},learningState=null,learningConfig={}}={}) {
     if(!finite(width)||!finite(height)||width<=0||height<=0)throw new RangeError("world dimensions must be positive");
     if(!finite(eventInterval)||eventInterval<=0)throw new RangeError("eventInterval must be positive");
-    this.seed=seed;this.random=new DeterministicRandom(seed);this.width=width;this.height=height;this.roundMode=roundMode;this.roundOptions={...roundOptions};this.learningConfig={explorationRate:.08,explorationMinSamples:240,explorationScoreWindow:.9,...learningConfig};
+    this.seed=seed;this.random=new DeterministicRandom(seed);this.width=width;this.height=height;this.roundMode=roundMode;this.roundOptions={...roundOptions};this.learningConfig={...learningConfig};
     this.time=0;this.tick=0;this.running=false;this.speed=1;this.eventInterval=eventInterval;this.nextAutoEvent=eventInterval;this.autoEvents=autoEvents;
     this.agents=new Map();this.obstacles=[];this.objectives=[];this.events=[];this.consumedNoise=new Set();this.eventSequence=0;this.evidenceSequence=0;this.listeners=new Set();
     this.runtime=new GameBrainRuntime({seed,learningState,config:{learning:this.learningConfig}});this.ordnance=new TacticalOrdnance({friendlyFire:false});this.lastShared=new Map();
