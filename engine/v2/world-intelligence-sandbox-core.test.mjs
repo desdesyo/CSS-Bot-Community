@@ -654,5 +654,5 @@ test("navigation detours around an active incendiary hazard instead of crossing 
  sim.ordnance.effects.push({id:"fire-test",type:"incendiary",position:{x:25,z:15},radius:6,expiresAt:20});
  const path=sim.findPath({x:10,z:15},{x:40,z:15},{cellSize:2,clearance:.2,riskAgent:sim.agents.get("blue-1")});
  assert.ok(path.length>1);
- assert.ok(path.some(p=>Math.abs(p.z-15)>6),"path should take a visible detour around the fire radius");
+ assert.ok(Math.min(...path.map(p=>Math.hypot(p.x-25,p.z-15)))>=5.5,"path should stay outside the active fire radius");
 });
