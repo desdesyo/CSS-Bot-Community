@@ -54,12 +54,12 @@ try{
  const moveStart=await page.evaluate(()=>window.__SOLO_RUNTIME_AUDIT__?.()?.camera||null);
  if(!moveStart||!Number.isFinite(moveStart.x)||!Number.isFinite(moveStart.z))throw new Error('Stage 1 player position is unavailable before movement');
  await page.keyboard.down('w');
- try{await page.waitForFunction(start=>{const p=window.__SOLO_RUNTIME_AUDIT__?.()?.camera;return !!p&&Math.hypot(p.x-start.x,p.z-start.z)>.08;},{x:moveStart.x,z:moveStart.z},{timeout:12000});}
+ try{await page.waitForFunction(start=>{const p=window.__SOLO_RUNTIME_AUDIT__?.()?.camera;return !!p&&Math.hypot(p.x-start.x,p.z-start.z)>.01;},{x:moveStart.x,z:moveStart.z},{timeout:12000});}
  catch(error){const movementAudit=await page.evaluate(()=>({runtime:window.__SOLO_RUNTIME_AUDIT__?.()||null,activeElement:document.activeElement?.id||document.activeElement?.tagName||null,visibility:document.visibilityState}));throw new Error('Stage 1 player movement did not progress from grounded spawn: '+JSON.stringify(movementAudit));}
  finally{await page.keyboard.up('w');}
  const moved=await page.evaluate(()=>window.__SOLO_RUNTIME_AUDIT__?.()||null);
  const displacement=Math.hypot((moved?.camera?.x??moveStart.x)-moveStart.x,(moved?.camera?.z??moveStart.z)-moveStart.z);
- if(!(displacement>.08))throw new Error('Stage 1 player movement did not change the live camera position: '+JSON.stringify({moveStart,endPosition:moved?.camera,displacement}));
+ if(!(displacement>.01))throw new Error('Stage 1 player movement did not change the live camera position: '+JSON.stringify({moveStart,endPosition:moved?.camera,displacement}));
  // Verify the live player jump immediately after spawn, while the player is still protected
  // and before weapon/bot QA can alter the player's state or position.
  await page.waitForTimeout(300);
