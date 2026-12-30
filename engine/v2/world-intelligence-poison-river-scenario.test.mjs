@@ -100,7 +100,7 @@ test("carrier death transfers both round authority and squad assignment",()=>{
 test("immediate visible contact overrides a stale squad-movement proposal",()=>{
   const config=createPoisonRiverScenario(99),sim=new TacticalSandbox({...config,autoEvents:false});
   const defender=sim.agents.get("CT-01"),attacker=sim.agents.get("T-01"),leader=sim.agents.get("CT-02");
-  defender.position={x:45,z:30};attacker.position={x:53,z:30};leader.position={x:80,z:60};
+  defender.position={x:45,z:20};attacker.position={x:53,z:20};leader.position={x:80,z:60};
   defender.sightRadius=30;attacker.sightRadius=30;defender.ammo=30;
   sim.runtime.decide(leader.id,{now:0,candidates:[{id:"leader-hold",action:"team-move",goalId:"A",target:{x:70,z:16},scores:{objective:1,route:1,role:1,coordination:1,commitment:1}}]});
   sim.start();sim.step(.25);
@@ -113,7 +113,7 @@ test("immediate visible contact overrides a stale squad-movement proposal",()=>{
 test("visible enemy outside weapon range causes an advance instead of passive site holding",()=>{
   const config=createPoisonRiverScenario(100),sim=new TacticalSandbox({...config,autoEvents:false});
   const defender=sim.agents.get("CT-01"),attacker=sim.agents.get("T-01");
-  defender.position={x:40,z:30};attacker.position={x:68,z:30};
+  defender.position={x:40,z:20};attacker.position={x:68,z:20};
   defender.sightRadius=40;attacker.sightRadius=40;
   const visible=sim.observe(),candidates=sim.candidates(defender,visible.get(defender.id));
   const advance=candidates.find(c=>c.reasonCodes?.includes("visual-contact-outside-weapon-range"));
