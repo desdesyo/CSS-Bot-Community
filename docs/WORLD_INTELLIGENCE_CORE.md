@@ -42,9 +42,9 @@ The weights and memory bounds are versioned defaults for deterministic tests, no
 
 Run: node --test engine/v2/world-intelligence-core.test.mjs
 
-Tests cover provenance, knowledge isolation, memory bounds, message loss/latency, immutable payload snapshots, directional social state, same-team proposal verification, safety vetoes, configuration validation, pending-intent expiry/capacity, deterministic tie-breaking, typed intent/outcome separation, traversal recovery and persistent brain lifecycle.
+Tests cover provenance, knowledge isolation, memory bounds, message loss/latency, immutable payload snapshots, directional social state, same-team proposal verification, safety vetoes, configuration validation, pending-intent expiry/capacity and late-outcome rejection, deterministic tie-breaking, typed intent/outcome separation, traversal recovery and persistent brain lifecycle.
 
-## Hardening in this revision\n\n- Re-validate incoming evidence even when callers supply the schema marker.\n- Reject invalid decision weights and thresholds at construction.\n- Expire pending intents and cap their number per agent.\n- Snapshot and freeze message payloads and reported actual results.\n- Verify proposal sender registration and team membership at the runtime boundary; direct brain calls must supply a matching team label.\n\n## Next integration slice
+## Hardening in this revision\n\n- Re-validate incoming evidence even when callers supply the schema marker.\n- Reject invalid decision weights and thresholds at construction.\n- Expire pending intents, reject late outcomes and cap their number per agent.\n- Snapshot and freeze message payloads and reported actual results.\n- Verify proposal sender registration and team membership at the runtime boundary; direct brain calls must supply a matching team label.\n\n## Next integration slice
 
 Integrate one bot end-to-end behind the existing runtime without changing current game behavior by default:
 - build its own observation from current visible/known state;
