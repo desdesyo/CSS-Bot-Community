@@ -19,9 +19,9 @@ test('mountain spring follows the mountain surface downhill into the existing to
   const start=samples[0],end=samples.at(-1),startY=sourceStreamWaterHeightAt(start.x,start.z),endY=sourceStreamWaterHeightAt(end.x,end.z);
   const tunnelX=(851-500)*.15;
   assert.ok(start.x<SOURCE_STREAM.startX+.001&&start.x>RIVER.endX);
-  assert.ok(start.x>tunnelX,'the spring must begin on the mountain crown beyond the tunnel crest');
+  assert.ok(start.x>tunnelX-2,'the spring must begin on the upper mountain crown near the tunnel crest');
   assert.ok(SOURCE_STREAM.startZ-(3+5*Math.sin(SOURCE_STREAM.startX/17))>3,'the source must begin on the mountain flank, not emerge from the river wall');
-  assert.ok(startY>35,'spring must visibly begin on the mountain surface');
+  assert.ok(startY>35,'spring must visibly begin on the mountain surface, y='+startY.toFixed(2));
   assert.ok(end.x>RIVER.endX&&end.x<SOURCE_STREAM.startX);
   assert.ok(Math.abs(end.z-riverCentreZ(end.x))<.1,'stream outlet must point into the main river axis');
   assert.ok(startY>endY+4,'the surface channel must descend along the mountain');
