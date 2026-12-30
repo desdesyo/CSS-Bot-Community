@@ -48,7 +48,7 @@ try{
  const ordnanceAcceptance=await page.evaluate(()=>{
   const Base=window.__SOLO_TACTICAL_SANDBOX__;
   const sim=new Base.constructor({seed:322,width:50,height:30,autoEvents:false,
-   agents:[{id:"T-ord",team:"T",position:{x:2,z:5},speed:0},{id:"CT-ord",team:"CT",position:{x:12,z:5},speed:0},{id:"T-listener",team:"T",position:{x:30,z:5},speed:0}]});
+   agents:[{id:"T-ord",team:"T",position:{x:2,z:5},speed:0,sightRadius:5},{id:"CT-ord",team:"CT",position:{x:12,z:5},speed:0,sightRadius:5},{id:"T-listener",team:"T",position:{x:30,z:5},speed:0,sightRadius:5}]});
   const thrower=sim.agents.get("T-ord"),enemy=sim.agents.get("CT-ord");
   const thrown=sim.resolveIntent(thrower,{action:"throw-grenade",ordnanceType:"he",target:{x:12,z:5}},.25);
   sim.start();sim.advance(2.5,{stepSeconds:.25});
