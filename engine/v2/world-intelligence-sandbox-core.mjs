@@ -263,7 +263,6 @@ export class TacticalSandbox {
       if(nearest.visible)candidates.push({id:"investigate-contact",action:"investigate",goalId:nearest.enemy.id,target:nearest.position,scores:{threat:profile.threat,information:profile.information,survival:profile.survival*.65,route:profile.route},reasonCodes:["visual-contact","role:"+agent.role]});
       else candidates.push({id:"search-last-known",action:"investigate",goalId:nearest.enemy.id,target:nearest.position,scores:{information:profile.information,threat:.4,survival:profile.survival,route:profile.route},reasonCodes:["search-last-known-position","ally-intelligence-or-memory"]});
       if(nearest.visible&&distance(agent.position,nearest.position)<=WEAPONS[agent.weapon].range&&agent.ammo>0&&agent.reloadRemaining<=0)candidates.push({id:"engage:"+nearest.enemy.id,action:"engage",goalId:nearest.enemy.id,target:nearest.position,scores:{threat:profile.threat,information:.2,survival:profile.survival*.7,resources:.9,role:profile.role,coordination:profile.coordination,commitment:.9},reasonCodes:["visible-contact","weapon-in-range","role:"+agent.role]});
-      if(agent.ammo===0||agent.reloadRemaining>0)candidates.push({id:"reload",action:"reload",target:agent.position,scores:{resources:1,survival:profile.survival,role:profile.role,commitment:.8},reasonCodes:[agent.reloadRemaining>0?"reload-in-progress":"empty-magazine"]});
       for(const obstacle of this.obstacles)if(obstacle.active&&obstacle.cover>0) {
         const cx=obstacle.x+obstacle.width/2,cz=obstacle.z+obstacle.depth/2,offset=2;
         const positions=[
@@ -279,6 +278,7 @@ export class TacticalSandbox {
         }
       }
     } else candidates.push({id:"patrol",action:"patrol",target:{x:this.width*.5,z:this.height*.5},scores:{information:profile.information,route:profile.route,role:profile.role,objective:.25},reasonCodes:["no-known-contact","role:"+agent.role]});
+    if(agent.ammo===0||agent.reloadRemaining>0)candidates.push({id:"reload",action:"reload",target:agent.position,scores:{resources:1,survival:profile.survival,role:profile.role,commitment:.8},reasonCodes:[agent.reloadRemaining>0?"reload-in-progress":"empty-magazine"]});
     return candidates;
   }
   updateCombatTimers(dt) {
