@@ -45,7 +45,7 @@ export class TacticalSandbox {
     if(!finite(eventInterval)||eventInterval<=0)throw new RangeError("eventInterval must be positive");
     this.seed=seed;this.random=new DeterministicRandom(seed);this.width=width;this.height=height;
     this.time=0;this.tick=0;this.running=false;this.speed=1;this.eventInterval=eventInterval;this.nextAutoEvent=eventInterval;this.autoEvents=autoEvents;
-    this.agents=new Map();this.obstacles=[];this.objectives=[];this.events=[];this.eventSequence=0;this.evidenceSequence=0;this.listeners=new Set();
+    this.agents=new Map();this.obstacles=[];this.objectives=[];this.events=[];this.consumedNoise=new Set();this.eventSequence=0;this.evidenceSequence=0;this.listeners=new Set();
     this.runtime=new GameBrainRuntime({seed});
     for(const obstacle of obstacles)this.addObstacle(obstacle);
     for(const objective of objectives)this.addObjective(objective);
@@ -77,7 +77,7 @@ export class TacticalSandbox {
   start(){this.running=true;this.emit("simulation-started");return this.snapshot();}
   pause(){this.running=false;this.emit("simulation-paused");return this.snapshot();}
   reset({keepAgents=true}={}) {
-    this.running=false;this.time=0;this.tick=0;this.nextAutoEvent=this.eventInterval;this.events=[];this.eventSequence=0;this.evidenceSequence=0;
+    this.running=false;this.time=0;this.tick=0;this.nextAutoEvent=this.eventInterval;this.events=[];this.consumedNoise.clear();this.eventSequence=0;this.evidenceSequence=0;
     for(const a of this.agents.values()){a.position={...a.spawnPosition};a.alive=true;a.lastAction="spawn";a.lastIntentId=null;a.knownThreats=[];a.goal=null;}\n    this.runtime=new GameBrainRuntime({seed:this.seed});for(const a of this.agents.values())this.runtime.registerAgent({id:a.id,team:a.team});
     if(!keepAgents){this.agents.clear();this.runtime=new GameBrainRuntime({seed:this.seed});}
     this.emit("simulation-reset");return this.snapshot();
@@ -121,7 +121,7 @@ export class TacticalSandbox {
       }
       visibleByAgent.set(observer.id,visible);
     }
-    for(const event of this.events)if(event.type==="noise-heard"&&event.time===this.time) {
+    for(const event of this.events)if(event.type==="noise-heard"&&event.time<=this.time&&!this.consumedNoise.has(event.id)) {\n      this.consumedNoise.add(event.id);
       for(const a of this.agents.values())if(a.alive&&distance(a.position,event.data.position)<=event.data.radius) {
         this.runtime.ingest(a.id,{evidenceId:"sim-evidence:"+(++this.evidenceSequence),kind:"sound-contact",observerId:a.id,sourceId:event.data.sourceId,observedAt:this.time,receivedAt:this.time,confidence:.45,claim:"possible-enemy-nearby",subjectId:"unknown",position:event.data.position},this.time);
       }
