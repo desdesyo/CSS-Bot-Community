@@ -108,6 +108,7 @@ export class TacticalSandbox {
   }
   refreshTeamAssignments(force=false) {
     if(!this.coordinator)return;
+    this.coordinator.electLeaders([...this.agents.values()],this.time);
     const sites=this.objectives.filter(o=>o.id==="A"||o.id==="B"),round=this.roundController;
     if(round&&["planted","defusing"].includes(round.phase)) {
       const informed=[...this.agents.values()].filter(a=>a.alive&&a.team===this.coordinator.defendingTeam&&this.runtime.getAgent(a.id).memory.recent(this.time,{kind:"objective-alert",minConfidence:.5}).some(e=>e.claim==="bomb-planted-at-site")).map(a=>a.id);
