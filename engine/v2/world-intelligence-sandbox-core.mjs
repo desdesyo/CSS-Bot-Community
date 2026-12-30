@@ -373,7 +373,7 @@ export class TacticalSandbox {
         }
       } else if(["planted","defusing"].includes(round.phase)) {
         if(attacking) {
-          const offset=assignment?.task==="flank"?{x:site.position.x+7,z:site.position.z+5}:site.position;
+          const offset=assignment?.target??site.position;
           candidates.push({id:"defend-device:"+site.id,action:"team-move",goalId:site.id,target:offset,scores:{objective:1,threat:.7,route:.8,role:1,coordination:1,commitment:1},reasonCodes:["defend-planted-device","protect-post-plant-area"]});
         } else {
           const alert=brain.belief("bomb","bomb-planted-at-site"),knownPosition=alert?.position;
