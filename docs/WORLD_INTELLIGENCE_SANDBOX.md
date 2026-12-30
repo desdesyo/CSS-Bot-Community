@@ -11,7 +11,9 @@ The sandbox does not implement a second AI. It creates a lightweight world, gene
 The sandbox owns:
 - deterministic simulation clock, seed and reproducible ambient event scheduling;
 - 2D world bounds, typed obstacles (buildings, walls, cover, barriers, doors/gates), water movement-cost zones, elevation zones and objective markers;
-- agents represented by stable IDs, teams, positions, speed and perception radius;
+- agents represented by stable IDs, teams, positions, speed, perception radius and explicit tactical roles (`entry`, `support`, `anchor`, `scout`, `rifle`);
+- role-weighted decision candidates for objective pressure, information gathering, threat response and survival;
+- cover-seeking candidates only when the agent has evidence of a threat, a reachable cover position exists, and the obstacle actually blocks line of sight from the last-known threat position;
 - separate movement and line-of-sight blocking rules; doors and gates can open/close; water slows movement and elevation changes effective sight range;
 - separate evidence ingestion for each observer (no global omniscient enemy list in an agent's memory);
 - delayed team intelligence relay through the shared `GameBrainRuntime` communication bus, with sender identity, recipient boundaries, expiry and deterministic delivery;
@@ -53,7 +55,7 @@ sandbox.pause();
 
 ## Current sandbox limits
 
-The browser page is interactive, but the world remains an abstract 2D simulation. It uses deterministic grid-based A* routing around rectangular obstacles (2.5 world-unit cells by default, with a 0.45-unit clearance margin), not Babylon physics or production navigation meshes. Tactical candidate generation is intentionally small (objective, investigate, patrol, hold). Team reports now propagate observed contacts with a simulated delay and never cross team boundaries; agents can accept verified same-team intent proposals through the existing brain runtime. This is coordination scaffolding, not yet full squad tactics: role-specific planning, cover evaluation, combat/weapon simulation, scenario authoring and timeline scrubbing remain future slices. Those are follow-up slices built on this kernel, not claims about current functionality.
+The browser page is interactive, but the world remains an abstract 2D simulation. It uses deterministic grid-based A* routing around rectangular obstacles (2.5 world-unit cells by default, with a 0.45-unit clearance margin), not Babylon physics or production navigation meshes. Tactical candidate generation is intentionally small (objective, investigate, patrol, hold). Team reports now propagate observed contacts with a simulated delay and never cross team boundaries; agents can accept verified same-team intent proposals through the existing brain runtime. Role profiles change risk priorities, and agents can seek reachable cover that blocks sight from an evidence-backed threat position. Lost-contact searches use the recorded last-known position rather than an enemy's hidden live coordinates. This is coordination scaffolding, not yet full squad tactics: deep role-specific plans, combat/weapon simulation, editable scenario authoring and timeline scrubbing remain future slices. Those are follow-up slices built on this kernel, not claims about current functionality.
 
 ## Verification
 
@@ -63,7 +65,7 @@ node --test engine/v2/world-intelligence-sandbox-core.test.mjs
 node --test engine/v2/world-intelligence-sandbox-ui.test.mjs
 ```
 
-Tests cover pause/start, isolated observations, obstacle occlusion, noise evidence, spawn triggers, obstacle state changes, seeded reproducibility, reset semantics, invalid input rejection, delayed ally reports, team-boundary isolation, verified squad proposal acceptance, obstacle detours and unreachable-route handling.
+Tests cover pause/start, isolated observations, obstacle occlusion, noise evidence, spawn triggers, obstacle state changes, seeded reproducibility, reset semantics, invalid input rejection, delayed ally reports, team-boundary isolation, verified squad proposal acceptance, obstacle detours, unreachable-route handling, last-known-contact discipline, ally-reported contact use and role/cover decisions.
 
 ## User-facing browser page
 
