@@ -108,9 +108,10 @@ try{
     await setView({...westCamera,pitch:Math.atan2(-fallDy,Math.hypot(fallDx,fallDz)),yaw:Math.atan2(fallDx,fallDz)},'poison-river-waterfall-river-join.png');
      const tree=forest.sampleTrees?.[0];
      if(tree){const tx=tree.x,ty=tree.y+4,tz=tree.z,fx=tx+14,fy=tree.y+8,fz=tz+14,dx=tx-fx,dy=ty-fy,dz=tz-fz;await setView({x:fx,y:fy,z:fz,pitch:Math.atan2(-dy,Math.hypot(dx,dz)),yaw:Math.atan2(dx,dz)},'poison-river-forest-overview.png');}
-     const tStory=storyProps.samplePositions?.T,ctStory=storyProps.samplePositions?.CT;
-     if(tStory){const tx=tStory.x,ty=tStory.y+2,tz=tStory.z,fx=tx-12,fy=ty+8,fz=tz-12,dx=tx-fx,dy=ty-fy,dz=tz-fz;await setView({x:fx,y:fy,z:fz,pitch:Math.atan2(-dy,Math.hypot(dx,dz)),yaw:Math.atan2(dx,dz)},'poison-river-t-spawn-story.png');}
-     if(ctStory){const tx=ctStory.x,ty=ctStory.y+2,tz=ctStory.z,fx=tx+12,fy=ty+8,fz=tz+12,dx=tx-fx,dy=ty-fy,dz=tz-fz;await setView({x:fx,y:fy,z:fz,pitch:Math.atan2(-dy,Math.hypot(dx,dz)),yaw:Math.atan2(dx,dz)},'poison-river-ct-spawn-story.png');}
+     const tStory=storyProps.samplePositions?.T,ctStory=storyProps.samplePositions?.CT,boardStory=storyProps.samplePositions?.board;
+     if(tStory){const tx=tStory.x,ty=tStory.y+2,tz=tStory.z,fx=tx-12,fy=ty+8,fz=tz+12,dx=tx-fx,dy=ty-fy,dz=tz-fz;await setView({x:fx,y:fy,z:fz,pitch:Math.atan2(-dy,Math.hypot(dx,dz)),yaw:Math.atan2(dx,dz)},'poison-river-t-spawn-story.png');}
+     if(ctStory){const tx=ctStory.x,ty=ctStory.y+2,tz=ctStory.z,fx=tx+8,fy=ty+8,fz=tz-12,dx=tx-fx,dy=ty-fy,dz=tz-fz;await setView({x:fx,y:fy,z:fz,pitch:Math.atan2(-dy,Math.hypot(dx,dz)),yaw:Math.atan2(dx,dz)},'poison-river-ct-spawn-story.png');}
+     if(boardStory){const tx=boardStory.x,ty=boardStory.y+2,tz=boardStory.z,fx=tx+10,fy=ty+8,fz=tz-12,dx=tx-fx,dy=ty-fy,dz=tz-fz;await setView({x:fx,y:fy,z:fz,pitch:Math.atan2(-dy,Math.hypot(dx,dz)),yaw:Math.atan2(dx,dz)},'poison-river-ct-operation-board.png');}
     await page.evaluate(view=>window.__SOLO_SET_QA_CAMERA__({...view,walk:true}),{x:original.x,y:original.y,z:original.z,pitch:original.rotation?.x||0,yaw:original.rotation?.y||0});
   }
   const startedImmediately=await page.evaluate(()=>window.__SOLO_RUNTIME_AUDIT__?.()?.gameplay?.started===true);
