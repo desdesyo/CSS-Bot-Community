@@ -96,3 +96,8 @@ This stage is intentionally shadow-only: it does not replace or override legacy 
 ### Live tactical shadow parity telemetry
 
 The Babylon game loop samples each active TeamTacticalCoordinator assignment at most once every two seconds and emits bot-world-intelligence-shadow-sample events. Each sample records the agent's distance to its proposed role target and the distance between that target and the legacy navigation goal when one exists. This allows comparison of proposed team intent with actual legacy movement before any movement override is enabled. Shadow assignments remain diagnostic-only.
+
+
+### Live Babylon adapter browser acceptance
+
+The Poison River runtime QA now invokes the real WorldIntelligenceGameAdapter against the actual spawned Babylon bot objects with a controlled synthetic visible contact. It verifies an elected leader and at least three distinct role/target assignments. The hook snapshots and restores bot threat/task fields and resets the adapter afterward, so the QA stimulus cannot leak into subsequent gameplay traversal checks. The runtime report includes the shadow coordination result. This validates the live adapter wiring without enabling movement overrides.
