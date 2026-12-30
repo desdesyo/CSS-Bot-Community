@@ -89,7 +89,7 @@ export class WorldIntelligenceGameAdapter {
       else if(combatPlan?.mode==="reposition")candidates.push({id:"reposition:"+id,action:"reposition",goalId:id,target:combatPlan.goal,
         scores:{route:.85,survival:.9,threat:.72,role:roleProfile.reposition,commitment:.75},
         reasonCodes:["reposition-for-engagement","survival-distance","role:"+role]});
-      else candidates.push({id:"engage:"+id,action:"engage",goalId:id,target:position,
+      else candidates.push({id:"engage:"+id,action:"engage",goalId:id,target:position,urgent:true,
         scores:{threat:.95,information:.75,survival:.62,role:roleProfile.engage,coordination:.7,commitment:.9,route:.6},
         reasonCodes:["visible-contact","inside-preferred-combat-distance","role:"+role]});
       if(coverPlan)candidates.push({id:"take-cover:"+String(coverPlan.id),action:"take-cover",goalId:String(coverPlan.id),target:{x:coverPlan.x,z:coverPlan.z},urgent:true,
