@@ -693,3 +693,22 @@ test("sandbox agents receive a validated incendiary grenade by default",()=>{
  const sim=fixture();
  assert.equal(sim.agents.get("blue-1").ordnance.incendiary,1);
 });
+
+
+test("false plant sound creates an investigation lead without confirming the decoy site",()=>{
+ const sim=new TacticalSandbox({seed:85,width:100,height:64,autoEvents:false,roundMode:"demolition",
+  agents:[
+   {id:"T-1",team:"T",position:{x:10,z:10},sightRadius:4,speed:0,ammo:0},
+   {id:"CT-1",team:"CT",position:{x:60,z:56},sightRadius:4,speed:0,ammo:0}
+  ],objectives:[{id:"A",position:{x:50,z:8}},{id:"B",position:{x:50,z:56}}]});
+ const decoy=sim.objectives.find(o=>o.id!==sim.roundController.siteId);
+ sim.trigger("sound-event",{soundType:"plant",position:decoy.position,radius:18});
+ sim.start();sim.step(.25);
+ const ct=sim.agents.get("CT-1"),brain=sim.runtime.getAgent("CT-1");
+ const lead=sim.candidates(ct,[]).find(candidate=>candidate.reasonCodes.includes("sound-only-evidence"));
+ assert.ok(lead);
+ assert.equal(lead.action,"investigate");
+ assert.deepEqual(lead.target,decoy.position);
+ assert.equal(brain.belief("bomb","bomb-planted-at-site"),null);
+ assert.notEqual(sim.coordinator.get("CT-1")?.task,"defuser");
+});
