@@ -40,7 +40,7 @@ try{
  if(!blocked||!unblocked)throw new Error("Obstacle block/unblock triggers failed.");
  await page.locator("#scenario").selectOption("crossfire");
  const crossfire=await page.evaluate(()=>({agents:window.__SOLO_TACTICAL_SANDBOX__.snapshot().agents.length,cover:window.__SOLO_TACTICAL_SANDBOX__.obstacles.some(o=>o.kind==="cover")}));
- const coverDecision=await page.evaluate(()=>{const sim=window.__SOLO_TACTICAL_SANDBOX__,ally=sim.agents.get("CT-01"),enemy=sim.agents.get("T-01");ally.position={x:20,z:3};enemy.position={x:45,z:3};sim.observe();sim.addObstacle({id:"qa-cover",kind:"cover",x:31,z:0,width:2,depth:6});const visible=sim.observe(),choice=sim.candidates(ally,visible.get(ally.id)).find(c=>c.action==="take-cover");return{role:ally.role,found:Boolean(choice),reasonCodes:choice?.reasonCodes||[]};});
+ const coverDecision=await page.evaluate(()=>{const sim=window.__SOLO_TACTICAL_SANDBOX__,ally=sim.agents.get("CT-01"),enemy=sim.agents.get("T-01");ally.position={x:20,z:3};enemy.position={x:37,z:3};sim.observe();sim.addObstacle({id:"qa-cover",kind:"cover",x:28,z:0,width:2,depth:6});const visible=sim.observe(),choice=sim.candidates(ally,visible.get(ally.id)).find(c=>c.action==="take-cover");return{role:ally.role,found:Boolean(choice),reasonCodes:choice?.reasonCodes||[]};});
  if(!coverDecision.found)throw new Error("Agent did not choose evidence-backed cover: "+JSON.stringify(coverDecision));
  await page.locator("#scenario").selectOption("warehouse");
  const warehouse=await page.evaluate(()=>({agents:window.__SOLO_TACTICAL_SANDBOX__.snapshot().agents.length,buildings:window.__SOLO_TACTICAL_SANDBOX__.obstacles.filter(o=>o.kind==="building").length}));
