@@ -446,7 +446,7 @@ export class TacticalSandbox {
         scores:{objective:1,threat:.8,information:1,route:1,role:profile.role,coordination:1,commitment:1},
         reasonCodes:["enemy-objective-capture-reported","retake-initiative","objective:"+captured.id,"role:"+agent.role]});
     }
-    const objectives=this.objectives.filter(o=>o.ownerTeam===null||o.ownerTeam===agent.team)
+    const objectives=this.objectives.filter(o=>o.ownerTeam===null)
       .sort((a,b)=>distance(agent.position,a.position)-distance(agent.position,b.position));
     const objective=objectives[0];
     if(objective)candidates.push({id:"capture:"+objective.id,action:"capture",goalId:objective.id,target:objective.position,plan:{id:"objective-control:"+objective.id,steps:[{id:"approach-control-point",action:"capture",target:objective.position},{id:"hold-control-point",action:"capture",target:objective.position}]},scores:{objective:profile.objective,route:profile.route,role:profile.role,coordination:profile.coordination,commitment:.65},reasonCodes:["capture-control-point","objective:"+objective.id,"role:"+agent.role]});
