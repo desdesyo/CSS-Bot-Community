@@ -2041,7 +2041,7 @@ async function uploadMapReportBatch(files,token,message,onProgress=()=>{}){
     const response=await fetch(url,{method,headers,body:body?JSON.stringify(body):undefined,signal:controller.signal});
     const result=await response.json().catch(()=>({}));
     if(response.ok)return result;
-    if(response.status===401||response.status===403)throw new Error('GitHub отклонил токен или права ('+response.status+'). Требуется Contents: Read and write.');
+    if(response.status===401||response.status===403){try{localStorage.removeItem('solo_github_log_token')}catch{}throw new Error('GitHub отклонил сохранённый токен или права ('+response.status+'). Старый токен удалён из памяти браузера. Повтори отправку и введи новый Fine-grained token с Contents: Read and write.');}
     if(response.status!==408&&response.status!==429&&response.status<500)throw new Error('GitHub API HTTP '+response.status+': '+(result.message||'request rejected'));
     lastError=new Error(result.message||('GitHub временно недоступен: HTTP '+response.status));
    }catch(error){
