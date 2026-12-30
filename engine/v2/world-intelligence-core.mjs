@@ -164,7 +164,7 @@ export class AgentBrain{
   }
   const ranked=[...groups.values()].map(goal=>{
    const threatRelevant=world.threats.some(t=>goal.goalId!=null&&String(goal.goalId)===t.id);
-   return Object.freeze({...goal,priority:goal.priority+(threatRelevant?.18:0),evidenceBacked:threatRelevant});
+   return Object.freeze({...goal,priority:goal.priority+(threatRelevant ? .18 : 0),evidenceBacked:threatRelevant});
   }).sort((a,b)=>b.priority-a.priority||String(a.goalKey).localeCompare(String(b.goalKey)));
   return Object.freeze(ranked.slice(0,8));
  }
