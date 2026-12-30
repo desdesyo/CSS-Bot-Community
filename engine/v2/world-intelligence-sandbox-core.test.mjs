@@ -1018,6 +1018,42 @@ test("completed rounds assign delayed credit to every distinct action and tactic
  const exported=sim.exportLearningState();sim.reset();
  assert.deepEqual(sim.exportLearningState(),exported,"per-agent learning from the completed round must survive sandbox reset");
 });
+test("agents carry tactical lessons across consecutive completed rounds and change a repeated losing choice",()=>{
+ const sim=new TacticalSandbox({seed:118,width:100,height:64,autoEvents:false,roundMode:"demolition",
+  agents:[{id:"T-learner",team:"T",role:"entry",position:{x:10,z:10}},{id:"CT-opponent",team:"CT",role:"support",position:{x:90,z:10}}],
+  objectives:[{id:"A",position:{x:50,z:8}},{id:"B",position:{x:50,z:56}}]});
+ const context={role:"entry",task:"approach",mode:"demolition"};
+ const loseRound=round=>{
+  const brain=sim.runtime.getAgent("T-learner"),agent=sim.agents.get("T-learner");
+  const intent=brain.decide({now:.01,candidates:[
+   {action:"team-move",goalId:"blocked-lane-"+round,learningContext:context,scores:{objective:.8,route:.8}},
+   {action:"hold",goalId:"safe-hold-"+round,learningContext:{...context,task:"wait"},scores:{objective:.7,survival:.6}}
+  ]});
+  assert.equal(intent.action,"team-move","the first isolated failure should not erase a useful action");
+  const outcome={success:false,failureReason:"repeated-no-route",actualResult:{position:agent.position}};
+  brain.recordOutcome(intent.intentId,{...outcome,learningReward:-.35,learningSource:"verified-navigation-failure"},.02);
+  sim.recordRoundExperience(agent,intent,outcome,-.35);
+  sim.roundController.tick=()=>({phase:"defused",winner:"CT",reason:"verified-round-"+round});
+  sim.start();sim.step(.25);
+  assert.ok(sim.events.some(event=>event.type==="round-learning-settled"&&event.data.roundNumber===round));
+ };
+ loseRound(1);
+ assert.equal(sim.runtime.getAgent("T-learner").mistakeMemory.size,1);
+ sim.reset();
+ assert.equal(sim.snapshot().round.roundNumber,2);
+ assert.equal([...sim.runtime.getAgent("T-learner").mistakeMemory.values()][0].count,1);
+ loseRound(2);
+ sim.reset();
+ assert.equal(sim.snapshot().round.roundNumber,3);
+ const learned=sim.runtime.getAgent("T-learner").decide({now:.01,candidates:[
+  {action:"team-move",goalId:"new-blocked-lane",learningContext:context,scores:{objective:.8,route:.8}},
+  {action:"hold",goalId:"new-safe-hold",learningContext:{...context,task:"wait"},scores:{objective:.7,survival:.6}}
+ ]});
+ assert.equal(learned.action,"hold","after the same tactical failure across two rounds the agent must change its choice");
+ assert.ok(learned.reasonCodes.includes("learned-from-repeated-failure"));
+ assert.equal(sim.runtime.getAgent("T-learner").mistakeMemory.values().next().value.count,2);
+});
+
 test("seeded path randomization produces varied but repeatable obstacle routes",()=>{
   const routeFor=seed=>new TacticalSandbox({seed,width:40,height:40,autoEvents:false,
     obstacles:[{id:"divider",kind:"wall",x:18,z:8,width:4,depth:24}]})
