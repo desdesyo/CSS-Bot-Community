@@ -91,3 +91,8 @@ The public sandbox's TacticalOrdnance service is a simulation-only resolver for 
 The existing Babylon game adapter now creates per-team TeamTacticalCoordinator instances when live bots acquire visible contacts. It records contact-lead/support-cover/flank/reserve/observer tasks with separated target offsets and 2.5-second target hysteresis. Assignments are isolated by team and exposed as diagnostics through engine.js events named bot-world-intelligence-team-shadow.
 
 This stage is intentionally shadow-only: it does not replace or override legacy movement, navigation, weapons, cover or projectile execution. The purpose is to compare proposed team roles/targets against actual game behaviour before staged activation. It does not yet connect the sandbox's A/B bomb-round controller or grenade effects to live gameplay.
+
+
+### Live tactical shadow parity telemetry
+
+The Babylon game loop samples each active TeamTacticalCoordinator assignment at most once every two seconds and emits bot-world-intelligence-shadow-sample events. Each sample records the agent's distance to its proposed role target and the distance between that target and the legacy navigation goal when one exists. This allows comparison of proposed team intent with actual legacy movement before any movement override is enabled. Shadow assignments remain diagnostic-only.
