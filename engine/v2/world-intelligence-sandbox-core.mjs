@@ -15,6 +15,7 @@ const idOf = value => {
   return String(value);
 };
 const distance = (a,b) => Math.hypot(a.x-b.x,a.z-b.z);
+const distanceToSegment=(p,a,b)=>{const dx=b.x-a.x,dz=b.z-a.z,len=dx*dx+dz*dz,t=len?clamp(((p.x-a.x)*dx+(p.z-a.z)*dz)/len,0,1):0;return Math.hypot(p.x-(a.x+t*dx),p.z-(a.z+t*dz));};
 const clamp = (v,min,max) => Math.max(min,Math.min(max,v));
 const point = p => ({x:Number(p.x),z:Number(p.z)});
 const nextPoint = (p,dx,dz,step) => ({x:p.x+dx*step,z:p.z+dz*step});
@@ -292,7 +293,7 @@ export class TacticalSandbox {
     const observerHeight=this.obstacles.filter(o=>o.active&&o.kind==="elevation"&&containsPoint(observer.position,o)).reduce((h,o)=>Math.max(h,o.elevation),0);
     const targetHeight=this.obstacles.filter(o=>o.active&&o.kind==="elevation"&&containsPoint(target.position,o)).reduce((h,o)=>Math.max(h,o.elevation),0);
     const effectiveRange=observer.sightRadius+observerHeight*3-targetHeight;
-    const smoke=this.ordnance?.effects?.some(e=>e.type==="smoke"&&(distance(observer.position,e.position)<=e.radius||distance(target.position,e.position)<=e.radius));
+    const smoke=this.ordnance?.effects?.some(e=>e.type==="smoke"&&distanceToSegment(e.position,observer.position,target.position)<=e.radius);
     return observer.alive&&observer.flashRemaining<=0&&target.alive&&observer.team!==target.team&&distance(observer.position,target.position)<=effectiveRange&&!smoke&&!blockedByGeometry(observer.position,target.position,this.obstacles,"sight");
   }
   observe() {
