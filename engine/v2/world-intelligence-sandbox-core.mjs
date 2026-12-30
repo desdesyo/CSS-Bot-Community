@@ -464,7 +464,7 @@ export class TacticalSandbox {
     if(objective)candidates.push({id:"capture:"+objective.id,action:"capture",goalId:objective.id,target:objective.position,plan:{id:"objective-control:"+objective.id,steps:[{id:"approach-control-point",action:"capture",target:objective.position},{id:"hold-control-point",action:"capture",target:objective.position}]},scores:{objective:profile.objective,route:profile.route,role:profile.role,coordination:profile.coordination,commitment:.65},reasonCodes:["capture-control-point","objective:"+objective.id,"role:"+agent.role]});
     if(sound&&!confirmedPlantSound&&(!nearest||!nearest.visible)&&this.time-sound.receivedAt<=10)candidates.push({id:"investigate-sound:"+sound.evidenceId,action:"investigate",goalId:"unknown-sound",target:sound.position,scores:{objective:.15,information:1,route:1,threat:.65,survival:.8,role:profile.role,coordination:.6,commitment:.75},reasonCodes:["sound-only-evidence","uncertain-source","investigate-last-known-sound"]});
     if(nearest) {
-      const retreatNeeded=danger>=.55||(healthRatio<=.35&&nearestDistance<=26),emergencyRetreat=danger>=.92||healthRatio<=.12;
+      const retreatNeeded=danger>=.72||(healthRatio<=.35&&nearestDistance<=26),emergencyRetreat=danger>=.92||healthRatio<=.12;
       if((!defuserDuty&&retreatNeeded)||(defuserDuty&&emergencyRetreat)) {
         const awayX=agent.position.x-nearest.position.x,awayZ=agent.position.z-nearest.position.z,awayLength=Math.hypot(awayX,awayZ)||1;
         const ax=awayX/awayLength,az=awayZ/awayLength,px=-az,pz=ax;
