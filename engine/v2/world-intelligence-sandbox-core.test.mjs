@@ -1030,8 +1030,9 @@ test("CT actively sweeps its assigned defensive sector and never receives a plan
 });
 
 test("an agent behind cover repositions toward a new line of sight instead of camping",()=>{
-  const sim=fixture({obstacles:[{id:"short-cover",kind:"cover",x:16,z:9,width:2,depth:2}]});
+  const sim=fixture();
   sim.observe();
+  sim.addObstacle({id:"short-cover",kind:"cover",x:16,z:9,width:2,depth:2});
   const agent=sim.agents.get("blue-1"),visible=sim.observe();
   assert.equal(visible.get(agent.id).includes("red-1"),false);
   const reposition=sim.candidates(agent,visible.get(agent.id)).find(candidate=>candidate.reasonCodes?.includes("reposition-from-cover"));
