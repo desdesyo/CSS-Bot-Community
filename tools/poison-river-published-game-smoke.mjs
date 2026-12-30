@@ -5,11 +5,16 @@ import { join } from 'node:path';
 const out=join(process.cwd(),'artifacts/poison-river-published-game');
 await mkdir(out,{recursive:true});
 const url=process.env.SOLO_POISON_RIVER_URL||'https://desdesyo.github.io/CSS-Bot-Community/engine/v2/index.html?map=poison-river&qa=1';
+const rootUrl='https://desdesyo.github.io/CSS-Bot-Community/';
 const browser=await chromium.launch({headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
 const page=await browser.newPage({viewport:{width:1440,height:900},deviceScaleFactor:1});
 const errors=[];
 page.on('pageerror',error=>errors.push(String(error?.stack||error)));
 try{
+  const rootResponse=await page.goto(rootUrl,{waitUntil:'domcontentloaded',timeout:30000});
+  if(!rootResponse?.ok())throw new Error('Published Pages root returned HTTP '+rootResponse?.status());
+  await page.waitForFunction(()=>location.pathname.endsWith('/engine/v2/index.html')&&new URLSearchParams(location.search).get('map')==='poison-river',null,{timeout:15000});
+  const rootEntry=page.url();
   const response=await page.goto(url,{waitUntil:'domcontentloaded',timeout:120000});
   if(!response?.ok())throw new Error('Published game returned HTTP '+response?.status());
   await page.waitForFunction(()=>!!window.__SOLO_MAP_STATS__&&!!window.__SOLO_RUNTIME_AUDIT__&&!!window.__SOLO_SET_QA_CAMERA__,null,{timeout:180000});
@@ -32,7 +37,7 @@ try{
   const forestSample=forest.sampleTrees?.[0];
   if(forestSample){await page.evaluate(p=>{const target={x:p.x,y:p.y+4,z:p.z},camera={x:p.x+14,y:p.y+8,z:p.z+14},dx=target.x-camera.x,dy=target.y-camera.y,dz=target.z-camera.z;window.__SOLO_SET_QA_CAMERA__({...camera,pitch:Math.atan2(-dy,Math.hypot(dx,dz)),yaw:Math.atan2(dx,dz)});},forestSample);await page.waitForTimeout(900);await page.screenshot({path:join(out,'published-poison-river-forest.png'),fullPage:false});}
   if(errors.length)throw new Error('Published game emitted browser errors: '+errors.join('\n'));
-  await writeFile(join(out,'published-poison-river-report.json'),JSON.stringify({url,status:response.status(),mapMode:state.mapMode,mapId:state.mapStats.mapId,sourceStream:stream,forest,forestSample,view,errors},null,2)+'\n');
+  await writeFile(join(out,'published-poison-river-report.json'),JSON.stringify({url,rootUrl,rootEntry,rootStatus:rootResponse.status(),status:response.status(),mapMode:state.mapMode,mapId:state.mapStats.mapId,sourceStream:stream,forest,forestSample,view,errors},null,2)+'\n');
 }catch(error){
   await page.screenshot({path:join(out,'published-poison-river-failure.png'),fullPage:false}).catch(()=>{});
   await writeFile(join(out,'published-poison-river-failure.json'),JSON.stringify({url,error:String(error?.stack||error),errors},null,2)+'\n');
