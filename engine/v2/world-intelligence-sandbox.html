@@ -59,7 +59,7 @@ const presets={
 };
 let sim,selected="CT-01",lastFrame=0,spawnIndex=0,selectedObstacle="block-a",eventUnsub=null;
 const mapPoint=p=>({x:p.x/100*canvas.width,y:p.z/64*canvas.height});
-function createScenario(name){const p=presets[name],agents=p.agents.map(([id,team,x,z])=>({id,team,position:{x:x/10,z:z/10},sightRadius:18,speed:3.2}));
+function createScenario(name){const p=presets[name],agents=p.agents.map(([id,team,x,z],index)=>({id,team,position:{x:x/10,z:z/10},sightRadius:18,speed:3.2,role:["entry","support","anchor"][index%3]}));
  const obstacles=p.obstacles.map(([id,x,y,w,h])=>({id,x:x/10,z:y/10,width:w/10,depth:h/10,kind:id.includes("cover")?"cover":id.includes("wall")||id.includes("partition")?"wall":id.includes("gate")?"gate":id.includes("water")?"water":id.includes("ridge")?"elevation":"building",elevation:id==="ridge"?3:0}));
  sim=new TacticalSandbox({seed:20261230,width:100,height:64,agents,obstacles,objectives:[{id:"A",position:{x:50,z:8}},{id:"B",position:{x:50,z:56}}],eventInterval:9,autoEvents:true});
  window.__SOLO_TACTICAL_SANDBOX__=sim;
@@ -85,7 +85,7 @@ function draw(){
 function render(){const s=sim.snapshot();$("clock").textContent=s.time.toFixed(2)+"s";$("ticks").textContent=s.tick;$("count").textContent=s.agents.filter(a=>a.alive).length;$("eventCount").textContent=s.events.length;$("status").textContent=s.running?"СИМУЛЯЦИЯ ИДЁТ":"ПАУЗА";$("agentList").replaceChildren();
  for(const a of s.agents){const b=document.createElement("button");b.className="agent"+(a.id===selected?" active":"");b.innerHTML='<span>'+a.id+'</span><span>'+a.team+' · '+a.lastAction+'</span>';b.onclick=()=>{selected=a.id;render()};$("agentList").append(b);}
  const a=s.agents.find(x=>x.id===selected);if(a){const evidence=a.perception.knownEvidence.slice(-5).map(e=>e.kind+" · "+(e.subjectId||"unknown")).join("<br>")||"Нет наблюдений";
- $("inspector").innerHTML='<dl class="kv"><dt>ID / команда</dt><dd>'+a.id+' / '+a.team+'</dd><dt>Позиция</dt><dd>'+a.position.x.toFixed(1)+', '+a.position.z.toFixed(1)+'</dd><dt>Действие</dt><dd>'+a.lastAction+'</dd><dt>Цель</dt><dd>'+String(a.goal??"—")+'</dd><dt>Обзор</dt><dd>'+a.sightRadius+' м условно</dd><dt>Наблюдения</dt><dd>'+evidence+'</dd><dt>Решение</dt><dd>'+(a.perception.intent?.action||"ожидание")+'</dd><dt>Причины</dt><dd>'+(a.perception.intent?.reasonCodes?.join(", ")||"—")+'</dd></dl>';}
+ $("inspector").innerHTML='<dl class="kv"><dt>ID / команда</dt><dd>'+a.id+' / '+a.team+'</dd><dt>Роль</dt><dd>'+a.role+'</dd><dt>Позиция</dt><dd>'+a.position.x.toFixed(1)+', '+a.position.z.toFixed(1)+'</dd><dt>Действие</dt><dd>'+a.lastAction+'</dd><dt>Цель</dt><dd>'+String(a.goal??"—")+'</dd><dt>Обзор</dt><dd>'+a.sightRadius+' м условно</dd><dt>Наблюдения</dt><dd>'+evidence+'</dd><dt>Решение</dt><dd>'+(a.perception.intent?.action||"ожидание")+'</dd><dt>Причины</dt><dd>'+(a.perception.intent?.reasonCodes?.join(", ")||"—")+'</dd></dl>';}
  draw();}
 function frame(now){if(!lastFrame)lastFrame=now;const dt=Math.min(.12,(now-lastFrame)/1000);lastFrame=now;if(sim.running){sim.advance(dt,{maxSteps:8,stepSeconds:.05});render();}requestAnimationFrame(frame);}
 $("start").onclick=()=>{sim.start();render()};$("pause").onclick=()=>{sim.pause();render()};$("step").onclick=()=>{if(!sim.running)sim.start();sim.step(.25);sim.pause();render()};$("reset").onclick=()=>{$("events").replaceChildren();sim.reset();render()};
