@@ -7,6 +7,7 @@ const fixture=(extra={})=>new TacticalSandbox({seed:42,width:100,height:70,autoE
     {id:"blue-1",team:"blue",position:{x:10,z:10},sightRadius:30,speed:4},
     {id:"red-1",team:"red",position:{x:25,z:10},sightRadius:30,speed:3}
   ],objectives:[{id:"A",position:{x:80,z:10}}],...extra});
+const distanceForTest=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 
 test("simulation is paused by default and advances only after start",()=>{
   const sim=fixture();assert.equal(sim.running,false);const before=sim.snapshot();
@@ -667,4 +668,22 @@ test("incendiary damage is surfaced as a tactical event for the inspector feed",
  sim.start();const snap=sim.step(.25);
  assert.ok(snap.events.some(e=>e.type==="incendiary-damage"&&e.data?.agentId==="blue-1"));
  assert.equal(sim.agents.get("blue-1").health,92);
+});
+
+
+test("navigation detects no progress, reports a stall once, and recovers when movement resumes",()=>{
+ const sim=fixture({agents:[
+  {id:"blue-1",team:"blue",position:{x:10,z:10},sightRadius:4,speed:0},
+  {id:"red-1",team:"red",position:{x:90,z:60},sightRadius:4,speed:3}
+ ]});
+ const agent=sim.agents.get("blue-1"),intent={action:"team-move",target:{x:50,z:10}};
+ for(let i=0;i<8;i++)sim.moveAgent(agent,intent,.25);
+ assert.equal(agent.navStuckTime,2);
+ assert.equal(sim.events.filter(e=>e.type==="navigation-stalled").length,1);
+ agent.speed=4;
+ const before={...agent.position},result=sim.moveAgent(agent,intent,.25);
+ assert.equal(result.success,true);
+ assert.ok(distanceForTest(before,agent.position)>.05);
+ assert.equal(agent.navStuckTime,0);
+ assert.equal(agent.navFailureCount,0);
 });
