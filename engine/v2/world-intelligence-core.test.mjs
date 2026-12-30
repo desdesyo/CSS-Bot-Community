@@ -448,3 +448,21 @@ test("learned tactical mistakes transfer to a different mode and task with the s
  assert.equal(safeSituation.action,"advance");
  assert.ok(Object.keys(restored.learningSnapshot().actions).some(key=>key.startsWith("feature::advance::")));
 });
+
+test("AgentBrain generates its own multi-step goal plan from neutral world affordances",()=>{
+ const a=new AgentBrain({id:"planner",team:"blue"});
+ const intent=a.decide({now:1,candidates:[],cognitiveContext:{self:{position:{x:10,z:10},health:100,maxHealth:100,ammo:30},bounds:{width:100,height:100},affordances:{goals:[{id:"site-alpha",kind:"objective",position:{x:10,z:10},action:"plant",moveAction:"move",interactionRange:2,priority:.95}]}}});
+ assert.equal(intent.action,"plant");
+ assert.equal(intent.goalId,"site-alpha");
+ assert.ok(intent.reasonCodes.includes("brain-generated-goal"));
+ assert.ok(intent.reasonCodes.includes("brain-generated-plan"));
+ assert.equal(intent.plan.steps.at(-1).action,"plant");
+});
+
+test("AgentBrain independently proposes a safe route and contact response from beliefs",()=>{
+ const a=new AgentBrain({id:"autonomous-planner",team:"blue"});
+ a.ingestEvidence({evidenceId:"known-contact",kind:"visual-contact",observerId:"autonomous-planner",sourceId:"autonomous-planner",observedAt:1,receivedAt:1,confidence:1,subjectId:"enemy",claim:"enemy-visible",position:{x:20,z:10}},1);
+ const intent=a.decide({now:2,candidates:[],cognitiveContext:{self:{position:{x:10,z:10},health:25,maxHealth:100,ammo:3,suppression:.7},visibleThreatIds:["enemy"],bounds:{width:100,height:100},affordances:{weapon:{canEngage:true,range:20,canReload:true},safePositions:[{id:"hard-cover",position:{x:8,z:20}}]}}});
+ assert.ok(intent.reasonCodes.includes("brain-generated-survival-option")||intent.goalHypotheses.some(goal=>goal.goalKey==="intrinsic:survival"));
+ assert.ok(intent.goalHypotheses.some(goal=>goal.goalKey==="intrinsic:threat-response"));
+});
