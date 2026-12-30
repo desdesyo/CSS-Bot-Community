@@ -440,7 +440,7 @@ test("learned tactical mistakes transfer to a different mode and task with the s
   {id:"z-hold",action:"hold",learningContext:{role:"anchor",task:"flank",mode:"skirmish"},scores:{objective:.3}}
  ]});
  assert.equal(sameSituation.action,"hold");
- assert.ok(sameSituation.learningAdjustment<-.5);
+ assert.ok(Object.entries(restored.learningSnapshot().actions).some(([key,value])=>key.startsWith("feature::advance::")&&value.value<-.5));
  const safeSituation=restored.decide({now:22,candidates:[
   {id:"a-advance",action:"advance",learningContext:{role:"anchor",task:"flank",mode:"skirmish"},scores:{objective:.8}},
   {id:"z-hold",action:"hold",learningContext:{role:"anchor",task:"flank",mode:"skirmish"},scores:{objective:.3}}
