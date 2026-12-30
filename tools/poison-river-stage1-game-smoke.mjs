@@ -30,7 +30,7 @@ try{
  if(boot.tDisabled!==true)throw new Error('T team selection must be disabled on Stage 1');
  await page.waitForFunction(()=>{const scene=window.__SOLO_RUNTIME_AUDIT__?.()?.scene;return Array.isArray(scene?.clearColor)&&Number.isFinite(scene?.fogMode);},null,{timeout:10000});
  const atmosphere=await page.evaluate(()=>{const scene=window.__SOLO_RUNTIME_AUDIT__?.()?.scene;return{clearColor:scene?.clearColor||null,fogMode:scene?.fogMode??null};});
- if(!Array.isArray(atmosphere.clearColor)||atmosphere.clearColor.some((v,i)=>Math.abs(v-[.55,.6,.62][i])>.01)||atmosphere.fogMode!==0)throw new Error('Stage 1 sky/fog must match the authored prototype atmosphere: '+JSON.stringify(atmosphere));
+ if(!Array.isArray(atmosphere.clearColor)||atmosphere.clearColor.some((v,i)=>Math.abs(v-[.682,.725,.741][i])>.01)||atmosphere.fogMode!==2)throw new Error('Stage 1 sky/fog must match the authored overcast EXP2 atmosphere: '+JSON.stringify(atmosphere));
 
  const before=await page.evaluate(()=>window.__SOLO_RUNTIME_AUDIT__?.()||null);
  if(!before||before.gameplay?.playerTeam!=='CT'||before.gameplay?.botAIEnabled!==true||before.bots?.length!==1||before.bots[0]?.faction!=='T'||before.bots[0]?.team!=='enemy') {
