@@ -10,9 +10,9 @@ function seedHash(value){let h=2166136261;for(const c of String(value))h=Math.im
 function point(p){if(!p||!finite(p.x)||!finite(p.z))throw new TypeError("site position requires finite x/z");return{x:p.x,z:p.z};}
 
 export class TeamTacticalCoordinator {
-  constructor({seed=1,attackingTeam="T",defendingTeam="CT",spacing=7,refreshSeconds=2.5}={}) {
+  constructor({seed=1,attackingTeam="T",defendingTeam="CT",spacing=7,refreshSeconds=2.5,width=100,height=70}={}) {
     if(!finite(spacing)||spacing<1||!finite(refreshSeconds)||refreshSeconds<=0)throw new RangeError("team spacing and refresh interval are invalid");
-    this.seed=seed;this.attackingTeam=id(attackingTeam);this.defendingTeam=id(defendingTeam);this.spacing=spacing;this.refreshSeconds=refreshSeconds;
+    this.seed=seed;this.attackingTeam=id(attackingTeam);this.defendingTeam=id(defendingTeam);this.spacing=spacing;this.refreshSeconds=refreshSeconds;this.width=width;this.height=height;
     this.roundNumber=0;this.nextRefresh=0;this.siteId=null;this.assignments=new Map();this.history=[];
   }
   chooseSite(sites,roundNumber=this.roundNumber+1) {
@@ -40,7 +40,7 @@ export class TeamTacticalCoordinator {
         const carrier=[...attackers].sort((a,b)=>dist(a.position,site.position)-dist(b.position,site.position))[0];
         attackers.forEach((a,i)=>{
           const task=a.id===carrier.id?"bomb-carrier":i===0?"entry":i===1?"support-cover":i===2?"flank":"reserve";
-          const target=task==="flank"?{x:clamp(site.position.x+(site.position.x<50?1:-1)*10,0,100),z:clamp(site.position.z+(site.position.z<35?1:-1)*9,0,70)}:site.position;
+          const target=task==="flank"?{x:clamp(site.position.x+(site.position.x<this.width/2?1:-1)*10,0,this.width),z:clamp(site.position.z+(site.position.z<this.height/2?1:-1)*9,0,this.height)}:site.position;
           this.assignments.set(id(a.id),{agentId:id(a.id),team:a.team,task,target:{...target},siteId:this.siteId,updatedAt:now});
         });
       }
@@ -65,9 +65,9 @@ export class TeamTacticalCoordinator {
 }
 
 export class BombRoundController {
-  constructor({bombTimer=40,plantDuration=3.2,defuseDuration=5,plantRadius=4.5,defuseRadius=3.5}={}) {
+  constructor({bombTimer=40,plantDuration=3.2,defuseDuration=5,plantRadius=4.5,defuseRadius=3.5,attackingTeam="T",defendingTeam="CT"}={}) {
     for(const [name,value] of Object.entries({bombTimer,plantDuration,defuseDuration,plantRadius,defuseRadius}))if(!finite(value)||value<=0)throw new RangeError(name+" must be positive");
-    this.config={bombTimer,plantDuration,defuseDuration,plantRadius,defuseRadius};this.reset();
+    this.config={bombTimer,plantDuration,defuseDuration,plantRadius,defuseRadius,attackingTeam:id(attackingTeam),defendingTeam:id(defendingTeam)};this.reset();
   }
   reset(){this.phase="deployment";this.time=0;this.siteId=null;this.device=null;this.carrierId=null;this.plantProgress=0;this.defuserId=null;this.defuseProgress=0;this.remaining=null;this.winner=null;this.reason=null;this.history=[];}
   begin({siteId,carrierId,now=0}){if(this.phase!=="deployment"&&this.phase!=="complete")throw new Error("round already active");this.reset();this.siteId=id(siteId);this.carrierId=id(carrierId);this.time=now;this.phase="attack";this.record("round-started",{siteId:this.siteId,carrierId:this.carrierId});return this.snapshot();}
@@ -79,8 +79,8 @@ export class BombRoundController {
     if(this.phase==="defusing"){this.defuseProgress+=dt;if(this.defuseProgress>=this.config.defuseDuration){this.phase="defused";this.winner="CT";this.reason="bomb-defused";this.record("bomb-defused",{defuserId:this.defuserId});}}
     if(this.phase==="planted"){this.remaining=Math.max(0,this.remaining-dt);if(this.remaining===0){this.phase="exploded";this.winner="T";this.reason="bomb-exploded";this.record("bomb-exploded",{siteId:this.siteId});}}
     if(aliveByTeam&&this.phase!=="planted"&&this.phase!=="defusing"&&this.phase!=="defused"&&this.phase!=="exploded"){
-      if((aliveByTeam.T??1)===0){this.phase="eliminated";this.winner="CT";this.reason="attackers-eliminated";this.record("round-ended",{winner:this.winner,reason:this.reason});}
-      else if((aliveByTeam.CT??1)===0){this.phase="eliminated";this.winner="T";this.reason="defenders-eliminated";this.record("round-ended",{winner:this.winner,reason:this.reason});}
+      if((aliveByTeam[this.attackingTeam]??1)===0){this.phase="eliminated";this.winner=this.defendingTeam;this.reason="attackers-eliminated";this.record("round-ended",{winner:this.winner,reason:this.reason});}
+      else if((aliveByTeam[this.defendingTeam]??1)===0){this.phase="eliminated";this.winner=this.attackingTeam;this.reason="defenders-eliminated";this.record("round-ended",{winner:this.winner,reason:this.reason});}
     }
     return this.snapshot();
   }
@@ -89,6 +89,7 @@ export class BombRoundController {
     if(dist(agent.position,site.position)>this.config.plantRadius)return{success:false,reason:"outside-plant-radius"};
     this.phase="planting";this.plantProgress=0;this.time=now;this.record("plant-started",{agentId:this.carrierId,siteId:this.siteId});return{success:true};
   }
+  transferCarrier(agentId){if(!["attack","planting"].includes(this.phase))return false;this.carrierId=id(agentId);this.phase="attack";this.plantProgress=0;this.record("bomb-carrier-transferred",{carrierId:this.carrierId});return true;}
   cancelPlant(reason="interrupted"){if(this.phase!=="planting")return false;this.phase="attack";this.plantProgress=0;this.record("plant-cancelled",{reason});return true;}
   startDefuse(agent,devicePosition,now=this.time) {
     if(this.phase!=="planted"||!agent?.alive||agent.team!=="CT"||!devicePosition||dist(agent.position,devicePosition)>this.config.defuseRadius)return{success:false,reason:"defuse-not-available"};
