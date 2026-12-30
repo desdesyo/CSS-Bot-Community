@@ -58,7 +58,7 @@ sandbox.pause();
 
 ## Current sandbox limits
 
-The browser page is interactive, but the world remains an abstract 2D simulation. It uses deterministic grid-based A* routing around rectangular obstacles (2.5 world-unit cells by default, with a 0.45-unit clearance margin), not Babylon physics or production navigation meshes. Tactical candidate generation includes nearest unowned control-point capture, patrol, hold, contact investigation, cover seeking, visible-target engagement and reload actions. Capture progresses only while one team occupies the point uncontested; ownership changes emit explicit events. Team reports now propagate observed contacts with a simulated delay and never cross team boundaries; agents can accept verified same-team intent proposals through the existing brain runtime. Role profiles change risk priorities, and agents can seek reachable cover that blocks sight from an evidence-backed threat position. Visible in-range enemies can be engaged through deterministic weapon profiles; ammunition, timed reloads, health, elimination and suppression now affect the simulation. Control points track neutral/owned/contested states and require uninterrupted uncontested occupation to capture. Lost-contact searches use the recorded last-known position rather than an enemy's hidden live coordinates. This is coordination scaffolding, not yet full squad tactics: deep role-specific plans, injury/medical systems, advanced suppressive-fire tactics, timeline scrubbing, multi-object drag editing and a richer visual scenario-property inspector remain future slices. Those are follow-up slices built on this kernel, not claims about current functionality.
+The browser page is an independent 2D tactical simulation. Its default Poison River scenario is authored from `POISON_RIVER_SPEC` and uses the map local-space bounds, T/CT spawn anchors, A/B objectives, river and the three designed crossing corridors. The tactical board is a normalized 100×64 projection of the authored local map space; it is not a second copy of the Babylon scene or a production navigation mesh. Movement uses deterministic grid-based A* around rectangular obstacles (2.5 world-unit cells by default, with a 0.45-unit clearance margin). Tactical candidate generation includes nearest unowned control-point capture, patrol, hold, contact investigation, cover seeking, visible-target engagement and reload actions. Capture progresses only while one team occupies the point uncontested; ownership changes emit explicit events. Team reports now propagate observed contacts with a simulated delay and never cross team boundaries; agents can accept verified same-team intent proposals through the existing brain runtime. Role profiles change risk priorities, and agents can seek reachable cover that blocks sight from an evidence-backed threat position. Visible in-range enemies can be engaged through deterministic weapon profiles; ammunition, timed reloads, health, elimination and suppression now affect the simulation. Control points track neutral/owned/contested states and require uninterrupted uncontested occupation to capture. Lost-contact searches use the recorded last-known position rather than an enemy's hidden live coordinates. This is coordination scaffolding, not yet full squad tactics: deep role-specific plans, injury/medical systems, advanced suppressive-fire tactics, timeline scrubbing, multi-object drag editing and a richer visual scenario-property inspector remain future slices. Those are follow-up slices built on this kernel, not claims about current functionality.
 
 ## Verification
 
@@ -66,6 +66,8 @@ Run:
 ```sh
 node --test engine/v2/world-intelligence-sandbox-core.test.mjs
 node --test engine/v2/world-intelligence-sandbox-ui.test.mjs
+node --test engine/v2/world-intelligence-tactical-round.test.mjs
+node --test engine/v2/world-intelligence-poison-river-scenario.test.mjs
 ```
 
 Tests cover pause/start, isolated observations, obstacle occlusion, noise evidence, spawn triggers, obstacle state changes, seeded reproducibility, reset semantics, invalid input rejection, delayed ally reports, team-boundary isolation, verified squad proposal acceptance, obstacle detours, unreachable-route handling, last-known-contact discipline, ally-reported contact use and role/cover decisions, weapon engagement, damage, reload completion, suppression, combat reset, objective capture, contesting and ownership-aware task selection.
@@ -75,11 +77,11 @@ Tests cover pause/start, isolated observations, obstacle occlusion, noise eviden
 Open `engine/v2/world-intelligence-sandbox.html` on the repository's GitHub Pages deployment (same `engine/v2/` directory as the game). The page is an independent development tool and does not start or modify the live game.
 
 The page currently provides:
-- three repeatable miniature scenarios (street contact, crossfire and warehouse lanes);
-- live canvas minimap with CT/T agents, sight-radius halos, observer-specific visual-contact and unknown-noise markers, typed obstacles and objectives;
+- a map-authored Poison River 5v5 demolition scenario as the default, plus three repeatable training presets (street contact, crossfire and warehouse lanes);
+- live canvas tactical map with five T and five CT agents, authored A/B sites, river barrier and bridge/container/tunnel crossings, sight-radius halos, squad targets, observer-specific contact markers and a planted-bomb marker;
 - start, pause, single-step, reset and simulation-speed controls;
-- selected-agent inspector with position, last action, goal, decision reason codes and received evidence;
-- event feed and manual noise, enemy-spawn, obstacle block/unblock and gate open/close triggers;
+- selected-agent inspector with role, team assignment, squad target, position, navigation progress/failures, last action, decision reason codes and received evidence;
+- event feed with chosen action, goal and reason codes, plus manual noise, typed sound, enemy-spawn, obstacle block/unblock and gate open/close triggers;
 - responsive layout for desktop and mobile browsers.
 
 The browser page imports the same `TacticalSandbox` kernel and `GameBrainRuntime`; it does not contain a second decision engine. UI contract and module syntax are checked in CI by `world-intelligence-sandbox-ui.test.mjs`.
@@ -187,3 +189,25 @@ Movement intents now track their active target, time without progress and repeat
 ## Team commander election and succession
 
 Each team now elects one tactical coordinator using role priority (support, anchor, entry, scout, then stable ID order). The elected leader remains stable while alive; if eliminated or unavailable, the next eligible teammate is elected and a commander-elected event is recorded. Team proposals in the sandbox and live shadow adapter use the elected leader's last validated decision rather than whichever teammate happens to appear first in the bot list. The public round panel displays the elected commanders. Individual agents still make their own decisions through the shared GameBrainRuntime; the leader proposes, it does not directly control another agent.
+
+
+## Poison River map-backed tactical scenario — 2026-12-30
+
+The public page now boots into a repeatable 5v5 demolition scenario generated by `world-intelligence-poison-river-scenario.mjs`, which imports the accepted `POISON_RIVER_SPEC` rather than inventing unrelated spawn/site coordinates.
+
+- Board projection: authored local map coordinates `[-88, 88]` mapped to a 100×64 tactical canvas.
+- Spawn anchors: T at `(-45, -70)`; CT at `(45, 70)`.
+- Bomb sites: A at `(35, -42)`; B at `(-35, 42)`.
+- River crossings: left bridge at `x=-58`, four-container crossing at `x=0`, right tunnel at `x=58`.
+- One T carrier is selected; the round coordinator chooses exactly one of A/B with a deterministic 50/50 seed bit. CT preparation is split between A and B.
+- T-to-B and CT-to-A long approaches must use the bridge and tunnel corridors respectively; T-to-A and CT-to-B remain short-side approaches.
+- The event feed now includes the selected action, goal and decision reason codes. The map shows squad targets and the planted device; the round panel exposes plant/defuse progress, assigned defuser and how many CT agents have confirmed bomb evidence.
+- Scenario JSON export/import preserves demolition mode and round options instead of silently turning an edited demolition round into a generic non-round sandbox.
+
+### Whole-round acceptance
+
+The Poison River scenario tests verify the map-derived roster/sites/crossings, 1,000 deterministic seeds for the A/B split, long-lane crossing constraints, and four autonomous complete rounds covering both sites. The Chromium smoke test repeats full rounds and rejects a run that remains active after the 110-second simulation budget. Valid terminal outcomes are defused, exploded or eliminated.
+
+A round-state bug was found during this batch: an eliminated team could be absent from the alive-count object, and the controller treated the missing key as one survivor. Missing team counts now mean zero, and the sandbox initializes both team counts explicitly. This allows elimination to terminate the round instead of leaving the surviving team indefinitely holding its site.
+
+The three miniature training presets remain available; the public sandbox now has four selectable presets total. This does not claim nine scenarios, and the 2D tactical projection is still separate from production Babylon navigation and live-match bot integration.
