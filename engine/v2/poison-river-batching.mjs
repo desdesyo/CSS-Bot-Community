@@ -7,6 +7,7 @@ import { canBatch, batchKey, mergeParts, groupBy } from './mesh-batching.mjs';
 
 const CELL=40; // участки 40 м, чтобы невидимое за спиной по-прежнему отсекалось
 export const GROUND_MATERIAL='PR natural ground';
+// Authored mountain spring/waterfall meshes stay independent for stable visible flow.
 
 export function batchStage1Map(B,scene,meshes,root){
   if(!canBatch(B))return null;
