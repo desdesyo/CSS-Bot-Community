@@ -54,7 +54,7 @@ function containsPoint(p,o) {
 function normalizeAgent(input) {
   const id=idOf(input.id),team=idOf(input.team),position=validatePoint(input.position,"agent position");
   const sightRadius=input.sightRadius??18,speed=input.speed??3,role=input.role??"rifle",weapon=input.weapon??(role==="scout"?"smg":"rifle");
-  const profile=WEAPONS[weapon],maxHealth=input.maxHealth??100,health=input.health??maxHealth,ammo=input.ammo??profile?.magazine,ordnance={he:input.ordnance?.he??1,smoke:input.ordnance?.smoke??1,flash:input.ordnance?.flash??1};
+  const profile=WEAPONS[weapon],maxHealth=input.maxHealth??100,health=input.health??maxHealth,ammo=input.ammo??profile?.magazine,ordnance={he:input.ordnance?.he??1,smoke:input.ordnance?.smoke??1,flash:input.ordnance?.flash??1,incendiary:input.ordnance?.incendiary??1};
   if(!finite(sightRadius)||sightRadius<=0||!finite(speed)||speed<0)throw new RangeError("agent sightRadius and speed are invalid");
   if(!["rifle","entry","support","anchor","scout"].includes(role))throw new RangeError("unsupported agent role: "+role);
   if(!profile)throw new RangeError("unsupported weapon: "+weapon);
@@ -531,16 +531,31 @@ export class TacticalSandbox {
     return this.moveAgent(agent,intent,dt);
   }
   moveAgent(agent,intent,dt) {
-    if(!intent||!["move","investigate","patrol","take-cover","capture","team-move"].includes(intent.action)||!intent.target){agent.route=[];return {success:true,actualResult:{stationary:true}};}
-    const target=point(intent.target),path=this.findPath(agent.position,target,{riskAgent:agent});
-    if(!path.length){agent.route=[];return {success:false,failureReason:"no-route",actualResult:{position:agent.position,target}};}
+    if(!intent||!["move","investigate","patrol","take-cover","capture","team-move"].includes(intent.action)||!intent.target){agent.route=[];agent.navTarget=null;agent.navStuckTime=0;agent.navFailureCount=0;agent.navStallReported=false;return {success:true,actualResult:{stationary:true}};}
+    const target=point(intent.target),targetChanged=!agent.navTarget||distance(agent.navTarget,target)>1;
+    if(targetChanged){agent.navTarget={...target};agent.navStuckTime=0;agent.navFailureCount=0;agent.navStallReported=false;}
+    const fail=(reason,waypoint=null)=>{
+      agent.navStuckTime=(agent.navStuckTime??0)+dt;agent.navFailureCount=(agent.navFailureCount??0)+1;
+      if(agent.navStuckTime>=1.5&&!agent.navStallReported){agent.navStallReported=true;this.emit("navigation-stalled",{agentId:agent.id,target,duration:agent.navStuckTime,failures:agent.navFailureCount,reason});}
+      return {success:false,failureReason:reason,actualResult:{position:agent.position,target,waypoint,stuckTime:agent.navStuckTime,failures:agent.navFailureCount}};
+    };
+    let path=this.findPath(agent.position,target,{riskAgent:agent});
+    if(!path.length||agent.navStuckTime>=.75) {
+      const recovery=this.findPath(agent.position,target,{cellSize:1.5,clearance:.1,riskAgent:agent});
+      if(recovery.length&&(!path.length||distance(recovery[0],path[0])>.75)) {
+        path=recovery;this.emit("navigation-replanned",{agentId:agent.id,target,reason:"fine-grid-recovery",cellSize:1.5});
+      } else if(!path.length)path=recovery;
+    }
+    if(!path.length){agent.route=[];return fail("no-route");}
     const waypoint=path[0],dx=waypoint.x-agent.position.x,dz=waypoint.z-agent.position.z,len=Math.hypot(dx,dz);
-    if(len<.05)return {success:true,actualResult:{reached:distance(agent.position,target)<.1,waypoint}};
+    if(len<.05){const reached=distance(agent.position,target)<.1;if(reached){agent.navStuckTime=0;agent.navFailureCount=0;agent.navStallReported=false;return {success:true,actualResult:{reached:true,waypoint}};}return fail("waypoint-no-progress",waypoint);}
     const probe=nextPoint(agent.position,dx/len,dz/len,Math.min(len,agent.speed*dt));
     const waterCost=this.obstacles.filter(o=>o.active&&o.kind==="water"&&containsPoint(probe,o)).reduce((cost,o)=>Math.max(cost,o.movementCost),1);
     const effectiveSpeed=agent.speed*Math.max(.55,1-agent.suppression*.35),step=Math.min(len,effectiveSpeed*dt/waterCost),next={x:agent.position.x+dx/len*step,z:agent.position.z+dz/len*step};
-    if(next.x<0||next.z<0||next.x>this.width||next.z>this.height||blockedByGeometry(agent.position,next,this.obstacles,"movement"))return {success:false,failureReason:"blocked",actualResult:{position:agent.position,waypoint}};
-    agent.position=next;agent.route=this.findPath(next,target);return {success:true,actualResult:{position:next,reached:distance(next,target)<.1,waypoint,movementCost:waterCost,pathLength:path.length}};
+    if(next.x<0||next.z<0||next.x>this.width||next.z>this.height||blockedByGeometry(agent.position,next,this.obstacles,"movement"))return fail("blocked",waypoint);
+    if(distance(agent.position,next)<.05)return fail("no-progress",waypoint);
+    agent.position=next;agent.navStuckTime=0;agent.navFailureCount=0;agent.navStallReported=false;agent.navLastProgressAt=this.time;
+    agent.route=this.findPath(next,target,{riskAgent:agent});return {success:true,actualResult:{position:next,reached:distance(next,target)<.1,waypoint,movementCost:waterCost,pathLength:path.length}};
   }
   step(dt=0.25) {
     if(!finite(dt)||dt<=0||dt>2)throw new RangeError("step dt must be in (0, 2]");
