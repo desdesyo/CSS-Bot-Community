@@ -102,13 +102,15 @@ test("live visual contact becomes a short-lived last-known target for squad supp
 
 test("live adapter exposes team-separated shadow contact tasks without crossing teams",()=>{
   const adapter=new WorldIntelligenceGameAdapter({seed:31});
-  const a1=bot(1,"ally",0,0),a2=bot(2,"ally",0,8),a3=bot(3,"ally",0,16);
+  const a1=bot(1,"ally",0,0,"entry"),a2=bot(2,"ally",0,8,"support"),a3=bot(3,"ally",0,16,"anchor");
   const e1=bot(4,"enemy",8,0),e2=bot(5,"enemy",12,0),bots=[a1,a2,a3,e1,e2];
   adapter.beginFrame(bots,0);
   const c1=adapter.selectVisibleTarget(a1,[{kind:"bot",bot:e1,position:e1.root.position}],bots,0);
   const c2=adapter.selectVisibleTarget(a2,[{kind:"bot",bot:e1,position:e1.root.position}],bots,0);
   const c3=adapter.selectVisibleTarget(a3,[{kind:"bot",bot:e1,position:e1.root.position}],bots,0);
   const enemyPlan=adapter.selectVisibleTarget(e1,[{kind:"bot",bot:a1,position:a1.root.position}],bots,0);
+  assert.equal(adapter.teamCoordinators.get("ally").getLeader("ally"),"bot-2");
+  assert.equal(adapter.teamCoordinators.get("enemy").getLeader("enemy"),"bot-4");
   assert.equal(c1.teamAssignment.task,"contact-lead");
   assert.equal(c2.teamAssignment.task,"support-cover");
   assert.equal(c3.teamAssignment.task,"flank");
