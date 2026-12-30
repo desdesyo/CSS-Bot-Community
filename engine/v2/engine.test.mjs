@@ -1953,7 +1953,10 @@ test('Claude Stage 1 is wired into the live game with one hostile bot and the au
  assert.match(engine,/makeBot\(1,'enemy',spawn\.x,spawn\.z,route\);return/);
  assert.match(engine,/createAK74Viewmodel\(BABYLON,scene,camera\)/);
  const viewmodel=await readFile(new URL('./ak74-viewmodel.mjs',import.meta.url),'utf8');
- assert.match(viewmodel,/createAK74Model\(B,scene\)/);
+  assert.match(viewmodel,/SceneLoader\.ImportMeshAsync/);
+  assert.match(viewmodel,/ak74-classic-01\.glb/);
+  assert.match(viewmodel,/modelReady/);
+  assert.doesNotMatch(viewmodel,/createAK74Model/);
  assert.match(viewmodel,/flash\.position\.set\(-\.515,\.171,0\)/);
  assert.match(engine,/AK-74 · 5\.45×39/);
  assert.match(engine,/POISON_RIVER_STAGE1_MODE\s*&&\s*team!=='CT'/);
@@ -1973,7 +1976,6 @@ test('Claude Stage 1 is wired into the live game with one hostile bot and the au
  assert.ok(runtime.findStage1Route('T','CT',['bridge'])?.length>1);
  const jump=runtime.getStage1JumpRoute();assert.equal(jump.platforms.length,4);assert.equal(jump.links.length,5);assert.ok(runtime.findStage1JumpPadAt(jump.platforms[0].x,jump.platforms[0].z)>=0);
  assert.ok(runtime.isStage1WaterAt(runtime.getStage1WaterProbe().x,runtime.getStage1WaterProbe().z,runtime.getStage1WaterProbe().y));
- assert.equal(typeof ak.createAK74Model,'function');
  assert.match(html,/data-map-choice="poison-river-stage1"/);
 });
 
