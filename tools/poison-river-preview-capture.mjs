@@ -70,7 +70,7 @@ try{
   },view);
   await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
   const file=path.join(out,view.label+'.png');
-  await page.locator('#view').screenshot({path:file,timeout:20000,animations:'disabled'});
+  await page.screenshot({path:file,fullPage:false,timeout:20000,animations:'disabled'});
   const png=await fs.readFile(file);
   if(png.length<4096||png[0]!==137||png[1]!==80||png[2]!==78||png[3]!==71)throw new Error('Invalid or empty PNG canvas capture for '+view.label+': '+png.length+' bytes');
   captures.push({label:view.label,path:file,bytes:png.length,camera:view});
