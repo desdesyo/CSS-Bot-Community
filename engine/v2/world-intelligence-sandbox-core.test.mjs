@@ -811,3 +811,39 @@ test("a CT spotter reports a visibly captured objective and teammates independen
     assert.deepEqual(retake.target,{x:50,z:30});
   }
 });
+
+
+test("sandbox tags every candidate with role and tactical context for policy learning",()=>{
+ const sim=fixture({roundMode:"none",agents:[
+  {id:"entry-learner",team:"blue",role:"entry",position:{x:10,z:10},sightRadius:30,speed:4},
+  {id:"red-learner",team:"red",role:"anchor",position:{x:25,z:10},sightRadius:30,speed:3}
+ ]});
+ const agent=sim.agents.get("entry-learner"),visible=sim.observe().get(agent.id),candidates=sim.candidates(agent,visible);
+ assert.ok(candidates.length>0);
+ assert.ok(candidates.every(candidate=>candidate.learningContext?.role==="entry"));
+ assert.ok(candidates.every(candidate=>candidate.learningContext?.mode==="none"));
+ assert.ok(candidates.some(candidate=>candidate.learningContext?.task==="combat"));
+});
+
+test("plant and grenade initiation alone do not create misleading positive learning rewards",()=>{
+ const sim=fixture();
+ const agent=sim.agents.get("blue-1");
+ assert.equal(sim.learningReward(agent,{action:"plant"},{success:true,actualResult:{success:true}},agent.position,.25),null);
+ assert.equal(sim.learningReward(agent,{action:"defuse"},{success:true,actualResult:{success:true}},agent.position,.25),null);
+ assert.equal(sim.learningReward(agent,{action:"throw-grenade"},{success:true,actualResult:{success:true}},agent.position,.25),null);
+});
+
+
+test("completed rounds deliver delayed team-outcome feedback to each agent policy",()=>{
+ const sim=new TacticalSandbox({seed:101,width:100,height:64,autoEvents:false,roundMode:"demolition",
+  agents:[{id:"T-last",team:"T",position:{x:10,z:10}},{id:"CT-last",team:"CT",position:{x:90,z:10}}],
+  objectives:[{id:"A",position:{x:50,z:8}},{id:"B",position:{x:50,z:56}}]});
+ sim.start();sim.step(.25);
+ const before=new Map([...sim.agents.keys()].map(id=>[id,sim.runtime.getAgent(id).learning.samples]));
+ sim.roundController.tick=()=>({phase:"defused",winner:"CT",reason:"verified-test"});
+ sim.step(.25);
+ const updates=sim.events.filter(event=>event.type==="agent-learning-updated"&&event.data.source==="verified-round-outcome");
+ assert.ok(updates.length>=2);
+ assert.ok(updates.every(event=>event.data.reward===(event.data.agentId==="CT-last"?0.45:-0.45)));
+ for(const id of sim.agents.keys())assert.ok(sim.runtime.getAgent(id).learning.samples>=before.get(id)+1);
+});

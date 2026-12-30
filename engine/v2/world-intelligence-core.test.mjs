@@ -271,3 +271,51 @@ test("goal-switch diagnostics count actual strategic changes rather than repeate
  assert.equal(diagnostics.goalSwitches,1);
  assert.equal(diagnostics.goalSwitchRate,.5);
 });
+
+
+test("contextual policy learns a role-specific tactic without poisoning unrelated roles",()=>{
+ const a=new AgentBrain({id:"context-learner",team:"blue"});
+ const entry={role:"entry",task:"retake",mode:"demolition"},support={role:"support",task:"defend",mode:"demolition"};
+ for(let i=0;i<12;i++)a.learnFromFeedback("team-move",-1,"verified-route-failure",i,entry);
+ const trained=a.learningSnapshot();
+ assert.ok(trained.actions["team-move::entry::retake::demolition"].value<-.8);
+ const retake=a.decide({now:30,candidates:[{id:"a-team-move",action:"team-move",learningContext:entry,scores:{objective:.5}},{id:"z-hold",action:"hold",learningContext:entry,scores:{objective:.5}}]});
+ assert.equal(retake.action,"hold");
+ a.goalCommitment=null;
+ const unrelated=a.decide({now:31,candidates:[{id:"a-team-move",action:"team-move",goalId:"defend-site",learningContext:support,scores:{objective:.8}},{id:"z-hold",action:"hold",learningContext:support,scores:{objective:.5}}]});
+ assert.equal(unrelated.action,"team-move");
+ const restored=new GameBrainRuntime({learningState:{schema:LEARNING_SCHEMA,agents:{"context-learner":a.exportLearningState()}}});
+ const loaded=restored.registerAgent({id:"context-learner",team:"blue"});
+ assert.equal(loaded.learningSnapshot().samples,12);
+ assert.ok(loaded.learningSnapshot().actions["team-move::entry::retake::demolition"].value<-.8);
+});
+
+
+test("sandbox exploration samples near-equal safe alternatives and stops at the training budget",()=>{
+ const a=new AgentBrain({id:"explorer",team:"blue",seed:19,config:{decision:{commitmentMs:0},learning:{explorationRate:1,explorationMinSamples:2,explorationScoreWindow:1}}});
+ const context={role:"scout",task:"investigate",mode:"sandbox"};
+ const candidates=[
+  {id:"a-hold",action:"hold",learningContext:{role:"scout",task:"hold",mode:"sandbox"},scores:{objective:1}},
+  {id:"z-investigate",action:"investigate",learningContext:context,scores:{objective:.7}}
+ ];
+ const exploratory=a.decide({now:1,candidates});
+ assert.equal(exploratory.action,"investigate");
+ assert.equal(exploratory.learningExploration,true);
+ assert.ok(exploratory.reasonCodes.includes("learning-exploration"));
+ a.learnFromFeedback("investigate",-1,"verified-exploration-result",2,context);
+ a.learnFromFeedback("investigate",-1,"verified-exploration-result",3,context);
+ const trained=a.decide({now:4,candidates});
+ assert.equal(trained.learningExploration,false);
+ assert.equal(trained.action,"hold");
+});
+
+
+test("paced exploration can challenge a still-active strategic commitment",()=>{
+ const a=new AgentBrain({id:"commit-explorer",team:"blue",seed:23,config:{learning:{explorationRate:1,explorationMinSamples:20,explorationScoreWindow:1}}});
+ const candidates=[{id:"a-hold",action:"hold",scores:{objective:.8}},{id:"z-investigate",action:"investigate",goalId:"noise-lead",scores:{objective:.7}}];
+ const first=a.decide({now:1,candidates});
+ assert.equal(first.action,"investigate");
+ const second=a.decide({now:4,candidates});
+ assert.equal(second.learningExploration,true);
+ assert.equal(second.action,"hold");
+});
