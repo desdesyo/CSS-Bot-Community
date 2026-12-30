@@ -207,6 +207,11 @@ export class AgentBrain{
    generated.push({id:"brain-cover:"+String(safePosition.id??generated.length),action:String(safePosition.action??"take-cover"),goalId:String(safePosition.id??"survival"),target,urgent:danger>.8,scores:{survival:clamp(.65+danger*.35),threat:1-risk,route:clamp(1-distance/maxTravel),objective:.25,role:.6,coordination:.4,commitment:.7},expectedOutcome:{progress:.35,risk,informationGain:.1,resourceCost:.05,confidence:.75},learningContext:{...(affordances.learningContext??{}),task:"survival"},reasonCodes:["brain-generated-survival-option","predicted-exposure-reduction"]});
   }
   if(world.ammo===0&&affordances.weapon?.canReload!==false)generated.push({id:"brain-reload",action:"reload",goalId:"resource-recovery",target:position,scores:{resources:1,survival:.85,objective:.25,route:1,role:.6,coordination:.35,commitment:.7},expectedOutcome:{progress:.2,risk:danger,resourceCost:0,confidence:1},urgent:true,learningContext:{...(affordances.learningContext??{}),task:"resource"},reasonCodes:["brain-generated-resource-recovery"]});
+  for(const option of Array.isArray(affordances.ordnanceOptions)?affordances.ordnanceOptions:[]){
+   if(!option||typeof option.type!=="string"||!option.target||!finite(option.target.x)||!finite(option.target.z))continue;
+   const type=option.type,target={x:option.target.x,z:option.target.z},utility=clamp(finite(option.utility)?option.utility:.5),risk=clamp(finite(option.risk)?option.risk:0);
+   generated.push({id:"brain-ordnance:"+type+":"+String(option.goalId??"contact"),action:"throw-grenade",ordnanceType:type,goalId:String(option.goalId??"contact"),target,urgent:Boolean(option.urgent),learningContext:{...(affordances.learningContext??{}),task:"ordnance"},scores:{objective:type==="smoke"?.92:utility,threat:utility,survival:type==="smoke"?.95:1-risk,information:.35,resources:.75,route:.8,coordination:.65,commitment:.6},expectedOutcome:{progress:utility*.6,risk,informationGain:.25,resourceCost:.35,confidence:finite(option.confidence)?clamp(option.confidence):.75},reasonCodes:["brain-generated-ordnance-choice","world-state-utility:"+type]});
+  }
   return generated;
  }
  deliberateCandidate(candidate,world,baseScore) {
