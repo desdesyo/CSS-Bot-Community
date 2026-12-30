@@ -582,3 +582,44 @@ test("sound contacts are shared with teammates as uncertain reports without reve
  assert.ok(snap.events.some(e=>e.type==="team-sound-report-sent"));
  assert.ok(snap.events.some(e=>e.type==="team-sound-report-received"));
 });
+
+
+test("CT bomb knowledge is limited to heard plant sound and never broadcasts the site globally",()=>{
+ const sim=new TacticalSandbox({seed:82,width:100,height:64,autoEvents:false,roundMode:"demolition",roundOptions:{plantDuration:.25,bombTimer:30},
+  agents:[
+   {id:"T-carrier",team:"T",position:{x:50,z:8},sightRadius:4,speed:0},
+   {id:"CT-near",team:"CT",position:{x:60,z:8},sightRadius:4,speed:0},
+   {id:"CT-far",team:"CT",position:{x:85,z:8},sightRadius:4,speed:0}
+  ],objectives:[{id:"A",position:{x:50,z:8}},{id:"B",position:{x:50,z:56}}]});
+ const site=sim.objectives.find(o=>o.id===sim.roundController.siteId),carrier=sim.agents.get("T-carrier");
+ carrier.position={...site.position};
+ assert.equal(sim.roundController.startPlant(carrier,site,0).success,true);
+ sim.start();sim.step(.25);sim.step(.25);
+ const near=sim.getAgent("CT-near"),far=sim.getAgent("CT-far");
+ assert.ok(near.perception.knownEvidence.some(e=>e.kind==="sound-contact"&&e.claim==="possible-objective-interaction-nearby"));
+ assert.equal(far.perception.knownEvidence.some(e=>e.kind==="sound-contact"),false);
+ assert.equal(sim.runtime.getAgent("CT-near").belief("bomb","bomb-planted-at-site"),null);
+ assert.equal(sim.runtime.getAgent("CT-far").belief("bomb","bomb-planted-at-site"),null);
+ assert.ok(sim.candidates(sim.agents.get("CT-near"),[]).some(c=>c.reasonCodes.includes("heard-possible-plant-interaction")));
+ assert.ok(sim.candidates(sim.agents.get("CT-far"),[]).some(c=>c.reasonCodes.includes("maintain-preassigned-site-watch")));
+ assert.equal(sim.snapshot().events.some(e=>e.type==="bomb-site-alert"),false);
+});
+
+test("CT must visually discover the device before receiving a defuser assignment",()=>{
+ const sim=new TacticalSandbox({seed:83,width:100,height:64,autoEvents:false,roundMode:"demolition",roundOptions:{plantDuration:.25,bombTimer:30},
+  agents:[
+   {id:"T-carrier",team:"T",position:{x:50,z:8},sightRadius:4,speed:0},
+   {id:"CT-visual",team:"CT",position:{x:50,z:8},sightRadius:6,speed:0}
+  ],objectives:[{id:"A",position:{x:50,z:8}},{id:"B",position:{x:50,z:56}}]});
+ const site=sim.objectives.find(o=>o.id===sim.roundController.siteId),carrier=sim.agents.get("T-carrier");
+ carrier.position={...site.position};sim.agents.get("CT-visual").position={...site.position};
+ assert.equal(sim.roundController.startPlant(carrier,site,0).success,true);
+ sim.start();sim.step(.25);
+ assert.equal(sim.runtime.getAgent("CT-visual").belief("bomb","bomb-planted-at-site"),null);
+ sim.step(.25);
+ assert.ok(sim.runtime.getAgent("CT-visual").belief("bomb","bomb-planted-at-site"));
+ assert.notEqual(sim.coordinator.get("CT-visual")?.task,"defuser");
+ sim.step(.25);
+ assert.equal(sim.coordinator.get("CT-visual")?.task,"defuser");
+ assert.equal(sim.roundController.defuserId,"CT-visual");
+});
