@@ -433,7 +433,7 @@ export class TacticalSandbox {
     return visibleByAgent;
   }
   agentAffordances(agent,visibleIds=[]) {
-    const brain=this.runtime.getAgent(agent.id),goals=[],round=this.roundController,sites=this.objectives.filter(o=>o.id==="A"||o.id==="B");
+    const brain=this.runtime.getAgent(agent.id),confirmedBomb=brain.belief("bomb","bomb-planted-at-site"),goals=[],round=this.roundController,sites=this.objectives.filter(o=>o.id==="A"||o.id==="B");
     if(round&&this.coordinator){
       const attacking=agent.team===this.coordinator.attackingTeam,site=this.objectives.find(o=>o.id===round.siteId);
       if(["attack","planting"].includes(round.phase)&&site){
@@ -453,7 +453,6 @@ export class TacticalSandbox {
     }else{
       for(const objective of this.objectives){const enemyCaptured=objective.ownerTeam&&objective.ownerTeam!==agent.team&&brain.belief(objective.id,"enemy-captured-objective");if(objective.ownerTeam===null||enemyCaptured)goals.push({id:objective.id,kind:"objective",position:objective.position,action:"capture",moveAction:"move",interactionRange:objective.captureRadius,priority:enemyCaptured ? .92 : .78});}
     }
-    const confirmedBomb=brain.belief("bomb","bomb-planted-at-site");
     for(const evidence of brain.memory.recent(this.time,{kind:"sound-contact",minConfidence:.3}).filter(e=>e.position&&this.time-e.receivedAt<=10)){
       const soundTag=evidence.tags?.find(tag=>String(tag).startsWith("sound:"));if(soundTag==="sound:plant"&&confirmedBomb)continue;
       const soundPriority=soundTag==="sound:plant" ? .98 : soundTag==="sound:gunshot" ? .72 : soundTag==="sound:footsteps" ? .46 : clamp(evidence.confidence*.6);
