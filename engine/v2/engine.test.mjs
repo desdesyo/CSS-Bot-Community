@@ -83,7 +83,7 @@ test('issue diagnostics record touch movement and camera swipe deltas with throt
   assert.match(engine, /lastStickTrace>120/);
   assert.match(engine, /lastLookTrace>120/);
   assert.match(engine, /gamepad-connected/);
-  assert.match(engine, /const SOLO_BUILD_ID = new URL\(import\.meta\.url\)\.searchParams\.get\('v'\)/);
+  assert.match(engine, /const SOLO_BUILD_ID = new URL\\(import\\.meta\\.url\\)\\.searchParams\\.get\\('v'\\)/);
   assert.match(engine, /build:SOLO_BUILD_ID/);
 });
 
@@ -402,7 +402,7 @@ test('SOLO menu exposes working play, settings and diagnostics panels with local
   assert.match(engine, /function installMenuControls\(\)/);
   assert.match(engine, /function downloadGameplayLog\(\)/);
   assert.match(engine, /function buildGameplayLogPayload\(createdAt=/);
-  assert.match(engine, /const SOLO_BUILD_ID = new URL\(import\.meta\.url\)\.searchParams\.get\('v'\)/);
+  assert.match(engine, /const SOLO_BUILD_ID = new URL\\(import\\.meta\\.url\\)\\.searchParams\\.get\\('v'\\)/);
   assert.match(engine, /build:SOLO_BUILD_ID/);
   assert.match(engine, /localStorage\.setItem\('solo_menu_settings_v1'/);
   assert.match(engine, /function startGameplayLog\(\)/);
