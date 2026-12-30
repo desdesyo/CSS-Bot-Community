@@ -104,8 +104,11 @@ export class TacticalSandbox {
     this.obstacles.push(o);return clone(o);
   }
   addObjective(input) {
-    const objective={id:idOf(input.id),position:validatePoint(input.position,"objective position"),kind:input.kind??"objective"};
-    if(objective.position.x<0||objective.position.z<0||objective.position.x>this.width||objective.position.z>this.height)throw new RangeError("objective position is outside world bounds");
+    const position=validatePoint(input.position,"objective position"),captureRadius=input.captureRadius??5,captureTime=input.captureTime??4;
+    if(position.x<0||position.z<0||position.x>this.width||position.z>this.height)throw new RangeError("objective position is outside world bounds");
+    if(!finite(captureRadius)||captureRadius<=0||!finite(captureTime)||captureTime<=0)throw new RangeError("objective capture radius and time must be positive");
+    const objective={id:idOf(input.id),position,kind:input.kind??"control-point",captureRadius,captureTime,ownerTeam:input.ownerTeam??null,spawnOwnerTeam:input.ownerTeam??null,progress:{},contested:false};
+    if(objective.ownerTeam!==null)idOf(objective.ownerTeam);
     if(this.objectives.some(o=>o.id===objective.id))throw new Error("duplicate objective: "+objective.id);
     this.objectives.push(objective);return clone(objective);
   }
@@ -120,6 +123,7 @@ export class TacticalSandbox {
   reset({keepAgents=true}={}) {
     this.running=false;this.time=0;this.tick=0;this.nextAutoEvent=this.eventInterval;this.events=[];this.consumedNoise.clear();this.eventSequence=0;this.evidenceSequence=0;
     for(const a of this.agents.values()){a.position={...a.spawnPosition};a.alive=true;a.health=a.maxHealth;a.ammo=WEAPONS[a.weapon].magazine;a.fireCooldown=0;a.reloadRemaining=0;a.suppression=0;a.lastAction="spawn";a.lastIntentId=null;a.knownThreats=[];a.goal=null;a.route=[];}
+    for(const objective of this.objectives){objective.ownerTeam=objective.spawnOwnerTeam;objective.progress={};objective.contested=false;}
     this.runtime=new GameBrainRuntime({seed:this.seed});this.lastShared=new Map();for(const a of this.agents.values())this.runtime.registerAgent({id:a.id,team:a.team});
     if(!keepAgents){this.agents.clear();this.runtime=new GameBrainRuntime({seed:this.seed});}
     this.emit("simulation-reset");return this.snapshot();
@@ -257,8 +261,9 @@ export class TacticalSandbox {
     };
     const profile=profiles[agent.role]??profiles.rifle;
     const candidates=[{id:"hold",action:"hold",target:agent.position,scores:{survival:profile.survival,information:profile.information*.3,role:profile.role,commitment:.25},reasonCodes:["maintain-position","role:"+agent.role]}];
-    const objective=this.objectives[0];
-    if(objective)candidates.push({id:"objective",action:"move",goalId:objective.id,target:objective.position,scores:{objective:profile.objective,route:profile.route,role:profile.role,commitment:.4},reasonCodes:["advance-objective","role:"+agent.role]});
+    const objectives=this.objectives.filter(o=>o.ownerTeam!==agent.team).sort((a,b)=>distance(agent.position,a.position)-distance(agent.position,b.position));
+    const objective=objectives[0];
+    if(objective)candidates.push({id:"capture:"+objective.id,action:"capture",goalId:objective.id,target:objective.position,scores:{objective:profile.objective,route:profile.route,role:profile.role,coordination:profile.coordination,commitment:.65},reasonCodes:["capture-control-point","objective:"+objective.id,"role:"+agent.role]});
     if(nearest) {
       if(nearest.visible)candidates.push({id:"investigate-contact",action:"investigate",goalId:nearest.enemy.id,target:nearest.position,scores:{threat:profile.threat,information:profile.information,survival:profile.survival*.65,route:profile.route},reasonCodes:["visual-contact","role:"+agent.role]});
       else candidates.push({id:"search-last-known",action:"investigate",goalId:nearest.enemy.id,target:nearest.position,scores:{information:profile.information,threat:.4,survival:profile.survival,route:profile.route},reasonCodes:["search-last-known-position","ally-intelligence-or-memory"]});
@@ -280,6 +285,30 @@ export class TacticalSandbox {
     } else candidates.push({id:"patrol",action:"patrol",target:{x:this.width*.5,z:this.height*.5},scores:{information:profile.information,route:profile.route,role:profile.role,objective:.25},reasonCodes:["no-known-contact","role:"+agent.role]});
     if(agent.ammo===0||agent.reloadRemaining>0)candidates.push({id:"reload",action:"reload",target:agent.position,scores:{resources:1,survival:1,role:1,commitment:1,objective:.5,route:.5},reasonCodes:[agent.reloadRemaining>0?"reload-in-progress":"empty-magazine"]});
     return candidates;
+  }
+  updateObjectives(dt) {
+    for(const objective of this.objectives) {
+      const nearby=[...this.agents.values()].filter(agent=>agent.alive&&distance(agent.position,objective.position)<=objective.captureRadius);
+      const teams=new Map();
+      for(const agent of nearby)teams.set(agent.team,(teams.get(agent.team)||0)+1);
+      const contested=teams.size>1;
+      if(contested!==objective.contested){objective.contested=contested;this.emit(contested?"objective-contested":"objective-uncontested",{objectiveId:objective.id,teams:[...teams.keys()]});}
+      if(contested)continue;
+      if(teams.size===1) {
+        const [team]=teams.keys();
+        if(objective.ownerTeam===team) {
+          for(const key of Object.keys(objective.progress))objective.progress[key]=Math.max(0,objective.progress[key]-dt/objective.captureTime*.5);
+          continue;
+        }
+        objective.progress[team]=Math.min(1,(objective.progress[team]||0)+dt/objective.captureTime);
+        for(const key of Object.keys(objective.progress))if(key!==team)objective.progress[key]=Math.max(0,objective.progress[key]-dt/objective.captureTime);
+        if(objective.progress[team]>=1) {
+          const previousOwner=objective.ownerTeam;objective.ownerTeam=team;objective.progress={};this.emit("objective-captured",{objectiveId:objective.id,team,previousOwner});
+        }
+      } else {
+        for(const key of Object.keys(objective.progress))objective.progress[key]=Math.max(0,objective.progress[key]-dt/objective.captureTime*.25);
+      }
+    }
   }
   updateCombatTimers(dt) {
     for(const agent of this.agents.values())if(agent.alive) {
@@ -317,7 +346,7 @@ export class TacticalSandbox {
     return this.moveAgent(agent,intent,dt);
   }
   moveAgent(agent,intent,dt) {
-    if(!intent||!["move","investigate","patrol","take-cover"].includes(intent.action)||!intent.target){agent.route=[];return {success:true,actualResult:{stationary:true}};}
+    if(!intent||!["move","investigate","patrol","take-cover","capture"].includes(intent.action)||!intent.target){agent.route=[];return {success:true,actualResult:{stationary:true}};}
     const target=point(intent.target),path=this.findPath(agent.position,target);
     if(!path.length){agent.route=[];return {success:false,failureReason:"no-route",actualResult:{position:agent.position,target}};}
     const waypoint=path[0],dx=waypoint.x-agent.position.x,dz=waypoint.z-agent.position.z,len=Math.hypot(dx,dz);
@@ -353,6 +382,7 @@ export class TacticalSandbox {
       if(!result.success)this.emit("movement-failed",{agentId:agent.id,action:intent.action,reason:result.failureReason});
       this.emit("agent-decision",{agentId:agent.id,team:agent.team,intent,success:result.success,actualResult:result.actualResult,outcomeAccepted:outcome.accepted});
     }
+    this.updateObjectives(scaled);
     this.emit("simulation-tick",{tick:this.tick,agentCount:this.agents.size});
     return this.snapshot();
   }
