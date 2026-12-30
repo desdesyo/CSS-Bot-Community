@@ -76,7 +76,7 @@ try{
     if(!before.mapStats.spawnAnchors?.T||!before.mapStats.spawnAnchors?.CT||!before.mapStats.objectives?.A||!before.mapStats.objectives?.B||!Array.isArray(before.mapStats.routes)||before.mapStats.routes.length<3)throw new Error('Claude Stage 1 map is missing its authored spawns, objectives or connected routes: '+JSON.stringify(before.mapStats));
     const stream=before.mapStats.sourceStream;
     if(!(stream?.source?.y>35&&stream?.outlet?.y>stream?.riverJoin?.y+20&&stream?.drop>12&&stream?.meshes?.includes('PR mountain source spring pool')&&stream?.meshes?.includes('PR mountain source stream')&&stream?.meshes?.includes('PR mountain source waterfall')&&stream?.renderAudit?.length===3&&stream.renderAudit.every(m=>m.visible&&m.visibility>0&&m.vertices>0&&m.max.y>m.min.y)))throw new Error('The mountain spring is not integrated into the active game scene or does not reach the toxic river: '+JSON.stringify(stream));
-    if(!before.runtime.sky?.exists&&!claudeStage1)throw new Error('Poison River atmosphere is missing from the live scene: '+JSON.stringify(before.runtime.sky));
+    if(!before.runtime.sky?.exists)throw new Error('Poison River atmosphere is missing from the live scene: '+JSON.stringify(before.runtime.sky));
   }else{
     if(!before.mapStats?.geometry?.terrain?.visible)throw new Error('Poison River terrain surface is not visible in the live scene: '+JSON.stringify(before.mapStats?.geometry?.terrain));
     if(!before.mapStats?.geometry?.ramps?.passed)throw new Error('Walkable Poison River ramps still appear in the solid collision audit: '+JSON.stringify(before.mapStats?.geometry?.ramps));
