@@ -1736,7 +1736,20 @@ async function stopAndUploadGameplayLog(){
  const payload=buildGameplayLogPayload(reportCreatedAt);
  gameLogUploading=true;const btn=$('logsQuick');btn.disabled=true;btn.textContent='ОТПРАВКА…';
  try{
-  const result=await uploadIssueFile(path,encodeGameplayLog(JSON.stringify(payload)),'Add SOLO: Wet Ground gameplay diagnostics',token);
+  let result=null;
+  for(let attempt=0;attempt<2;attempt++){
+   try{result=await uploadIssueFile(path,encodeGameplayLog(JSON.stringify(payload)),'Add SOLO: Wet Ground gameplay diagnostics',token);break;}
+   catch(error){
+    const rejected=/отклонил токен|Contents: Read and write|права \((401|403)\)/i.test(String(error?.message||error));
+    if(attempt===0&&rejected){
+     token=await requestReportToken();
+     if(!token)throw new Error('Новый токен не введён. Логи сохранены в браузере — можно повторить отправку.');
+     continue;
+    }
+    throw error;
+   }
+  }
+  if(!result)throw new Error('GitHub не подтвердил загрузку игровых логов.');
   gameLogRecords=[];gameLogEvents=[];gameLogFrameMs=[];gameLogRenderMs=[];await clearPersistedGameLog();btn.textContent='● ЛОГИ';btn.title='Начать новую запись';updateLogStatus();alert('Логи успешно отправлены в GitHub: '+path);await restoreFullscreenLandscapeAfterReport();
  }catch(error){btn.textContent='↻ ПОВТОРИТЬ ОТПРАВКУ';btn.title='Логи сохранены локально; нажми для повтора';updateLogStatus();console.error('Gameplay log upload failed',error);alert('Не удалось отправить логи: '+error.message+'\nЗапись сохранена в браузере.')}
  finally{gameLogUploading=false;btn.disabled=false}
