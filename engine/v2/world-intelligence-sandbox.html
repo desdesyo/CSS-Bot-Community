@@ -106,7 +106,42 @@ $("unblock").onclick=()=>{const o=sim.obstacles.find(x=>x.id===selectedObstacle)
 
 $("gateOpen").onclick=()=>{const o=sim.obstacles.find(x=>x.kind==="gate");if(o){sim.trigger("open-obstacle",{obstacleId:o.id});draw();}};
 $("gateClose").onclick=()=>{const o=sim.obstacles.find(x=>x.kind==="gate");if(o){sim.trigger("close-obstacle",{obstacleId:o.id});draw();}};
-canvas.addEventListener("click",e=>{const r=canvas.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*100,z=(e.clientY-r.top)/r.height*64;const a=sim.snapshot().agents.filter(a=>a.alive).sort((a,b)=>Math.hypot(a.position.x-x,a.position.z-z)-Math.hypot(b.position.x-x,b.position.z-z))[0];if(a&&Math.hypot(a.position.x-x,a.position.z-z)<5){selected=a.id;render();}});
+function editorStatus(message){$("editorStatus").textContent=message;}
+function mapClick(e){
+ const rect=canvas.getBoundingClientRect(),x=(e.clientX-rect.left)/rect.width*100,z=(e.clientY-rect.top)/rect.height*64,tool=$("editorTool").value;
+ if(tool==="select"){
+  const agent=sim.snapshot().agents.filter(a=>a.alive).sort((a,b)=>Math.hypot(a.position.x-x,a.position.z-z)-Math.hypot(b.position.x-x,b.position.z-z))[0];
+  if(agent&&Math.hypot(agent.position.x-x,agent.position.z-z)<5){setSelection("agent",agent.id);editorStatus("Выбран боец "+agent.id+". Для перемещения выбери соответствующий инструмент.");return;}
+  const obstacle=[...sim.obstacles].reverse().find(o=>x>=o.x&&x<=o.x+o.width&&z>=o.z&&z<=o.z+o.depth);
+  if(obstacle){setSelection("obstacle",obstacle.id);editorStatus("Выбрано препятствие "+obstacle.id);return;}
+  const objective=sim.objectives.map(o=>({o,d:Math.hypot(o.position.x-x,o.position.z-z)})).sort((a,b)=>a.d-b.d)[0];
+  if(objective&&objective.d<4){setSelection("objective",objective.o.id);editorStatus("Выбрана цель "+objective.o.id);return;}
+  setSelection(null,null);editorStatus("Ничего не выбрано.");return;
+ }
+ if(tool==="move"){
+  if(selectedObject?.type!=="agent"){editorStatus("Сначала выбери бойца инструментом «Выбор объекта».");return;}
+  try{sim.setAgentPosition(selectedObject.id,{x,z});editorStatus("Боец "+selectedObject.id+" перемещён; новая точка сохранена как стартовая.");render();}catch(error){editorStatus("Перемещение невозможно: "+error.message);}return;
+ }
+ editorSequence++;
+ if(tool==="ally"||tool==="enemy"){
+  const id="custom-agent-"+editorSequence,team=tool==="ally"?"CT":"T";
+  try{sim.addAgent({id,team,position:{x,z},sightRadius:18,speed:3.2,role:"rifle",weapon:"rifle"});setSelection("agent",id);editorStatus("Добавлен "+(team==="CT"?"союзник ":"противник ")+id);}catch(error){editorStatus("Не удалось добавить бойца: "+error.message);}return;
+ }
+ if(tool==="objective"){
+  const id="custom-objective-"+editorSequence;
+  try{sim.addObjective({id,position:{x,z},captureRadius:5,captureTime:4});setSelection("objective",id);editorStatus("Добавлена цель "+id);}catch(error){editorStatus("Не удалось добавить цель: "+error.message);}return;
+ }
+ const specs={wall:{kind:"wall",width:9,depth:2.5},cover:{kind:"cover",width:6,depth:4},water:{kind:"water",width:12,depth:8},elevation:{kind:"elevation",width:9,depth:6}};
+ const spec=specs[tool];if(!spec)return;
+ const ox=Math.max(0,Math.min(sim.width-spec.width,x-spec.width/2)),oz=Math.max(0,Math.min(sim.height-spec.depth,z-spec.depth/2)),id="custom-obstacle-"+editorSequence;
+ try{sim.addObstacle({id,kind:spec.kind,x:ox,z:oz,width:spec.width,depth:spec.depth});setSelection("obstacle",id);editorStatus("Добавлено препятствие "+id+" ("+spec.kind+").");}catch(error){editorStatus("Не удалось добавить препятствие: "+error.message);}
+}
+canvas.addEventListener("click",mapClick);
+$("editorTool").onchange=()=>editorStatus("Инструмент: "+$("editorTool").selectedOptions[0].textContent+". Щёлкни по карте.");
+$("deleteSelected").onclick=()=>{if(!selectedObject){editorStatus("Сначала выбери объект.");return;}try{if(selectedObject.type==="agent")sim.trigger("remove-agent",{agentId:selectedObject.id});else if(selectedObject.type==="obstacle")sim.removeObstacle(selectedObject.id);else if(selectedObject.type==="objective")sim.removeObjective(selectedObject.id);editorStatus("Объект удалён или отключён.");setSelection(null,null);}catch(error){editorStatus("Не удалось удалить объект: "+error.message);}};
+$("exportScenario").onclick=()=>{const data={seed:sim.seed,width:sim.width,height:sim.height,agents:[...sim.agents.values()].filter(a=>a.alive).map(a=>({id:a.id,team:a.team,position:a.position,sightRadius:a.sightRadius,speed:a.speed,role:a.role,weapon:a.weapon,health:a.health,maxHealth:a.maxHealth,ammo:a.ammo})),obstacles:sim.obstacles.map(o=>({...o})),objectives:sim.objectives.map(o=>({id:o.id,position:o.position,kind:o.kind,captureRadius:o.captureRadius,captureTime:o.captureTime,ownerTeam:o.ownerTeam}))};$("scenarioJson").value=JSON.stringify(data,null,2);editorStatus("Сценарий экспортирован в JSON. Скопируй текст из поля ниже.");};
+$("importScenario").onclick=()=>{try{const data=JSON.parse($("scenarioJson").value);const next=new TacticalSandbox({seed:data.seed??20261230,width:data.width??100,height:data.height??64,agents:data.agents??[],obstacles:data.obstacles??[],objectives:data.objectives??[],autoEvents:false});sim.pause();sim=next;window.__SOLO_TACTICAL_SANDBOX__=sim;eventUnsub?.();eventUnsub=sim.subscribe(renderEvent);selected=sim.agents.keys().next().value??null;selectedObject=selected?{type:"agent",id:selected}:null;editorStatus("Сценарий импортирован. Симуляция остановлена.");render();}catch(error){editorStatus("Ошибка импорта JSON: "+error.message);}};
+
 createScenario("skirmish");requestAnimationFrame(frame);
 </script>
 </body></html>
