@@ -34,10 +34,11 @@ try{
   const base=window.__SOLO_TACTICAL_SANDBOX__,sim=new base.constructor({seed:321,width:100,height:64,roundMode:"demolition",roundOptions:{bombTimer:30,plantDuration:2,defuseDuration:3},autoEvents:false,
    agents:[{id:"T-carrier",team:"T",position:{x:10,z:10}},{id:"T-cover",team:"T",position:{x:12,z:12}},{id:"CT-defuser",team:"CT",position:{x:90,z:55}}],
    objectives:[{id:"A",position:{x:50,z:8}},{id:"B",position:{x:50,z:56}}]});
-  const site=sim.objectives.find(o=>o.id===sim.snapshot().round.siteId),carrier=sim.agents.get(sim.snapshot().round.carrierId);
-  carrier.position={...site.position};sim.start();sim.advance(2.5,{stepSeconds:.25});
-  const planted=sim.snapshot().round,alert=sim.agents.get("CT-defuser").perception?.knownEvidence;
-  carrier.alive=false;const ct=sim.agents.get("CT-defuser");ct.position={...site.position};sim.advance(3.5,{stepSeconds:.25});
+  const site=sim.objectives.find(o=>o.id===sim.snapshot().round.siteId);
+  const carrier=sim.snapshot().round.carrierId;
+  sim.start();sim.advance(2.5,{stepSeconds:.25});
+  const planted=sim.snapshot().round,alert=sim.runtime.getAgentSnapshot("CT-defuser")?.evidence;
+  sim.agents.get(carrier).alive=false;sim.advance(3.5,{stepSeconds:.25});
   return{site:site.id,planted:planted.phase,remaining:planted.remaining,alert:alert?.some(e=>e.claim==="bomb-planted-at-site")||false,final:sim.snapshot().round.phase,winner:sim.snapshot().round.winner};
  });
  if(roundAcceptance.planted!=="planted"||!roundAcceptance.alert||roundAcceptance.final!=="defused"||roundAcceptance.winner!=="CT")throw new Error("Autonomous plant/alert/defuse round failed: "+JSON.stringify(roundAcceptance));
