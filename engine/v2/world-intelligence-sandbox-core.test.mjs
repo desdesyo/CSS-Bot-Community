@@ -437,3 +437,16 @@ test("agent ordnance inventory rejects invalid counts",()=>{
   assert.throws(()=>new TacticalSandbox({agents:[{id:"bad",team:"T",position:{x:1,z:1},ordnance:{he:-1}}]}),/ordnance inventory/);
   assert.throws(()=>new TacticalSandbox({agents:[{id:"bad",team:"T",position:{x:1,z:1},ordnance:{flash:1.5}}]}),/ordnance inventory/);
 });
+
+
+test("round reset restores ordnance inventory and clears active grenade effects",()=>{
+  const sim=new TacticalSandbox({seed:73,width:50,height:30,autoEvents:false,
+    agents:[{id:"T-1",team:"T",position:{x:5,z:5}},{id:"CT-1",team:"CT",position:{x:12,z:5}}]});
+  const t=sim.agents.get("T-1");
+  assert.equal(sim.resolveIntent(t,{action:"throw-grenade",ordnanceType:"he",target:{x:12,z:5}},0).success,true);
+  assert.equal(t.ordnance.he,0);
+  sim.reset();
+  assert.equal(sim.agents.get("T-1").ordnance.he,1);
+  assert.equal(sim.snapshot().ordnance.active.length,0);
+  assert.equal(sim.snapshot().ordnance.effects.length,0);
+});
