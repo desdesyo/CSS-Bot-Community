@@ -189,3 +189,12 @@ test("runtime export retains learned profiles for agents from other scenarios",(
  assert.deepEqual(exported.agents["old-scenario-bot"],profile);
  assert.equal(runtime.learningSummary().samples,2);
 });
+
+
+test("invalid adapter payload cannot mutate learned policy before outcome validation",()=>{
+ const a=new AgentBrain({id:"atomic",team:"blue"});
+ const intent=a.decide({now:1,candidates:[{action:"engage",scores:{threat:1}}]});
+ assert.throws(()=>a.recordOutcome(intent.intentId,{success:true,learningReward:1,actualResult:{bad:Infinity}},2),/finite/);
+ assert.equal(a.learningSnapshot().samples,0);
+ assert.equal(a.pendingIntents.has(intent.intentId),true);
+});
