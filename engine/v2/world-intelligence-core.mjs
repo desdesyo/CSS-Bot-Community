@@ -147,7 +147,7 @@ export class AgentBrain{
   const threats=[];
   for(const belief of this.beliefs.values()){
    if(!["enemy-visible","ally-reported-enemy","enemy-last-known","possible-enemy"].includes(belief.claim)||!belief.position)continue;
-   const age=Math.max(0,now-belief.receivedAt),freshness=Math.exp(-age/12),sourceReliability=belief.claim==="ally-reported-enemy"?.35+this.social.get(belief.sourceId).trust*.65:1,confidence=clamp(belief.confidence*freshness*sourceReliability);
+   const age=Math.max(0,now-belief.receivedAt),freshness=Math.exp(-age/12),sourceReliability=belief.claim==="ally-reported-enemy" ? (.35+this.social.get(belief.sourceId).trust*.65) : 1,confidence=clamp(belief.confidence*freshness*sourceReliability);
    if(confidence>=.08)threats.push({id:belief.subjectId,position:belief.position,confidence,age,claim:belief.claim});
   }
   threats.sort((a,b)=>b.confidence-a.confidence);
