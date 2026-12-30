@@ -70,6 +70,8 @@ test("Babylon game loop delegates visible target choice to the shared brain adap
   assert.match(engine,/bot-world-intelligence-shadow-sample/);
   assert.match(engine,/distanceToAssignedTarget/);
   assert.match(engine,/legacyNavAlignment/);
+  assert.match(engine,/testWorldIntelligenceShadow/);
+  assert.match(engine,/worldIntelligenceGameAdapter\.reset\(\)/);
 });
 
 
