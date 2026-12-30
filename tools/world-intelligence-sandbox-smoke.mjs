@@ -45,6 +45,17 @@ try{
   return{site:site.id,planted:planted.phase,remaining:planted.remaining,alert:alert?.some(e=>e.claim==="bomb-planted-at-site")||false,final:sim.snapshot().round.phase,winner:sim.snapshot().round.winner};
  });
  if(!["planted","defusing"].includes(roundAcceptance.planted)||!roundAcceptance.alert||roundAcceptance.final!=="defused"||roundAcceptance.winner!=="CT")throw new Error("Autonomous plant/alert/defuse round failed: "+JSON.stringify(roundAcceptance));
+ const ordnanceAcceptance=await page.evaluate(()=>{
+  const Base=window.__SOLO_TACTICAL_SANDBOX__;
+  const sim=new Base.constructor({seed:322,width:50,height:30,autoEvents:false,
+   agents:[{id:"T-ord",team:"T",position:{x:2,z:5},speed:0},{id:"CT-ord",team:"CT",position:{x:12,z:5},speed:0}]});
+  const thrower=sim.agents.get("T-ord"),enemy=sim.agents.get("CT-ord");
+  const thrown=sim.resolveIntent(thrower,{action:"throw-grenade",ordnanceType:"he",target:{x:12,z:5}},.25);
+  sim.start();sim.advance(2.5,{stepSeconds:.25});
+  const snap=sim.snapshot();
+  return{thrown:thrown.success,inventory:thrower.ordnance.he,enemyHealth:enemy.health,detonated:snap.events.some(e=>e.type==="ordnance-detonated"),heard:enemy?sim.runtime.getAgent(enemy.id).memory.snapshot(sim.time).some(e=>e.kind==="sound-contact"&&String(e.sourceId).startsWith("ordnance:")):false,effects:snap.ordnance.effects.length};
+ });
+ if(!ordnanceAcceptance.thrown||ordnanceAcceptance.inventory!==0||ordnanceAcceptance.enemyHealth>=100||!ordnanceAcceptance.detonated||!ordnanceAcceptance.heard)throw new Error("Tactical ordnance browser acceptance failed: "+JSON.stringify(ordnanceAcceptance));
  const before=await page.evaluate(()=>window.__SOLO_TACTICAL_SANDBOX__.snapshot());
  await page.locator("#start").click();
  await page.waitForFunction(()=>window.__SOLO_TACTICAL_SANDBOX__?.snapshot().time>=.65,null,{timeout:15000});
@@ -82,7 +93,7 @@ try{
  if(mobile.width<320||mobile.height<320||mobile.bodyWidth>mobile.viewport+2)throw new Error("Mobile sandbox layout overflow: "+JSON.stringify(mobile));
  if(errors.length)throw new Error("Sandbox browser errors: "+errors.join(" | "));
  await page.screenshot({path:out+"/intelligence-sandbox-mobile.png",fullPage:true});
- const report={ok:true,url,initial,roundAcceptance,navigation,coverDecision,combat,objectives,moved,spawned,gateOpen,gateClosed,blocked,unblocked,crossfire,warehouse,mobile,browserErrors:errors};
+ const report={ok:true,url,initial,roundAcceptance,ordnanceAcceptance,navigation,coverDecision,combat,objectives,moved,spawned,gateOpen,gateClosed,blocked,unblocked,crossfire,warehouse,mobile,browserErrors:errors};
  await writeFile(out+"/intelligence-sandbox-report.json",JSON.stringify(report,null,2)+"\n");
  console.log("SOLO tactical intelligence sandbox browser acceptance passed: "+JSON.stringify(report));
 }catch(error){
