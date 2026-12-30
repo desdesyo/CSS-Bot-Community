@@ -100,7 +100,7 @@ export class AgentBrain{
   if(this.pendingIntents.size>=this.config.pending.maxIntents){this.lastDecision=Object.freeze({status:"intent-capacity-reached",agentId:this.id,at:now});return this.lastDecision;}
   const best=feasible[0];let teamResponse="independent",proposalScore=null,requested=null;
   if(teamProposal&&teamProposal.senderId!=null){
-   if(teamProposal.team!==this.team)teamResponse="decline";
+   if(teamProposal[VERIFIED_TEAM_PROPOSAL]!==true||teamProposal.team!==this.team)teamResponse="decline";
    else{const sender=String(teamProposal.senderId),s=this.social.get(sender),competence=this.social.competence(sender,teamProposal.task||"general");proposalScore=s.trust*.35+s.authority*.25+competence*.2+s.willingness*.2;
     requested=feasible.find(x=>(teamProposal.action&&x.candidate.action===teamProposal.action)||(teamProposal.goalId&&x.candidate.goalId===teamProposal.goalId));
     if(requested&&proposalScore>=this.config.decision.teamProposalThreshold)teamResponse="follow";else if(proposalScore>=this.config.decision.teamProposalThreshold)teamResponse="adapt";else teamResponse="decline";
