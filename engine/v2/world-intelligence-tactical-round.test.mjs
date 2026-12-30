@@ -82,3 +82,32 @@ test("defuse is restricted to living CT agents inside device radius",()=>{
   assert.equal(bomb.startDefuse({id:"CT-1",team:"CT",alive:false,position:{x:50,z:8}},sites[0].position).success,false);
   assert.equal(bomb.startDefuse({id:"CT-2",team:"CT",alive:true,position:{x:90,z:60}},sites[0].position).success,false);
 });
+
+
+test("custom attacking and defending teams control defuse authorization and round winner",()=>{
+  const bomb=new BombRoundController({attackingTeam:"red",defendingTeam:"blue",bombTimer:5,plantDuration:.1,defuseDuration:.5});
+  bomb.begin({siteId:"A",carrierId:"R-1",now:0});
+  const carrier={id:"R-1",team:"red",alive:true,position:{x:50,z:8}};
+  assert.equal(bomb.startPlant(carrier,sites[0],0).success,true);
+  bomb.tick(.1,.1);
+  assert.equal(bomb.startDefuse({id:"B-1",team:"CT",alive:true,position:{x:50,z:8}},sites[0].position,.1).success,false);
+  assert.equal(bomb.startDefuse({id:"B-1",team:"blue",alive:true,position:{x:50,z:8}},sites[0].position,.1).success,true);
+  const result=bomb.tick(.5,.6);
+  assert.equal(result.phase,"defused");
+  assert.equal(result.winner,"blue");
+});
+
+test("bomb countdown continues during defuse and can expire before the defuser finishes",()=>{
+  const bomb=new BombRoundController({attackingTeam:"red",defendingTeam:"blue",bombTimer:.5,plantDuration:.1,defuseDuration:1});
+  bomb.begin({siteId:"B",carrierId:"R-1",now:0});
+  const carrier={id:"R-1",team:"red",alive:true,position:{x:50,z:56}};
+  bomb.startPlant(carrier,sites[1],0);bomb.tick(.1,.1);
+  const defuser={id:"B-1",team:"blue",alive:true,position:{x:50,z:56}};
+  bomb.startDefuse(defuser,sites[1].position,.1);
+  assert.equal(bomb.tick(.4,.5).phase,"defusing");
+  assert.ok(Math.abs(bomb.snapshot().remaining-.1)<1e-9);
+  const result=bomb.tick(.2,.7);
+  assert.equal(result.phase,"exploded");
+  assert.equal(result.winner,"red");
+  assert.equal(result.reason,"bomb-exploded");
+});
