@@ -219,3 +219,62 @@ test("role profiles change risk priorities and cover is a feasible tactical acti
 test("unsupported tactical roles are rejected",()=>{
   assert.throws(()=>fixture({agents:[{id:"x",team:"blue",position:{x:1,z:1},role:"commander"}]}),/unsupported agent role/);
 });
+
+
+test("visible targets can be engaged with deterministic damage, ammunition and suppression",()=>{
+  const sim=fixture({agents:[
+    {id:"blue-1",team:"blue",position:{x:10,z:10},sightRadius:30,speed:4,weapon:"sniper"},
+    {id:"red-1",team:"red",position:{x:15,z:10},sightRadius:30,speed:3}
+  ]});
+  sim.observe();const shooter=sim.agents.get("blue-1"),target=sim.agents.get("red-1"),ammo=shooter.ammo;
+  let result;
+  for(let i=0;i<5&&target.health===target.maxHealth;i++){shooter.fireCooldown=0;result=sim.fireWeapon(shooter,{goalId:target.id});}
+  assert.equal(result.success,true);
+  assert.ok(shooter.ammo<ammo);
+  assert.ok(target.health<target.maxHealth);
+  assert.ok(target.suppression>0);
+  assert.ok(sim.events.some(e=>e.type==="weapon-fired"));
+  assert.ok(sim.events.some(e=>e.type==="weapon-hit"));
+});
+
+test("weapon fire is blocked by occlusion and cannot shoot through walls",()=>{
+  const sim=fixture({obstacles:[{id:"wall",kind:"wall",x:16,z:5,width:2,depth:10}]});
+  const shooter=sim.agents.get("blue-1"),ammo=shooter.ammo;
+  const result=sim.fireWeapon(shooter,{goalId:"red-1"});
+  assert.equal(result.success,false);
+  assert.equal(result.failureReason,"target-not-visible-or-out-of-range");
+  assert.equal(shooter.ammo,ammo);
+});
+
+test("empty magazines trigger timed reload even without known enemies",()=>{
+  const sim=fixture({agents:[
+    {id:"blue-1",team:"blue",position:{x:10,z:10},ammo:0},
+    {id:"red-1",team:"red",position:{x:85,z:60}}
+  ]});
+  sim.start();sim.step(.25);
+  const agent=sim.agents.get("blue-1");
+  assert.ok(agent.reloadRemaining>0);
+  sim.advance(2.5,{stepSeconds:.25});
+  assert.equal(agent.reloadRemaining,0);
+  assert.equal(agent.ammo,30);
+  assert.ok(sim.events.some(e=>e.type==="weapon-reloaded"&&e.data.agentId==="blue-1"));
+});
+
+test("suppression reduces movement speed and decays over simulation time",()=>{
+  const free=fixture(),suppressed=fixture();
+  const a=free.agents.get("blue-1"),b=suppressed.agents.get("blue-1");
+  b.suppression=1;
+  free.moveAgent(a,{action:"move",target:{x:80,z:10}},.25);
+  suppressed.moveAgent(b,{action:"move",target:{x:80,z:10}},.25);
+  assert.ok(Math.hypot(b.position.x-10,b.position.z-10)<Math.hypot(a.position.x-10,a.position.z-10));
+  suppressed.start();suppressed.step(.25);
+  assert.ok(b.suppression<1);
+});
+
+test("weapon definitions and combat state are validated and reset",()=>{
+  assert.throws(()=>fixture({agents:[{id:"bad",team:"blue",position:{x:1,z:1},weapon:"railgun"}]}),/unsupported weapon/);
+  const sim=fixture();const agent=sim.agents.get("blue-1");
+  agent.health=10;agent.ammo=1;agent.suppression=.8;agent.reloadRemaining=1;
+  sim.reset();
+  assert.equal(agent.health,100);assert.equal(agent.ammo,30);assert.equal(agent.suppression,0);assert.equal(agent.reloadRemaining,0);
+});
