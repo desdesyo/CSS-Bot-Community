@@ -40,8 +40,8 @@ try{
   const site=sim.objectives.find(o=>o.id===sim.snapshot().round.siteId);
   const carrier=sim.snapshot().round.carrierId;
   sim.start();sim.advance(2.5,{stepSeconds:.25});
-  const planted=sim.snapshot().round,alert=sim.runtime.getAgentSnapshot("CT-defuser")?.evidence;
-  sim.agents.get(carrier).alive=false;sim.advance(3.5,{stepSeconds:.25});
+  const planted=sim.snapshot().round,alert=sim.runtime.getAgent("CT-defuser")?.memory.snapshot(sim.time);
+  sim.advance(3.5,{stepSeconds:.25});
   return{site:site.id,planted:planted.phase,remaining:planted.remaining,alert:alert?.some(e=>e.claim==="bomb-planted-at-site")||false,final:sim.snapshot().round.phase,winner:sim.snapshot().round.winner};
  });
  if(roundAcceptance.planted!=="planted"||!roundAcceptance.alert||roundAcceptance.final!=="defused"||roundAcceptance.winner!=="CT")throw new Error("Autonomous plant/alert/defuse round failed: "+JSON.stringify(roundAcceptance));
