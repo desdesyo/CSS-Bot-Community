@@ -38,3 +38,24 @@ test("ordnance validates range, type and inventory",()=>{
  thrower.ordnance.he=0;
  assert.equal(ord.throw(thrower,"he",{x:2,z:2},0,[thrower]).reason,"ordnance-depleted");
 });
+
+
+test("grenade travels along a timed arc before landing and fuse resolution",()=>{
+ const ord=new TacticalOrdnance(),thrower=agent("T1","T",1,5);
+ const result=ord.throw(thrower,"he",{x:10,z:5},0,[thrower]);
+ assert.equal(result.success,true);
+ let snap=ord.snapshot(),grenade=snap.active[0];
+ assert.equal(grenade.landed,false);assert.ok(grenade.flightDuration>0);
+ ord.tick(.25,.25,[thrower]);grenade=ord.snapshot().active[0];
+ assert.ok(grenade.position.x>1&&grenade.position.x<10);
+ assert.ok(grenade.height>0);
+ ord.tick(2.15,2.4,[thrower]);
+ assert.equal(ord.snapshot().active.length,0);
+});
+
+test("grenade trajectory is rejected when a solid wall blocks the throw",()=>{
+ const ord=new TacticalOrdnance(),thrower=agent("T1","T",1,5);
+ const result=ord.throw(thrower,"smoke",{x:10,z:5},0,[thrower],[{id:"wall",active:true,blocksSight:true,x:5,z:0,width:1,depth:10}]);
+ assert.equal(result.success,false);
+ assert.equal(result.reason,"throw-trajectory-blocked");
+});
