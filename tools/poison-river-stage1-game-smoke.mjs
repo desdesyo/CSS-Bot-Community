@@ -50,6 +50,7 @@ try{
  if(startAudit?.gameplay?.playerTeam!=='CT'||startAudit?.bots?.length!==1||startAudit?.bots?.[0]?.faction!=='T')throw new Error('Stage 1 live round roster changed unexpectedly: '+JSON.stringify(startAudit));
  // Verify walking while the player is still grounded. Do this before jump, reload,
  // and synchronous bot traversal hooks, which can starve the low-FPS headless render loop.
+ await page.evaluate(()=>{const canvas=document.getElementById('renderCanvas');if(canvas){canvas.tabIndex=0;canvas.focus();}});
  const moveStart=await page.evaluate(()=>window.__SOLO_RUNTIME_AUDIT__?.()?.camera||null);
  if(!moveStart||!Number.isFinite(moveStart.x)||!Number.isFinite(moveStart.z))throw new Error('Stage 1 player position is unavailable before movement');
  await page.keyboard.down('w');
