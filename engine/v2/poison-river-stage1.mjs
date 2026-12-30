@@ -37,6 +37,7 @@ export function buildTerrain(B,scene,{step=.75,margin=12}={}){
     if(L.mountainHeight(x,z)>1.2||(inGorge&&y<-1.2&&y>L.bedHeight(x)+.2)){
       c=slopeColour(x,y,z);
     }
+    if(x>=L.SOURCE_STREAM.endX-1&&L.sourceStreamDistance(x,z)<2.8)c=L.sourceStreamDistance(x,z)<.85?[.16,.22,.13]:[.25,.25,.19];
     const lin=v=>Math.pow(v*grain,1.8); // PBR ждёт линейный цвет
     colors.push(lin(c[0]),lin(c[1]),lin(c[2]),1);
   }
@@ -59,4 +60,54 @@ export function buildRiver(B,scene){
   const water=new B.PBRMaterial('PR toxic water',scene);
   water.roughness=.3;water.metallic=0;water.emissiveColor=new B.Color3(.07,.055,0);
   return mesh(B,scene,'PR toxic river',positions,indices,colors,water);
+}
+
+/** Исток на поверхности горы: узкое русло по склону и водопад в существующую реку. */
+export function buildSourceStream(B,scene){
+  const material=new B.PBRMaterial('PR mountain source stream water',scene);
+  material.albedoColor=new B.Color3(.58,.68,.24);material.emissiveColor=new B.Color3(.075,.095,.018);
+  material.roughness=.24;material.metallic=0;material.alpha=.94;
+  material.transparencyMode=B.PBRMaterial.PBRMATERIAL_ALPHABLEND;material.backFaceCulling=false;material.useVertexColors=true;
+  const positions=[],indices=[],colors=[],segments=112,across=6;
+  for(let i=0;i<=segments;i++){
+    const t=i/segments,p=L.sourceStreamPointAt(t),a=L.sourceStreamPointAt(Math.max(0,t-.004)),b=L.sourceStreamPointAt(Math.min(1,t+.004));
+    const dx=b.x-a.x,dz=b.z-a.z,len=Math.hypot(dx,dz)||1,nx=-dz/len,nz=dx/len;
+    const half=L.SOURCE_STREAM.width*.5*(.9+.1*Math.sin(Math.PI*t));
+    for(let k=0;k<=across;k++){
+      const side=-1+2*k/across,x=p.x+nx*side*half,z=p.z+nz*side*half;
+      const ripple=.018*Math.sin(t*82+k*1.7)+.012*Math.sin(t*31-k*2.1);
+      positions.push(x,L.sourceStreamWaterHeightAt(x,z)+ripple,z);
+      const foam=Math.max(0,1-Math.abs(side))*.12,flow=.9+.1*Math.sin(t*45+k);
+      colors.push(...linearColour([.53+foam,.65+foam,.19+foam*.45],flow));
+    }
+  }
+  for(let i=0;i<segments;i++)for(let k=0;k<across;k++){
+    const a=i*(across+1)+k;indices.push(a,a+1,a+across+1,a+1,a+across+2,a+across+1);
+  }
+  const stream=mesh(B,scene,'PR mountain source stream',positions,indices,colors,material);
+  const end=L.sourceStreamPointAt(1),joinX=L.SOURCE_STREAM.riverJoinX,joinZ=L.riverCentreZ(joinX);
+  const topY=L.sourceStreamWaterHeightAt(end.x,end.z),bottomY=L.waterHeight(joinX)+.055;
+  const fallPositions=[],fallIndices=[],fallColors=[],rows=28,cols=6,half=L.SOURCE_STREAM.waterfallWidth*.5;
+  for(let j=0;j<=rows;j++){
+    const v=j/rows,x=end.x+(joinX-end.x)*v,zCenter=end.z+(joinZ-end.z)*v;
+    for(let k=0;k<=cols;k++){
+      const side=-1+2*k/cols,z=zCenter+side*half;
+      const turbulence=.055*Math.sin(v*34+k*1.3)+.025*Math.sin(v*71-k*2);
+      fallPositions.push(x,bottomY+(topY-bottomY)*(1-v)+turbulence,z);
+      const foam=Math.max(0,1-Math.abs(side))*.2,fade=.78+.22*Math.sin(v*Math.PI);
+      fallColors.push(...linearColour([.58+foam,.72+foam,.28+foam*.4],fade));
+    }
+  }
+  for(let j=0;j<rows;j++)for(let k=0;k<cols;k++){
+    const a=j*(cols+1)+k;fallIndices.push(a,a+cols+1,a+1,a+1,a+cols+1,a+cols+2);
+  }
+  const waterfall=mesh(B,scene,'PR mountain source waterfall',fallPositions,fallIndices,fallColors,material);
+  const samples=Array.from({length:33},(_,i)=>L.sourceStreamPointAt(i/32));
+  const length=samples.slice(1).reduce((sum,p,i)=>sum+Math.hypot(p.x-samples[i].x,p.z-samples[i].z),0);
+  return {
+    source:{x:samples[0].x,y:L.sourceStreamWaterHeightAt(samples[0].x,samples[0].z),z:samples[0].z},
+    outlet:{x:end.x,y:topY,z:end.z},riverJoin:{x:joinX,y:bottomY,z:joinZ},
+    length:+length.toFixed(2),drop:+(topY-bottomY).toFixed(2),
+    meshes:[stream.name,waterfall.name]
+  };
 }
