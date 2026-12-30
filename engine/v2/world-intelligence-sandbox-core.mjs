@@ -234,8 +234,8 @@ export class TacticalSandbox {
     }
     if(type==="remove-agent") {
       const agent=this.agents.get(idOf(payload.agentId));if(!agent)throw new RangeError("unknown agent");
-      if(this.roundController?.phase==="planting"&&agent.id===this.roundController.carrierId)this.roundController.cancelPlant("carrier-removed");
-      if(this.roundController?.phase==="defusing"&&agent.id===this.roundController.defuserId)this.roundController.cancelDefuse("defuser-removed");
+      if(this.roundController?.phase==="planting"&&agent.id===this.roundController.carrierId&&this.roundController.cancelPlant("carrier-removed"))this.emit("plant-cancelled",{agentId:agent.id,reason:"carrier-removed"});
+      if(this.roundController?.phase==="defusing"&&agent.id===this.roundController.defuserId&&this.roundController.cancelDefuse("defuser-removed"))this.emit("defuse-cancelled",{agentId:agent.id,reason:"defuser-removed"});
       agent.alive=false;if(this.coordinator)this.refreshTeamAssignments(true);this.emit("agent-disabled",{agentId:agent.id});return true;
     }
     throw new RangeError("unknown sandbox trigger: "+type);
@@ -611,7 +611,7 @@ export class TacticalSandbox {
     const rangeFactor=clamp(1-distance(agent.position,target.position)/weapon.range*.35,.5,1);
     const accuracy=clamp(weapon.accuracy*rangeFactor*(1-agent.suppression*.45),.05,.98);
     const hit=this.random.next()<accuracy,damage=hit?weapon.damage:0;
-    if(hit){if(this.roundController?.phase==="planting"&&target.id===this.roundController.carrierId)this.roundController.cancelPlant("carrier-hit");if(this.roundController?.phase==="defusing"&&target.id===this.roundController.defuserId)this.roundController.cancelDefuse("defuser-hit");target.health=Math.max(0,target.health-damage);target.suppression=clamp(target.suppression+weapon.suppression,0,1);this.emit("weapon-hit",{shooterId:agent.id,targetId:target.id,damage,health:target.health,suppression:target.suppression});if(target.health<=0){target.alive=false;target.route=[];if(this.coordinator)this.refreshTeamAssignments(true);this.emit("agent-eliminated",{agentId:target.id,by:agent.id,weapon:agent.weapon});}}
+    if(hit){if(this.roundController?.phase==="planting"&&target.id===this.roundController.carrierId&&this.roundController.cancelPlant("carrier-hit"))this.emit("plant-cancelled",{agentId:target.id,reason:"carrier-hit"});if(this.roundController?.phase==="defusing"&&target.id===this.roundController.defuserId&&this.roundController.cancelDefuse("defuser-hit"))this.emit("defuse-cancelled",{agentId:target.id,reason:"defuser-hit"});target.health=Math.max(0,target.health-damage);target.suppression=clamp(target.suppression+weapon.suppression,0,1);this.emit("weapon-hit",{shooterId:agent.id,targetId:target.id,damage,health:target.health,suppression:target.suppression});if(target.health<=0){target.alive=false;target.route=[];if(this.coordinator)this.refreshTeamAssignments(true);this.emit("agent-eliminated",{agentId:target.id,by:agent.id,weapon:agent.weapon});}}
     this.emit("weapon-fired",{agentId:agent.id,targetId:target.id,weapon:agent.weapon,hit,ammo:agent.ammo,accuracy});
     return {success:true,actualResult:{fired:true,hit,targetId:target.id,damage,targetHealth:target.health,ammo:agent.ammo,accuracy,suppression:target.suppression}};
   }
@@ -691,8 +691,8 @@ export class TacticalSandbox {
       this.emit("ordnance-detonated",{effectId:effect.id,ordnanceType:effect.type,position:effect.position,hits:effect.hits??[]});
       this.trigger("noise",{position:effect.position,radius:30,sourceId:"ordnance:"+effect.id});
       for(const hit of effect.hits??[]) {
-        if(hit.damage>0&&this.roundController?.phase==="planting"&&hit.agentId===this.roundController.carrierId)this.roundController.cancelPlant("ordnance-hit");
-        if(hit.damage>0&&this.roundController?.phase==="defusing"&&hit.agentId===this.roundController.defuserId)this.roundController.cancelDefuse("ordnance-hit");
+        if(hit.damage>0&&this.roundController?.phase==="planting"&&hit.agentId===this.roundController.carrierId&&this.roundController.cancelPlant("ordnance-hit"))this.emit("plant-cancelled",{agentId:hit.agentId,reason:"ordnance-hit"});
+        if(hit.damage>0&&this.roundController?.phase==="defusing"&&hit.agentId===this.roundController.defuserId&&this.roundController.cancelDefuse("ordnance-hit"))this.emit("defuse-cancelled",{agentId:hit.agentId,reason:"ordnance-hit"});
         if(hit.eliminated){if(this.coordinator)this.refreshTeamAssignments(true);this.emit("agent-eliminated",{agentId:hit.agentId,by:effect.ownerId,weapon:effect.type});}
       }
     }
