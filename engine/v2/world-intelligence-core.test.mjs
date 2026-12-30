@@ -358,3 +358,56 @@ test("paced exploration can challenge a still-active strategic commitment",()=>{
  assert.equal(second.learningExploration,true);
  assert.equal(second.action,"hold");
 });
+
+
+test("AgentBrain independently models known threat exposure and prefers a safer equally valuable goal",()=>{
+ const a=new AgentBrain({id:"world-model",team:"blue"});
+ a.ingestEvidence({evidenceId:"enemy-east",kind:"visual-contact",observerId:"world-model",sourceId:"world-model",observedAt:1,receivedAt:1,confidence:1,subjectId:"red-1",claim:"enemy-visible",position:{x:80,z:50}},1);
+ const result=a.decide({now:2,cognitiveContext:{self:{position:{x:50,z:50},health:100,maxHealth:100},bounds:{width:100,height:100}},candidates:[
+  {id:"exposed",action:"team-move",goalId:"exposed-lane",target:{x:80,z:50},scores:{objective:.7,route:.5}},
+  {id:"safe",action:"team-move",goalId:"safe-lane",target:{x:20,z:50},scores:{objective:.7,route:.5}}
+ ]});
+ assert.equal(result.goalId,"safe-lane");
+ assert.equal(result.worldModel.knownThreats,1);
+ assert.ok(result.reasonCodes.includes("world-model-threat-exposure"));
+ assert.ok(result.goalHypotheses.length>=2);
+});
+
+test("AgentBrain changes tactical judgement when isolated and critically vulnerable",()=>{
+ const candidates=[
+  {id:"engage",action:"engage",goalId:"enemy",target:{x:60,z:50},scores:{objective:.5,threat:.5}},
+  {id:"retreat",action:"retreat",goalId:"safety",target:{x:20,z:50},scores:{objective:.5,threat:.5}}
+ ];
+ const healthy=new AgentBrain({id:"healthy",team:"blue"}).decide({now:2,candidates,cognitiveContext:{self:{position:{x:50,z:50},health:100,maxHealth:100,ammo:20},bounds:{width:100,height:100}}});
+ const injuredBrain=new AgentBrain({id:"injured",team:"blue"});
+ injuredBrain.ingestEvidence({evidenceId:"close-enemy",kind:"visual-contact",observerId:"injured",sourceId:"injured",observedAt:1,receivedAt:1,confidence:1,subjectId:"red",claim:"enemy-visible",position:{x:60,z:50}},1);
+ const injured=injuredBrain.decide({now:2,candidates,cognitiveContext:{self:{position:{x:50,z:50},health:12,maxHealth:100,ammo:2,suppression:.7},bounds:{width:100,height:100}}});
+ assert.equal(healthy.action,"engage");
+ assert.equal(injured.action,"retreat");
+ assert.ok(injured.reasonCodes.includes("deliberated-isolation-risk"));
+ assert.ok(injured.reasonCodes.includes("deliberated-low-ammunition"));
+});
+
+test("AgentBrain weighs team support as evidence before committing to a risky action",()=>{
+ const a=new AgentBrain({id:"supported",team:"blue"});
+ const candidates=[
+  {id:"engage",action:"engage",goalId:"contact",target:{x:55,z:50},scores:{objective:.5,threat:.5}},
+  {id:"hold",action:"hold",goalId:"hold",target:{x:50,z:50},scores:{objective:.5,threat:.5}}
+ ];
+ const unsupported=a.decide({now:1,candidates,cognitiveContext:{self:{position:{x:50,z:50},health:100,maxHealth:100,ammo:20},bounds:{width:100,height:100}}});
+ const supported=new AgentBrain({id:"supported-2",team:"blue"}).decide({now:1,candidates,cognitiveContext:{self:{position:{x:50,z:50},health:100,maxHealth:100,ammo:20},allies:[{id:"ally",position:{x:54,z:50}}],bounds:{width:100,height:100}}});
+ assert.equal(unsupported.action,"engage");
+ assert.equal(supported.action,"engage");
+ assert.ok(supported.nearbySupport>unsupported.nearbySupport);
+ assert.ok(supported.reasonCodes.includes("deliberated-team-support"));
+});
+
+test("predicted consequences participate in independent candidate deliberation",()=>{
+ const a=new AgentBrain({id:"forecaster",team:"blue"});
+ const result=a.decide({now:1,candidates:[
+  {id:"quick",action:"move",goalId:"quick",scores:{objective:.6},expectedOutcome:{progress:.1,risk:.9,confidence:.9}},
+  {id:"sound",action:"move",goalId:"sound",scores:{objective:.6},expectedOutcome:{progress:.8,risk:.1,confidence:.9}}
+ ]});
+ assert.equal(result.goalId,"sound");
+ assert.ok(result.reasonCodes.includes("predicted-outcome-evaluated"));
+});
