@@ -13,8 +13,8 @@ page.on("response",response=>{if(response.status()>=400&&!response.url().endsWit
 try{
  await page.goto(url,{waitUntil:"domcontentloaded",timeout:60000});
  await page.waitForFunction(()=>Boolean(window.__SOLO_TACTICAL_SANDBOX__)&&document.querySelectorAll("#agentList .agent").length===6,{},{timeout:60000});
- const initial=await page.evaluate(()=>{const s=window.__SOLO_TACTICAL_SANDBOX__.snapshot(),r=document.querySelector("#map").getBoundingClientRect();return{title:document.title,agents:s.agents.length,alive:s.agents.filter(a=>a.alive).length,obstacles:s.world.obstacles.length,roles:[...new Set(s.agents.map(a=>a.role))],loadouts:s.agents.map(a=>({role:a.role,weapon:a.weapon})),canvas:{width:r.width,height:r.height},paused:!s.running,scenarioLoaded:document.querySelector("#events")?.textContent.includes("scenario-loaded")};});
- if(initial.agents!==6||initial.alive!==6||initial.obstacles<5||!["entry","support","anchor"].every(role=>initial.roles.includes(role))||!initial.loadouts.some(a=>a.role==="entry"&&a.weapon==="smg")||!initial.loadouts.some(a=>a.role==="anchor"&&a.weapon==="sniper")||initial.canvas.width<500||initial.canvas.height<300||!initial.paused||!initial.scenarioLoaded)throw new Error("Sandbox initial state is incomplete: "+JSON.stringify(initial));
+ const initial=await page.evaluate(()=>{const s=window.__SOLO_TACTICAL_SANDBOX__.snapshot(),r=document.querySelector("#map").getBoundingClientRect();return{title:document.title,agents:s.agents.length,alive:s.agents.filter(a=>a.alive).length,obstacles:s.world.obstacles.length,roles:[...new Set(s.agents.map(a=>a.role))],loadouts:s.agents.map(a=>({role:a.role,weapon:a.weapon})),canvas:{width:r.width,height:r.height},paused:!s.running,round:s.round,scenarioLoaded:document.querySelector("#events")?.textContent.includes("scenario-loaded")};});
+ if(initial.agents!==6||initial.alive!==6||initial.obstacles<5||!["entry","support","anchor"].every(role=>initial.roles.includes(role))||!initial.loadouts.some(a=>a.role==="entry"&&a.weapon==="smg")||!initial.loadouts.some(a=>a.role==="anchor"&&a.weapon==="sniper")||initial.canvas.width<500||initial.canvas.height<300||!initial.paused||!initial.round||!["A","B"].includes(initial.round.siteId)||initial.round.assignments.filter(a=>a.task==="bomb-carrier").length!==1||!initial.scenarioLoaded)throw new Error("Sandbox initial state is incomplete: "+JSON.stringify(initial));
  const clickWorld=async(x,z)=>{const p=await page.locator("#map").evaluate((el,point)=>{const r=el.getBoundingClientRect();return{x:r.left+point.x/100*r.width,y:r.top+point.z/64*r.height};},{x,z});await page.mouse.click(p.x,p.y);};
  await page.locator("#editorTool").selectOption("ally");await clickWorld(20,50);
  await page.locator("#editorTool").selectOption("move");await clickWorld(24,50);
@@ -30,6 +30,17 @@ try{
  const editor={exportedAgents:exported.agents.length,exportedObstacles:exported.obstacles.length,exportedObjectives:exported.objectives.length,imported};
  const navigation=await page.evaluate(()=>{const sim=window.__SOLO_TACTICAL_SANDBOX__,route=sim.findPath({x:20,z:16},{x:50,z:16});return{waypoints:route.length,detours:route.some(p=>p.z<8||p.z>25)};});
  if(navigation.waypoints<2||!navigation.detours)throw new Error("Obstacle-aware navigation did not produce a detour: "+JSON.stringify(navigation));
+ const roundAcceptance=await page.evaluate(()=>{
+  const base=window.__SOLO_TACTICAL_SANDBOX__,sim=new base.constructor({seed:321,width:100,height:64,roundMode:"demolition",roundOptions:{bombTimer:30,plantDuration:2,defuseDuration:3},autoEvents:false,
+   agents:[{id:"T-carrier",team:"T",position:{x:10,z:10}},{id:"T-cover",team:"T",position:{x:12,z:12}},{id:"CT-defuser",team:"CT",position:{x:90,z:55}}],
+   objectives:[{id:"A",position:{x:50,z:8}},{id:"B",position:{x:50,z:56}}]});
+  const site=sim.objectives.find(o=>o.id===sim.snapshot().round.siteId),carrier=sim.agents.get(sim.snapshot().round.carrierId);
+  carrier.position={...site.position};sim.start();sim.advance(2.5,{stepSeconds:.25});
+  const planted=sim.snapshot().round,alert=sim.agents.get("CT-defuser").perception?.knownEvidence;
+  carrier.alive=false;const ct=sim.agents.get("CT-defuser");ct.position={...site.position};sim.advance(3.5,{stepSeconds:.25});
+  return{site:site.id,planted:planted.phase,remaining:planted.remaining,alert:alert?.some(e=>e.claim==="bomb-planted-at-site")||false,final:sim.snapshot().round.phase,winner:sim.snapshot().round.winner};
+ });
+ if(roundAcceptance.planted!=="planted"||!roundAcceptance.alert||roundAcceptance.final!=="defused"||roundAcceptance.winner!=="CT")throw new Error("Autonomous plant/alert/defuse round failed: "+JSON.stringify(roundAcceptance));
  const before=await page.evaluate(()=>window.__SOLO_TACTICAL_SANDBOX__.snapshot());
  await page.locator("#start").click();
  await page.waitForFunction(()=>window.__SOLO_TACTICAL_SANDBOX__?.snapshot().time>=.65,null,{timeout:15000});
@@ -67,7 +78,7 @@ try{
  if(mobile.width<320||mobile.height<320||mobile.bodyWidth>mobile.viewport+2)throw new Error("Mobile sandbox layout overflow: "+JSON.stringify(mobile));
  if(errors.length)throw new Error("Sandbox browser errors: "+errors.join(" | "));
  await page.screenshot({path:out+"/intelligence-sandbox-mobile.png",fullPage:true});
- const report={ok:true,url,initial,navigation,coverDecision,combat,objectives,moved,spawned,gateOpen,gateClosed,blocked,unblocked,crossfire,warehouse,mobile,browserErrors:errors};
+ const report={ok:true,url,initial,roundAcceptance,navigation,coverDecision,combat,objectives,moved,spawned,gateOpen,gateClosed,blocked,unblocked,crossfire,warehouse,mobile,browserErrors:errors};
  await writeFile(out+"/intelligence-sandbox-report.json",JSON.stringify(report,null,2)+"\n");
  console.log("SOLO tactical intelligence sandbox browser acceptance passed: "+JSON.stringify(report));
 }catch(error){
