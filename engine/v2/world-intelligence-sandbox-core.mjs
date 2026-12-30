@@ -15,6 +15,7 @@ const idOf = value => {
 const distance = (a,b) => Math.hypot(a.x-b.x,a.z-b.z);
 const clamp = (v,min,max) => Math.max(min,Math.min(max,v));
 const point = p => ({x:Number(p.x),z:Number(p.z)});
+const nextPoint = (p,dx,dz,step) => ({x:p.x+dx*step,z:p.z+dz*step});
 
 function validatePoint(p,label="point") {
   if (!p || !finite(p.x) || !finite(p.z)) throw new TypeError(label+" requires finite x/z");
@@ -29,8 +30,16 @@ function segmentIntersectsRect(a,b,r) {
   }
   return lo<=hi;
 }
-function blockedByGeometry(a,b,obstacles) {
-  return obstacles.some(o => o.active !== false && segmentIntersectsRect(a,b,o));
+function obstacleBlocks(o,mode) {
+  if(o.active===false)return false;
+  if((o.kind==="door"||o.kind==="gate")&&o.open)return false;
+  return mode==="sight"?o.blocksSight:o.blocksMovement;
+}
+function blockedByGeometry(a,b,obstacles,mode="movement") {
+  return obstacles.some(o => obstacleBlocks(o,mode) && segmentIntersectsRect(a,b,o));
+}
+function containsPoint(p,o) {
+  return p.x>=o.x&&p.x<=o.x+o.width&&p.z>=o.z&&p.z<=o.z+o.depth;
 }
 function normalizeAgent(input) {
   const id=idOf(input.id),team=idOf(input.team),position=validatePoint(input.position,"agent position");
@@ -61,7 +70,25 @@ export class TacticalSandbox {
     const id=idOf(input.id),x=Number(input.x),z=Number(input.z),width=Number(input.width),depth=Number(input.depth);
     if(this.obstacles.some(o=>o.id===id))throw new Error("duplicate obstacle: "+id);
     if(![x,z,width,depth].every(finite)||width<=0||depth<=0||x<0||z<0||x+width>this.width||z+depth>this.height)throw new RangeError("obstacle is outside world bounds or invalid");
-    const o={id,x,z,width,depth,kind:input.kind??"building",active:input.active!==false};this.obstacles.push(o);return clone(o);
+    const kind=input.kind??"building";
+    const defaults={
+      building:{blocksMovement:true,blocksSight:true,movementCost:1,cover:0},
+      wall:{blocksMovement:true,blocksSight:true,movementCost:1,cover:0},
+      cover:{blocksMovement:true,blocksSight:true,movementCost:1,cover:.65},
+      barrier:{blocksMovement:true,blocksSight:true,movementCost:1,cover:.35},
+      door:{blocksMovement:true,blocksSight:true,movementCost:1,cover:0},
+      gate:{blocksMovement:true,blocksSight:true,movementCost:1,cover:0},
+      water:{blocksMovement:false,blocksSight:false,movementCost:1.8,cover:0},
+      elevation:{blocksMovement:false,blocksSight:false,movementCost:1,cover:0}
+    };
+    if(!defaults[kind])throw new RangeError("unsupported obstacle kind: "+kind);
+    const base=defaults[kind],movementCost=input.movementCost??base.movementCost,cover=input.cover??base.cover;
+    if(!finite(movementCost)||movementCost<1||!finite(cover)||cover<0||cover>1)throw new RangeError("obstacle movementCost or cover is invalid");
+    const o={id,x,z,width,depth,kind,active:input.active!==false,open:input.open===true,
+      blocksMovement:input.blocksMovement??base.blocksMovement,blocksSight:input.blocksSight??base.blocksSight,
+      movementCost,cover,elevation:input.elevation??(kind==="elevation"?2:0)};
+    if(!finite(o.elevation)||o.elevation<0)throw new RangeError("obstacle elevation must be non-negative");
+    this.obstacles.push(o);return clone(o);
   }
   addObjective(input) {
     const objective={id:idOf(input.id),position:validatePoint(input.position,"objective position"),kind:input.kind??"objective"};
@@ -101,6 +128,11 @@ export class TacticalSandbox {
       const obstacle=this.obstacles.find(o=>o.id===idOf(payload.obstacleId));if(!obstacle)throw new RangeError("unknown obstacle");
       obstacle.active=false;this.emit("obstacle-cleared",{obstacleId:obstacle.id});return true;
     }
+    if(type==="open-obstacle"||type==="close-obstacle") {
+      const obstacle=this.obstacles.find(o=>o.id===idOf(payload.obstacleId));if(!obstacle)throw new RangeError("unknown obstacle");
+      if(obstacle.kind!=="door"&&obstacle.kind!=="gate")throw new RangeError("only doors and gates can be opened or closed");
+      obstacle.open=type==="open-obstacle";this.emit(obstacle.open?"obstacle-opened":"obstacle-closed",{obstacleId:obstacle.id});return true;
+    }
     if(type==="remove-agent") {
       const agent=this.agents.get(idOf(payload.agentId));if(!agent)throw new RangeError("unknown agent");
       agent.alive=false;this.emit("agent-disabled",{agentId:agent.id});return true;
@@ -108,7 +140,10 @@ export class TacticalSandbox {
     throw new RangeError("unknown sandbox trigger: "+type);
   }
   visible(observer,target) {
-    return observer.alive&&target.alive&&observer.team!==target.team&&distance(observer.position,target.position)<=observer.sightRadius&&!blockedByGeometry(observer.position,target.position,this.obstacles);
+    const observerHeight=this.obstacles.filter(o=>o.active&&o.kind==="elevation"&&containsPoint(observer.position,o)).reduce((h,o)=>Math.max(h,o.elevation),0);
+    const targetHeight=this.obstacles.filter(o=>o.active&&o.kind==="elevation"&&containsPoint(target.position,o)).reduce((h,o)=>Math.max(h,o.elevation),0);
+    const effectiveRange=observer.sightRadius+observerHeight*3-targetHeight;
+    return observer.alive&&target.alive&&observer.team!==target.team&&distance(observer.position,target.position)<=effectiveRange&&!blockedByGeometry(observer.position,target.position,this.obstacles,"sight");
   }
   observe() {
     const visibleByAgent=new Map();
@@ -150,9 +185,10 @@ export class TacticalSandbox {
     if(!intent||!["move","investigate","patrol"].includes(intent.action)||!intent.target)return {success:true,actualResult:{stationary:true}};
     const target=point(intent.target),dx=target.x-agent.position.x,dz=target.z-agent.position.z,len=Math.hypot(dx,dz);
     if(len<.05)return {success:true,actualResult:{reached:true}};
-    const step=Math.min(len,agent.speed*dt),next={x:agent.position.x+dx/len*step,z:agent.position.z+dz/len*step};
-    if(next.x<0||next.z<0||next.x>this.width||next.z>this.height||blockedByGeometry(agent.position,next,this.obstacles))return {success:false,failureReason:"blocked",actualResult:{position:agent.position}};
-    agent.position=next;return {success:true,actualResult:{position:next,reached:step>=len}};
+    const waterCost=this.obstacles.filter(o=>o.active&&o.kind==="water"&&containsPoint(nextPoint(agent.position,dx/len,dz/len,Math.min(len,agent.speed*dt)),o)).reduce((cost,o)=>Math.max(cost,o.movementCost),1);
+    const step=Math.min(len,agent.speed*dt/waterCost),next={x:agent.position.x+dx/len*step,z:agent.position.z+dz/len*step};
+    if(next.x<0||next.z<0||next.x>this.width||next.z>this.height||blockedByGeometry(agent.position,next,this.obstacles,"movement"))return {success:false,failureReason:"blocked",actualResult:{position:agent.position}};
+    agent.position=next;return {success:true,actualResult:{position:next,reached:step>=len,movementCost:waterCost}};
   }
   step(dt=0.25) {
     if(!finite(dt)||dt<=0||dt>2)throw new RangeError("step dt must be in (0, 2]");
