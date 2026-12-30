@@ -495,3 +495,14 @@ test("risk-aware navigation detours around a visible threat using agent knowledg
   assert.ok(path.some(p=>Math.abs(p.z-15)>=2.5));
   assert.equal(sim.findPath(agent.position,{x:55,z:15}).length,1);
 });
+
+
+test("smoke volume blocks a sight ray passing through it even when endpoints are outside",()=>{
+  const sim=new TacticalSandbox({seed:77,width:50,height:30,autoEvents:false,
+    agents:[{id:"T-1",team:"T",position:{x:2,z:5}},{id:"CT-1",team:"CT",position:{x:28,z:5}}]});
+  const t=sim.agents.get("T-1"),ct=sim.agents.get("CT-1");
+  assert.equal(sim.visible(t,ct),true);
+  assert.equal(sim.ordnance.throw(t,"smoke",{x:15,z:5},0,[t,ct]).success,true);
+  sim.ordnance.tick(1.6,1.6,[t,ct]);
+  assert.equal(sim.visible(t,ct),false);
+});
