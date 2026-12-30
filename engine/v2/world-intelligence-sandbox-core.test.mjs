@@ -844,6 +844,6 @@ test("completed rounds deliver delayed team-outcome feedback to each agent polic
  sim.step(.25);
  const updates=sim.events.filter(event=>event.type==="agent-learning-updated"&&event.data.source==="verified-round-outcome");
  assert.equal(updates.length,2);
- assert.ok(updates.every(event=>event.data.reward===(event.data.agentId==="CT-last"?.45:-.45)));
+ assert.ok(updates.every(event=>event.data.reward===(event.data.agentId==="CT-last"?0.45:-0.45)));
  for(const id of sim.agents.keys())assert.equal(sim.runtime.getAgent(id).learning.samples,before.get(id)+1);
 });
