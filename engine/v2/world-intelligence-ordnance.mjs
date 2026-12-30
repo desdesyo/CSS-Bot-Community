@@ -5,6 +5,7 @@
  */
 const finite=Number.isFinite;
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
+const segmentBlocked=(a,b,obstacles)=>{const steps=Math.max(2,Math.ceil(distance(a,b)));for(let i=1;i<steps;i++){const t=i/steps,p={x:a.x+(b.x-a.x)*t,z:a.z+(b.z-a.z)*t};if(obstacles.some(o=>o.active&&o.blocksSight!==false&&p.x>=o.x&&p.x<=o.x+o.width&&p.z>=o.z&&p.z<=o.z+o.depth))return true;}return false;};
 const clamp=(v,min=0,max=1)=>Math.max(min,Math.min(max,v));
 const PROFILES=Object.freeze({
   he:Object.freeze({range:24,fuse:2.4,radius:7,damage:75,suppression:.8}),
@@ -21,9 +22,11 @@ export class TacticalOrdnance {
     if(distance(agent.position,target)>profile.range)return{success:false,reason:"target-out-of-range"};
     if(agent.ordnance?.[type]===undefined||agent.ordnance[type]<=0)return{success:false,reason:"ordnance-depleted"};
     if(type==="he"&&!this.friendlyFire&&agents.some(a=>a.alive&&a.team===agent.team&&distance(a.position,target)<=profile.radius))return{success:false,reason:"friendly-risk"};
-    if(obstacles.some(o=>o.active&&o.blocksSight&&o.x<=target.x&&target.x<=o.x+o.width&&o.z<=target.z&&target.z<=o.z+o.depth))return{success:false,reason:"landing-zone-occluded"};
+    if(obstacles.some(o=>o.active&&o.blocksSight!==false&&target.x>=o.x&&target.x<=o.x+o.width&&target.z>=o.z&&target.z<=o.z+o.depth))return{success:false,reason:"landing-zone-occluded"};
+    if(segmentBlocked(agent.position,target,obstacles))return{success:false,reason:"throw-trajectory-blocked"};
     agent.ordnance[type]--;
-    const grenade={id:"ordnance-"+(++this.sequence),type,ownerId:agent.id,team:agent.team,origin:{...agent.position},target:{x:target.x,z:target.z},createdAt:now,detonateAt:now+profile.fuse};
+    const flightDuration=clamp(distance(agent.position,target)/16,.25,1.2);
+    const grenade={id:"ordnance-"+(++this.sequence),type,ownerId:agent.id,team:agent.team,origin:{...agent.position},target:{x:target.x,z:target.z},position:{...agent.position},createdAt:now,flightDuration,landAt:now+flightDuration,detonateAt:now+profile.fuse,flightProgress:0,height:0,landed:false};
     this.active.push(grenade);this.history.push({time:now,type:"ordnance-thrown",grenadeId:grenade.id,ordnance:type,ownerId:agent.id,target:grenade.target});
     return{success:true,grenade:{...grenade,target:{...grenade.target}},remaining:agent.ordnance[type]};
   }
@@ -31,6 +34,7 @@ export class TacticalOrdnance {
     if(!finite(dt)||dt<0||!finite(now))throw new RangeError("ordnance time must be finite and non-negative");
     const detonated=[];
     this.active=this.active.filter(g=>{
+      if(!g.landed){g.flightProgress=clamp((now-g.createdAt)/g.flightDuration);g.position={x:g.origin.x+(g.target.x-g.origin.x)*g.flightProgress,z:g.origin.z+(g.target.z-g.origin.z)*g.flightProgress};g.height=4*3.2*g.flightProgress*(1-g.flightProgress);if(now>=g.landAt){g.position={...g.target};g.height=0;g.landed=true;}}
       if(g.detonateAt>now)return true;
       const p=PROFILES[g.type],effect={id:"effect-"+g.id,type:g.type,ownerId:g.ownerId,team:g.team,position:{...g.target},startedAt:now,expiresAt:now+p.duration||now+8,radius:p.radius};
       if(g.type==="he")for(const a of agents)if(a.alive&&distance(a.position,g.target)<=p.radius&&(this.friendlyFire||a.team!==g.team)){
@@ -45,6 +49,6 @@ export class TacticalOrdnance {
     this.effects=this.effects.filter(e=>e.expiresAt>now);
     return detonated;
   }
-  snapshot(){return Object.freeze({active:Object.freeze(this.active.map(g=>Object.freeze({...g,origin:Object.freeze({...g.origin}),target:Object.freeze({...g.target})}))),effects:Object.freeze(this.effects.map(e=>Object.freeze({...e,position:Object.freeze({...e.position}),hits:Object.freeze([...(e.hits??[])])}))),history:Object.freeze(this.history.slice(-100))});}
+  snapshot(){return Object.freeze({active:Object.freeze(this.active.map(g=>Object.freeze({...g,origin:Object.freeze({...g.origin}),target:Object.freeze({...g.target}),position:Object.freeze({...g.position})}))),effects:Object.freeze(this.effects.map(e=>Object.freeze({...e,position:Object.freeze({...e.position}),hits:Object.freeze([...(e.hits??[])])}))),history:Object.freeze(this.history.slice(-100))});}
 }
 export const TACTICAL_ORDNANCE_PROFILES=PROFILES;
