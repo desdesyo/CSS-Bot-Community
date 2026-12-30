@@ -70,7 +70,7 @@ test("incendiary grenade creates a persistent hazard with repeated enemy damage"
  assert.equal(effect.type,"incendiary");assert.equal(effect.damageTicks,1);
  assert.equal(enemy.health,92);assert.equal(ally.health,100);
  ord.tick(.5,2.3,[thrower,enemy,ally]);
- assert.equal(enemy.health,84);assert.equal(effect.damageTicks,2);
+ assert.equal(enemy.health,84);assert.equal(ord.snapshot().effects[0].damageTicks,2);
  ord.tick(7,9.3,[thrower,enemy,ally]);
  assert.equal(ord.snapshot().effects.length,0);
 });
