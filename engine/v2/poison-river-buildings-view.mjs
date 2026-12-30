@@ -5,10 +5,10 @@ import { planBuildings } from './poison-river-buildings.mjs';
 const MATERIALS={
   labOuter:{c:'#c9ccc0',p:'panels',tile:3}, labInner:{c:'#e3e6df',p:'wainscot',tile:4.6,glow:.14},
   labFloor:{c:'#9fa8a6',p:'tiles',tile:2.4,glow:.06,spec:.25},
-  serverOuter:{c:'#59636b',p:'ribs',tile:2.4}, serverInner:{c:'#8d969f',p:'panels',tile:3,glow:.1},
-  raisedFloor:{c:'#4b525a',p:'raised',tile:2.4,glow:.05,spec:.2},
+  serverOuter:{c:'#8b98a6',p:'ribs',tile:2.4,glow:.1}, serverInner:{c:'#a9b3bd',p:'panels',tile:3,glow:.2},
+  raisedFloor:{c:'#77818c',p:'raised',tile:2.4,glow:.18,spec:.2},
   plinth:{c:'#6c6d68',p:'concrete',tile:3}, roof:{c:'#565a58',p:'concrete',tile:4}, frame:{c:'#33393c'},
-  accent:{c:'#2f8f63',glow:.12}, hazard:{c:'#d9a514',p:'hazard',tile:.5,glow:.08},
+  accent:{c:'#2f8f63',glow:.12}, accentB:{c:'#2a7fc4',glow:.3}, ceiling:{c:'#b4babd',p:'panels',tile:3,glow:.26}, hazard:{c:'#d9a514',p:'hazard',tile:.5,glow:.08},
   steel:{c:'#9aa3a8',p:'brushed',tile:1,spec:.5,glow:.05}, dark:{c:'#25282c',spec:.15}, cabinet:{c:'#b9bfc0',glow:.08},
   wood:{c:'#8a6a45',p:'wood',tile:1.2,glow:.06}, fabric:{c:'#2b3550'}, cardboard:{c:'#a07c4f',glow:.05},
   rack:{c:'#1d2126',p:'ribs',tile:.4,spec:.3}, cooler:{c:'#c3cbcf',glow:.06},

@@ -30,7 +30,7 @@ function kit(id){
 
 /** Стена вдоль оси с проёмами: наружная и внутренняя обшивка плюс общий коллайдер. */
 function wall(k,side,doors,windows,outMat,inMat){
-  const {F}=k,alongX=side==='north'||side==='south',half=(alongX?F.w:F.d)/2,sign=side==='north'||side==='east'?1:-1,off=sign*(alongX?F.d:F.w)/2;
+  const {F}=k,accent=outMat==='serverOuter'?'accentB':'accent',alongX=side==='north'||side==='south',half=(alongX?F.w:F.d)/2,sign=side==='north'||side==='east'?1:-1,off=sign*(alongX?F.d:F.w)/2;
   const holes=[...doors.map(o=>({a:o.at-o.w/2,b:o.at+o.w/2,y0:0,y1:DOOR_TOP,door:true})),...windows.map(at=>({a:at-.95,b:at+.95,y0:1.15,y1:2.85}))].sort((p,q)=>p.a-q.a);
   const put=(a,b,y0,y1,solid=true)=>{
     if(b-a<.01||y1-y0<.01)return;
@@ -62,7 +62,7 @@ function wall(k,side,doors,windows,outMat,inMat){
     if(d.a-from>.05){trim('plinth',(from+d.a)/2,.28,d.a-from,.56,.2,.12);}
     from=d.b;
   }
-  trim('accent',0,3.72,half*2+.5,.34,.2,.08);
+  trim(accent,0,3.72,half*2+.5,.34,.2,.08);
   for(let at=-half;at<=half+.01;at+=(half*2)/4){
     if(holes.some(h=>at>h.a-.45&&at<h.b+.45))continue;
     trim('plinth',at,WALL_HEIGHT/2,.55,WALL_HEIGHT,.26,.22);
@@ -75,6 +75,7 @@ function shell(k,outMat,inMat,floorMat){
   k.box(floorMat,0,-.06,0,F.w,.2,F.d);
   // кровля с фонарём 6×6 в центре, парапет и балки
   const y=WALL_HEIGHT+.14,s=3;
+  for(const [x,z,w,d] of [[0,(hd+s)/2,F.w-.4,hd-s-.2],[0,-(hd+s)/2,F.w-.4,hd-s-.2],[(hw+s)/2,0,hw-s-.2,2*s],[-(hw+s)/2,0,hw-s-.2,2*s]])k.box('ceiling',x,WALL_HEIGHT-.03,z,w,.06,d);
   k.box('roof',0,y,(hd+s)/2,F.w+.4,.28,hd-s+.4,true);k.box('roof',0,y,-(hd+s)/2,F.w+.4,.28,hd-s+.4,true);
   k.box('roof',(hw+s)/2,y,0,hw-s+.4,.28,2*s,true);k.box('roof',-(hw+s)/2,y,0,hw-s+.4,.28,2*s,true);
   for(const [x,z,w,d] of [[0,hd+.12,F.w+.6,.24],[0,-hd-.12,F.w+.6,.24],[hw+.12,0,.24,F.d+.6],[-hw-.12,0,.24,F.d+.6]])k.box('plinth',x,WALL_HEIGHT+.55,z,w,.6,d);
@@ -97,6 +98,14 @@ function partition(k,axis,fixed,from,to,doors,mat,height=3.1){
   let cursor=from;
   for(const [at,w] of doors.slice().sort((p,q)=>p[0]-q[0])){put(cursor,at-w/2);cursor=at+w/2;}
   put(cursor,to);
+}
+
+/** Высокий портал главного входа: два пилона и перемычка над козырьком. */
+function portal(k,side,at,accent,body){
+  const {F}=k,north=side==='north',off=(north?F.d:F.w)/2+.55;
+  const put=(mat,a,y,len,h,depth,solid)=>north?k.box(mat,a,y,off,len,h,depth,solid):k.box(mat,off,y,a,depth,h,len,solid);
+  for(const s of [-3.1,3.1]){put(body,at+s,3,.7,6,1.1,true);put(accent,at+s,6.08,.84,.18,1.24);put('lampWarm',at+s,4.3,.16,1.4,1.14);}
+  put(body,at,5.55,5.5,.7,.9);put(accent,at,5.98,5.6,.14,1);
 }
 
 // ── оборудование ─────────────────────────────────────────────────────────────
@@ -185,11 +194,21 @@ function laboratory(){
   bench(k,-3.6,-3.6,3,true);bench(k,1.8,4.6,3,true);bench(k,-4.4,1.2,2.4,false);
   k.cyl('accent',0,.045,0,2.4,.01,'y',false,2.4,32);k.cyl('labFloor',0,.047,0,2.15,.012,'y',false,2.15,32);k.box('accent',0,.058,0,.5,.008,1.7);k.box('accent',0,.06,0,1.3,.008,.35);
   for(const x of [-7.2,0,7.2])for(const z of [-8,-1,7]){if(x===0&&z===-1)continue;k.lamp(x,4.34,z,.5,2.2);}
-  k.sign('ЛАБОРАТОРИЯ  A',1,3.62,F.d/2+.36,'north',5.4,.82);k.sign('A',-F.w/2-.36,3.62,-4.1,'west',1.4,1.0,'#b01f16');
+  k.sign('ЛАБОРАТОРИЯ  A',1,5.55,F.d/2+1.03,'north',5.2,.62);k.sign('A',-F.w/2-.36,3.62,-4.1,'west',1.4,1.0,'#b01f16');
   k.sign('ЧИСТАЯ ЗОНА',-7.2,2.75,3.29,'south',2.6,.42,'#e8ecea','#135d4a');k.sign('ОПАСНО · ХИМИЯ',4.49,2.75,-.8,'west',2.8,.42,'#e6b800','#141414');
   // крыша: вентиляция и трубы
   for(const [x,z] of [[-7,-7],[-7,6],[7,-6.5]]){k.box('steel',x,5.35,z,2.4,1.1,2);k.cyl('dark',x-.5,5.95,z,.55,.14);k.cyl('dark',x+.6,5.95,z,.4,.14);}
   k.box('steel',-7,5.1,-.5,.7,.6,11);k.cyl('steel',8.4,6.4,7.4,.42,3.4);k.cyl('dark',8.4,8.2,7.4,.5,.22);k.cyl('steel',9.6,5.9,7.4,.28,2.4);
+  // входной портал, технологическая надстройка реакторного зала и силосы реагентов
+  portal(k,'north',1,'accent','labOuter');
+  k.box('labOuter',7.4,6.25,-1.5,5.6,2.7,10,true);k.box('roof',7.4,7.72,-1.5,6,.24,10.4);k.box('accent',7.4,7.25,-1.5,5.66,.3,10.06);
+  for(const z of [-5,-2.7,-.4,1.9])for(const x of [4.57,10.23])k.box('glass',x,6.2,z,.04,1.1,1.6),k.box('frame',x,6.2,z+.84,.08,1.2,.1);
+  for(const z of [-4,1]){k.cyl('steel',7.4,8.7,z,.55,1.8);k.cyl('hazard',7.4,9.2,z,.57,.2);k.cyl('dark',7.4,9.7,z,.66,.2);}
+  for(const [z,m] of [[-2.4,'liquidGreen'],[.6,'liquidAmber']]){
+    const x=13.4;k.cyl('dark',x,.3,z,1.15,.6);k.cyl('steel',x,4,z,1.1,6.8,'y',false,1.1,24);k.cyl('steel',x,7.75,z,1.1,.7,'y',false,.25,24);
+    for(const h of [1.4,3.6,5.8])k.cyl('frame',x,h,z,1.14,.14,'y',false,1.14,24);
+    k.box(m,x+1.1,3.6,z,.08,4,.22);k.cyl('steel',x-1.7,5.6,z,.14,1.6,'x');k.collide(x,3.7,z,2.1,7.4,2.1);
+  }
   // химический двор: фургон для бочек, кубы реагентов и бочки
   van(k,-1.5,-14,true,'vanWhite','barrels');
   for(const [x,z,mat] of [[13,-9,'liquidGreen'],[13,-7.2,'liquidBlue'],[13,-5.4,'liquidRed'],[13.4,11.4,'liquidAmber']]){
@@ -209,7 +228,7 @@ function serverComplex(){
   for(const z of [3.6,7.2,-.4]){k.box('steel',-4.4,3.05,z,10,.05,.5);for(const s of [-.26,.26])k.box('steel',-4.4,3.14,z+s,10,.14,.03);for(const [i,m] of ['cableBlue','dark','cableYellow'].entries())k.cyl(m,-4.4,3.1,z-.14+i*.14,.035,10,'x',false,.035,6);for(const x of [-8,-3,0])k.box('frame',x,3.8,z,.05,1.45,.05);}
   // центр управления (северо-восток) за стеклянной перегородкой
   partition(k,'z',2.2,1.2,10.8,[[7.6,2.6]],'serverInner');partition(k,'x',1.2,2.2,10.8,[[6,2.8]],'serverInner');
-  for(const x of [4.6,8.6]){desk(k,x,9,1);desk(k,x,4.4,1);}
+  for(const x of [4.6,8.6]){desk(k,x,8.1,1);desk(k,x,3.9,1);}
   k.box('dark',7,2.1,10.82,5.4,1.9,.08);for(let i=0;i<3;i++)k.box(['screenBlue','screenGreen','screenBlue'][i],5.3+i*1.7,2.1,10.76,1.55,1.65,.02);
   k.box('cabinet',10.5,1,4,.55,2,2.6,true);
   // холод, питание и склад (юг)
@@ -222,7 +241,7 @@ function serverComplex(){
   // цветные дорожки кабелей и подсветка проходов
   for(const z of [1.9,5.4,9])k.box('ledBlue',-4.4,.052,z,9.6,.008,.07);
   for(const x of [-7,0,7])for(const z of [-7,-1.5,5.4])k.lamp(x,4.34,z,1.8,.36);
-  k.sign('СЕРВЕРНАЯ  B',F.w/2+.36,3.62,-3.3,'east',5,.8,'#20242b');k.sign('B',-3.4,3.62,-F.d/2-.36,'south',1.4,1.0,'#b01f16');
+  k.sign('СЕРВЕРНАЯ  B',F.w/2+1.03,5.55,-3.3,'east',5,.62,'#20242b');k.sign('B',-3.4,3.62,-F.d/2-.36,'south',1.4,1.0,'#b01f16');
   k.sign('NOC · ПОСТ УПРАВЛЕНИЯ',6,2.75,1.09,'south',3.6,.42,'#20242b','#7fd4ff');k.sign('◄ МАШИННЫЙ ЗАЛ',2.09,2.75,7.6,'west',3,.42,'#20242b');
   // крыша: мачта, тарелки, чиллеры
   for(const s of [-.45,.45])for(const t of [-.45,.45])k.cyl('steel',-7+s,7.6,6+t,.05,5.6,'y',false,.05,6);
@@ -230,6 +249,11 @@ function serverComplex(){
   k.cyl('dark',-7,11.2,6,.04,1.8);k.box('ledRed',-7,12.15,6,.16,.16,.16);
   for(const [x,z,r] of [[6,7,1.3],[8.2,4.4,.8]]){k.cyl('steel',x,5.3,z,.1,1);k.cyl('dish',x,6,z,.25,.5,'y',false,r,24);k.cyl('dark',x,6.55,z,.03,.6);}
   for(const x of [-6.5,-2.5]){k.box('cooler',x,5.3,-6.5,3,1.0,2.4);for(const s of [-.7,.7])k.cyl('dark',x+s,5.85,-6.5,.55,.1);}
+  // входной портал и надстройка машинного зала с жалюзи
+  portal(k,'east',-3.3,'accentB','serverOuter');
+  k.box('serverOuter',-6,6.0,5.2,8,2.2,9,true);k.box('roof',-6,7.22,5.2,8.4,.24,9.4);k.box('accentB',-6,6.85,5.2,8.06,.22,9.06);
+  for(let i=0;i<5;i++){const y=5.2+i*.27;k.box('dark',-6,y,.66,6.6,.12,.08);k.box('dark',-6,y,9.74,6.6,.12,.08);k.box('dark',-10.04,y,5.2,.08,.12,7.6);k.box('dark',-1.96,y,5.2,.08,.12,7.6);}
+  for(const [x,z] of [[10.95,10.95],[10.95,-10.95],[-10.95,10.95],[-10.95,-10.95]]){k.box('serverOuter',x,2.9,z,.9,5.8,.9,true);k.box('ledBlue',x+Math.sign(x)*.47,3,z,.03,4.4,.14);k.box('ledBlue',x,3,z+Math.sign(z)*.47,.14,4.4,.03);k.box('accentB',x,5.9,z,1,.2,1);}
   // снаружи: хакерский фургон, генератор, кабельная трасса
   van(k,-13.6,-2.5,false,'vanBlack','hacker');
   k.box('generator',7,.95,-13.3,3,1.6,1.7,true);for(let i=0;i<8;i++)k.box('dark',5.9+i*.3,1,-14.17,.12,.9,.03);k.cyl('dark',8,2.2,-13.3,.12,.9);k.box('hazard',7,1.82,-13.3,3.05,.08,1.75);
