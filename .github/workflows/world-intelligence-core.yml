@@ -4,14 +4,20 @@ on:
     paths:
       - "engine/v2/world-intelligence-core.mjs"
       - "engine/v2/world-intelligence-core.test.mjs"
+      - "engine/v2/world-intelligence-sandbox-core.mjs"
+      - "engine/v2/world-intelligence-sandbox-core.test.mjs"
       - "docs/WORLD_INTELLIGENCE_CORE.md"
+      - "docs/WORLD_INTELLIGENCE_SANDBOX.md"
       - ".github/workflows/world-intelligence-core.yml"
   push:
-    branches: [main, feat/solo-world-intelligence-core]
+    branches: [main, feat/solo-world-intelligence-core, feat/solo-intelligence-sandbox-core]
     paths:
       - "engine/v2/world-intelligence-core.mjs"
       - "engine/v2/world-intelligence-core.test.mjs"
+      - "engine/v2/world-intelligence-sandbox-core.mjs"
+      - "engine/v2/world-intelligence-sandbox-core.test.mjs"
       - "docs/WORLD_INTELLIGENCE_CORE.md"
+      - "docs/WORLD_INTELLIGENCE_SANDBOX.md"
       - ".github/workflows/world-intelligence-core.yml"
   workflow_dispatch:
 permissions:
@@ -25,6 +31,10 @@ jobs:
         with:
           node-version: 22
       - name: Syntax check
-        run: node --check engine/v2/world-intelligence-core.mjs
-      - name: Run World Intelligence core tests
-        run: node --test engine/v2/world-intelligence-core.test.mjs
+        run: |
+          node --check engine/v2/world-intelligence-core.mjs
+          node --check engine/v2/world-intelligence-sandbox-core.mjs
+      - name: Run World Intelligence and sandbox tests
+        run: |
+          node --test engine/v2/world-intelligence-core.test.mjs
+          node --test engine/v2/world-intelligence-sandbox-core.test.mjs
