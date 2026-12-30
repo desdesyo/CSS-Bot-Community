@@ -21,7 +21,9 @@ This module establishes reusable decision and knowledge contracts for SOLO:WG. I
 - Typed action intents separated from adapter-confirmed outcomes.
 - Bounded pending-intent lifecycle with expiry and configurable capacity.
 - Validated decision weights and proposal thresholds.
-- Deep immutable snapshots of communication payloads, action targets and adapter outcome data.
+- Deep immutable snapshots of communication payloads, action targets and adapter outcome data; non-finite numeric payloads are rejected.
+- Atomic dynamic-state updates and outcome resolution that retains pending intents when outcome validation fails.
+- Locale-independent candidate tie-breaking, validated recipient IDs and evidence expiry, and team-consistent agent registration.
 - Runtime verification that team proposals originate from registered same-team agents; direct AgentBrain calls cannot self-assert proposal provenance.
 - Bounded message transport with latency, loss, expiry and original-report provenance.
 - Explicit traversal recovery selection: changed retry, alternate traversal, detour or blocked/replan.
@@ -46,14 +48,17 @@ The weights and memory bounds are versioned defaults for deterministic tests, no
 
 Run: node --test engine/v2/world-intelligence-core.test.mjs
 
-Tests cover provenance, knowledge isolation, direct memory re-validation, memory bounds, message loss/latency, immutable payload and intent-target snapshots (including prototype-sensitive keys), directional social state, verified same-team proposal handling and rejection of unverified proposals, safety vetoes, configuration validation, pending-intent expiry/capacity and late-outcome rejection, deterministic tie-breaking, typed intent/outcome separation, traversal recovery and persistent brain lifecycle.
+Tests cover provenance, knowledge isolation, direct memory re-validation, memory bounds, message loss/latency and recipient validation, finite immutable payloads and intent-target snapshots (including prototype-sensitive keys), directional social state, verified same-team proposal handling and rejection of unverified proposals, safety vetoes, configuration validation, pending-intent expiry/capacity and late-outcome rejection, atomic state updates, deterministic tie-breaking, typed intent/outcome separation, traversal recovery status integrity and persistent brain lifecycle.
 
 ## Hardening in this revision
 
 - Re-validate incoming evidence even when callers supply the schema marker.
 - Reject invalid decision weights and thresholds at construction.
 - Expire pending intents, reject late outcomes and cap their number per agent.
-- Snapshot and freeze message payloads, intent targets and reported actual results.
+- Snapshot and freeze message payloads, intent targets and reported actual results; reject non-finite payload numbers.
+- Keep pending intents intact when outcome snapshot validation fails.
+- Make state updates atomic and recovery statuses authoritative over caller-provided option fields.
+- Use locale-independent tie-breaking; validate recipient IDs, evidence expiry and duplicate agent team consistency.
 - Re-validate records at the public AgentMemory.ingest boundary; a schema marker alone is not trusted.
 - Use an unforgeable in-module verification marker for proposals accepted through GameBrainRuntime; direct AgentBrain calls cannot claim sender registration or team membership.
 - Verify proposal sender registration and team membership at the runtime boundary; unverified direct brain proposals are declined.
