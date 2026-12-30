@@ -77,8 +77,9 @@ export class TeamTacticalCoordinator {
     }
     return this.snapshot();
   }
-  assignPostPlant(agents,site,now=0) {
-    const defenders=agents.filter(a=>a.alive&&a.team===this.defendingTeam).sort((a,b)=>dist(a.position,site.position)-dist(b.position,site.position)||id(a.id).localeCompare(id(b.id)));
+  assignPostPlant(agents,site,now=0,informedAgentIds=null) {
+    const informed=informedAgentIds===null?null:new Set(informedAgentIds.map(id));
+    const defenders=agents.filter(a=>a.alive&&a.team===this.defendingTeam&&(!informed||informed.has(id(a.id)))).sort((a,b)=>dist(a.position,site.position)-dist(b.position,site.position)||id(a.id).localeCompare(id(b.id)));
     const defuser=defenders[0];
     const offsets=[[-8,-5],[8,5],[10,-8],[-10,8]];
     defenders.forEach((agent,index)=>{
