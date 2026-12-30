@@ -143,6 +143,52 @@ export class TacticalSandbox {
     }
     throw new RangeError("unknown sandbox trigger: "+type);
   }
+  findPath(start,target,{cellSize=2.5,clearance=.45}={}) {
+    validatePoint(start,"path start");validatePoint(target,"path target");
+    if(!finite(cellSize)||cellSize<.5||cellSize>10||!finite(clearance)||clearance<0)throw new RangeError("pathfinding cellSize or clearance is invalid");
+    const inside=p=>p.x>=0&&p.z>=0&&p.x<=this.width&&p.z<=this.height;
+    if(!inside(start)||!inside(target))return [];
+    if(!blockedByGeometry(start,target,this.obstacles,"movement"))return [{x:target.x,z:target.z}];
+    const cols=Math.ceil(this.width/cellSize),rows=Math.ceil(this.height/cellSize);
+    const index=(x,z)=>z*cols+x,coords=i=>({x:i%cols,z:Math.floor(i/cols)});
+    const center=(x,z)=>({x:Math.min(this.width,(x+.5)*cellSize),z:Math.min(this.height,(z+.5)*cellSize)});
+    const blocked=(x,z)=>{
+      if(x<0||z<0||x>=cols||z>=rows)return true;
+      const p=center(x,z);
+      return this.obstacles.some(o=>obstacleBlocks(o,"movement")&&p.x>=o.x-clearance&&p.x<=o.x+o.width+clearance&&p.z>=o.z-clearance&&p.z<=o.z+o.depth+clearance);
+    };
+    const cell=p=>({x:Math.min(cols-1,Math.floor(p.x/cellSize)),z:Math.min(rows-1,Math.floor(p.z/cellSize))});
+    const from=cell(start),to=cell(target);
+    if(blocked(from.x,from.z)||blocked(to.x,to.z))return [];
+    const startId=index(from.x,from.z),goalId=index(to.x,to.z);
+    if(startId===goalId)return [{x:target.x,z:target.z}];
+    const open=new Set([startId]),came=new Map(),g=new Map([[startId,0]]),fScore=new Map([[startId,Math.hypot(to.x-from.x,to.z-from.z)]]);
+    const dirs=[[-1,0,1],[1,0,1],[0,-1,1],[0,1,1],[-1,-1,Math.SQRT2],[1,-1,Math.SQRT2],[-1,1,Math.SQRT2],[1,1,Math.SQRT2]];
+    let found=false,iterations=0;
+    while(open.size&&iterations++<cols*rows){
+      let current=null,best=Infinity;
+      for(const id of open){const score=fScore.get(id)??Infinity;if(score<best){best=score;current=id;}}
+      if(current===goalId){found=true;break;}
+      open.delete(current);const c=coords(current);
+      for(const [dx,dz,cost] of dirs){
+        const nx=c.x+dx,nz=c.z+dz;if(blocked(nx,nz))continue;
+        if(dx&&dz&&(blocked(c.x+dx,c.z)||blocked(c.x,c.z+dz)))continue;
+        const next=index(nx,nz),tentative=(g.get(current)??Infinity)+cost;
+        if(tentative>=(g.get(next)??Infinity))continue;
+        came.set(next,current);g.set(next,tentative);
+        fScore.set(next,tentative+Math.hypot(to.x-nx,to.z-nz));
+        open.add(next);
+      }
+    }
+    if(!found)return [];
+    const ids=[];let cursor=goalId;
+    while(cursor!==startId){ids.push(cursor);cursor=came.get(cursor);if(cursor==null)return [];}
+    ids.reverse();
+    const points=ids.map(id=>{const c=coords(id);return center(c.x,c.z);});
+    const last=points.at(-1)??start;
+    if(distance(last,target)>.05&&!blockedByGeometry(last,target,this.obstacles,"movement"))points.push({x:target.x,z:target.z});
+    return points;
+  }
   visible(observer,target) {
     const observerHeight=this.obstacles.filter(o=>o.active&&o.kind==="elevation"&&containsPoint(observer.position,o)).reduce((h,o)=>Math.max(h,o.elevation),0);
     const targetHeight=this.obstacles.filter(o=>o.active&&o.kind==="elevation"&&containsPoint(target.position,o)).reduce((h,o)=>Math.max(h,o.elevation),0);
@@ -200,12 +246,15 @@ export class TacticalSandbox {
   }
   moveAgent(agent,intent,dt) {
     if(!intent||!["move","investigate","patrol"].includes(intent.action)||!intent.target)return {success:true,actualResult:{stationary:true}};
-    const target=point(intent.target),dx=target.x-agent.position.x,dz=target.z-agent.position.z,len=Math.hypot(dx,dz);
-    if(len<.05)return {success:true,actualResult:{reached:true}};
-    const waterCost=this.obstacles.filter(o=>o.active&&o.kind==="water"&&containsPoint(nextPoint(agent.position,dx/len,dz/len,Math.min(len,agent.speed*dt)),o)).reduce((cost,o)=>Math.max(cost,o.movementCost),1);
+    const target=point(intent.target),path=this.findPath(agent.position,target);
+    if(!path.length)return {success:false,failureReason:"no-route",actualResult:{position:agent.position,target}};
+    const waypoint=path[0],dx=waypoint.x-agent.position.x,dz=waypoint.z-agent.position.z,len=Math.hypot(dx,dz);
+    if(len<.05)return {success:true,actualResult:{reached:distance(agent.position,target)<.1,waypoint}};
+    const probe=nextPoint(agent.position,dx/len,dz/len,Math.min(len,agent.speed*dt));
+    const waterCost=this.obstacles.filter(o=>o.active&&o.kind==="water"&&containsPoint(probe,o)).reduce((cost,o)=>Math.max(cost,o.movementCost),1);
     const step=Math.min(len,agent.speed*dt/waterCost),next={x:agent.position.x+dx/len*step,z:agent.position.z+dz/len*step};
-    if(next.x<0||next.z<0||next.x>this.width||next.z>this.height||blockedByGeometry(agent.position,next,this.obstacles,"movement"))return {success:false,failureReason:"blocked",actualResult:{position:agent.position}};
-    agent.position=next;return {success:true,actualResult:{position:next,reached:step>=len,movementCost:waterCost}};
+    if(next.x<0||next.z<0||next.x>this.width||next.z>this.height||blockedByGeometry(agent.position,next,this.obstacles,"movement"))return {success:false,failureReason:"blocked",actualResult:{position:agent.position,waypoint}};
+    agent.position=next;return {success:true,actualResult:{position:next,reached:distance(next,target)<.1,waypoint,movementCost:waterCost,pathLength:path.length}};
   }
   step(dt=0.25) {
     if(!finite(dt)||dt<=0||dt>2)throw new RangeError("step dt must be in (0, 2]");
