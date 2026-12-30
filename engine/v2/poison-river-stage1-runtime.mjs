@@ -1,6 +1,6 @@
 /** Claude Stage 1 prototype adapter for the existing SOLO Babylon.js game scene. */
 import * as L from './poison-river-layout.mjs';
-import { buildTerrain, buildRiver } from './poison-river-stage1.mjs';
+import { buildTerrain, buildRiver, buildSourceStream } from './poison-river-stage1.mjs';
 import { buildCrossings } from './poison-river-crossings.mjs';
 import { buildTactics } from './poison-river-tactics-view.mjs';
 import { applyNaturalGround } from './poison-river-ground.mjs';
@@ -25,7 +25,7 @@ export function findStage1Route(from,to,allow=['bridge','tunnel','cubes']){const
 export function buildPoisonRiverStage1Map(B,scene,mobile=false){
  if(!B?.MeshBuilder||!scene)throw new TypeError('Babylon.js scene is required for Poison River Stage 1');
  const root=new B.TransformNode('poison-river-stage1-world-root',scene),firstMesh=scene.meshes.length;
- const terrain=buildTerrain(B,scene,{step:mobile?1.15:.75,margin:12}),water=buildRiver(B,scene);
+ const terrain=buildTerrain(B,scene,{step:mobile?1.15:.75,margin:12}),water=buildRiver(B,scene),sourceStream=buildSourceStream(B,scene);
  buildCrossings(B,scene);buildTactics(B,scene,{overlay:false});
  buildBuildings(B,scene,{A:L.ELEVATIONS.A,B:L.ELEVATIONS.B});
  applyNaturalGround(B,scene,terrain,mobile);
@@ -36,6 +36,6 @@ export function buildPoisonRiverStage1Map(B,scene,mobile=false){
  const batching=batchStage1Map(B,scene,created,root);drawGroundLast(B,scene);
  root.metadata={mapId:POISON_RIVER_STAGE1_ID,source:'claude/poison-river-build',coordinateSystem:'Babylon XYZ; author plan mapped by poison-river-layout.mjs',meshCount:created.length,batching};
  scene.metadata=scene.metadata||{};scene.metadata.poisonRiverStage1WorldRoot=root;
- scene.metadata.poisonRiverStage1={mapId:POISON_RIVER_STAGE1_ID,meshCount:created.length,terrain:terrain.name,water:water.name,spawnAnchors:{T:getStage1Spawn('T'),CT:getStage1Spawn('CT')},objectives:{A:getStage1Objective('A'),B:getStage1Objective('B')},routes:Object.keys(T.ROUTES)};
+ scene.metadata.poisonRiverStage1={mapId:POISON_RIVER_STAGE1_ID,meshCount:created.length,terrain:terrain.name,water:water.name,sourceStream,spawnAnchors:{T:getStage1Spawn('T'),CT:getStage1Spawn('CT')},objectives:{A:getStage1Objective('A'),B:getStage1Objective('B')},routes:Object.keys(T.ROUTES)};
  return {...scene.metadata.poisonRiverStage1,ready:true};
 }
