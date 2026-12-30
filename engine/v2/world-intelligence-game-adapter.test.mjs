@@ -119,3 +119,15 @@ test("live adapter exposes team-separated shadow contact tasks without crossing 
   assert.equal(enemyPlan.teamAssignment.siteId,"bot-1");
   assert.ok(new Set([c1.teamAssignment,c2.teamAssignment,c3.teamAssignment].map(a=>a.target.x+":"+a.target.z)).size===3);
 });
+
+
+test("live shadow commander succession is refreshed on the next game frame",()=>{
+ const adapter=new WorldIntelligenceGameAdapter({seed:37});
+ const a1=bot(1,"ally",0,0,"entry"),a2=bot(2,"ally",0,8,"support"),a3=bot(3,"ally",0,16,"anchor");
+ const enemy=bot(4,"enemy",8,0),bots=[a1,a2,a3,enemy];
+ adapter.beginFrame(bots,0);
+ adapter.selectVisibleTarget(a1,[{kind:"bot",bot:enemy,position:enemy.root.position}],bots,0);
+ assert.equal(adapter.teamCoordinators.get("ally").getLeader("ally"),"bot-2");
+ a2.alive=false;adapter.beginFrame(bots,1);
+ assert.equal(adapter.teamCoordinators.get("ally").getLeader("ally"),"bot-3");
+});
