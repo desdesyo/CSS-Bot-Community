@@ -1,0 +1,57 @@
+import { chromium } from "playwright";
+import { mkdir, writeFile } from "node:fs/promises";
+
+const url=process.env.SOLO_INTELLIGENCE_SANDBOX_URL||"http://127.0.0.1:4173/engine/v2/world-intelligence-sandbox.html";
+const out="artifacts/poison-river-visualizer";
+await mkdir(out,{recursive:true});
+const browser=await chromium.launch({headless:true,args:["--no-sandbox","--disable-dev-shm-usage","--enable-webgl","--ignore-gpu-blocklist"]});
+const page=await browser.newPage({viewport:{width:1440,height:900},deviceScaleFactor:1});
+const errors=[];
+page.on("pageerror",error=>errors.push(String(error?.stack||error)));
+page.on("console",message=>{if(message.type()==="error")errors.push(message.text());});
+page.on("response",response=>{if(response.status()>=400&&!response.url().endsWith("/favicon.ico"))errors.push("HTTP "+response.status()+" "+response.url());});
+try{
+ await page.goto(url,{waitUntil:"domcontentloaded",timeout:60000});
+ await page.waitForFunction(()=>Boolean(window.__SOLO_TACTICAL_SANDBOX__)&&document.querySelectorAll("#agentList .agent").length===6,{},{timeout:60000});
+ const initial=await page.evaluate(()=>{const s=window.__SOLO_TACTICAL_SANDBOX__.snapshot(),r=document.querySelector("#map").getBoundingClientRect();return{title:document.title,agents:s.agents.length,alive:s.agents.filter(a=>a.alive).length,obstacles:s.world.obstacles.length,canvas:{width:r.width,height:r.height},paused:!s.running,scenarioLoaded:document.querySelector("#events")?.textContent.includes("scenario-loaded")};});
+ if(initial.agents!==6||initial.alive!==6||initial.obstacles<5||initial.canvas.width<500||initial.canvas.height<300||!initial.paused||!initial.scenarioLoaded)throw new Error("Sandbox initial state is incomplete: "+JSON.stringify(initial));
+ const before=await page.evaluate(()=>window.__SOLO_TACTICAL_SANDBOX__.snapshot());
+ await page.locator("#start").click();
+ await page.waitForFunction(()=>window.__SOLO_TACTICAL_SANDBOX__?.snapshot().time>=.65,null,{timeout:15000});
+ await page.locator("#pause").click();
+ const moved=await page.evaluate(()=>{const s=window.__SOLO_TACTICAL_SANDBOX__.snapshot();return{time:s.time,tick:s.tick,positions:s.agents.map(a=>({id:a.id,x:a.position.x,z:a.position.z})),running:s.running};});
+ if(moved.running||moved.tick<3||!moved.positions.some((p,i)=>Math.hypot(p.x-before.agents[i].position.x,p.z-before.agents[i].position.z)>.1))throw new Error("Agents did not move under simulation control: "+JSON.stringify(moved));
+ await page.locator("#noise").click();
+ await page.waitForFunction(()=>document.querySelector("#events")?.textContent.includes("noise-heard"),null,{timeout:5000});
+ await page.locator("#spawn").click();
+ const spawned=await page.evaluate(()=>window.__SOLO_TACTICAL_SANDBOX__.snapshot().agents.length);
+ if(spawned!==7)throw new Error("Enemy spawn trigger did not add an agent: "+spawned);
+ await page.locator("#gateOpen").click();
+ const gateOpen=await page.evaluate(()=>window.__SOLO_TACTICAL_SANDBOX__.obstacles.find(o=>o.kind==="gate")?.open===true);
+ await page.locator("#gateClose").click();
+ const gateClosed=await page.evaluate(()=>window.__SOLO_TACTICAL_SANDBOX__.obstacles.find(o=>o.kind==="gate")?.open===false);
+ if(!gateOpen||!gateClosed)throw new Error("Gate open/close triggers failed.");
+ await page.locator("#block").click();
+ const blocked=await page.evaluate(()=>window.__SOLO_TACTICAL_SANDBOX__.obstacles.find(o=>o.id==="block-a")?.active===true);
+ await page.locator("#unblock").click();
+ const unblocked=await page.evaluate(()=>window.__SOLO_TACTICAL_SANDBOX__.obstacles.find(o=>o.id==="block-a")?.active===false);
+ if(!blocked||!unblocked)throw new Error("Obstacle block/unblock triggers failed.");
+ await page.locator("#scenario").selectOption("crossfire");
+ const crossfire=await page.evaluate(()=>({agents:window.__SOLO_TACTICAL_SANDBOX__.snapshot().agents.length,cover:window.__SOLO_TACTICAL_SANDBOX__.obstacles.some(o=>o.kind==="cover")}));
+ await page.locator("#scenario").selectOption("warehouse");
+ const warehouse=await page.evaluate(()=>({agents:window.__SOLO_TACTICAL_SANDBOX__.snapshot().agents.length,buildings:window.__SOLO_TACTICAL_SANDBOX__.obstacles.filter(o=>o.kind==="building").length}));
+ if(crossfire.agents!==6||!crossfire.cover||warehouse.agents!==6||warehouse.buildings<2)throw new Error("Scenario switching did not rebuild the expected world: "+JSON.stringify({crossfire,warehouse}));
+ await page.setViewportSize({width:390,height:844});
+ const mobile=await page.evaluate(()=>{const r=document.querySelector("#map").getBoundingClientRect();return{width:r.width,height:r.height,bodyWidth:document.body.scrollWidth,viewport:innerWidth};});
+ if(mobile.width<320||mobile.height<320||mobile.bodyWidth>mobile.viewport+2)throw new Error("Mobile sandbox layout overflow: "+JSON.stringify(mobile));
+ if(errors.length)throw new Error("Sandbox browser errors: "+errors.join(" | "));
+ await page.screenshot({path:out+"/intelligence-sandbox-mobile.png",fullPage:true});
+ const report={ok:true,url,initial,moved,spawned,gateOpen,gateClosed,blocked,unblocked,crossfire,warehouse,mobile,browserErrors:errors};
+ await writeFile(out+"/intelligence-sandbox-report.json",JSON.stringify(report,null,2)+"\n");
+ console.log("SOLO tactical intelligence sandbox browser acceptance passed: "+JSON.stringify(report));
+}catch(error){
+ await page.screenshot({path:out+"/intelligence-sandbox-failure.png",fullPage:true}).catch(()=>{});
+ console.error(error);
+ if(errors.length)console.error("Browser errors:",errors);
+ process.exitCode=1;
+}finally{await browser.close();}
