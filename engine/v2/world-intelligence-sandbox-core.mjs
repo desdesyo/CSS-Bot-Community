@@ -780,7 +780,13 @@ export class TacticalSandbox {
       const commander=electedLeaderId?this.agents.get(electedLeaderId):[...this.agents.values()].filter(a=>a.alive&&a.team===agent.team&&a.id!==agent.id&&a.lastIntentId).sort((a,b)=>a.id.localeCompare(b.id))[0];
       const leaderIntent=commander&&commander.id!==agent.id?this.runtime.getAgent(commander.id)?.lastDecision:null;
       const urgentEvidence=candidates.some(candidate=>candidate.action==="engage"||candidate.reasonCodes?.some(code=>["visual-contact-outside-weapon-range","search-last-known-position","sound-only-evidence","heard-possible-plant-interaction","bomb-site-alert-received"].includes(code)));const teamProposal=leaderIntent&&!urgentEvidence?{senderId:commander.id,action:leaderIntent.action,goalId:leaderIntent.goalId,task:"tactical-coordination"}:null;
-      const intent=this.runtime.decide(agent.id,{now:this.time,candidates,teamProposal});
+      const cognitiveContext={
+        self:{position:agent.position,health:agent.health,maxHealth:agent.maxHealth,ammo:agent.ammo,suppression:agent.suppression},
+        allies:[...this.agents.values()].filter(other=>other.alive&&other.team===agent.team&&other.id!==agent.id).map(other=>({id:other.id,position:other.position,goalId:other.goal,role:other.role})),
+        visibleThreatIds:visible.get(agent.id)??[],
+        bounds:{width:this.width,height:this.height}
+      };
+      const intent=this.runtime.decide(agent.id,{now:this.time,candidates,teamProposal,cognitiveContext});
       if(!intent?.intentId)continue;
       agent.lastIntentId=intent.intentId;agent.lastAction=intent.action;agent.goal=intent.goalId;
       const beforePosition={...agent.position},result=this.resolveIntent(agent,intent,scaled);
