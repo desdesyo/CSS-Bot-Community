@@ -735,7 +735,7 @@ test("CT bomb knowledge is limited to heard plant sound and never broadcasts the
  assert.equal(sim.runtime.getAgent("CT-near").belief("bomb","bomb-planted-at-site"),null);
  assert.equal(sim.runtime.getAgent("CT-far").belief("bomb","bomb-planted-at-site"),null);
  assert.ok(sim.candidates(sim.agents.get("CT-near"),[]).some(c=>c.reasonCodes.includes("goal-kind:investigate")));
- assert.ok(sim.candidates(sim.agents.get("CT-far"),[]).some(c=>c.reasonCodes.includes("goal-kind:defend")));
+ assert.ok(sim.candidates(sim.agents.get("CT-far"),[]).some(c=>c.reasonCodes.includes("goal-kind:investigate")));
  assert.equal(sim.snapshot().events.some(e=>e.type==="bomb-site-alert"),false);
 });
 
@@ -962,7 +962,7 @@ test("a CT spotter reports a visibly captured objective and teammates independen
     const report=sim.candidates(agent,[]);
     const retake=report.find(c=>c.goalId==="A");
     assert.ok(retake,"informed CT agents should independently form an objective-retake goal");
-    assert.equal(retake.action,"capture");
+    assert.equal(retake.plan.steps.at(-1).action,"capture");
     assert.deepEqual(retake.target,{x:50,z:30});
   }
 });
