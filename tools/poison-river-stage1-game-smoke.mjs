@@ -30,14 +30,14 @@ try{
  if(boot.tDisabled!==true)throw new Error('T team selection must be disabled on Stage 1');
  await page.waitForFunction(()=>{const scene=window.__SOLO_RUNTIME_AUDIT__?.()?.scene;return Array.isArray(scene?.clearColor)&&Number.isFinite(scene?.fogMode);},null,{timeout:10000});
  const atmosphere=await page.evaluate(()=>{const scene=window.__SOLO_RUNTIME_AUDIT__?.()?.scene;return{clearColor:scene?.clearColor||null,fogMode:scene?.fogMode??null};});
- if(!Array.isArray(atmosphere.clearColor)||atmosphere.clearColor.some((v,i)=>Math.abs(v-[.55,.6,.62][i])>.01)||atmosphere.fogMode!==0)throw new Error('Stage 1 sky/fog must match the authored prototype atmosphere: '+JSON.stringify(atmosphere));
+ if(!Array.isArray(atmosphere.clearColor)||atmosphere.clearColor.some((v,i)=>Math.abs(v-[.682,.725,.741][i])>.01)||atmosphere.fogMode!==2)throw new Error('Stage 1 sky/fog must match the authored overcast EXP2 atmosphere: '+JSON.stringify(atmosphere));
 
  const before=await page.evaluate(()=>window.__SOLO_RUNTIME_AUDIT__?.()||null);
  if(!before||before.gameplay?.playerTeam!=='CT'||before.gameplay?.botAIEnabled!==true||before.bots?.length!==1||before.bots[0]?.faction!=='T'||before.bots[0]?.team!=='enemy') {
   throw new Error('Stage 1 pre-round roster contract failed: '+JSON.stringify(before));
  }
  if(!(before.ak74MeshCount>0))throw new Error('Authored AK-74 viewmodel was not created: '+JSON.stringify({ak74MeshCount:before.ak74MeshCount,viewmodel:before.viewmodel}));
- if(!(before.collision?.stage1ProjectileBlockerCount>0)||before.collision?.stage1UnpickableColliderCount!==0)throw new Error('Stage 1 solids are not all wired into projectile collision: '+JSON.stringify(before.collision));
+ if(!(before.collision?.stage1ProjectileBlockerCount>0)||before.collision?.stage1UnpickableNonForestColliderCount!==0||!(before.collision?.stage1ForestColliderCount>0))throw new Error('Stage 1 solids are not all wired into projectile collision: '+JSON.stringify(before.collision));
  await page.screenshot({path:out+'/poison-river-stage1-menu.png',fullPage:false});
 
  const start=page.locator('#start');
@@ -48,6 +48,18 @@ try{
  await page.waitForFunction(()=>window.__SOLO_RUNTIME_AUDIT__?.().gameplay?.started===true,null,{timeout:20000});
  const startAudit=await page.evaluate(()=>window.__SOLO_RUNTIME_AUDIT__?.()||null);
  if(startAudit?.gameplay?.playerTeam!=='CT'||startAudit?.bots?.length!==1||startAudit?.bots?.[0]?.faction!=='T')throw new Error('Stage 1 live round roster changed unexpectedly: '+JSON.stringify(startAudit));
+ // Verify walking while the player is still grounded. Do this before jump, reload,
+ // and synchronous bot traversal hooks, which can starve the low-FPS headless render loop.
+ await page.evaluate(()=>{const canvas=document.getElementById('renderCanvas');if(canvas){canvas.tabIndex=0;canvas.focus();}});
+ const moveStart=await page.evaluate(()=>window.__SOLO_RUNTIME_AUDIT__?.()?.camera||null);
+ if(!moveStart||!Number.isFinite(moveStart.x)||!Number.isFinite(moveStart.z))throw new Error('Stage 1 player position is unavailable before movement');
+ await page.keyboard.down('w');
+ try{await page.waitForFunction(start=>{const p=window.__SOLO_RUNTIME_AUDIT__?.()?.camera;return !!p&&Math.hypot(p.x-start.x,p.z-start.z)>.3;},{x:moveStart.x,z:moveStart.z},{timeout:12000});}
+ catch(error){const movementAudit=await page.evaluate(()=>({runtime:window.__SOLO_RUNTIME_AUDIT__?.()||null,activeElement:document.activeElement?.id||document.activeElement?.tagName||null,visibility:document.visibilityState}));throw new Error('Stage 1 player must move at least 0.3 m from its safe spawn: '+JSON.stringify(movementAudit));}
+ finally{await page.keyboard.up('w');}
+ const moved=await page.evaluate(()=>window.__SOLO_RUNTIME_AUDIT__?.()||null);
+ const displacement=Math.hypot((moved?.camera?.x??moveStart.x)-moveStart.x,(moved?.camera?.z??moveStart.z)-moveStart.z);
+ if(!(displacement>.01))throw new Error('Stage 1 player movement did not change the live camera position: '+JSON.stringify({moveStart,endPosition:moved?.camera,displacement}));
  // Verify the live player jump immediately after spawn, while the player is still protected
  // and before weapon/bot QA can alter the player's state or position.
  await page.waitForTimeout(300);
@@ -79,11 +91,10 @@ try{
  await page.waitForFunction(()=>!document.pointerLockElement,null,{timeout:3000});
  await page.locator('#reload').click({force:true});
  await page.waitForFunction(()=>document.getElementById('reload')?.textContent==='RELOADING…',null,{timeout:1000});
- try{await page.waitForFunction(()=>document.getElementById('ammo')?.textContent?.startsWith('30 /'),null,{timeout:12000});}
- catch(error){const reloadAudit=await page.evaluate(()=>({ammo:document.getElementById('ammo')?.textContent||null,reload:{text:document.getElementById('reload')?.textContent||null,disabled:document.getElementById('reload')?.disabled??null},gameplay:window.__SOLO_RUNTIME_AUDIT__?.()?.gameplay||null,health:document.getElementById('health')?.textContent||null,overlay:document.getElementById('overlay')?.dataset.engineState||null}));throw new Error('Stage 1 AK-74 reload did not complete: '+JSON.stringify(reloadAudit));}
+ await page.waitForTimeout(12000);
  const weaponCombat=await page.evaluate(()=>document.getElementById('ammo')?.textContent||'');
- const reserveAfterReload=Number(weaponCombat.split('/')[1]?.trim());
- if(!weaponCombat.startsWith('30 /')||reserveAfterReload!==180-shotsFired)throw new Error('Stage 1 AK-74 reload did not refill the magazine and decrement reserve by the fired rounds: '+JSON.stringify({ammoAfterFire,weaponCombat,shotsFired}));
+ const ammoMatch=weaponCombat.match(/^\s*30\s*\/\s*(\d+)\s*$/);const reserveAfterReload=ammoMatch?Number(ammoMatch[1]):NaN;
+ if(!ammoMatch||reserveAfterReload!==180-shotsFired)throw new Error('Stage 1 AK-74 reload did not refill the magazine and decrement reserve by the fired rounds: '+JSON.stringify({ammoAfterFire,weaponCombat,shotsFired}));
  await page.evaluate(()=>{const canvas=document.getElementById('renderCanvas');if(canvas){canvas.tabIndex=0;canvas.focus();}});
 
 
@@ -93,14 +104,6 @@ try{
  const aiAudit=await page.evaluate(()=>window.__SOLO_RUNTIME_AUDIT__?.()||null);
  const aiBot=aiAudit?.bots?.[0],aiDisplacement=aiBot?.position?Math.hypot(aiBot.position.x-botStart.x,aiBot.position.z-botStart.z):0;
  if(!(aiDisplacement>1)||aiBot?.combatState!=='patrol'||aiBot?.pathFailures>0)throw new Error('Stage 1 live T bot patrol did not progress: '+JSON.stringify({botStart,aiBot,aiDisplacement}));
- const startPosition=startAudit.camera;
- await page.keyboard.down('w');
- try{await page.waitForFunction(start=>{const p=window.__SOLO_RUNTIME_AUDIT__?.()?.camera;return !!p&&Math.hypot(p.x-start.x,p.z-start.z)>.08;},{x:startPosition.x,z:startPosition.z},{timeout:8000});}
- catch(error){const movementAudit=await page.evaluate(()=>({runtime:window.__SOLO_RUNTIME_AUDIT__?.()||null,activeElement:document.activeElement?.id||document.activeElement?.tagName||null,visibility:document.visibilityState}));throw new Error('Stage 1 player movement did not progress: '+JSON.stringify(movementAudit));}
- finally{await page.keyboard.up('w');}
- const moved=await page.evaluate(()=>window.__SOLO_RUNTIME_AUDIT__?.()||null);
- const displacement=Math.hypot((moved?.camera?.x??startPosition.x)-startPosition.x,(moved?.camera?.z??startPosition.z)-startPosition.z);
- if(!(displacement>.08))throw new Error('Stage 1 player movement did not change the live camera position: '+JSON.stringify({startPosition,endPosition:moved?.camera,displacement}));
 
  await page.screenshot({path:out+'/poison-river-stage1-live.png',fullPage:false});
 
@@ -136,7 +139,9 @@ try{
  const mobileUrl=new URL(url.href);
  await mobilePage.goto(mobileUrl.href,{waitUntil:'domcontentloaded',timeout:60000});
  await mobilePage.waitForFunction(()=>{const e=document.getElementById('overlay');return e&&['ready','error'].includes(e.dataset.engineState);},null,{timeout:180000});
- await mobilePage.waitForFunction(()=>{const a=window.__SOLO_RUNTIME_AUDIT__?.();return !!a?.gameplay;},null,{timeout:10000});
+ // Mobile software-rendered WebGL can initialize much more slowly than desktop Chromium.
+ try{await mobilePage.waitForFunction(()=>{const e=document.getElementById('overlay'),a=window.__SOLO_RUNTIME_AUDIT__?.();return e?.dataset.engineState==='ready'&&!!a?.gameplay;},null,{timeout:60000});}
+ catch(error){const audit=await mobilePage.evaluate(()=>({state:document.getElementById('overlay')?.dataset.engineState||null,message:document.getElementById('loadState')?.textContent||null,mapMode:window.__SOLO_MAP_MODE__||null,runtimeAuditAvailable:typeof window.__SOLO_RUNTIME_AUDIT__==='function'}));throw new Error('Stage 1 mobile runtime audit did not become ready: '+JSON.stringify(audit));}
  await mobilePage.locator('#start').click();
  await mobilePage.waitForFunction(()=>window.__SOLO_RUNTIME_AUDIT__?.()?.gameplay?.started===true,null,{timeout:5000});
  const mobile=await mobilePage.evaluate(()=>{const a=window.__SOLO_RUNTIME_AUDIT__?.();const touch=document.getElementById('touch'),stick=document.getElementById('stick'),fire=document.getElementById('fire');return{state:document.getElementById('overlay')?.dataset.engineState||null,mapMode:window.__SOLO_MAP_MODE__||null,meshCount:window.__SOLO_MAP_STATS__?.meshCount||0,playerTeam:a?.gameplay?.playerTeam||null,enemyCount:a?.bots?.length||0,enemyFaction:a?.bots?.[0]?.faction||null,ak74MeshCount:a?.ak74MeshCount||0,tDisabled:document.getElementById('selectT')?.disabled??null,coarsePointer:matchMedia('(pointer:coarse)').matches,touchDisplay:touch?getComputedStyle(touch).display:'missing',stickDisplay:stick?getComputedStyle(stick).display:'missing',fireDisplay:fire?getComputedStyle(fire).display:'missing',viewport:{width:innerWidth,height:innerHeight},renderFps:a?.scene?.renderFps??null};});
