@@ -164,6 +164,7 @@ test("pathfinder routes around solid obstacles instead of leaving agents permane
   }
   assert.equal(result.success,true);
   assert.ok(agent.position.x>18);
+  assert.ok(Array.isArray(agent.route));
 });
 
 test("pathfinder reports unreachable destinations and rejects invalid settings",()=>{
