@@ -1,6 +1,6 @@
 # SOLO:WG Tactical Intelligence Sandbox Core
 
-**Status:** deterministic simulation kernel; a user-facing browser page is a separate next slice.  
+**Status:** interactive browser sandbox and deterministic simulation kernel; production game adapter is a separate integration slice.  
 **Depends on:** `world-intelligence-core.mjs` (the real World Intelligence Core).  
 **Purpose:** exercise the same agent brains in a small abstract world before the full game map and bot adapter are ready.
 
@@ -48,15 +48,16 @@ sandbox.pause();
 - `snapshot()` returns map geometry, agents, per-agent perception/knowledge, last decision and recent events.
 - `getAgent(id)` returns one agent's inspector view.
 
-## Deliberate first-slice limits
+## Current sandbox limits
 
-This is a simulation kernel, not yet the complete public sandbox UI. It currently uses abstract movement and rectangular obstacles, not Babylon physics or production pathfinding. Tactical candidate generation is intentionally small (objective, investigate, patrol, hold) so that the integration path can be validated without duplicating game tactics. It does not yet include team message relay, cover evaluation, combat/weapon simulation, scenario editor, timeline scrubbing, or visual minimap/vision halos. Those are follow-up slices built on this kernel, not claims about current functionality.
+The browser page is interactive, but the world remains an abstract 2D simulation. It currently uses abstract movement and rectangular obstacles, not Babylon physics or production pathfinding. Tactical candidate generation is intentionally small (objective, investigate, patrol, hold) so that the integration path can be validated without duplicating game tactics. It does not yet include team message relay, cover evaluation, combat/weapon simulation, scenario editor, timeline scrubbing, or visual minimap/vision halos. Those are follow-up slices built on this kernel, not claims about current functionality.
 
 ## Verification
 
 Run:
 ```sh
 node --test engine/v2/world-intelligence-sandbox-core.test.mjs
+node --test engine/v2/world-intelligence-sandbox-ui.test.mjs
 ```
 
 Tests cover pause/start, isolated observations, obstacle occlusion, noise evidence, spawn triggers, obstacle state changes, seeded reproducibility, reset semantics and invalid input rejection.
