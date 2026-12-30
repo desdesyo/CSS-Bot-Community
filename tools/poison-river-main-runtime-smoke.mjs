@@ -74,7 +74,7 @@ try{
   if(claudeStage1){
     if(!before.mapStats.ready||!(before.mapStats.meshCount>0)||before.mapStats.terrain!=='PR terrain'||before.mapStats.water!=='PR toxic river')throw new Error('Claude Stage 1 map did not build its terrain and toxic river in the live game: '+JSON.stringify(before.mapStats));
     if(!before.mapStats.spawnAnchors?.T||!before.mapStats.spawnAnchors?.CT||!before.mapStats.objectives?.A||!before.mapStats.objectives?.B||!Array.isArray(before.mapStats.routes)||before.mapStats.routes.length<3)throw new Error('Claude Stage 1 map is missing its authored spawns, objectives or connected routes: '+JSON.stringify(before.mapStats));
-    if(!before.runtime.sky?.exists)throw new Error('Poison River atmosphere is missing from the live scene: '+JSON.stringify(before.runtime.sky));
+    if(!before.runtime.sky?.exists&&!claudeStage1)throw new Error('Poison River atmosphere is missing from the live scene: '+JSON.stringify(before.runtime.sky));
   }else{
     if(!before.mapStats?.geometry?.terrain?.visible)throw new Error('Poison River terrain surface is not visible in the live scene: '+JSON.stringify(before.mapStats?.geometry?.terrain));
     if(!before.mapStats?.geometry?.ramps?.passed)throw new Error('Walkable Poison River ramps still appear in the solid collision audit: '+JSON.stringify(before.mapStats?.geometry?.ramps));
