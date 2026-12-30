@@ -258,6 +258,44 @@ test("failure memory is included in exported decision profile and expires",()=>{
 });
 
 
+test("bots learn a repeated tactical failure across different goals and preserve the lesson",()=>{
+ const context={role:"entry",task:"retake",mode:"demolition"};
+ const a=new AgentBrain({id:"mistake-learner",team:"CT",config:{decision:{commitmentMs:0}}});
+ const candidates=goal=>[
+  {id:"move-"+goal,action:"team-move",goalId:goal,learningContext:context,scores:{objective:.6,route:.5}},
+  {id:"hold-"+goal,action:"hold",goalId:"hold-"+goal,learningContext:context,scores:{objective:.8}}
+ ];
+ const first=a.decide({now:1,candidates:candidates("lane-a")});
+ assert.equal(first.action,"team-move");
+ a.recordOutcome(first.intentId,{success:false,failureReason:"blocked"},2);
+ const second=a.decide({now:3,candidates:candidates("lane-b")});
+ assert.equal(second.action,"team-move","one isolated failure should not make the bot abandon a useful tactic");
+ a.recordOutcome(second.intentId,{success:false,failureReason:"no-route"},4);
+ const third=a.decide({now:5,candidates:candidates("lane-c")});
+ assert.equal(third.action,"hold","repeated failures in the same role/task should make the bot choose a different action, even for a new goal");
+ assert.ok(third.reasonCodes.includes("learned-from-repeated-failure"));
+ const exported=a.exportLearningState();
+ assert.equal(Object.values(exported.decisionMemory.lessons)[0].count,2);
+ const restored=new AgentBrain({id:"mistake-learner",team:"CT",learningState:exported});
+ assert.equal(restored.learningSnapshot().decisionMemory.diagnostics.learnedMistakes,1);
+ assert.equal(restored.mistakeMemory.size,1);
+});
+
+test("urgent tactical actions are not suppressed by learned failure penalties",()=>{
+ const context={role:"entry",task:"combat",mode:"demolition"};
+ const a=new AgentBrain({id:"urgent-learner",team:"CT",config:{decision:{commitmentMs:0}});
+ for(let i=0;i<3;i++){
+  const intent=a.decide({now:i*2+1,candidates:[{action:"engage",goalId:"enemy-"+i,learningContext:context,scores:{threat:.7}}]});
+  a.recordOutcome(intent.intentId,{success:false,failureReason:"target-not-visible"},i*2+2);
+ }
+ const urgent=a.decide({now:9,candidates:[
+  {action:"engage",goalId:"urgent-enemy",urgent:true,learningContext:context,scores:{threat:.7}},
+  {action:"hold",goalId:"hold",learningContext:context,scores:{survival:.4}}
+ ]});
+ assert.equal(urgent.action,"engage");
+ assert.equal(urgent.lessonPenalty,0);
+});
+
 test("goal-switch diagnostics count actual strategic changes rather than repeated decisions",()=>{
  const a=new AgentBrain({id:"switch-meter",team:"blue"});
  const candidates=(urgent=false)=>[
