@@ -77,16 +77,20 @@ const DEFAULT_CONFIG=Object.freeze({
  memory:Object.freeze({maxEntries:256,maxAgeMs:120000}),
  decision:Object.freeze({weights:Object.freeze({objective:1.2,threat:1.1,survival:1.4,information:.65,role:.45,resources:.35,route:.8,coordination:.45,commitment:.35}),teamProposalThreshold:.56,minimumCandidateScore:-Infinity,commitmentMs:3000,switchMargin:1.25,failurePenalty:.35,maxFailurePenalty:2.5,failureMemoryMs:60000}),
  communication:Object.freeze({maxQueue:512}),
- pending:Object.freeze({maxIntents:128,ttlMs:30000})
+ pending:Object.freeze({maxIntents:128,ttlMs:30000}),
+ learning:Object.freeze({explorationRate:0,explorationMinSamples:0,explorationScoreWindow:0})
 });
 function mergeConfig(c={}){
- const config={memory:{...DEFAULT_CONFIG.memory,...(c.memory||{})},decision:{...DEFAULT_CONFIG.decision,...(c.decision||{}),weights:{...DEFAULT_CONFIG.decision.weights,...(c.decision?.weights||{})}},communication:{...DEFAULT_CONFIG.communication,...(c.communication||{})},pending:{...DEFAULT_CONFIG.pending,...(c.pending||{})}};
+ const config={memory:{...DEFAULT_CONFIG.memory,...(c.memory||{})},decision:{...DEFAULT_CONFIG.decision,...(c.decision||{}),weights:{...DEFAULT_CONFIG.decision.weights,...(c.decision?.weights||{})}},communication:{...DEFAULT_CONFIG.communication,...(c.communication||{})},pending:{...DEFAULT_CONFIG.pending,...(c.pending||{})},learning:{...DEFAULT_CONFIG.learning,...(c.learning||{})}};
  for(const [key,value] of Object.entries(config.decision.weights))if(!finite(value)||value<0)throw new RangeError("decision weight "+key+" must be finite and non-negative");
  if(!finite(config.decision.teamProposalThreshold)||config.decision.teamProposalThreshold<0||config.decision.teamProposalThreshold>1)throw new RangeError("teamProposalThreshold must be in [0, 1]");
  if(!(config.decision.minimumCandidateScore===-Infinity||finite(config.decision.minimumCandidateScore)))throw new RangeError("minimumCandidateScore must be finite or -Infinity");
  for(const key of ["commitmentMs","switchMargin","failurePenalty","maxFailurePenalty","failureMemoryMs"])if(!finite(config.decision[key])||config.decision[key]<0)throw new RangeError("decision "+key+" must be finite and non-negative");
  if(!Number.isInteger(config.pending.maxIntents)||config.pending.maxIntents<1)throw new RangeError("pending.maxIntents must be a positive integer");
  if(!finite(config.pending.ttlMs)||config.pending.ttlMs<0)throw new RangeError("pending.ttlMs must be non-negative");
+ if(!finite(config.learning.explorationRate)||config.learning.explorationRate<0||config.learning.explorationRate>1)throw new RangeError("learning.explorationRate must be in [0, 1]");
+ if(!Number.isInteger(config.learning.explorationMinSamples)||config.learning.explorationMinSamples<0)throw new RangeError("learning.explorationMinSamples must be a non-negative integer");
+ if(!finite(config.learning.explorationScoreWindow)||config.learning.explorationScoreWindow<0)throw new RangeError("learning.explorationScoreWindow must be non-negative");
  return config;
 }
 function learningContextKey(action,context={}){const clean=(value,fallback,max)=>String(value??fallback).toLowerCase().replace(/[^a-z0-9_-]/g,"").slice(0,max)||fallback;return String(action)+"::"+clean(context?.role,"any",32)+"::"+clean(context?.task,"general",40)+"::"+clean(context?.mode,"any",24);}
@@ -147,7 +151,9 @@ export class AgentBrain{
   const urgentChoice=feasible.filter(urgent).sort((a,b)=>b.score-a.score)[0];
   const interrupt=urgentChoice&&urgentChoice.score>=best.score-this.config.decision.switchMargin?urgentChoice:null;
   const held=committed&&committed.failurePenalty<this.config.decision.failurePenalty*.95&&!interrupt&&best.score<committed.score+this.config.decision.switchMargin?committed:null;
-  const preferred=interrupt??held??best;
+  const explorationPool=feasible.filter(x=>!urgent(x)&&x!==best&&best.score-x.score<=this.config.learning.explorationScoreWindow);
+  const exploration=!interrupt&&!held&&this.learning.samples<this.config.learning.explorationMinSamples&&explorationPool.length>0&&this.random.next()<this.config.learning.explorationRate?explorationPool[this.random.integer(explorationPool.length)]:null;
+  const preferred=interrupt??held??exploration??best;
   let teamResponse="independent",proposalScore=null,requested=null;
   if(teamProposal&&teamProposal.senderId!=null){
    if(teamProposal[VERIFIED_TEAM_PROPOSAL]!==true||teamProposal.team!==this.team)teamResponse="decline";
@@ -163,7 +169,7 @@ export class AgentBrain{
   const suppliedPlan=selected.candidate.plan;
   if(suppliedPlan!=null){if(!suppliedPlan||typeof suppliedPlan!=="object"||!Array.isArray(suppliedPlan.steps)||!suppliedPlan.steps.length)throw new TypeError("candidate plan requires non-empty steps");this.activePlan={id:String(suppliedPlan.id??goalKey),goalKey,steps:immutableSnapshot(suppliedPlan.steps),startedAt:this.activePlan?.goalKey===goalKey?this.activePlan.startedAt:now,currentStep:this.activePlan?.goalKey===goalKey?this.activePlan.currentStep??0:0};}
   else if(switched)this.activePlan=null;
-  const intent=Object.freeze({schema:INTENT_SCHEMA,intentId,agentId:this.id,team:this.team,action:selected.candidate.action,target:immutableSnapshot(selected.candidate.target??null),goalId:selected.candidate.goalId??null,goalKey,createdAt:now,decisionScore:selected.score,learningAdjustment:this.learningBias(selected.candidate.action,selected.candidate.learningContext),learningContext:immutableSnapshot(selected.candidate.learningContext??{}),failurePenalty:selected.failurePenalty,commitment:Object.freeze({held:Boolean(held),since:this.goalCommitment.since,until:this.goalCommitment.until}),plan:this.activePlan?immutableSnapshot(this.activePlan):null,teamResponse,proposalScore,reasonCodes:Object.freeze(["highest-feasible-utility",...(interrupt?["urgent-tactical-interrupt"]:[]),...(held?["goal-commitment-held"]:[]),...(switched?["strategic-goal-selected"]:[]),...(teamResponse==="follow"?["team-proposal-accepted"]:[]),...(teamResponse==="adapt"?["team-proposal-adapted"]:[]),...(teamResponse==="decline"?["team-proposal-declined"]:[]),...(selected.candidate.reasonCodes||[])])});
+  const intent=Object.freeze({schema:INTENT_SCHEMA,intentId,agentId:this.id,team:this.team,action:selected.candidate.action,target:immutableSnapshot(selected.candidate.target??null),goalId:selected.candidate.goalId??null,goalKey,createdAt:now,decisionScore:selected.score,learningAdjustment:this.learningBias(selected.candidate.action,selected.candidate.learningContext),learningContext:immutableSnapshot(selected.candidate.learningContext??{}),learningExploration:Boolean(exploration),failurePenalty:selected.failurePenalty,commitment:Object.freeze({held:Boolean(held),since:this.goalCommitment.since,until:this.goalCommitment.until}),plan:this.activePlan?immutableSnapshot(this.activePlan):null,teamResponse,proposalScore,reasonCodes:Object.freeze(["highest-feasible-utility",...(interrupt?["urgent-tactical-interrupt"]:[]),...(held?["goal-commitment-held"]:[]),...(switched?["strategic-goal-selected"]:[]),...(exploration?["learning-exploration"]:[]),...(teamResponse==="follow"?["team-proposal-accepted"]:[]),...(teamResponse==="adapt"?["team-proposal-adapted"]:[]),...(teamResponse==="decline"?["team-proposal-declined"]:[]),...(selected.candidate.reasonCodes||[])])});
   this.pendingIntents.set(intentId,{...intent,goalKey});this.decisionHistory.push({at:now,goalKey,action:intent.action,score:intent.decisionScore});if(this.decisionHistory.length>64)this.decisionHistory.shift();this.lastDecision=intent;return intent;}
  recordOutcome(intentId,outcome,now){
   const id=requireId(intentId,"intentId");
