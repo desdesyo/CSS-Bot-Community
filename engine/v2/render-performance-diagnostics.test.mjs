@@ -32,3 +32,33 @@ test('Babylon instrumentation degrades safely when instrumentation classes are m
   });
   profiler.dispose();
 });
+
+test('Babylon instrumentation reports scene counters and converts GPU nanoseconds to milliseconds', () => {
+  class SceneInstrumentation {
+    constructor() {
+      this.frameTimeCounter = { current: 18 };
+      this.renderTimeCounter = { current: 14 };
+      this.activeMeshesEvaluationTimeCounter = { current: 2 };
+      this.renderTargetsRenderTimeCounter = { current: 3 };
+      this.drawCallsCounter = { current: 88 };
+    }
+    set captureFrameTime(value) { this.frameCapture = value; }
+    set captureRenderTime(value) { this.renderCapture = value; }
+    set captureActiveMeshesEvaluationTime(value) { this.meshCapture = value; }
+    set captureRenderTargetsRenderTime(value) { this.targetCapture = value; }
+    dispose() {}
+  }
+  class EngineInstrumentation {
+    constructor() { this.gpuFrameTimeCounter = { lastSecAverage: 6500000 }; }
+    set captureGPUFrameTime(value) { this.gpuCapture = value; }
+    dispose() {}
+  }
+  const profiler = createBabylonRenderProfiler({ SceneInstrumentation, EngineInstrumentation }, {}, {});
+  assert.equal(profiler.availability.scene, true);
+  assert.equal(profiler.availability.gpuTimer, true);
+  assert.deepEqual(profiler.read(), {
+    sceneFrameMs: 18, sceneRenderMs: 14, activeMeshesMs: 2,
+    renderTargetsMs: 3, drawCalls: 88, gpuMs: 6.5
+  });
+  profiler.dispose();
+});
