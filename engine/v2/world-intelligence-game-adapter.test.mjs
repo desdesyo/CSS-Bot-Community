@@ -155,3 +155,20 @@ test("live game policy learns from measured damage after the action executes",()
  assert.ok(Object.entries(actions).some(([key,value])=>key.startsWith("feature::engage::")&&value.value>0),
    "measured target damage should update a transferable state-feature policy");
 });
+
+test("live adapter does not award success for an unproductive action before its observation window closes",()=>{
+ const adapter=new WorldIntelligenceGameAdapter({seed:142});
+ const ally=bot(1,"ally",0,0),enemy=bot(2,"enemy",5,0),bots=[ally,enemy];
+ ally.health=100;ally.maxHealth=100;ally.ammo=30;ally.magazine=30;enemy.health=100;enemy.maxHealth=100;
+ adapter.beginFrame(bots,0);
+ const contact={kind:"bot",bot:enemy,position:enemy.root.position};
+ adapter.selectVisibleTarget(ally,[contact],bots,0);
+ adapter.selectTacticalAction(ally,{chosen:contact,chosenDistance:5,combatPlan:{mode:"engage"},bots,now:0});
+ adapter.beginFrame(bots,.5);
+ assert.equal(adapter.pendingOutcomes.size,1);
+ assert.equal(adapter.runtime.getAgent("bot-1").learning.samples,0,"no measurable result must not be recorded as an automatic success");
+ adapter.beginFrame(bots,1.3);
+ assert.equal(adapter.pendingOutcomes.size,0);
+ const policy=Object.entries(adapter.runtime.getAgent("bot-1").learningSnapshot().actions);
+ assert.ok(policy.some(([key,value])=>key.startsWith("feature::engage::")&&value.value<0),"a stalled engagement should teach a transferable negative lesson");
+});
