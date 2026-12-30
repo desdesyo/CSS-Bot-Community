@@ -230,7 +230,9 @@ export class TacticalSandbox {
     }
     if(type==="remove-agent") {
       const agent=this.agents.get(idOf(payload.agentId));if(!agent)throw new RangeError("unknown agent");
-      agent.alive=false;this.emit("agent-disabled",{agentId:agent.id});return true;
+      if(this.roundController?.phase==="planting"&&agent.id===this.roundController.carrierId)this.roundController.cancelPlant("carrier-removed");
+      if(this.roundController?.phase==="defusing"&&agent.id===this.roundController.defuserId)this.roundController.cancelDefuse("defuser-removed");
+      agent.alive=false;if(this.coordinator)this.refreshTeamAssignments(true);this.emit("agent-disabled",{agentId:agent.id});return true;
     }
     throw new RangeError("unknown sandbox trigger: "+type);
   }
