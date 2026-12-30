@@ -83,7 +83,7 @@ export class TeamTacticalCoordinator {
     if(!members.length)return this.snapshot();
     if(!force&&this.contactId&&this.contactId!==id(contact.id)&&now<this.nextRefresh)return this.snapshot();
     if(force||this.contactId!==id(contact.id)||now>=this.nextRefresh) {
-      this.contactId=id(contact.id);this.assignments.clear();
+      this.contactId=id(contact.id);for(const member of members)this.assignments.delete(id(member.id));
       const offsets=[[0,0],[1.1,-.35],[-1.2,.9],[1.45,1.05],[-1.5,-1.1]];
       members.forEach((agent,index)=>{
         const tasks=["contact-lead","support-cover","flank","reserve","observer"];
