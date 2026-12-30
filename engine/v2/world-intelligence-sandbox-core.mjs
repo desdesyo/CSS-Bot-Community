@@ -412,6 +412,7 @@ export class TacticalSandbox {
   }
   updateCombatTimers(dt) {
     for(const agent of this.agents.values())if(agent.alive) {
+      agent.flashRemaining=Math.max(0,(agent.flashRemaining??0)-dt);
       agent.fireCooldown=Math.max(0,agent.fireCooldown-dt);
       if(agent.reloadRemaining>0) {
         agent.reloadRemaining=Math.max(0,agent.reloadRemaining-dt);
