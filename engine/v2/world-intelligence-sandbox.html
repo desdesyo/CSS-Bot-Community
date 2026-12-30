@@ -87,7 +87,7 @@ function render(){const s=sim.snapshot();$("clock").textContent=s.time.toFixed(2
  $("inspector").innerHTML='<dl class="kv"><dt>ID / команда</dt><dd>'+a.id+' / '+a.team+'</dd><dt>Позиция</dt><dd>'+a.position.x.toFixed(1)+', '+a.position.z.toFixed(1)+'</dd><dt>Действие</dt><dd>'+a.lastAction+'</dd><dt>Цель</dt><dd>'+String(a.goal??"—")+'</dd><dt>Обзор</dt><dd>'+a.sightRadius+' м условно</dd><dt>Наблюдения</dt><dd>'+evidence+'</dd><dt>Решение</dt><dd>'+(a.perception.intent?.action||"ожидание")+'</dd><dt>Причины</dt><dd>'+(a.perception.intent?.reasonCodes?.join(", ")||"—")+'</dd></dl>';}
  draw();}
 function frame(now){if(!lastFrame)lastFrame=now;const dt=Math.min(.12,(now-lastFrame)/1000);lastFrame=now;if(sim.running){sim.advance(dt,{maxSteps:8,stepSeconds:.05});render();}requestAnimationFrame(frame);}
-$("start").onclick=()=>{sim.start();render()};$("pause").onclick=()=>{sim.pause();render()};$("step").onclick=()=>{if(!sim.running)sim.start();sim.step(.25);sim.pause();render()};$("reset").onclick=()=>{sim.reset();$("events").replaceChildren();render()};
+$("start").onclick=()=>{sim.start();render()};$("pause").onclick=()=>{sim.pause();render()};$("step").onclick=()=>{if(!sim.running)sim.start();sim.step(.25);sim.pause();render()};$("reset").onclick=()=>{$("events").replaceChildren();sim.reset();render()};
 $("scenario").onchange=e=>{createScenario(e.target.value);$("events").replaceChildren();};
 $("speed").oninput=e=>{sim.setSpeed(Number(e.target.value));$("speedValue").textContent=Number(e.target.value).toFixed(2).replace(/0+$/,"").replace(/\.$/,"")+"×";};
 $("halos").onchange=draw;$("paths").onchange=draw;
