@@ -253,7 +253,7 @@ export class TacticalSandbox {
       if(nearest.visible)candidates.push({id:"investigate-contact",action:"investigate",goalId:nearest.enemy.id,target:nearest.position,scores:{threat:profile.threat,information:profile.information,survival:profile.survival*.65,route:profile.route},reasonCodes:["visual-contact","role:"+agent.role]});
       else candidates.push({id:"search-last-known",action:"investigate",goalId:nearest.enemy.id,target:nearest.position,scores:{information:profile.information,threat:.4,survival:profile.survival,route:profile.route},reasonCodes:["search-last-known-position","ally-intelligence-or-memory"]});
       for(const obstacle of this.obstacles)if(obstacle.active&&obstacle.cover>0) {
-        const cx=obstacle.x+obstacle.width/2,cz=obstacle.z+obstacle.depth/2,offset=1.1;
+        const cx=obstacle.x+obstacle.width/2,cz=obstacle.z+obstacle.depth/2,offset=2;
         const positions=[
           {x:obstacle.x-offset,z:cz},{x:obstacle.x+obstacle.width+offset,z:cz},
           {x:cx,z:obstacle.z-offset},{x:cx,z:obstacle.z+obstacle.depth+offset}
