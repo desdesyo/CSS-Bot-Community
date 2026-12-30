@@ -98,7 +98,10 @@ function normalizeAgentLearningState(input){
   if(!action||!item||!finite(item.value)||item.value< -1||item.value>1||!Number.isInteger(item.samples)||item.samples<1)throw new TypeError("invalid learned action profile");
   actions.set(action,{value:item.value,samples:item.samples,lastReward:finite(item.lastReward)?item.lastReward:0,lastUpdatedAt:finite(item.lastUpdatedAt)?item.lastUpdatedAt:null});samples+=item.samples;
  }
- return{samples,actions};
+ const memory=input.decisionMemory??{};
+ const failures=new Map();
+ if(memory.failures!=null){if(!memory.failures||typeof memory.failures!=="object"||Array.isArray(memory.failures))throw new TypeError("invalid decision failure memory");for(const [key,item] of Object.entries(memory.failures)){if(!key||!item||!Number.isInteger(item.count)||item.count<1||item.count>8||!finite(item.lastFailedAt)||item.lastFailedAt<0)throw new TypeError("invalid decision failure entry");failures.set(key,{count:item.count,lastFailedAt:item.lastFailedAt,lastReason:item.lastReason==null?null:String(item.lastReason)});}}
+ return{samples,actions,failures,commitment:memory.commitment??null,plan:memory.plan??null};
 }
 function normalizeRuntimeLearningState(input){
  if(input==null)return null;
@@ -107,7 +110,7 @@ function normalizeRuntimeLearningState(input){
 }
 
 export class AgentBrain{
- constructor({id,team,seed=1,config={},learningState=null}){this.id=requireId(id,"agent id");this.team=requireId(team,"team");this.config=mergeConfig(config);this.random=new DeterministicRandom(String(seed)+":"+this.id);this.memory=new AgentMemory(this.config.memory);this.social=new SocialBeliefs();this.beliefs=new Map();this.pendingIntents=new Map();this.sequence=0;this.dynamicState={stress:0,confidence:.5,morale:.5,pressure:0};this.lastDecision=null;this.learning=normalizeAgentLearningState(learningState);this.goalCommitment=null;this.failureMemory=new Map();this.decisionHistory=[];this.activePlan=null;}
+ constructor({id,team,seed=1,config={},learningState=null}){this.id=requireId(id,"agent id");this.team=requireId(team,"team");this.config=mergeConfig(config);this.random=new DeterministicRandom(String(seed)+":"+this.id);this.memory=new AgentMemory(this.config.memory);this.social=new SocialBeliefs();this.beliefs=new Map();this.pendingIntents=new Map();this.sequence=0;this.dynamicState={stress:0,confidence:.5,morale:.5,pressure:0};this.lastDecision=null;this.learning=normalizeAgentLearningState(learningState);this.goalCommitment=this.learning.commitment;this.failureMemory=new Map(this.learning.failures??[]);this.decisionHistory=[];this.activePlan=this.learning.plan;}
  learningBias(action){return(this.learning.actions.get(String(action))?.value??0)*.4;}
  learnFromFeedback(action,reward,source="adapter-outcome",now=0){
   if(typeof action!=="string"||!action)throw new TypeError("learned action must be a non-empty string");
@@ -170,7 +173,7 @@ export class AgentBrain{
   const failureKey=intent.action+"|"+(intent.goalKey??(intent.goalId!=null?"goal:"+intent.goalId:"candidate:"+intent.action));
   if(!outcome.success){const prior=this.failureMemory.get(failureKey)??{count:0,lastFailedAt:now,lastReason:null};this.failureMemory.set(failureKey,{count:Math.min(8,prior.count+1),lastFailedAt:now,lastReason:outcome.failureReason==null?"unspecified":String(outcome.failureReason)});}
   else {const prior=this.failureMemory.get(failureKey);if(prior){if(prior.count<=1)this.failureMemory.delete(failureKey);else this.failureMemory.set(failureKey,{...prior,count:prior.count-1});}}
-  if(this.activePlan&&intent.goalKey===this.activePlan.goalKey&&actualResult?.planStepCompleted===true)this.activePlan={...this.activePlan,currentStep:Math.min(this.activePlan.steps.length-1,this.activePlan.currentStep+1)};
+  if(this.activePlan&&intent.goalKey===this.activePlan.goalKey&&(actualResult?.planStepCompleted===true||actualResult?.reached===true))this.activePlan={...this.activePlan,currentStep:Math.min(this.activePlan.steps.length-1,this.activePlan.currentStep+1)};
   const event=Object.freeze({kind:"action-outcome",intentId:id,agentId:this.id,action:intent.action,goalKey:intent.goalKey??null,success:outcome.success,failureReason:outcome.failureReason==null?null:String(outcome.failureReason),completedAt:now,actualResult,learning});
   this.ingestEvidence({evidenceId:"outcome:"+id,kind:"action-outcome",sourceId:"game-adapter",observerId:this.id,observedAt:now,receivedAt:now,confidence:1,claim:outcome.success?"action-succeeded":"action-failed",subjectId:this.id,tags:[intent.action,...(outcome.failureReason?[String(outcome.failureReason)]:[])]},now);
   this.pendingIntents.delete(id);return{accepted:true,event,learning};
