@@ -403,3 +403,31 @@ test("demolition reset restores a single fresh round and bomb carrier",()=>{
   assert.equal(reset.assignments.filter(a=>a.task==="bomb-carrier").length,1);
   assert.equal(reset.device,null);
 });
+
+
+test("sandbox grenade intent spends inventory and resolves a safe HE blast",()=>{
+  const sim=new TacticalSandbox({seed:71,width:50,height:30,autoEvents:false,
+    agents:[
+      {id:"T-1",team:"T",position:{x:5,z:5},ordnance:{he:1,smoke:1,flash:1}},
+      {id:"CT-1",team:"CT",position:{x:12,z:5}}
+    ]});
+  const thrower=sim.agents.get("T-1");
+  const result=sim.resolveIntent(thrower,{action:"throw-grenade",ordnanceType:"he",target:{x:12,z:5}},.25);
+  assert.equal(result.success,true);
+  assert.equal(thrower.ordnance.he,0);
+  sim.ordnance.tick(2.4,2.4,[...sim.agents.values()]);
+  assert.ok(sim.agents.get("CT-1").health<100);
+});
+
+test("sandbox rejects HE grenade when a teammate is inside blast radius",()=>{
+  const sim=new TacticalSandbox({seed:72,width:50,height:30,autoEvents:false,
+    agents:[
+      {id:"T-1",team:"T",position:{x:5,z:5}},
+      {id:"T-2",team:"T",position:{x:12,z:5}},
+      {id:"CT-1",team:"CT",position:{x:15,z:5}}
+    ]});
+  const result=sim.resolveIntent(sim.agents.get("T-1"),{action:"throw-grenade",ordnanceType:"he",target:{x:15,z:5}},.25);
+  assert.equal(result.success,false);
+  assert.equal(result.failureReason,"friendly-risk");
+  assert.equal(sim.agents.get("T-1").ordnance.he,1);
+});
