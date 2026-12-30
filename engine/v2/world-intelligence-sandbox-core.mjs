@@ -17,6 +17,7 @@ const idOf = value => {
 const distance = (a,b) => Math.hypot(a.x-b.x,a.z-b.z);
 const distanceToSegment=(p,a,b)=>{const dx=b.x-a.x,dz=b.z-a.z,len=dx*dx+dz*dz,t=len?clamp(((p.x-a.x)*dx+(p.z-a.z)*dz)/len,0,1):0;return Math.hypot(p.x-(a.x+t*dx),p.z-(a.z+t*dz));};
 const clamp = (v,min,max) => Math.max(min,Math.min(max,v));
+const stableHash = value => { let h=2166136261; for(const c of String(value)) h=Math.imul(h^c.charCodeAt(0),16777619); return h>>>0; };
 const point = p => ({x:Number(p.x),z:Number(p.z)});
 const nextPoint = (p,dx,dz,step) => ({x:p.x+dx*step,z:p.z+dz*step});
 const WEAPONS=Object.freeze({
@@ -64,7 +65,7 @@ function normalizeAgent(input) {
   if(!profile)throw new RangeError("unsupported weapon: "+weapon);
   if(!finite(maxHealth)||maxHealth<=0||!finite(health)||health<0||health>maxHealth||!Number.isInteger(ammo)||ammo<0||ammo>profile.magazine)throw new RangeError("agent health or ammunition is invalid");
   if(Object.values(ordnance).some(value=>!Number.isInteger(value)||value<0||value>5))throw new RangeError("agent ordnance inventory must contain integer counts from 0 to 5");
-  return {id,team,position,spawnPosition:{...position},sightRadius,speed,ordnance,spawnOrdnance:{...ordnance},flashRemaining:0,alive:input.alive!==false&&health>0,role,weapon,health,maxHealth,ammo,fireCooldown:0,reloadRemaining:0,suppression:0,lastAction:"spawn",lastIntentId:null,knownThreats:[],observedAt:0,goal:null,route:[]};
+  return {id,team,position,spawnPosition:{...position},sightRadius,speed,ordnance,spawnOrdnance:{...ordnance},flashRemaining:0,alive:input.alive!==false&&health>0,role,weapon,health,maxHealth,ammo,fireCooldown:0,reloadRemaining:0,suppression:0,lastAction:"spawn",lastIntentId:null,knownThreats:[],observedAt:0,goal:null,route:[],searchTarget:null,searchCycle:0};
 }
 
 export class TacticalSandbox {
@@ -290,11 +291,11 @@ export class TacticalSandbox {
     const startId=index(from.x,from.z),goalId=index(to.x,to.z);
     if(startId===goalId)return [{x:target.x,z:target.z}];
     const open=new Set([startId]),came=new Map(),g=new Map([[startId,0]]),fScore=new Map([[startId,Math.hypot(to.x-from.x,to.z-from.z)]]);
-    const dirs=[[-1,0,1],[1,0,1],[0,-1,1],[0,1,1],[-1,-1,Math.SQRT2],[1,-1,Math.SQRT2],[-1,1,Math.SQRT2],[1,1,Math.SQRT2]];
+    const baseDirs=[[-1,0,1],[1,0,1],[0,-1,1],[0,1,1],[-1,-1,Math.SQRT2],[1,-1,Math.SQRT2],[-1,1,Math.SQRT2],[1,1,Math.SQRT2]],salt=stableHash(`${this.seed}:${riskAgent?.id??"world"}:${target.x.toFixed(2)}:${target.z.toFixed(2)}:${cellSize}`),rotation=salt%baseDirs.length,dirs=[...baseDirs.slice(rotation),...baseDirs.slice(0,rotation)];
     let found=false,iterations=0;
     while(open.size&&iterations++<cols*rows){
       let current=null,best=Infinity;
-      for(const id of open){const score=fScore.get(id)??Infinity;if(score<best){best=score;current=id;}}
+      for(const id of open){const score=(fScore.get(id)??Infinity)+((stableHash(`${salt}:${id}`)%1000)*1e-8);if(score<best){best=score;current=id;}}
       if(current===goalId){found=true;break;}
       open.delete(current);const c=coords(current);
       for(const [dx,dz,cost] of dirs){
@@ -505,7 +506,8 @@ export class TacticalSandbox {
             reasonCodes:["enemy-contact","danger-assessment","retreat-to-safer-position",...(healthRatio<=.35?["low-health-under-contact"]:[]),...(enemyAdvantage>0?["outnumbered-by-known-enemies"]:[])]});
         }
       }
-      if(!defuserDuty&&nearest.visible&&nearestDistance>WEAPONS[agent.weapon].range&&nearestDistance<=Math.min(agent.sightRadius,WEAPONS[agent.weapon].range*2.5)) {
+      const currentlyProtected=blockedByGeometry(nearest.position,agent.position,this.obstacles,"sight");
+      if(!defuserDuty&&(nearest.visible||currentlyProtected)&&nearestDistance>WEAPONS[agent.weapon].range&&nearestDistance<=Math.min(agent.sightRadius,WEAPONS[agent.weapon].range*2.5)) {
         const dx=nearest.position.x-agent.position.x,dz=nearest.position.z-agent.position.z,len=Math.hypot(dx,dz)||1;
         const fx=dx/len,fz=dz/len,px=-fz,pz=fx;
         const flankPoints=[
@@ -515,7 +517,7 @@ export class TacticalSandbox {
         const flank=safeFlankPoint(flankPoints, this.width, this.height, p=>this.findPath(agent.position,p,{riskAgent:agent}).length>0);
         if(flank)candidates.push({id:"flank:"+nearest.enemy.id,action:"flank",goalId:nearest.enemy.id,target:flank, 
           scores:{objective:.25,threat:.92,information:.95,survival:.85,route:1,role:profile.role,coordination:.9,commitment:.9},
-          reasonCodes:["enemy-contact","weapon-out-of-range","seek-flanking-angle","use-known-contact-position"]});
+          reasonCodes:["enemy-contact","weapon-out-of-range","seek-flanking-angle","use-known-contact-position",...(currentlyProtected?["reposition-from-cover","avoid-cover-camping"]:[])]});
       }
       if(defuserDuty&&nearest.visible&&enemyCluster>=2&&nearestDistance<=22&&(agent.ordnance?.smoke??0)>0) {
         const target={x:(agent.position.x+nearest.position.x)/2,z:(agent.position.z+nearest.position.z)/2};
@@ -530,7 +532,6 @@ export class TacticalSandbox {
       else candidates.push({id:"search-last-known",action:"investigate",goalId:nearest.enemy.id,target:nearest.position,scores:{objective:.2,threat:.7,information:.95,survival:.85,route:1,role:profile.role,coordination:profile.coordination,commitment:.8},reasonCodes:["search-last-known-position","ally-intelligence-or-memory"]});
       // Cover is a transition, not a permanent objective: once occluded from
       // the last-known threat, the agent should resume objective/team decisions.
-      const currentlyProtected=blockedByGeometry(nearest.position,agent.position,this.obstacles,"sight");
       if(!currentlyProtected&&!defuserDuty)for(const obstacle of this.obstacles)if(obstacle.active&&obstacle.cover>0) {
         const cx=obstacle.x+obstacle.width/2,cz=obstacle.z+obstacle.depth/2,offset=2;
         const positions=[
@@ -563,7 +564,14 @@ export class TacticalSandbox {
           candidates.push({id:"contact-response:"+assignment.task,action:"team-move",goalId:"contact:"+assignment.siteId,target:assignment.target,scores:{objective:.85,threat:.9,route:.95,role:1,coordination:1,commitment:.9},reasonCodes:["team-assignment:"+assignment.task,"respond-to-known-contact","defend-nearby-site"]});
         } else {
           const defendSite=this.objectives.find(o=>o.id===assignment?.siteId)??site;
-          candidates.push({id:"defend-site:"+defendSite.id,action:"team-move",goalId:defendSite.id,target:assignment?.target??defendSite.position,scores:{objective:.95,route:.9,role:1,coordination:1,commitment:.9},reasonCodes:["defensive-site-assignment","hold-and-observe"]});
+          let searchTarget=agent.searchTarget;
+          if(!searchTarget||distance(agent.position,searchTarget)<3) {
+            const cycle=(agent.searchCycle??0)+1,searchSeed=stableHash(`${this.seed}:ct-search:${round.roundNumber}:${agent.id}:${cycle}`),angle=(searchSeed%6283)/1000,radius=7+((searchSeed>>>8)%10),origin=assignment?.target??defendSite.position;
+            searchTarget={x:clamp(origin.x+Math.cos(angle)*radius,2,this.width-2),z:clamp(origin.z+Math.sin(angle)*radius,2,this.height-2)};
+            if(!this.findPath(agent.position,searchTarget,{riskAgent:agent}).length)searchTarget={...origin};
+            agent.searchTarget={...searchTarget};agent.searchCycle=cycle;
+          }
+          candidates.push({id:"search-terrorists:"+defendSite.id+":"+(agent.searchCycle??0),action:"team-move",goalId:"search:"+defendSite.id,target:searchTarget,scores:{objective:.88,threat:.78,information:1,route:.98,role:1,coordination:.9,commitment:.85},reasonCodes:["defensive-site-assignment","search-for-terrorists","sweep-defensive-sector","look-for-bomb-carrier"]});
         }
       } else if(["planted","defusing"].includes(round.phase)) {
         if(attacking) {
