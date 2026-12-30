@@ -751,6 +751,29 @@ test("CT must visually discover the device before receiving a defuser assignment
 });
 
 
+test("defenders coordinate around a confirmed contact without erasing the attacker's carrier role",()=>{
+  const sim=new TacticalSandbox({seed:91,width:100,height:70,autoEvents:false,roundMode:"demolition",
+    agents:[
+      {id:"T-1",team:"T",position:{x:10,z:10},sightRadius:30},
+      {id:"T-2",team:"T",position:{x:14,z:12},sightRadius:30},
+      {id:"CT-1",team:"CT",position:{x:90,z:10},sightRadius:30},
+      {id:"CT-2",team:"CT",position:{x:90,z:56},sightRadius:30}
+    ],objectives:[{id:"A",position:{x:50,z:8}},{id:"B",position:{x:50,z:56}}]});
+  const site=sim.objectives.find(o=>o.id===sim.roundController.siteId),carrier=sim.agents.get(sim.roundController.carrierId);
+  carrier.position={x:site.position.x,z:site.position.z};
+  const second=[...sim.agents.values()].find(a=>a.team==="T"&&a.id!==carrier.id);
+  second.position={x:site.position.x+3,z:site.position.z+2};
+  for(const defender of [...sim.agents.values()].filter(a=>a.team==="CT"))defender.position={x:site.position.x,z:site.position.z+10};
+  const visible=sim.observe();
+  sim.refreshTeamAssignments(true);
+  assert.ok(["contact-lead","support-cover"].includes(sim.coordinator.get("CT-1")?.task));
+  assert.ok(["contact-lead","support-cover"].includes(sim.coordinator.get("CT-2")?.task));
+  assert.equal(sim.coordinator.get(carrier.id)?.task,"bomb-carrier","defensive contact response must preserve the attacker's carrier assignment");
+  const candidates=sim.candidates(sim.agents.get("CT-1"),visible.get("CT-1"));
+  assert.ok(candidates.some(c=>c.id.startsWith("contact-response:")&&c.action==="team-move"));
+  assert.ok(sim.snapshot().events.some(e=>e.type==="defensive-contact-coordinated"));
+});
+
 test("visual bomb discovery is shared with the CT team before post-plant role expansion",()=>{
  const sim=new TacticalSandbox({seed:84,width:100,height:64,autoEvents:false,roundMode:"demolition",roundOptions:{plantDuration:.25,bombTimer:30},
   agents:[
