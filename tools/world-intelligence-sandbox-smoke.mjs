@@ -36,19 +36,25 @@ try{
  if(navigation.waypoints<2||!navigation.detours)throw new Error("Obstacle-aware navigation did not produce a detour: "+JSON.stringify(navigation));
  const roundAcceptance=await page.evaluate(()=>{
   const base=window.__SOLO_TACTICAL_SANDBOX__;
-  let hash=2166136261;for(const ch of "321:round:1")hash=Math.imul(hash^ch.charCodeAt(0),16777619);
-  const selected=(hash>>>0)&1?"B":"A",spawn=selected==="A"?{x:50,z:8}:{x:50,z:56};
-  const sim=new base.constructor({seed:321,width:100,height:64,roundMode:"demolition",roundOptions:{bombTimer:30,plantDuration:2,defuseDuration:3},autoEvents:false,
-   agents:[{id:"T-carrier",team:"T",position:{...spawn}},{id:"T-cover",team:"T",position:{x:spawn.x+5,z:spawn.z}},{id:"CT-defuser",team:"CT",position:{...spawn}}],
+  const sim=new base.constructor({seed:321,width:100,height:64,roundMode:"demolition",roundOptions:{bombTimer:30,plantDuration:2,defuseDuration:3,plantRadius:4.5,defuseRadius:5},autoEvents:false,
+   agents:[{id:"T-carrier",team:"T",position:{x:50,z:8},sightRadius:1,speed:0},{id:"CT-defuser",team:"CT",position:{x:50,z:12},sightRadius:1,speed:0}],
    objectives:[{id:"A",position:{x:50,z:8}},{id:"B",position:{x:50,z:56}}]});
-  const site=sim.objectives.find(o=>o.id===sim.snapshot().round.siteId);
-  const carrier=sim.snapshot().round.carrierId;
+  const site=sim.objectives.find(o=>o.id===sim.snapshot().round.siteId),carrier=sim.agents.get("T-carrier"),defender=sim.agents.get("CT-defuser");
+  carrier.position={...site.position};defender.position={x:site.position.x,z:site.position.z+4};
   sim.start();sim.advance(2.5,{stepSeconds:.25});
-  const planted=sim.snapshot().round,alert=sim.runtime.getAgent("CT-defuser")?.memory.snapshot(sim.time);
+  const planted=sim.snapshot().round;
+  sim.step(.25);
+  const heardPlant=sim.runtime.getAgent("CT-defuser").memory.snapshot(sim.time).some(e=>e.claim==="possible-objective-interaction-nearby");
+  sim.trigger("remove-agent",{agentId:"T-carrier"});
+  defender.position={x:site.position.x,z:site.position.z+2};defender.sightRadius=6;
+  sim.step(.25);
+  const visual=sim.runtime.getAgent("CT-defuser").belief("bomb","bomb-planted-at-site");
+  sim.step(.25);
+  const assigned=sim.coordinator.get("CT-defuser")?.task==="defuser",started=sim.roundController.defuserId==="CT-defuser";
   sim.advance(3.5,{stepSeconds:.25});
-  return{site:site.id,planted:planted.phase,remaining:planted.remaining,alert:alert?.some(e=>e.claim==="bomb-planted-at-site")||false,final:sim.snapshot().round.phase,winner:sim.snapshot().round.winner};
+  return{site:site.id,planted:planted.phase,remaining:planted.remaining,heardPlant,visual:Boolean(visual),assigned,started,final:sim.snapshot().round.phase,winner:sim.snapshot().round.winner};
  });
- if(!["planted","defusing"].includes(roundAcceptance.planted)||!roundAcceptance.alert||roundAcceptance.final!=="defused"||roundAcceptance.winner!=="CT")throw new Error("Autonomous plant/alert/defuse round failed: "+JSON.stringify(roundAcceptance));
+ if(roundAcceptance.planted!=="planted"||!roundAcceptance.heardPlant||!roundAcceptance.visual||!roundAcceptance.assigned||!roundAcceptance.started||roundAcceptance.final!=="defused"||roundAcceptance.winner!=="CT")throw new Error("Autonomous plant/alert/defuse round failed: "+JSON.stringify(roundAcceptance));
  const fullRounds=await page.evaluate(()=>{
   const Base=window.__SOLO_TACTICAL_SANDBOX__.constructor,create=window.__SOLO_CREATE_POISON_RIVER_SCENARIO__;
   const chosen=[];for(let seed=0;seed<100&&chosen.length<4;seed++){const c=create(seed),probe=new Base({...c,autoEvents:false}),site=probe.snapshot().round.siteId;if(chosen.filter(x=>x.site===site).length<2)chosen.push({seed,site});}
