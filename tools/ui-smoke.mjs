@@ -357,33 +357,29 @@ async function auditPoisonRiverRuntime(){
     const a=window.__SOLO_RUNTIME_AUDIT__?.();
     const camera=a?.camera||null;
     const stats=window.__SOLO_MAP_STATS__||null;
-    const map=await import('./poison-river-worldforge.mjs');
-    const groundHeight=camera?map.samplePoisonRiverWalkHeight(camera.x,camera.z):NaN;
+    const stage1=await import('./poison-river-stage1-runtime.mjs');
+    const groundHeight=camera?stage1.sampleStage1WalkHeight(camera.x,camera.z):NaN;
+    const spawn=stage1.getStage1Spawn('CT');
     const spawnClearance=camera?camera.y-groundHeight:NaN;
-    const geometry=stats?.geometry||{};
+    const forest=stats?.forest||{};
+    const geometryPassed=stats?.mapId==='poison-river-stage1'&&
+      stats?.ready===true&&stats?.meshCount>0&&
+      stats?.terrain==='PR terrain'&&stats?.water==='PR toxic river'&&
+      stats?.sky==='procedural-overcast-shader'&&
+      forest.treeCount>0&&forest.colliderCount===forest.treeCount&&
+      stats?.storyProps?.collisionProxyCount>0;
     const sky=a?.sky||null;
-    const geometryPassed=stats?.mapId==='poison-river'&&
-      stats?.mapVersion===42&&
-      stats?.runtimeIntegrated===true&&
-      geometry.ramps?.passed===true&&
-      geometry.water?.toxicYellow===true&&
-      geometry.sky?.passed===true&&
-      geometry.sky?.cityV3Atmosphere===true&&
-      geometry.terrain?.sculpted===true&&geometry.terrain?.visible===true&&
-      geometry.terrain?.resolution===128&&
-      geometry.forest?.modeler==='WorldForge'&&
-      geometry.forest?.treeCount===280&&
-      geometry.forest?.treeStyle==='layered-conifer-boughs';
     return{started:a?.gameplay?.started===true,mapMode:a?.mapMode||null,
       botAIEnabled:a?.gameplay?.botAIEnabled??null,botCount:a?.bots?.length??-1,
-      camera,meshCount:a?.scene?.meshCount??0,groundHeight,spawnClearance,geometryPassed,geometry,sky};
+      botFaction:a?.bots?.[0]?.faction||null,
+      camera,spawn,meshCount:a?.scene?.meshCount??0,groundHeight,spawnClearance,geometryPassed,geometry:stats,sky};
   });
-  if(!live.started||live.mapMode!=='poison-river'||live.botAIEnabled!==false||live.botCount!==0||
-    !live.camera||Math.abs(live.camera.x)>74||Math.abs(live.camera.z)>88||
+  if(!live.started||live.mapMode!=='poison-river'||live.botAIEnabled!==true||live.botCount!==1||live.botFaction!=='T'||
+    !live.camera||Math.hypot(live.camera.x-live.spawn.x,live.camera.z-live.spawn.z)>.5||
     !Number.isFinite(live.spawnClearance)||live.spawnClearance<1.2||live.spawnClearance>2.4||
     !live.meshCount||!live.geometryPassed||!live.sky?.exists||!live.sky?.enabled||!live.sky?.texture) {
-    throw new Error('Poison River runtime geometry or ground-relative spawn contract failed: '+JSON.stringify(live));
-  }
+    throw new Error('Poison River Stage 1 runtime geometry or ground-relative CT spawn contract failed: '+JSON.stringify(live));
+   }
   try{const imageData=await page.locator('#renderCanvas').evaluate(el=>el.toDataURL('image/jpeg',.82));await fs.writeFile(path.join(out,'poison-river-live-player.jpg'),Buffer.from(imageData.split(',')[1],'base64'));}catch(error){report.screenshotWarnings.push({context:'poison-river-live-player',file:'poison-river-live-player.jpg',message:String(error?.message||error)});}
   const workbenchUrl=new URL('poison-river-workbench.html',url).href;
   await page.goto(workbenchUrl,{waitUntil:'domcontentloaded',timeout:60000});

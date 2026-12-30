@@ -207,7 +207,7 @@ test("role profiles change risk priorities and cover is a feasible tactical acti
     {id:"red-1",team:"red",position:{x:25,z:10},sightRadius:30,speed:3}
   ]});
   sim.observe();
-  sim.addObstacle({id:"sandbag",kind:"cover",x:16,z:5,width:2,depth:10});
+  sim.addObstacle({id:"sandbag",kind:"cover",x:16,z:15,width:2,depth:10});
   const visible=sim.observe(),anchor=sim.agents.get("blue-1");
   const candidates=sim.candidates(anchor,visible.get("blue-1"));
   const hold=candidates.find(c=>c.id==="hold");
@@ -216,6 +216,27 @@ test("role profiles change risk priorities and cover is a feasible tactical acti
   assert.ok(cover,"anchor should find a reachable position shielded by cover");
   assert.ok(cover.reasonCodes.includes("line-of-sight-blocked"));
   assert.equal(sim.moveAgent(anchor,cover,.25).success,true);
+});
+
+test("agents stop selecting cover after reaching an occluded position",()=>{
+  const sim=fixture({agents:[
+    {id:"blue-1",team:"blue",role:"anchor",position:{x:10,z:10},sightRadius:30,speed:4},
+    {id:"red-1",team:"red",position:{x:25,z:10},sightRadius:30,speed:3}
+  ]});
+  sim.observe();
+  sim.addObstacle({id:"sandbag",kind:"cover",x:16,z:15,width:2,depth:10});
+  let visible=sim.observe(),agent=sim.agents.get("blue-1");
+  const cover=sim.candidates(agent,visible.get(agent.id)).find(c=>c.action==="take-cover");
+  assert.ok(cover,"an exposed agent should initially seek cover");
+  assert.equal(sim.moveAgent(agent,cover,1).success,true);
+  for(let i=0;i<5&&distanceForTest(agent.position,cover.target)>.1;i++) {
+    assert.equal(sim.moveAgent(agent,cover,1).success,true);
+  }
+  assert.ok(distanceForTest(agent.position,cover.target)<.1,"agent should reach the selected protected position");
+  visible=sim.observe();
+  const afterCover=sim.candidates(agent,visible.get(agent.id));
+  assert.equal(afterCover.some(c=>c.action==="take-cover"),false,
+    "already-occluded agents must not receive another cover objective");
 });
 
 test("unsupported tactical roles are rejected",()=>{
