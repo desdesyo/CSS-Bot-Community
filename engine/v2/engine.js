@@ -586,12 +586,12 @@ function updateBotAI() {
       bot.coverGoal=null;bot.coverTarget=null;bot.coverUntil=0;bot.coverArrivedAt=0;
     }
     if(chosen){
-      if(chosen.visible!==false&&bot.health<=48&&now>=bot.nextCoverScanAt){bot.nextCoverScanAt=now+3200;const cover=findBotCoverPlan(bot,chosen);if(cover){bot.coverGoal={x:cover.x,z:cover.z};bot.coverTarget=chosen;bot.coverUntil=now+6500;bot.coverArrivedAt=0;bot.navPath=cover.path;bot.navIndex=0;bot.navGoal={x:cover.x,z:cover.z};bot.repathAt=now+2200;bot.combatState='seek-cover';gameLogEvent('bot-cover-selected',{id:bot.id,team:bot.team,role:bot.role,obstacle:cover.id,goal:bot.coverGoal,travelDistance:+cover.travelDistance.toFixed(2),targetDistance:+cover.targetDistance.toFixed(2)});continue;}}
-
+      let coverPlan=null;
+      if(chosen.kind!=='suppression'&&chosen.visible!==false&&bot.health<=48&&now>=bot.nextCoverScanAt){bot.nextCoverScanAt=now+3200;coverPlan=findBotCoverPlan(bot,chosen);}
       bot.fieldExploreGoal=null;
-      bot.combatState='engage';
       const target=chosen.position;
-      // Bots now choose a real loadout: knife at contact range, pistol when rifle ammo is exhausted.
+      // The shared GameBrainRuntime chooses the high-level tactical action; Babylon still executes
+      // its established navigation, weapon, projectile and cover mechanics.
       if(chosenDistance<2.15){bot.activeWeapon='knife';bot.meleeUntil=bot.meleeUntil||0;}
       else if(bot.ammo<=0&&bot.reserve<=0)bot.activeWeapon='pistol';
       else if(bot.activeWeapon==='knife'&&chosenDistance>3.2)bot.activeWeapon=bot.ammo>0?'rifle':'pistol';
@@ -599,13 +599,23 @@ function updateBotAI() {
       weapon.rifle.setEnabled(bot.activeWeapon==='rifle');
       weapon.pistol.setEnabled(bot.activeWeapon==='pistol');
       weapon.knife.setEnabled(bot.activeWeapon==='knife');
-      const combatPlan=getBotCombatPlan(bot.role,{x:bot.root.position.x,z:bot.root.position.z},{x:target.x,z:target.z},bot.combatSide);
-      if(chosen.kind==='suppression'){
+      const combatPlan=chosen.kind==='suppression'?null:getBotCombatPlan(bot.role,{x:bot.root.position.x,z:bot.root.position.z},{x:target.x,z:target.z},bot.combatSide);
+      let tacticalIntent=null;
+      try{tacticalIntent=worldIntelligenceGameAdapter.selectTacticalAction(bot,{chosen,chosenDistance,combatPlan,coverPlan,bots:state.bots,now:now/1000});}
+      catch(error){gameLogEvent('bot-world-intelligence-action-error',{id:bot.id,message:String(error?.message||error).slice(0,180)});}
+      const legacyAction=chosen.kind==='suppression'?'suppress':(combatPlan?.mode==='approach'||combatPlan?.mode==='reposition'?combatPlan.mode:'engage');
+      const tacticalAction=tacticalIntent?.action||legacyAction;
+      if(bot.worldBrainLastAction!==tacticalAction){bot.worldBrainLastAction=tacticalAction;gameLogEvent('bot-world-intelligence-action',{id:bot.id,team:bot.team,action:tacticalAction,goalId:tacticalIntent?.goalId||null,reasonCodes:tacticalIntent?.reasonCodes||[]});}
+      if(tacticalAction==='take-cover'&&coverPlan){
+        bot.coverGoal={x:coverPlan.x,z:coverPlan.z};bot.coverTarget=chosen;bot.coverUntil=now+6500;bot.coverArrivedAt=0;bot.navPath=coverPlan.path;bot.navIndex=0;bot.navGoal={x:coverPlan.x,z:coverPlan.z};bot.repathAt=now+2200;bot.combatState='seek-cover';
+        gameLogEvent('bot-cover-selected',{id:bot.id,team:bot.team,role:bot.role,obstacle:coverPlan.id,goal:bot.coverGoal,travelDistance:+coverPlan.travelDistance.toFixed(2),targetDistance:+coverPlan.targetDistance.toFixed(2)});continue;
+      }
+      if(tacticalAction==='suppress'){
         bot.combatState='suppress';bot.navPath=[];bot.navGoal=null;
-      }else if(chosenDistance>3.2&&combatPlan.mode!=='engage'){
-        bot.combatState=combatPlan.mode;
-        const goal=combatPlan.goal;
-        if(!bot.navGoal||Math.hypot(bot.navGoal.x-goal.x,bot.navGoal.z-goal.z)>2||now>bot.repathAt){
+      }else if(tacticalAction==='approach'||tacticalAction==='reposition'){
+        bot.combatState=tacticalAction;
+        const goal=combatPlan?.goal;
+        if(goal&&(!bot.navGoal||Math.hypot(bot.navGoal.x-goal.x,bot.navGoal.z-goal.z)>2||now>bot.repathAt)){
           bot.navPath=findPathAStar(bot.root.position,goal,navigationGrid,.38,1.5);bot.navIndex=0;bot.navGoal=goal;bot.repathAt=now+1800;
         }
       }else{
