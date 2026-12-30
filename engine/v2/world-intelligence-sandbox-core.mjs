@@ -445,12 +445,12 @@ export class TacticalSandbox {
         else{
           const bomb=brain.belief("bomb","bomb-planted-at-site");
           if(bomb?.position){
-            goals.push({id:"bomb-response",kind:"objective",position:bomb.position,action:agent.id===round.defuserId&&round.phase==="planted"?"defuse":null,moveAction:"team-move",interactionRange:round.config.defuseRadius,priority:agent.id===round.defuserId ? .99 : .84,urgent:agent.id===round.defuserId});
+            goals.push({id:"bomb-response",kind:"objective",position:bomb.position,action:round.phase==="planted"?"defuse":null,moveAction:"team-move",interactionRange:round.config.defuseRadius,priority:agent.id===round.defuserId ? .99 : .84,urgent:agent.id===round.defuserId});
           }else for(const option of sites)goals.push({id:"search-site:"+option.id,kind:"investigate",position:option.position,moveAction:"team-move",priority:.62});
         }
       }
     }else{
-      for(const objective of this.objectives)if(objective.ownerTeam!==agent.team)goals.push({id:objective.id,kind:"objective",position:objective.position,action:"capture",moveAction:"move",interactionRange:objective.captureRadius,priority:.78});
+      for(const objective of this.objectives){const enemyCaptured=objective.ownerTeam&&objective.ownerTeam!==agent.team&&brain.belief(objective.id,"enemy-captured-objective");if(objective.ownerTeam===null||enemyCaptured)goals.push({id:objective.id,kind:"objective",position:objective.position,action:"capture",moveAction:"move",interactionRange:objective.captureRadius,priority:enemyCaptured ? .92 : .78});}
     }
     for(const evidence of brain.memory.recent(this.time,{kind:"sound-contact",minConfidence:.3}).filter(e=>e.position&&this.time-e.receivedAt<=10)){
       goals.push({id:"sound-lead:"+evidence.evidenceId,kind:"investigate",position:evidence.position,moveAction:"investigate",priority:clamp(evidence.confidence*.72),confidence:evidence.confidence});
