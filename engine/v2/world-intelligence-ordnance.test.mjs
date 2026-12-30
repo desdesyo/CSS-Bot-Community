@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { TacticalOrdnance } from "./world-intelligence-ordnance.mjs";
 
-const agent=(id,team,x,z,ordnance={he:1,smoke:1,flash:1})=>({id,team,alive:true,position:{x,z},health:100,suppression:0,ordnance,flashRemaining:0,route:[]});
+const agent=(id,team,x,z,ordnance={he:1,smoke:1,flash:1,incendiary:1})=>({id,team,alive:true,position:{x,z},health:100,suppression:0,ordnance,flashRemaining:0,route:[]});
 
 test("HE grenade uses inventory, fuse and deterministic radial damage",()=>{
  const ord=new TacticalOrdnance(),thrower=agent("T1","T",1,5),enemy=agent("CT1","CT",10,5);
@@ -58,4 +58,25 @@ test("grenade trajectory is rejected when a solid wall blocks the throw",()=>{
  const result=ord.throw(thrower,"smoke",{x:10,z:5},0,[thrower],[{id:"wall",active:true,blocksSight:true,x:5,z:0,width:1,depth:10}]);
  assert.equal(result.success,false);
  assert.equal(result.reason,"throw-trajectory-blocked");
+});
+
+
+test("incendiary grenade creates a persistent hazard with repeated enemy damage",()=>{
+ const ord=new TacticalOrdnance(),thrower=agent("T1","T",1,5),enemy=agent("CT1","CT",10,5),ally=agent("T2","T",14,5);
+ const result=ord.throw(thrower,"incendiary",{x:10,z:5},0,[thrower,enemy,ally]);
+ assert.equal(result.success,true);assert.equal(thrower.ordnance.incendiary,0);
+ ord.tick(1.8,1.8,[thrower,enemy,ally]);
+ const effect=ord.snapshot().effects[0];
+ assert.equal(effect.type,"incendiary");assert.equal(effect.damageTicks,1);
+ assert.equal(enemy.health,92);assert.equal(ally.health,100);
+ ord.tick(.5,2.3,[thrower,enemy,ally]);
+ assert.equal(enemy.health,84);assert.equal(effect.damageTicks,2);
+ ord.tick(7,9.3,[thrower,enemy,ally]);
+ assert.equal(ord.snapshot().effects.length,0);
+});
+
+test("incendiary throw is rejected when an ally is inside the fire radius",()=>{
+ const ord=new TacticalOrdnance(),thrower=agent("T1","T",1,5),ally=agent("T2","T",10,5);
+ assert.deepEqual(ord.throw(thrower,"incendiary",{x:10,z:5},0,[thrower,ally]),{success:false,reason:"friendly-risk"});
+ assert.equal(thrower.ordnance.incendiary,1);
 });
