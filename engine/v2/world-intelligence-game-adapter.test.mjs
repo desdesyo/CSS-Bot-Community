@@ -133,3 +133,23 @@ test("live shadow commander succession is refreshed on the next game frame",()=>
  a2.alive=false;adapter.beginFrame(bots,1);
  assert.equal(adapter.teamCoordinators.get("ally").getLeader("ally"),"bot-3");
 });
+
+test("live game policy learns from measured damage after the action executes",()=>{
+ const adapter=new WorldIntelligenceGameAdapter({seed:141});
+ const ally=bot(1,"ally",0,0),enemy=bot(2,"enemy",5,0),bots=[ally,enemy];
+ ally.health=100;ally.maxHealth=100;ally.ammo=30;ally.magazine=30;
+ enemy.health=100;enemy.maxHealth=100;
+ adapter.beginFrame(bots,0);
+ const contact={kind:"bot",bot:enemy,position:enemy.root.position};
+ const preview=adapter.selectVisibleTarget(ally,[contact],bots,0);
+ assert.equal(adapter.runtime.getAgent("bot-1").pendingIntents.size,0,"target preview must not remain as an unresolved action");
+ const intent=adapter.selectTacticalAction(ally,{chosen:contact,chosenDistance:5,combatPlan:{mode:"engage"},bots,now:0});
+ assert.equal(intent.action,"engage");
+ assert.equal(adapter.pendingOutcomes.size,1);
+ enemy.health=70;
+ adapter.beginFrame(bots,.5);
+ assert.equal(adapter.pendingOutcomes.size,0);
+ const actions=adapter.runtime.getAgent("bot-1").learningSnapshot().actions;
+ assert.ok(Object.entries(actions).some(([key,value])=>key.startsWith("feature::engage::")&&value.value>0),
+   "measured target damage should update a transferable state-feature policy");
+});
