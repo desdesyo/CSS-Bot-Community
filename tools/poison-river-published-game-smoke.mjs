@@ -23,7 +23,7 @@ try{
   const stream=state.mapStats.sourceStream;
   if(!(stream?.source?.y>35&&stream?.outlet?.y>stream?.riverJoin?.y+20&&stream?.drop>12))throw new Error('Published game is missing the mountain source stream/waterfall: '+JSON.stringify(stream));
   const forest=state.mapStats.forest;
-  if(!forest?.instanced||forest.treeCount!==460||forest.shrubCount!==160||forest.style!=='dense-layered-spruce'||!forest.colliders||forest.colliderCount!==forest.treeCount||state.runtime.collision?.stage1UnpickableColliderCount<forest.treeCount)throw new Error('Published game is missing the active Stage 1 forest: '+JSON.stringify(forest));
+  if(!forest?.instanced||forest.treeCount!==460||forest.shrubCount!==160||forest.rockCount!==80||forest.rockColliderCount!==80||forest.style!=='dense-layered-spruce'||!forest.colliders||forest.colliderCount!==forest.treeCount||state.runtime.collision?.stage1UnpickableColliderCount<forest.treeCount)throw new Error('Published game is missing the active Stage 1 forest: '+JSON.stringify(forest));
   const storyProps=state.mapStats.storyProps;
   if(!storyProps?.anchoredToSpawnZones||storyProps.T?.vehicleCount!==1||!storyProps.T?.barrier||!storyProps.T?.evidenceTable||storyProps.CT?.vehicleCount!==1||!storyProps.CT?.operationBoard||storyProps.collisionProxyCount<9)throw new Error('Published game is missing T/CT spawn story props: '+JSON.stringify(storyProps));
   await page.locator('#start').click({timeout:30000});
@@ -38,12 +38,14 @@ try{
   await page.screenshot({path:join(out,'published-poison-river-source-stream.png'),fullPage:false});
   const forestSample=forest.sampleTrees?.[0];
   if(forestSample){await page.evaluate(p=>{const target={x:p.x,y:p.y+4,z:p.z},camera={x:p.x+14,y:p.y+8,z:p.z+14},dx=target.x-camera.x,dy=target.y-camera.y,dz=target.z-camera.z;window.__SOLO_SET_QA_CAMERA__({...camera,pitch:Math.atan2(-dy,Math.hypot(dx,dz)),yaw:Math.atan2(dx,dz)});},forestSample);await page.waitForTimeout(900);await page.screenshot({path:join(out,'published-poison-river-forest.png'),fullPage:false});}
+  const rockSample=forest.sampleRocks?.[0];
+  if(rockSample){await page.evaluate(p=>{const target={x:p.x,y:p.y+p.scale*.6,z:p.z},camera={x:p.x+8,y:p.y+5,z:p.z+8},dx=target.x-camera.x,dy=target.y-camera.y,dz=target.z-camera.z;window.__SOLO_SET_QA_CAMERA__({...camera,pitch:Math.atan2(-dy,Math.hypot(dx,dz)),yaw:Math.atan2(dx,dz)});},rockSample);await page.waitForTimeout(700);await page.screenshot({path:join(out,'published-poison-river-forest-rocks.png'),fullPage:false});}
   const tStory=storyProps.samplePositions?.T,ctStory=storyProps.samplePositions?.CT,boardStory=storyProps.samplePositions?.board;
   if(tStory){await page.evaluate(p=>{const target={x:p.x,y:p.y+2,z:p.z},camera={x:p.x-12,y:p.y+8,z:p.z+12},dx=target.x-camera.x,dy=target.y-camera.y,dz=target.z-camera.z;window.__SOLO_SET_QA_CAMERA__({...camera,pitch:Math.atan2(-dy,Math.hypot(dx,dz)),yaw:Math.atan2(dx,dz)});},tStory);await page.waitForTimeout(700);await page.screenshot({path:join(out,'published-poison-river-t-spawn-story.png'),fullPage:false});}
   if(ctStory){await page.evaluate(p=>{const target={x:p.x,y:p.y+2,z:p.z},camera={x:p.x+8,y:p.y+8,z:p.z-12},dx=target.x-camera.x,dy=target.y-camera.y,dz=target.z-camera.z;window.__SOLO_SET_QA_CAMERA__({...camera,pitch:Math.atan2(-dy,Math.hypot(dx,dz)),yaw:Math.atan2(dx,dz)});},ctStory);await page.waitForTimeout(700);await page.screenshot({path:join(out,'published-poison-river-ct-spawn-story.png'),fullPage:false});}
   if(boardStory){await page.evaluate(p=>{const target={x:p.x,y:p.y+2,z:p.z},camera={x:p.x+10,y:p.y+8,z:p.z-12},dx=target.x-camera.x,dy=target.y-camera.y,dz=target.z-camera.z;window.__SOLO_SET_QA_CAMERA__({...camera,pitch:Math.atan2(-dy,Math.hypot(dx,dz)),yaw:Math.atan2(dx,dz)});},boardStory);await page.waitForTimeout(700);await page.screenshot({path:join(out,'published-poison-river-ct-operation-board.png'),fullPage:false});}
   if(errors.length)throw new Error('Published game emitted browser errors: '+errors.join('\n'));
-  await writeFile(join(out,'published-poison-river-report.json'),JSON.stringify({url,rootUrl,rootEntry,rootStatus:rootResponse.status(),status:response.status(),mapMode:state.mapMode,mapId:state.mapStats.mapId,sourceStream:stream,forest,forestSample,storyProps,view,errors},null,2)+'\n');
+  await writeFile(join(out,'published-poison-river-report.json'),JSON.stringify({url,rootUrl,rootEntry,rootStatus:rootResponse.status(),status:response.status(),mapMode:state.mapMode,mapId:state.mapStats.mapId,sourceStream:stream,forest,forestSample,rockSample,storyProps,view,errors},null,2)+'\n');
 }catch(error){
   await page.screenshot({path:join(out,'published-poison-river-failure.png'),fullPage:false}).catch(()=>{});
   await writeFile(join(out,'published-poison-river-failure.json'),JSON.stringify({url,error:String(error?.stack||error),errors},null,2)+'\n');
