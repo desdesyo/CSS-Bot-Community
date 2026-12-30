@@ -149,12 +149,12 @@ test("confirmed bomb sighting supersedes the stale plant-sound investigation lea
     agents:[{id:"T-carrier",team:"T",position:{x:50,z:8},sightRadius:6,speed:0},{id:"CT-defuser",team:"CT",position:{x:50,z:18},sightRadius:6,speed:0}],
     objectives:[{id:"A",position:{x:50,z:8}},{id:"B",position:{x:50,z:56}}]});
   const site=sim.objectives.find(o=>o.id===sim.roundController.siteId),carrier=sim.agents.get("T-carrier"),defender=sim.agents.get("CT-defuser");
-  carrier.position={...site.position};defender.position={x:site.position.x,z:site.position.z+10};
+  const side=site.id==="A"?1:-1;carrier.position={...site.position};defender.position={x:site.position.x,z:site.position.z+side*10};
   assert.equal(sim.roundController.startPlant(carrier,site,0).success,true);
   sim.roundController.tick(.25,.25);sim.time=.25;sim.roundController.device.position={...site.position};
   sim.trigger("sound-event",{soundType:"plant",position:site.position});sim.observe();
   assert.ok(sim.runtime.getAgent(defender.id).memory.recent(sim.time,{kind:"sound-contact"}).some(e=>e.claim==="possible-objective-interaction-nearby"));
-  carrier.alive=false;defender.position={x:site.position.x,z:site.position.z+2};sim.observe();
+  carrier.alive=false;defender.position={x:site.position.x,z:site.position.z+side*2};sim.observe();
   assert.ok(sim.runtime.getAgent(defender.id).belief("bomb","bomb-planted-at-site"));
   sim.coordinator.assignPostPlant([...sim.agents.values()],site,sim.time,[defender.id]);sim.applyTeamAssignments();
   const candidates=sim.candidates(defender,[]);
