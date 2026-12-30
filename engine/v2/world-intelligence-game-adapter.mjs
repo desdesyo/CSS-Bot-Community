@@ -72,11 +72,12 @@ export class WorldIntelligenceGameAdapter {
     this.observeVisibleContacts(bot,visibleTargets,bots,now);
     const candidates=visibleTargets.map(target=>{
       const id=targetId(target),position={x:target.position.x,z:target.position.z};
-      const distance=Math.hypot(position.x-bot.root.position.x,position.z-bot.root.position.z);
+      const origin=bot.root?.position??bot.position;
+      const distance=Math.hypot(position.x-origin.x,position.z-origin.z);
       const proximity=clamp(1-distance/40);
       const support=bot.role==="support";
       return {id:"contact:"+id,action:"engage",goalId:id,target:position,
-        scores:{threat:.62+proximity*.38,information:1,survival:target.kind==="player"?.72:.66,route:proximity,role:support?.78:.92,coordination:support?.95:.68,commitment:.8},
+        scores:{threat:.62+proximity*.38,information:1,survival:target.kind==="player" ? 0.72 : 0.66,route:proximity,role:support ? 0.78 : 0.92,coordination:support ? 0.95 : 0.68,commitment:.8},
         reasonCodes:["game-world-visual-contact","engine-line-of-sight","role:"+String(bot.role||"rifle")]};
     });
     const commander=bots.filter(ally=>ally.alive&&ally.team===bot.team&&ally.id!==bot.id&&this.runtime.getAgent(botAgentId(ally))?.lastDecision).sort((a,b)=>a.id-b.id)[0];
