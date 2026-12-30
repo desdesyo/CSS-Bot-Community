@@ -278,3 +278,51 @@ test("weapon definitions and combat state are validated and reset",()=>{
   sim.reset();
   assert.equal(agent.health,100);assert.equal(agent.ammo,30);assert.equal(agent.suppression,0);assert.equal(agent.reloadRemaining,0);
 });
+
+
+test("control points capture for a single occupying team and emit ownership events",()=>{
+  const sim=fixture({agents:[
+    {id:"blue-1",team:"blue",position:{x:50,z:30},sightRadius:10,speed:3},
+    {id:"red-1",team:"red",position:{x:85,z:60},sightRadius:10,speed:3}
+  ],objectives:[{id:"A",position:{x:50,z:30},captureRadius:5,captureTime:2}]});
+  sim.start();sim.advance(2,{stepSeconds:.25});
+  const objective=sim.snapshot().world.objectives[0];
+  assert.equal(objective.ownerTeam,"blue");
+  assert.ok(sim.events.some(e=>e.type==="objective-captured"&&e.data.objectiveId==="A"&&e.data.team==="blue"));
+});
+
+test("contested control points stop progress until one team leaves",()=>{
+  const sim=fixture({agents:[
+    {id:"blue-1",team:"blue",position:{x:50,z:30},sightRadius:10,speed:3},
+    {id:"red-1",team:"red",position:{x:50,z:31},sightRadius:10,speed:3}
+  ],objectives:[{id:"A",position:{x:50,z:30},captureRadius:5,captureTime:2}]});
+  sim.start();sim.advance(1,{stepSeconds:.25});
+  let objective=sim.snapshot().world.objectives[0];
+  assert.equal(objective.ownerTeam,null);
+  assert.deepEqual(objective.progress,{});
+  assert.equal(objective.contested,true);
+  sim.agents.get("red-1").position={x:85,z:60};
+  sim.advance(2,{stepSeconds:.25});
+  objective=sim.snapshot().world.objectives[0];
+  assert.equal(objective.ownerTeam,"blue");
+  assert.ok(sim.events.some(e=>e.type==="objective-uncontested"));
+});
+
+test("agents select the nearest control point not already owned by their team",()=>{
+  const sim=fixture({agents:[
+    {id:"blue-1",team:"blue",position:{x:10,z:10}},
+    {id:"red-1",team:"red",position:{x:90,z:60}}
+  ],objectives:[
+    {id:"A",position:{x:20,z:10},ownerTeam:"blue"},
+    {id:"B",position:{x:70,z:50}}
+  ]});
+  const visible=sim.observe(),candidates=sim.candidates(sim.agents.get("blue-1"),visible.get("blue-1"));
+  const objective=candidates.find(c=>c.action==="capture");
+  assert.equal(objective.goalId,"B");
+  assert.equal(objective.target.x,70);
+});
+
+test("invalid control-point capture settings are rejected",()=>{
+  assert.throws(()=>fixture({objectives:[{id:"bad",position:{x:10,z:10},captureRadius:0}]}),/capture radius and time/);
+  assert.throws(()=>fixture({objectives:[{id:"bad",position:{x:10,z:10},captureTime:Infinity}]}),/capture radius and time/);
+});
