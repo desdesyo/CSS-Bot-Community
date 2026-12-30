@@ -450,3 +450,13 @@ test("round reset restores ordnance inventory and clears active grenade effects"
   assert.equal(sim.snapshot().ordnance.active.length,0);
   assert.equal(sim.snapshot().ordnance.effects.length,0);
 });
+
+
+test("demolition mode validates its configuration and protects required bomb sites",()=>{
+  assert.throws(()=>new TacticalSandbox({roundMode:"capture-the-flag"}),/unsupported round mode/);
+  assert.throws(()=>new TacticalSandbox({roundOptions:null}),/roundOptions must be an object/);
+  assert.throws(()=>new TacticalSandbox({roundMode:"demolition",objectives:[{id:"A",position:{x:10,z:10}}]}),/exactly two sites named A and B/);
+  const sim=new TacticalSandbox({roundMode:"demolition",objectives:[{id:"A",position:{x:10,z:10}},{id:"B",position:{x:90,z:60}}],agents:[{id:"T1",team:"T",position:{x:10,z:10}},{id:"CT1",team:"CT",position:{x:90,z:60}}],autoEvents:false});
+  assert.equal(sim.roundMode,"demolition");
+  assert.throws(()=>sim.removeObjective("A"),/cannot remove a bomb site/);
+});
