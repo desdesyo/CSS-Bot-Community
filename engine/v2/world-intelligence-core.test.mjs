@@ -467,3 +467,18 @@ test("AgentBrain independently proposes a safe route and contact response from b
  assert.ok(intent.reasonCodes.includes("brain-generated-survival-option")||intent.goalHypotheses.some(goal=>goal.goalKey==="intrinsic:survival"));
  assert.ok(intent.goalHypotheses.some(goal=>goal.goalKey==="intrinsic:threat-response"));
 });
+
+test("failed action consequences release the old plan and force immediate replanning",()=>{
+ const a=new AgentBrain({id:"replanner",team:"blue"});
+ const first=a.decide({now:1,candidates:[{id:"bad-route",action:"move",goalId:"blocked-goal",target:{x:80,z:80},plan:{id:"blocked-plan",steps:[{action:"move",target:{x:80,z:80}}]},scores:{objective:.9,route:.9}}]});
+ assert.equal(a.activePlan.id,"blocked-plan");
+ a.recordOutcome(first.intentId,{success:false,failureReason:"route-blocked",learningReward:-1},2);
+ assert.equal(a.activePlan,null);
+ assert.equal(a.goalCommitment.until,2);
+ const next=a.decide({now:2.1,candidates:[
+  {id:"bad-route",action:"move",goalId:"blocked-goal",target:{x:80,z:80},scores:{objective:.9,route:.9}},
+  {id:"alternate",action:"investigate",goalId:"alternate-lead",target:{x:20,z:20},scores:{objective:.7,route:.8}}
+ ]});
+ assert.equal(next.goalId,"alternate-lead");
+ assert.ok(next.reasonCodes.includes("learned-from-repeated-failure")||next.failurePenalty>0);
+});
