@@ -155,3 +155,7 @@ This is deliberately an abstract tactical simulation, not physical ballistic gam
 - Exact World Intelligence run: https://github.com/desdesyo/CSS-Bot-Community/actions/runs/52781198967
 - GitHub Pages build and deploy for main head f6cbeac8c989479e06d7739482272d2c3a19e234: build success and deploy success in run https://github.com/desdesyo/CSS-Bot-Community/actions/runs/52781198867. Its post-deploy live-page verification was still running when this note was added.
 - This acceptance proves the sandbox vertical slice and round state machine, not full production bot intelligence or the new demolition/ordnance layer in live SOLO:WG matches.
+
+
+### Grenade flight and trajectory boundary
+The ordnance slice now tracks flight duration, interpolated position and arc height before landing/fuse detonation. The map renders the moving grenade marker and its throw line. A throw is rejected if the landing point is inside solid geometry or the direct throw lane intersects sight-blocking geometry. This is a deterministic 2D arc approximation; it does not yet model true 3D ballistics, bounce/friction, vertical collision, incendiary fire or engine-owned projectile execution.
