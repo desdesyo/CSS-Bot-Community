@@ -48,9 +48,10 @@ try{
  await page.waitForFunction(()=>window.__SOLO_RUNTIME_AUDIT__?.().gameplay?.started===true,null,{timeout:20000});
  const startAudit=await page.evaluate(()=>window.__SOLO_RUNTIME_AUDIT__?.()||null);
  if(startAudit?.gameplay?.playerTeam!=='CT'||startAudit?.bots?.length!==1||startAudit?.bots?.[0]?.faction!=='T')throw new Error('Stage 1 live round roster changed unexpectedly: '+JSON.stringify(startAudit));
- // Verify the live player jump immediately after spawn, while the player is still protected
- // and before weapon/bot QA can alter the player's state or position.
- await page.waitForTimeout(300);
+ // Wait for spawn settling before measuring the deliberate QA jump. Headless
+ // SwiftShader can start the player airborne, so a fixed 300 ms delay is not stable.
+ await page.waitForFunction(()=>window.__SOLO_RUNTIME_AUDIT__?.()?.playerMotor?.grounded===true,null,{timeout:15000});
+ await page.waitForTimeout(150);
  await page.evaluate(()=>{const canvas=document.getElementById('renderCanvas');if(canvas){canvas.tabIndex=0;canvas.focus();}});
  const jumpStartY=(await page.evaluate(()=>window.__SOLO_RUNTIME_AUDIT__?.()?.camera?.y))??null;
  if(!Number.isFinite(jumpStartY))throw new Error('Stage 1 player camera height is unavailable before jump');
