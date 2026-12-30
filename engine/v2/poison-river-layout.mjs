@@ -57,6 +57,18 @@ export function trailDistance(x,z){
   for(const [a,b] of TRAIL_SEGMENTS)best=Math.min(best,segmentDistance(x,z,a.x,a.z,b.x,b.z).distance);
   return best;
 }
+ 
+// Narrow, traversable access cuts follow the two authored approaches to the right-hand tunnel.
+// They lower only the walking corridor on the mountain flank; the summit and mountain mass remain.
+const TUNNEL_ACCESS_SEGMENTS=['fork-to-tunnel','tunnel-to-residential'].flatMap(name=>{
+  const points=TRAILS[name].map(p=>planToWorld(...p));
+  return points.slice(1).map((p,i)=>[points[i],p]);
+});
+export function tunnelAccessDistance(x,z){
+  let best=Infinity;
+  for(const [a,b] of TUNNEL_ACCESS_SEGMENTS)best=Math.min(best,segmentDistance(x,z,a.x,a.z,b.x,b.z).distance);
+  return best;
+}
 export function zoneDistance(name,x,z){
   const r=ZONES[name],a=planToWorld(r.u0,r.v0),b=planToWorld(r.u1,r.v1);
   return Math.hypot(Math.max(a.x-x,0,x-b.x),Math.max(a.z-z,0,z-b.z));
@@ -105,7 +117,10 @@ export function mountainHeight(x,z){
   const summit=Math.max(0,1-outside/10);
   const relief=.86+.14*summit+.22*(fbm(x+40,z+11)-.35);
   const gully=1-.12*Math.max(0,Math.sin(x*.47+2.3*valueNoise(x/6,z/6)))*Math.sin(Math.PI*q);
-  return Math.max(0,crest*face*relief*gully);
+  const height=Math.max(0,crest*face*relief*gully);
+  // Keep the mountain intact while opening the narrow, gentle approach trails into both tunnel portals.
+  const access=tunnelAccessDistance(x,z);
+  return access<6?lerp(.6,height,smooth(access/6)):height;
 }
 const SOURCE_STREAM_START_X=tunnelX()-3.8;
 const SOURCE_STREAM_END_X=RIVER.endX+.35;
