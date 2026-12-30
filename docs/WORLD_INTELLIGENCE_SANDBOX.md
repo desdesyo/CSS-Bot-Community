@@ -60,3 +60,21 @@ node --test engine/v2/world-intelligence-sandbox-core.test.mjs
 ```
 
 Tests cover pause/start, isolated observations, obstacle occlusion, noise evidence, spawn triggers, obstacle state changes, seeded reproducibility, reset semantics and invalid input rejection.
+
+## User-facing browser page
+
+Open `engine/v2/world-intelligence-sandbox.html` on the repository's GitHub Pages deployment (same `engine/v2/` directory as the game). The page is an independent development tool and does not start or modify the live game.
+
+The page currently provides:
+- three repeatable miniature scenarios (street contact, crossfire and warehouse lanes);
+- live canvas minimap with CT/T agents, sight-radius halos, active obstacles and objectives;
+- start, pause, single-step, reset and simulation-speed controls;
+- selected-agent inspector with position, last action, goal and received evidence;
+- event feed and manual noise, enemy-spawn and obstacle block/unblock triggers;
+- responsive layout for desktop and mobile browsers.
+
+The browser page imports the same `TacticalSandbox` kernel and `GameBrainRuntime`; it does not contain a second decision engine. UI contract and module syntax are checked in CI by `world-intelligence-sandbox-ui.test.mjs`.
+
+### Current visual/simulation boundary
+
+The minimap is a 2D abstract test world. Sight halos show configured sensor radius; actual evidence ingestion is still obstacle-aware. Obstacles are rectangular opaque blockers with a descriptive `kind` field, not yet distinct physics or tactical cover classes. Movement remains abstract and does not represent weapon fire, damage, cover bonuses, elevation or production navigation. The browser sandbox is now interactive, but production game adapter and live-game bot integration remain separate follow-up work.
