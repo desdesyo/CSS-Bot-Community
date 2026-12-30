@@ -623,3 +623,24 @@ test("CT must visually discover the device before receiving a defuser assignment
  assert.equal(sim.coordinator.get("CT-visual")?.task,"defuser");
  assert.equal(sim.roundController.defuserId,"CT-visual");
 });
+
+
+test("visual bomb discovery is shared with the CT team before post-plant role expansion",()=>{
+ const sim=new TacticalSandbox({seed:84,width:100,height:64,autoEvents:false,roundMode:"demolition",roundOptions:{plantDuration:.25,bombTimer:30},
+  agents:[
+   {id:"T-carrier",team:"T",position:{x:50,z:8},sightRadius:4,speed:0,ammo:0},
+   {id:"CT-spotter",team:"CT",position:{x:50,z:8},sightRadius:6,speed:0,ammo:0},
+   {id:"CT-support",team:"CT",position:{x:85,z:8},sightRadius:4,speed:0,ammo:0}
+  ],objectives:[{id:"A",position:{x:50,z:8}},{id:"B",position:{x:50,z:56}}]});
+ const site=sim.objectives.find(o=>o.id===sim.roundController.siteId),carrier=sim.agents.get("T-carrier");
+ carrier.position={...site.position};sim.agents.get("CT-spotter").position={...site.position};
+ assert.equal(sim.roundController.startPlant(carrier,site,0).success,true);
+ sim.start();sim.step(.25);sim.step(.25);
+ assert.ok(sim.runtime.getAgent("CT-spotter").belief("bomb","bomb-planted-at-site"));
+ assert.equal(sim.runtime.getAgent("CT-support").belief("bomb","bomb-planted-at-site"),null);
+ sim.step(.25);
+ assert.ok(sim.runtime.getAgent("CT-support").belief("bomb","bomb-planted-at-site"));
+ sim.step(.25);
+ assert.ok(["defuser","defuse-cover","retake-flank","reserve-retake"].includes(sim.coordinator.get("CT-support")?.task));
+ assert.ok(sim.snapshot().events.some(e=>e.type==="team-report-received"&&e.recipientId==="CT-support"));
+});
