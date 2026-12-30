@@ -124,3 +124,16 @@ const sandbox = new TacticalSandbox({
 ```
 
 The generic control-point mode remains available when `roundMode` is omitted or set to `"none"`.
+
+
+## Tactical ordnance slice
+
+The sandbox now includes abstract HE, smoke and flash ordnance through the same AgentBrain decision path:
+- bounded per-agent HE/smoke/flash inventory and deterministic fuse timing;
+- HE radial damage and suppression, with a pre-throw friendly-risk veto;
+- temporary smoke visibility occlusion and flash blindness on the affected observer;
+- grenade detonation creates a sound-contact event for agents within hearing radius;
+- active grenade/effect markers are rendered on the map; inventory and blindness duration are visible in the inspector;
+- reset restores each agent's spawn inventory and clears active ordnance/effects.
+
+This is deliberately an abstract tactical simulation, not physical ballistic gameplay. Throw arcs/trajectory collision, fire/incendiary area denial, detailed blast occlusion/cover and production adapter execution remain open. Exact-head CI is required before calling this slice validated.
