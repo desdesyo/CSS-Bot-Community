@@ -217,14 +217,17 @@ export function buildNavigationGrid(colliders = [], radius = 0.42, cellSize = 1.
   const groundHeightAt=typeof options.groundHeightAt==='function'?options.groundHeightAt:()=>0;
   const isWalkableAt=typeof options.isWalkableAt==='function'?options.isWalkableAt:()=>true;
   const width=Math.ceil((maxX-minX)/cellSize),height=Math.ceil((maxZ-minZ)/cellSize);
-  const walkable=new Uint8Array(width*height);
+  const walkable=new Uint8Array(width*height),collisionIndex=colliders.length?buildCollisionSpatialIndex(colliders,8):null;
   for(let z=0;z<height;z++)for(let x=0;x<width;x++){
     const px=minX+x*cellSize,pz=minZ+z*cellSize,footY=groundHeightAt(px,pz);let clear=isWalkableAt(px,pz,footY);
-    for(const b of colliders){
-      if(b.maxY<=footY+0.04||b.minY>=footY+1.68)continue;
-      const nx=Math.max(b.minX,Math.min(px,b.maxX)),nz=Math.max(b.minZ,Math.min(pz,b.maxZ));
-      const dx=px-nx,dz=pz-nz;
-      if(dx*dx+dz*dz<(radius+0.10)*(radius+0.10)){clear=false;break;}
+    if(clear){
+      const nearby=queryCollisionSpatialIndex(collisionIndex,px-radius-.10,px+radius+.10,pz-radius-.10,pz+radius+.10);
+      for(const b of nearby){
+        if(b.maxY<=footY+0.04||b.minY>=footY+1.68)continue;
+        const nx=Math.max(b.minX,Math.min(px,b.maxX)),nz=Math.max(b.minZ,Math.min(pz,b.maxZ));
+        const dx=px-nx,dz=pz-nz;
+        if(dx*dx+dz*dz<(radius+0.10)*(radius+0.10)){clear=false;break;}
+      }
     }
     walkable[z*width+x]=clear?1:0;
   }
