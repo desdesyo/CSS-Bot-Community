@@ -13,12 +13,12 @@ try{
   await page.locator('#start').click({timeout:20000});
   await page.waitForFunction(()=>window.__SOLO_RUNTIME_AUDIT__?.().gameplay?.started===true,null,{timeout:30000});
   await page.waitForTimeout(2500);
-  const L=await page.evaluate(async()=>{const L=await import('./poison-river-layout.mjs?v=stage1-mountain-r3');return{tx:L.planToWorld(L.CROSSINGS.tunnel.u,1000).x};});
+  const L=await page.evaluate(async()=>{const L=await import('./poison-river-layout.mjs?v=stage1-mountain-r4');return{tx:L.planToWorld(L.CROSSINGS.tunnel.u,1000).x};});
   const tx=L.tx;const audit=()=>page.evaluate(()=>window.__SOLO_RUNTIME_AUDIT__());
   // [имя, откуда, куда] — мировые координаты
   const views=[
     ['m-overview',[-45,45,-55],[40,12,5]],['m-from-mid',[0,9,-30],[tx,14,5]],['m-from-south',[10,12,60],[tx,14,0]],['m-top',[35,150,3],[36,0,3.2]],
-    ['portal-south',[tx,2.2,-27],[tx,4,-9]],['portal-south-wide',[tx-16,9,-34],[tx,8,-6]],['portal-north',[tx,2.2,36],[tx,4,16]],['portal-north-wide',[tx-16,11,42],[tx,8,12]],
+    ['portal-south',[tx,3,-25],[tx,4,-9]],['portal-south-wide',[tx-16,9,-34],[tx,8,-6]],['portal-north',[tx,5,32],[tx,4,16]],['portal-north-wide',[tx-16,11,42],[tx,8,12]],
     ['tunnel-inside',[tx,1.7,-6],[tx,1.6,16]],['spring',[30,30,-18],[49,20,4]],['waterfall',[24,6,-3],[44,8,2]],['river-join',[30,10,14],[41,0,0]],['east',[75,70,-40],[50,15,5]],
   ];
   for(const [name,from,to] of views){
