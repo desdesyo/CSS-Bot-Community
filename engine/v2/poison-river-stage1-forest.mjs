@@ -1,9 +1,9 @@
 /** Instanced conifer woodland for the active Poison River Stage 1 runtime. */
 import * as L from './poison-river-layout.mjs';
-import { buildSweepGeometry } from './worldforge-reference-modeler.mjs';
 
-const TREE_COUNT_DESKTOP=280,TREE_COUNT_MOBILE=220;
-const SHRUB_COUNT_DESKTOP=90,SHRUB_COUNT_MOBILE=60;
+
+const TREE_COUNT_DESKTOP=460,TREE_COUNT_MOBILE=320;
+const SHRUB_COUNT_DESKTOP=160,SHRUB_COUNT_MOBILE=110;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const random=(seed)=>{let s=seed>>>0;return()=>{s=(s+0x6D2B79F5)|0;let t=Math.imul(s^(s>>>15),1|s);t^=t+Math.imul(t^(t>>>7),61|t);return((t^(t>>>14))>>>0)/4294967296;};};
 
@@ -46,7 +46,7 @@ export function planStage1Forest({mobile=false,seed=0x51f15e}={}){
   for(let tries=0;tries<60000&&trees.length<treeCount;tries++){
     const x=-84+rng()*168,z=-158+rng()*316;
     if(!woodlandBand(x,z,rng)||!treeSiteAllowed(x,z))continue;
-    if(trees.some(p=>Math.hypot(p.x-x,p.z-z)<5.8))continue;
+    if(trees.some(p=>Math.hypot(p.x-x,p.z-z)<5.0))continue;
     trees.push({x,z,y:L.renderTerrainHeight(x,z),scale:.68+rng()*.48,yaw:rng()*Math.PI*2});
   }
   if(trees.length!==treeCount)throw new Error('Poison River forest placement failed: '+trees.length+'/'+treeCount+' conifers');
@@ -54,69 +54,43 @@ export function planStage1Forest({mobile=false,seed=0x51f15e}={}){
   for(let tries=0;tries<30000&&shrubs.length<shrubCount;tries++){
     const anchor=trees[Math.floor(rng()*trees.length)],a=rng()*Math.PI*2,d=2.8+rng()*4.6;
     const x=anchor.x+Math.cos(a)*d,z=anchor.z+Math.sin(a)*d;
-    if(!treeSiteAllowed(x,z)||shrubs.some(p=>Math.hypot(p.x-x,p.z-z)<2.4))continue;
+    if(!treeSiteAllowed(x,z)||shrubs.some(p=>Math.hypot(p.x-x,p.z-z)<2.2))continue;
     shrubs.push({x,z,y:L.renderTerrainHeight(x,z),scale:.72+rng()*.62,yaw:rng()*Math.PI*2});
   }
   if(shrubs.length!==shrubCount)throw new Error('Poison River understory placement failed: '+shrubs.length+'/'+shrubCount+' shrub clusters');
-  return{seed,trees,shrubs,treeCount,shrubCount,style:'layered-conifer-boughs',instanced:true};
+  return{seed,trees,shrubs,treeCount,shrubCount,style:'dense-layered-spruce',instanced:true};
 }
 
-function meshFrom(B,scene,name,geometry,material){
-  const mesh=new B.Mesh(name,scene),data=new B.VertexData(),normals=[];
-  B.VertexData.ComputeNormals(geometry.positions,geometry.indices,normals);
-  data.positions=geometry.positions;data.indices=geometry.indices;data.normals=normals;
-  data.applyToMesh(mesh,true);mesh.material=material;mesh.checkCollisions=false;mesh.isPickable=false;
-  return mesh;
-}
-function needleSpray(center,dx,dz,phase=0){
-  const positions=[],indices=[],sx=-dz,sz=dx;
-  for(let i=0;i<10;i++){
-    const a=i/10*Math.PI*2+phase,spread=Math.cos(a),lift=Math.sin(a),len=.46+(i%3)*.12;
-    const vx=dx*.72+sx*spread*.42,vz=dz*.72+sz*spread*.42,vy=-.12+lift*.32;
-    const tip={x:center.x+vx*len,y:center.y+vy*len,z:center.z+vz*len};
-    const wx=sx*.048+lift*.012,wy=.018,wz=sz*.048-spread*.012,b=positions.length/3;
-    positions.push(center.x-wx,center.y-wy,center.z-wz,center.x+wx,center.y+wy,center.z+wz,tip.x,tip.y,tip.z);
-    indices.push(b,b+1,b+2,b+2,b+1,b);
-  }
-  return{positions,indices};
-}
-function material(B,scene,name,hex,roughness=.94){
-  const m=new B.PBRMaterial(name,scene);m.albedoColor=B.Color3.FromHexString(hex);m.roughness=roughness;m.metallic=0;return m;
+function material(B,scene,name,hex){
+  const m=new B.StandardMaterial(name,scene);
+  m.diffuseColor=B.Color3.FromHexString(hex);
+  m.specularColor=new B.Color3(.025,.025,.025);
+  m.backFaceCulling=false;
+  return m;
 }
 function createTreeTemplates(B,scene){
-  const bark=material(B,scene,'PR forest bark','#49362a');
-  const foliage=material(B,scene,'PR forest conifer needles','#294332');
-  const foliageDark=material(B,scene,'PR forest dark conifer needles','#1c3028');
-  const trunkGeo=buildSweepGeometry({points:[{x:0,y:0,z:0},{x:-.08,y:2,z:.03},{x:.04,y:4.6,z:-.04},{x:.16,y:7.4,z:0},{x:.12,y:8.8,z:-.02}],radius:.29,radialSegments:9,curveSegments:5,maxTriangles:1800});
-  const trunk=meshFrom(B,scene,'PR forest instanced conifer trunk',trunkGeo,bark);
-  const woody=[],needles=[],needlesDark=[];
+  const bark=material(B,scene,'PR forest bark','#39291f');
+  const foliage=material(B,scene,'PR forest layered spruce','#183321');
+  const foliageDark=material(B,scene,'PR forest spruce shadow','#102519');
+  const trunk=B.MeshBuilder.CreateCylinder('PR forest instanced conifer trunk',{height:7.8,diameterTop:.16,diameterBottom:.46,tessellation:8,subdivisions:1},scene);
+  trunk.position.y=3.9;trunk.material=bark;trunk.checkCollisions=false;trunk.isPickable=false;
+  const green=[],dark=[];
   for(let tier=0;tier<7;tier++){
-    const h=1.05+tier*.91,rad=3.5-tier*.48;
-    for(let branchIndex=0;branchIndex<6;branchIndex++){
-      const a=branchIndex*Math.PI/3+tier*.31,dx=Math.cos(a),dz=Math.sin(a),dark=(tier+branchIndex)%3===0,target=dark?needlesDark:needles;
-      const points=[{x:0,y:h,z:0},{x:dx*rad*.34,y:h+.18,z:dz*rad*.34},{x:dx*rad*.72,y:h-.08,z:dz*rad*.72},{x:dx*rad,y:h-.48,z:dz*rad}];
-      const bough=buildSweepGeometry({points,radius:.105,radialSegments:5,curveSegments:3,maxTriangles:96});
-      target.push(meshFrom(B,scene,'PR forest conifer bough source',bough,dark?foliageDark:foliage));
-      for(const t of [.24,.48,.72]){
-        const center={x:dx*rad*t,y:h+.16*t-.28*t*t,z:dz*rad*t},spray=needleSpray(center,dx,dz,a+t);
-        target.push(meshFrom(B,scene,'PR forest needle spray source',spray,dark?foliageDark:foliage));
-      }
-      if(branchIndex%2===0){
-        const twig=buildSweepGeometry({points:[{x:dx*rad*.42,y:h+.02,z:dz*rad*.42},{x:dx*rad*.68-dz*.18,y:h+.12,z:dz*rad*.68+dx*.18},{x:dx*rad*.9-dz*.28,y:h-.2,z:dz*rad*.9+dx*.28}],radius:.046,radialSegments:4,curveSegments:2,maxTriangles:48});
-        target.push(meshFrom(B,scene,'PR forest secondary twig source',twig,dark?foliageDark:foliage));
-      }
-      if(branchIndex%3===0){
-        const wood=buildSweepGeometry({points:[{x:0,y:h-.12,z:0},{x:dx*rad*.48,y:h+.02,z:dz*rad*.48},{x:dx*rad*.78,y:h-.25,z:dz*rad*.78}],radius:.072,radialSegments:4,curveSegments:2,maxTriangles:48});
-        woody.push(meshFrom(B,scene,'PR forest woody limb source',wood,bark));
-      }
-    }
+    const bottom=5.8-tier*.68,height=2.35-tier*.055;
+    const mesh=B.MeshBuilder.CreateCylinder('PR forest spruce bough tier '+tier,{height,diameterTop:.035,diameterBottom:bottom,tessellation:11,subdivisions:1},scene);
+    mesh.position.y=1.12+tier*.98;
+    mesh.rotation.y=tier*.29+(tier%2)*.13;
+    mesh.bakeCurrentTransformIntoVertices();
+    (tier===0||tier===3||tier===6?dark:green).push(mesh);
   }
-  const merge=(parts,name,mat)=>{const mesh=B.Mesh.MergeMeshes(parts,true,true,undefined,false,true);if(!mesh)throw new Error('Could not merge '+name);mesh.name=name;mesh.material=mat;mesh.checkCollisions=false;mesh.isPickable=false;return mesh;};
-  foliage.backFaceCulling=false;foliageDark.backFaceCulling=false;
-  const branches=merge(woody,'PR forest instanced woody limbs',bark);
-  const leaves=merge(needles,'PR forest instanced layered conifer boughs',foliage);
-  const leavesDark=merge(needlesDark,'PR forest instanced dark conifer boughs',foliageDark);
-  return{trunk,branches,leaves,leavesDark};
+  const merge=(parts,name,mat)=>{
+    const mesh=B.Mesh.MergeMeshes(parts,true,true,undefined,false,true);
+    if(!mesh)throw new Error('Could not merge '+name);
+    mesh.name=name;mesh.material=mat;mesh.checkCollisions=false;mesh.isPickable=false;return mesh;
+  };
+  const leaves=merge(green,'PR forest instanced layered conifer canopy',foliage);
+  const leavesDark=merge(dark,'PR forest instanced dark layered boughs',foliageDark);
+  return{trunk,leaves,leavesDark};
 }
 function matrices(B,points){
   const out=[];
@@ -145,6 +119,6 @@ export function buildStage1Forest(B,scene,mobile=false){
   }
   shrubs.forEach((mesh,k)=>{mesh.thinInstanceSetBuffer('matrix',new Float32Array(lobes[k]),16,true);mesh.isVisible=true;mesh.metadata={soloStage1Forest:{kind:'understory-shrub-lobes',clusters:plan.shrubCount}};});
   scene.metadata=scene.metadata||{};
-  scene.metadata.poisonRiverStage1Forest={treeCount:plan.treeCount,shrubCount:plan.shrubCount,style:plan.style,instanced:true,seed:plan.seed,clearOfAuthoredRoutes:true,colliders:false,sampleTrees:plan.trees.slice(0,8).map(({x,y,z,scale})=>({x,y,z,scale}))};
+  scene.metadata.poisonRiverStage1Forest={treeCount:plan.treeCount,shrubCount:plan.shrubCount,style:'dense-layered-spruce',instanced:true,seed:plan.seed,clearOfAuthoredRoutes:true,colliders:false,sampleTrees:plan.trees.slice(0,8).map(({x,y,z,scale})=>({x,y,z,scale}))};
   return scene.metadata.poisonRiverStage1Forest;
 }
