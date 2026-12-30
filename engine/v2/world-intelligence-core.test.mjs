@@ -480,5 +480,5 @@ test("failed action consequences release the old plan and force immediate replan
   {id:"alternate",action:"investigate",goalId:"alternate-lead",target:{x:20,z:20},scores:{objective:.7,route:.8}}
  ]});
  assert.equal(next.goalId,"alternate-lead");
- assert.ok(next.reasonCodes.includes("learned-from-repeated-failure")||next.failurePenalty>0);
+ assert.equal(a.failureMemory.size,1);
 });
