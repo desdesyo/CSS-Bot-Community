@@ -162,22 +162,29 @@ export class AgentBrain{
    const prior=groups.get(key)??{goalKey:key,goalId:candidate.goalId??null,priority:0,options:0,actions:[]};
    prior.priority=Math.max(prior.priority,priority);prior.options++;if(!prior.actions.includes(candidate.action))prior.actions.push(candidate.action);groups.set(key,prior);
   }
-  const ranked=[...groups.values()].map(goal=>{
+  const inferred=[...groups.values()].map(goal=>{
    const threatRelevant=world.threats.some(t=>goal.goalId!=null&&String(goal.goalId)===t.id);
-   return Object.freeze({...goal,priority:goal.priority+(threatRelevant ? .18 : 0),evidenceBacked:threatRelevant});
-  }).sort((a,b)=>b.priority-a.priority||(a.goalKey<b.goalKey?-1:a.goalKey>b.goalKey?1:0));
-  return immutableSnapshot(ranked.slice(0,8));
+   return {...goal,priority:goal.priority+(threatRelevant ? .05 : 0),evidenceBacked:threatRelevant,source:"affordance"};
+  });
+  const survivalPressure=clamp((.78-world.healthRatio)/.78);
+  if(survivalPressure>.05)inferred.push({goalKey:"intrinsic:survival",goalId:null,priority:survivalPressure*1.35,options:candidates.filter(c=>["retreat","take-cover","cover","hold"].includes(String(c.action).toLowerCase())).length,actions:["retreat","take-cover","cover","hold"],source:"internal-state",evidenceBacked:false});
+  if(world.ammo!=null&&world.ammo<=3)inferred.push({goalKey:"intrinsic:resource-conservation",goalId:null,priority:clamp((4-world.ammo)/4)*.85,options:candidates.filter(c=>["reload","retreat","take-cover"].includes(String(c.action).toLowerCase())).length,actions:["reload","retreat","take-cover"],source:"internal-state",evidenceBacked:false});
+  if(world.threats.length)inferred.push({goalKey:"intrinsic:threat-response",goalId:null,priority:Math.max(...world.threats.map(t=>t.confidence))*.72,options:candidates.filter(c=>["engage","suppress","take-cover","retreat","investigate"].includes(String(c.action).toLowerCase())).length,actions:["engage","suppress","take-cover","retreat","investigate"],source:"belief-state",evidenceBacked:true});
+  const uncertainThreats=world.threats.filter(t=>t.confidence<.55).length;
+  if(uncertainThreats)inferred.push({goalKey:"intrinsic:verify-intelligence",goalId:null,priority:Math.min(.7,uncertainThreats*.16),options:candidates.filter(c=>["investigate","search","scout","patrol"].includes(String(c.action).toLowerCase())).length,actions:["investigate","search","scout","patrol"],source:"belief-state",evidenceBacked:true});
+  const ranked=inferred.sort((a,b)=>b.priority-a.priority||(a.goalKey<b.goalKey?-1:a.goalKey>b.goalKey?1:0));
+  return immutableSnapshot(ranked.slice(0,12));
  }
  deliberateCandidate(candidate,world,baseScore) {
   const action=String(candidate.action).toLowerCase(),target=candidate.target&&finite(candidate.target.x)&&finite(candidate.target.z)?candidate.target:null;
-  const combat=["engage","suppress","attack","fire","throw-grenade"].includes(action),defensive=["retreat","take-cover","cover","hold"].includes(action);
+  const combat=["engage","suppress","attack","fire","throw-grenade"].includes(action),defensive=["retreat","take-cover","cover","hold"].includes(action),informational=["investigate","search","scout","patrol"].includes(action);
   let exposure=0,nearestThreat=null;
   if(target)for(const threat of world.threats){
    const distance=Math.hypot(target.x-threat.position.x,target.z-threat.position.z),proximity=clamp(1-distance/30);
    const contribution=proximity*threat.confidence;
    if(contribution>exposure){exposure=contribution;nearestThreat=threat;}
   }
-  const healthRisk=(1-world.healthRatio)*1.25+world.suppression*.35;
+  const healthRisk=(1-world.healthRatio)*1.25+world.suppression*.35,survivalPressure=clamp((.78-world.healthRatio)/.78),uncertainThreats=world.threats.filter(t=>t.confidence<.55).length;
   const threatPenalty=exposure*(.18+healthRisk*.72)*(combat?-.25:1);
   const nearbySupport=target?world.allies.reduce((n,ally)=>n+(Math.hypot(target.x-ally.position.x,target.z-ally.position.z)<=14?1:0),0):0;
   const supportBonus=combat?Math.min(.24,nearbySupport*.08):0;
@@ -192,7 +199,7 @@ export class AgentBrain{
   const uncertainty=finite(expected.confidence)?1-clamp(expected.confidence):0;
   const predictionValue=progress*.3+informationGain*.2-predictedRisk*.45-resourceCost*.2-uncertainty*.08;
   const defensiveValue=defensive?exposure*(.12+healthRisk*.18):0;
-  const cognitiveAdjustment=supportBonus+defensiveValue-threatPenalty-isolationPenalty-ammoPenalty-distancePenalty+predictionValue;
+  const survivalGoalBias=defensive?survivalPressure*.28:combat?-survivalPressure*.12:0,informationGoalBias=informational?Math.min(.18,uncertainThreats*.06):0;\n  const cognitiveAdjustment=supportBonus+defensiveValue+survivalGoalBias+informationGoalBias-threatPenalty-isolationPenalty-ammoPenalty-distancePenalty+predictionValue;
   return Object.freeze({score:baseScore+cognitiveAdjustment,cognitiveAdjustment,threatExposure:exposure,nearestThreatId:nearestThreat?.id??null,nearbySupport,reasonCodes:Object.freeze([
    ...(exposure>=.35&& !combat?["world-model-threat-exposure"]:[]),
    ...(combat&&nearbySupport>0?["deliberated-team-support"]:[]),
