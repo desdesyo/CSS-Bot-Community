@@ -76,6 +76,14 @@ test('тоннельный пол отделён от подложки и ост
   assert.ok(L.renderTerrainHeight(tx,0)<-.24,'подложка должна быть ниже бетонной плиты');
   assert.equal(L.renderTerrainHeight(tx+2.7,0),L.terrainHeight(tx+2.7,0),'вне тоннеля рельеф не меняется');
 });
+
+test('оба портала правого тоннеля имеют плавные проходимые подходы',()=>{
+  const tx=L.planToWorld(L.CROSSINGS.tunnel.u,1000).x,t=L.CROSSINGS.tunnel;
+  for(const z of [t.z0-4.5,t.z1+4.5]){
+    assert.equal(L.isWalkableAt(tx,z,['tunnel']),true,'подход у портала z='+z);
+    assert.ok(Math.abs(L.walkHeight(tx,z)-L.walkHeight(tx,Math.sign(z)*(Math.abs(z)-.5)))<=.45,'ступень у портала z='+z);
+  }
+});
 test('подходы к мосту без ступени соединяют настил Y=0 с берегом',()=>{
   const bx=L.planToWorld(L.CROSSINGS.bridge.u,1000).x,b=L.CROSSINGS.bridge;
   for(const dx of [-1.7,0,1.7]){
