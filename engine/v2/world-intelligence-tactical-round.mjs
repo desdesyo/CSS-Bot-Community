@@ -13,7 +13,7 @@ export class TeamTacticalCoordinator {
   constructor({seed=1,attackingTeam="T",defendingTeam="CT",spacing=7,refreshSeconds=2.5,width=100,height=70}={}) {
     if(!finite(spacing)||spacing<1||!finite(refreshSeconds)||refreshSeconds<=0)throw new RangeError("team spacing and refresh interval are invalid");
     this.seed=seed;this.attackingTeam=id(attackingTeam);this.defendingTeam=id(defendingTeam);this.spacing=spacing;this.refreshSeconds=refreshSeconds;this.width=width;this.height=height;
-    this.roundNumber=0;this.nextRefresh=0;this.siteId=null;this.contactId=null;this.assignments=new Map();this.history=[];
+    this.roundNumber=0;this.nextRefresh=0;this.siteId=null;this.contactId=null;this.assignments=new Map();this.leaders=new Map();this.history=[];
   }
   chooseSite(sites,roundNumber=this.roundNumber+1) {
     if(!Array.isArray(sites)||sites.length!==2)throw new RangeError("demolition mode requires exactly two bomb sites");
@@ -22,12 +22,29 @@ export class TeamTacticalCoordinator {
     const bit=seedHash(String(this.seed)+":round:"+roundNumber)&1;
     return ordered[bit];
   }
+  electLeaders(agents,now=0) {
+    const alive=agents.filter(a=>a.alive),teams=new Set(alive.map(a=>String(a.team)));
+    const priority={support:0,anchor:1,entry:2,scout:3};
+    for(const team of teams) {
+      const current=this.leaders.get(team);
+      if(current&&alive.some(a=>String(a.id)===current&&String(a.team)===team))continue;
+      const candidates=alive.filter(a=>String(a.team)===team).sort((a,b)=>(priority[a.role]??4)-(priority[b.role]??4)||id(a.id).localeCompare(id(b.id)));
+      if(candidates.length) {
+        const leaderId=id(candidates[0].id);this.leaders.set(team,leaderId);
+        this.history.push({time:now,type:"commander-elected",team,leaderId,reason:current?"leader-unavailable":"initial-election"});
+      }
+    }
+    for(const team of [...this.leaders.keys()])if(!teams.has(team))this.leaders.delete(team);
+    return this.snapshot().leaders;
+  }
+  getLeader(team){return this.leaders.get(String(team))??null;}
   beginRound(agents,sites,now=0) {
     this.roundNumber++;this.siteId=this.chooseSite(sites,this.roundNumber).id;this.assignments.clear();this.nextRefresh=now+this.refreshSeconds;
     this.assign(agents,sites,now,true);
     return this.snapshot();
   }
   assign(agents,sites,now=0,force=false) {
+    this.electLeaders(agents,now);
     const alive=agents.filter(a=>a.alive);
     const attackers=alive.filter(a=>a.team===this.attackingTeam).sort((a,b)=>id(a.id).localeCompare(id(b.id)));
     const defenders=alive.filter(a=>a.team===this.defendingTeam).sort((a,b)=>id(a.id).localeCompare(id(b.id)));
@@ -61,6 +78,7 @@ export class TeamTacticalCoordinator {
   assignContact(agents,contact,now=0,force=false) {
     if(!contact?.id||!contact.position||!finite(contact.position.x)||!finite(contact.position.z)||!finite(now))throw new TypeError("contact assignment requires id, position and finite time");
     const team=String(contact.team??agents.find(a=>a.alive)?.team??"");
+    this.electLeaders(agents,now);
     const members=agents.filter(a=>a.alive&&a.team===team).sort((a,b)=>id(a.id).localeCompare(id(b.id)));
     if(!members.length)return this.snapshot();
     if(!force&&this.contactId&&this.contactId!==id(contact.id)&&now<this.nextRefresh)return this.snapshot();
@@ -97,7 +115,7 @@ export class TeamTacticalCoordinator {
     return this.snapshot();
   }
   get(agentId){const a=this.assignments.get(id(agentId));return a?{...a,target:{...a.target}}:null;}
-  snapshot(){return Object.freeze({roundNumber:this.roundNumber,siteId:this.siteId,contactId:this.contactId,assignments:Object.freeze([...this.assignments.values()].map(a=>Object.freeze({...a,target:Object.freeze({...a.target})}))),history:Object.freeze(this.history.slice(-100))});}
+  snapshot(){return Object.freeze({roundNumber:this.roundNumber,siteId:this.siteId,contactId:this.contactId,leaders:Object.freeze([...this.leaders.entries()].map(([team,leaderId])=>Object.freeze({team,leaderId}))),assignments:Object.freeze([...this.assignments.values()].map(a=>Object.freeze({...a,target:Object.freeze({...a.target})}))),history:Object.freeze(this.history.slice(-100))});}
 }
 
 export class BombRoundController {
