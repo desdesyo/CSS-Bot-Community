@@ -21,6 +21,9 @@ test("browser module script parses as an ES module", () => {
 });
 
 test("sandbox UI includes deterministic scenario presets and perception rendering", () => {
+  assert.match(moduleScript, /createPoisonRiverScenario/);
+  assert.match(html, /Poison River/);
+  assert.match(moduleScript, /window\\.__SOLO_CREATE_POISON_RIVER_SCENARIO__/);
   assert.match(moduleScript, /skirmish/);
   assert.match(moduleScript, /crossfire/);
   assert.match(moduleScript, /warehouse/);
