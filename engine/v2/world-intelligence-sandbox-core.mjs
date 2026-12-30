@@ -484,7 +484,7 @@ export class TacticalSandbox {
     return {goals,safePositions,ordnanceOptions,weapon:{canEngage:true,range:weapon.range,approachAction:"team-move",magazine:weapon.magazine,canReload:agent.ammo<weapon.magazine},learningContext:{role:agent.role,mode:this.roundMode,task:"autonomous"},maxTravelDistance:Math.hypot(this.width,this.height)*.6};
   }
   candidates(agent,visibleIds=[]) {
-    const brain=this.runtime.getAgent(agent.id),cognitiveContext={self:{position:agent.position,health:agent.health,maxHealth:agent.maxHealth,ammo:agent.ammo,suppression:agent.suppression},
+    const brain=this.runtime.getAgent(agent.id),perceptionRadius=Math.max(12,agent.sightRadius??18),cognitiveContext={self:{position:agent.position,health:agent.health,maxHealth:agent.maxHealth,ammo:agent.ammo,suppression:agent.suppression},
       allies:[...this.agents.values()].filter(other=>other.alive&&other.team===agent.team&&other.id!==agent.id&&distance(agent.position,other.position)<=perceptionRadius&&!blockedByGeometry(agent.position,other.position,this.obstacles,"sight")).map(other=>({id:other.id,position:other.position,role:other.role})),
       visibleThreatIds:visibleIds,bounds:{width:this.width,height:this.height},affordances:this.agentAffordances(agent,visibleIds)};
     return brain.generateCandidates(brain.buildWorldModel(this.time,cognitiveContext),cognitiveContext);
