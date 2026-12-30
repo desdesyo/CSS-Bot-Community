@@ -137,3 +137,11 @@ The sandbox now includes abstract HE, smoke and flash ordnance through the same 
 - reset restores each agent's spawn inventory and clears active ordnance/effects.
 
 This is deliberately an abstract tactical simulation, not physical ballistic gameplay. Throw arcs/trajectory collision, fire/incendiary area denial, detailed blast occlusion/cover and production adapter execution remain open. Exact-head CI is required before calling this slice validated.
+
+
+## Evidence-bounded risk navigation and post-plant role separation
+
+- Risk-aware pathfinding can use only the moving agent's visible/remembered enemy evidence; it adds exposure cost and a nearby-cover preference. Generic pathfinder calls without an agent context retain neutral shortest-path behaviour.
+- On bomb plant, CT assignments change to one defuser plus separated defuse-cover/retake lanes. T agents retain their individual post-plant defensive positions.
+- Sound-only reports expire and create investigation intents with unknown source identity. A visible enemy inside ready weapon range is prioritized for engagement; grenades are preferred only for uncertain contacts or clustered threats.
+- These are first-pass simulation heuristics, not yet calibrated route/spacing optimization. Repeated-seed behavioural metrics and live game integration remain mandatory.
