@@ -11,6 +11,36 @@ function mesh(B,scene,name,positions,indices,colors,material){
   m.material=material;return m;
 }
 const noise=(x,z)=>{const n=Math.sin(x*12.9898+z*78.233)*43758.5453;return n-Math.floor(n);};
+/** Небо закрытой лесной территории: процедурная пасмурная атмосфера без внешних ресурсов. */
+export function buildOvercastSky(B,scene,mobile=false){
+  const sky=B.MeshBuilder.CreateSphere('PR overcast sky',{diameter:520,segments:32},scene);
+  const texture=new B.DynamicTexture('PR overcast equirectangular atmosphere',{width:1024,height:512},scene,false);
+  const ctx=texture.getContext(),gradient=ctx.createLinearGradient(0,0,0,512);
+  [[0,'#52616d'],[.16,'#647681'],[.31,'#84949c'],[.43,'#a8b5b9'],[.52,'#c0c8c7'],[.62,'#aab8ba'],[.76,'#7f9098'],[1,'#52616d']].forEach(([p,c])=>gradient.addColorStop(p,c));
+  ctx.fillStyle=gradient;ctx.fillRect(0,0,1024,512);
+  let seed=20261231;const random=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};
+  for(let i=0;i<52;i++){
+    const x=random()*1024,y=54+random()*290,rx=36+random()*112,ry=9+random()*28;
+    const cloud=ctx.createRadialGradient(x,y,2,x,y,rx);
+    const shade=random()>.48?'rgba(232,239,239,.12)':'rgba(55,70,80,.075)';
+    cloud.addColorStop(0,shade);cloud.addColorStop(.58,shade.replace(/,\.[0-9]+\)$/,',.035)'));cloud.addColorStop(1,'rgba(100,115,124,0)');
+    ctx.fillStyle=cloud;ctx.save();ctx.translate(x,y);ctx.scale(1,ry/rx);ctx.translate(-x,-y);ctx.fillRect(x-rx,y-rx,rx*2,rx*2);ctx.restore();
+  }
+  const horizon=ctx.createRadialGradient(512,275,8,512,275,210);
+  horizon.addColorStop(0,'rgba(235,241,241,.13)');horizon.addColorStop(.4,'rgba(215,226,229,.055)');horizon.addColorStop(1,'rgba(215,226,229,0)');
+  ctx.fillStyle=horizon;ctx.fillRect(290,50,444,444);
+  texture.update(false);texture.wrapU=B.Texture.CLAMP_ADDRESSMODE;texture.wrapV=B.Texture.CLAMP_ADDRESSMODE;texture.gammaSpace=true;
+  const material=new B.StandardMaterial('PR overcast sky material',scene);
+  material.diffuseColor=new B.Color3(1,1,1);material.emissiveColor=new B.Color3(1,1,1);
+  material.diffuseTexture=texture;material.emissiveTexture=texture;material.disableLighting=true;material.backFaceCulling=false;
+  material.fogEnabled=false;material.disableDepthWrite=true;material.useAlphaFromDiffuseTexture=false;material.specularColor=new B.Color3(0,0,0);
+  sky.material=material;sky.infiniteDistance=true;sky.isPickable=false;sky.renderingGroupId=0;sky.checkCollisions=false;sky.applyFog=false;sky.alwaysSelectAsActiveMesh=true;
+  const follow=()=>{const camera=scene.activeCamera;if(camera)sky.position.copyFrom(camera.position);};
+  scene.onBeforeRenderObservable.add(follow);follow();
+  scene.clearColor=B.Color4.FromHexString('#aeb9bdff');scene.fogMode=B.Scene.FOGMODE_EXP2;
+  scene.fogDensity=mobile?.00034:.00024;scene.fogColor=B.Color3.FromHexString('#87969b');scene.fogEnabled=true;
+  return {mesh:sky,texture,style:'procedural-overcast-cloud-layer'};
+}
 
 /** Цвет склона горы и ущелья: выходы скалы, осыпи, земля с мхом. */
 export function slopeColour(x,y,z){
