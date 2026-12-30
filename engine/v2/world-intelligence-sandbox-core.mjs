@@ -107,10 +107,12 @@ export class TacticalSandbox {
   }
   refreshTeamAssignments(force=false) {
     if(!this.coordinator)return;
-    const sites=this.objectives.filter(o=>o.id==="A"||o.id==="B");
-    this.coordinator.assign([...this.agents.values()],sites,this.time,force);
+    const sites=this.objectives.filter(o=>o.id==="A"||o.id==="B"),round=this.roundController;
+    if(round&&["planted","defusing"].includes(round.phase)) {
+      const currentDefuser=[...this.agents.values()].find(a=>a.alive&&this.coordinator.get(a.id)?.task==="defuser");
+      if(force||!currentDefuser)this.coordinator.assignPostPlant([...this.agents.values()],this.objectives.find(o=>o.id===round.siteId),this.time);
+    } else this.coordinator.assign([...this.agents.values()],sites,this.time,force);
     this.applyTeamAssignments();
-    const round=this.roundController;
     if(round&&["attack","planting"].includes(round.phase)) {
       const carrier=this.agents.get(round.carrierId);
       if(!carrier?.alive) {
@@ -518,6 +520,7 @@ export class TacticalSandbox {
       const counts={};for(const a of this.agents.values())if(a.alive)counts[a.team]=(counts[a.team]||0)+1;
       const before=this.roundController.phase,round=this.roundController.tick(scaled,this.time,{aliveByTeam:counts});
       if(before!==round.phase)this.emit(round.phase==="planted"?"bomb-planted":round.phase==="defused"?"bomb-defused":round.phase==="exploded"?"bomb-exploded":"round-phase-changed",{phase:round.phase,siteId:round.siteId,remaining:round.remaining,winner:round.winner,reason:round.reason});
+      if(round.phase==="planted"&&before!=="planted"){this.coordinator.assignPostPlant([...this.agents.values()],this.objectives.find(o=>o.id===round.siteId),this.time);this.applyTeamAssignments();}
       if(["defused","exploded","eliminated"].includes(round.phase)){this.running=false;this.emit("round-ended",{winner:round.winner,reason:round.reason});}
       if(round.phase==="planted"&&this.roundController.device&&!this.roundController.device.position){
         const site=this.objectives.find(o=>o.id===round.siteId);this.roundController.device.position={...site.position};
