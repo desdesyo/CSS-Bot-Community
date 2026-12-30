@@ -457,7 +457,11 @@ export class TacticalSandbox {
         candidates.push({id:"engage:"+nearest.enemy.id,action:"engage",goalId:nearest.enemy.id,target:nearest.position,urgent:true,scores:{threat:1,survival:.9,resources:1,role:profile.role,coordination:profile.coordination,commitment:1},reasonCodes:["visible-contact","weapon-in-range","engage-before-investigate","role:"+agent.role]});
       else if(nearest.visible)candidates.push({id:"investigate-contact",action:"investigate",goalId:nearest.enemy.id,target:nearest.position,scores:{objective:.25,threat:1,information:.85,survival:.85,route:1,role:profile.role,coordination:profile.coordination,commitment:.8},reasonCodes:["visual-contact-outside-weapon-range","role:"+agent.role]});
       else candidates.push({id:"search-last-known",action:"investigate",goalId:nearest.enemy.id,target:nearest.position,scores:{objective:.2,threat:.7,information:.95,survival:.85,route:1,role:profile.role,coordination:profile.coordination,commitment:.8},reasonCodes:["search-last-known-position","ally-intelligence-or-memory"]});
-      for(const obstacle of this.obstacles)if(obstacle.active&&obstacle.cover>0) {
+      // Cover is a transition, not a permanent objective. Once this agent is
+      // already occluded from the last-known threat, stop proposing cover moves;
+      // otherwise the high survival score can pin the agent behind cover forever.
+      const currentlyProtected=blockedByGeometry(nearest.position,agent.position,this.obstacles,"sight");
+      if(!currentlyProtected)for(const obstacle of this.obstacles)if(obstacle.active&&obstacle.cover>0) {
         const cx=obstacle.x+obstacle.width/2,cz=obstacle.z+obstacle.depth/2,offset=2;
         const positions=[
           {x:obstacle.x-offset,z:cz},{x:obstacle.x+obstacle.width+offset,z:cz},
