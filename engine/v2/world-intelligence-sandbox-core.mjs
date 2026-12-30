@@ -439,7 +439,7 @@ export class TacticalSandbox {
       if(["attack","planting"].includes(round.phase)&&site){
         if(attacking){
           goals.push({id:site.id,kind:"objective",position:site.position,action:agent.id===round.carrierId&&round.phase==="attack"?"plant":null,moveAction:"team-move",interactionRange:round.config.plantRadius,priority:agent.id===round.carrierId ? .98 : .72,urgent:agent.id===round.carrierId});
-        }else for(const option of sites)goals.push({id:"defend:"+option.id,kind:"defend",position:option.position,moveAction:"team-move",priority:option.id===site.id ? .78 : .58});
+        }else for(const option of sites)goals.push({id:"defend:"+option.id,kind:"defend",position:option.position,moveAction:"team-move",priority:.68});
       }else if(["planted","defusing"].includes(round.phase)&&site){
         if(attacking)goals.push({id:"postplant:"+site.id,kind:"defend",position:site.position,moveAction:"team-move",priority:.86});
         else{
@@ -598,53 +598,7 @@ export class TacticalSandbox {
       }
     } else candidates.push({id:"patrol",action:"patrol",target:{x:this.width*.5,z:this.height*.5},scores:{information:profile.information,route:profile.route,role:profile.role,objective:.25},reasonCodes:["no-known-contact","role:"+agent.role]});
     if(agent.ammo===0||agent.reloadRemaining>0)candidates.push({id:"reload",action:"reload",target:agent.position,urgent:true,scores:{resources:1,survival:1,role:1,commitment:1,objective:.5,route:.5},reasonCodes:[agent.reloadRemaining>0?"reload-in-progress":"empty-magazine"]});
-    if(this.roundController&&this.coordinator) {
-      const round=this.roundController,assignment=this.coordinator.get(agent.id),attacking=agent.team===this.coordinator.attackingTeam;
-      const site=this.objectives.find(o=>o.id===round.siteId);
-      if(round.phase==="attack"||round.phase==="planting") {
-        if(attacking) {
-          const target=assignment?.target??site.position;
-          if(agent.id===round.carrierId) {
-            if(round.phase==="planting")candidates.push({id:"hold-plant:"+site.id,action:"hold",goalId:site.id,target:agent.position,scores:{objective:1,survival:1,role:1,commitment:1},reasonCodes:["plant-in-progress","maintain-interaction"]});
-            else if(round.phase==="attack"&&distance(agent.position,site.position)<=round.config.plantRadius)
-              candidates.push({id:"plant:"+site.id,action:"plant",goalId:site.id,target:agent.position,urgent:true,plan:{id:"demolition:"+site.id,steps:[{id:"reach-selected-site",action:"team-move",target:site.position},{id:"plant-device",action:"plant",target:site.position}]},scores:{objective:1,role:1,coordination:1,commitment:1,survival:.8},reasonCodes:["single-round-objective","assigned-bomb-carrier","inside-plant-zone"]});
-            else candidates.push({id:"reach-plant:"+site.id,action:"team-move",goalId:site.id,target:site.position,plan:{id:"demolition:"+site.id,steps:[{id:"reach-selected-site",action:"team-move",target:site.position},{id:"plant-device",action:"plant",target:site.position}]},scores:{objective:1,route:1,role:1,coordination:1,commitment:1},reasonCodes:["assigned-bomb-carrier","move-to-selected-site"]});
-          } else candidates.push({id:"team-task:"+agent.id,action:"team-move",goalId:round.siteId,target:target,scores:{objective:.9,route:1,role:1,coordination:1,commitment:.9},reasonCodes:["team-assignment:"+String(assignment?.task??"support"),"single-selected-site"]});
-        } else if(["contact-lead","support-cover","flank","reserve","observer"].includes(assignment?.task)) {
-          candidates.push({id:"contact-response:"+assignment.task,action:"team-move",goalId:"contact:"+assignment.siteId,target:assignment.target,scores:{objective:.85,threat:.9,route:.95,role:1,coordination:1,commitment:.9},reasonCodes:["team-assignment:"+assignment.task,"respond-to-known-contact","defend-nearby-site"]});
-        } else {
-          const defendSite=this.objectives.find(o=>o.id===assignment?.siteId)??site;
-          let searchTarget=agent.searchTarget;
-          if(!searchTarget||distance(agent.position,searchTarget)<3) {
-            const cycle=(agent.searchCycle??0)+1,searchSeed=stableHash(`${this.seed}:ct-search:${round.roundNumber}:${agent.id}:${cycle}`),angle=(searchSeed%6283)/1000,radius=7+((searchSeed>>>8)%10),origin=assignment?.target??defendSite.position;
-            searchTarget={x:clamp(origin.x+Math.cos(angle)*radius,2,this.width-2),z:clamp(origin.z+Math.sin(angle)*radius,2,this.height-2)};
-            if(!this.findPath(agent.position,searchTarget,{riskAgent:agent}).length)searchTarget={...origin};
-            agent.searchTarget={...searchTarget};agent.searchCycle=cycle;
-          }
-          candidates.push({id:"search-terrorists:"+defendSite.id+":"+(agent.searchCycle??0),action:"team-move",goalId:"search:"+defendSite.id,target:searchTarget,scores:{objective:.88,threat:.78,information:1,route:.98,role:1,coordination:.9,commitment:.85},reasonCodes:["defensive-site-assignment","search-for-terrorists","sweep-defensive-sector","look-for-bomb-carrier"]});
-        }
-      } else if(["planted","defusing"].includes(round.phase)) {
-        if(attacking) {
-          const offset=assignment?.target??site.position;
-          candidates.push({id:"defend-device:"+site.id,action:"team-move",goalId:site.id,target:offset,scores:{objective:1,threat:.7,route:.8,role:1,coordination:1,commitment:1},reasonCodes:["defend-planted-device","protect-post-plant-area"]});
-        } else {
-          const alert=brain.belief("bomb","bomb-planted-at-site"),knownPosition=alert?.position;
-          if(round.phase==="defusing"&&agent.id===round.defuserId)
-            candidates.push({id:"hold-defuse:"+site.id,action:"hold",goalId:site.id,target:agent.position,scores:{objective:1,survival:1,role:1,commitment:1},reasonCodes:["defuse-in-progress","maintain-interaction"]});
-          else if(assignment?.task==="defuser"&&knownPosition&&round.phase==="planted"&&distance(agent.position,knownPosition)<=round.config.defuseRadius)
-            candidates.push({id:"defuse:"+site.id,action:"defuse",goalId:site.id,target:agent.position,urgent:true,plan:{id:"retake:"+site.id,steps:[{id:"reach-device",action:"team-move",target:knownPosition},{id:"defuse-device",action:"defuse",target:knownPosition}]},scores:{objective:1,survival:.9,role:1,coordination:1,commitment:1},reasonCodes:["bomb-site-alert-received","assigned-single-defuser","within-defuse-radius"]});
-          else if(assignment?.task==="defuser"&&knownPosition)
-            candidates.push({id:"reach-device:"+site.id,action:"team-move",goalId:site.id,target:knownPosition,urgent:true,plan:{id:"retake:"+site.id,steps:[{id:"reach-device",action:"team-move",target:knownPosition},{id:"defuse-device",action:"defuse",target:knownPosition}]},scores:{objective:1,information:1,route:.9,role:1,coordination:1,commitment:1},reasonCodes:["bomb-site-alert-received","assigned-single-defuser","defuser-objective-priority","reach-device"]});
-          else if(knownPosition)
-            candidates.push({id:"cover-device:"+site.id,action:"team-move",goalId:site.id,target:assignment?.target??knownPosition,scores:{objective:.9,threat:.7,route:.9,role:1,coordination:1,commitment:1},reasonCodes:["bomb-site-alert-received","assigned-cover-or-retake","protect-defuser-lane"]});
-          else {
-            const plantSound=brain.memory.recent(this.time,{kind:"sound-contact",minConfidence:.25}).filter(e=>e.claim==="possible-objective-interaction-nearby"&&e.position&&this.time-e.receivedAt<=12).sort((a,b)=>b.receivedAt-a.receivedAt)[0];
-            if(plantSound)candidates.push({id:"investigate-plant-sound",action:"investigate",goalId:"unknown-plant-sound",target:plantSound.position,scores:{objective:.95,information:1,route:.95,threat:.25,survival:.72,role:.85,coordination:.8,commitment:.9},reasonCodes:["heard-possible-plant-interaction","no-confirmed-bomb-location","investigate-uncertain-sound"]});
-            else if(assignment?.siteId)candidates.push({id:"continue-site-watch:"+assignment.siteId,action:"team-move",goalId:assignment.siteId,target:assignment.target,scores:{objective:.55,information:.25,route:.6,role:.9,coordination:.65,commitment:.55},reasonCodes:["maintain-preassigned-site-watch","no-bomb-evidence"]});
-          }
-        }
-      }
-    }
+    // Round objectives are exposed as neutral affordances; AgentBrain chooses the goal and action.
     for(const candidate of candidates){const codes=candidate.reasonCodes??[],assignment=codes.find(code=>code.startsWith("team-assignment:")),task=assignment?assignment.slice("team-assignment:".length):codes.some(code=>code.includes("retake"))?"retake":codes.some(code=>code.includes("defuse")||code.includes("bomb"))?"bomb-response":codes.some(code=>code.includes("capture")||code.includes("objective"))?"objective":codes.some(code=>code.includes("cover"))?"cover":codes.some(code=>code.includes("contact")||code.includes("enemy"))?"combat":"general";candidate.learningContext={role:agent.role,mode:this.roundMode,task};}
     return candidates;
   }
