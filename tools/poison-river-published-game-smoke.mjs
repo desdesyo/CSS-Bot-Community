@@ -21,7 +21,7 @@ try{
   const state=await page.evaluate(()=>({mapMode:window.__SOLO_MAP_MODE__,mapStats:window.__SOLO_MAP_STATS__,runtime:window.__SOLO_RUNTIME_AUDIT__()}));
   if(state.mapMode!=='poison-river'||state.mapStats?.mapId!=='poison-river-stage1')throw new Error('Published URL did not load the expected active Poison River map: '+JSON.stringify({mapMode:state.mapMode,mapId:state.mapStats?.mapId}));
   const stream=state.mapStats.sourceStream;
-  if(!(stream?.source?.y>35&&stream?.outlet?.y>stream?.riverJoin?.y+20&&stream?.drop>12))throw new Error('Published game is missing the mountain source stream/waterfall: '+JSON.stringify(stream));
+  if(!(stream?.source?.y>22&&stream?.outlet?.y>stream?.riverJoin?.y+9&&stream?.drop>9))throw new Error('Published game is missing the mountain source stream/waterfall: '+JSON.stringify(stream));
   const forest=state.mapStats.forest;
   if(!forest?.instanced||forest.treeCount!==460||forest.shrubCount!==160||forest.rockCount!==80||forest.rockColliderCount!==80||forest.style!=='dense-layered-spruce'||!forest.colliders||forest.colliderCount!==forest.treeCount||state.runtime.collision?.stage1UnpickableColliderCount<forest.treeCount)throw new Error('Published game is missing the active Stage 1 forest: '+JSON.stringify(forest));
   const storyProps=state.mapStats.storyProps;

@@ -4351,6 +4351,27 @@
         }
       ],
       "updatedAt": "2026-12-30T13:03:11Z"
+    },
+    {
+      "id": "SOLO-PR-SPRING-SMOKE-GEOMETRY-001",
+      "category": "ci/game-smoke",
+      "fingerprint": "poison-river:spring-thresholds-encode-old-mountain",
+      "title": "Poison River spring smoke thresholds encode the previous 48 m mountain",
+      "signature": [
+        "The mountain spring is not integrated into the active game scene or does not reach the toxic river"
+      ],
+      "severity": "medium",
+      "status": "fix-pending-verification",
+      "rootCause": "Issue #331 replaced the 48 m needle mountain with a 40 m broad massif; browser smokes required source.y>35 and outlet 20 m above the river.",
+      "diagnosis": "The logged JSON shows all three water meshes visible, source.y 27.96, drop 12.24: the stream is integrated, only the old heights fail.",
+      "safeNextSteps": [
+        "Keep the integration, visibility and descent checks",
+        "Tie height limits to the current massif design"
+      ],
+      "doNotDo": [
+        "Do not remove the stream mesh or visibility assertions"
+      ],
+      "sources": []
     }
   ]
 }

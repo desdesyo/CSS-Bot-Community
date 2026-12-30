@@ -1316,3 +1316,10 @@
 - **Следующий шаг:** сравнить с baseline без World Intelligence PR; проверить simulation time/requestAnimationFrame и тот же прыжок реальным вводом.
 - **Запрещено:** ослаблять ожидаемую высоту ради зелёного CI, менять jump handler в рамках этого PR или объявлять smoke успешным.
 - Record: SOLO-PLAYER-JUMP-SMOKE-SIMTIME-001; incident: INC-SOLO-PLAYER-JUMP-SMOKE-52755379825.
+
+### ERR-084 — 2026-12-30 — проверка истока ждала высоты прежней горы
+
+- Runs: [52847195232](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/52847195232) (Publish, runtime-qa), 52847195040 (Map Tests), commit 56397479.
+- Причина: по заданию #331 гора 48 м заменена массивом 40 м; smoke требовал source.y>35 и кромку на 20 м выше реки. Факт: 27,96 м, водопад 12,24 м, все три меша воды видимы.
+- Исправление: пороги 22 / +9 / drop>9; проверки мешей, видимости и спуска не менялись. Статус: ожидает повторного прогона.
+- Record: SOLO-PR-SPRING-SMOKE-GEOMETRY-001.
