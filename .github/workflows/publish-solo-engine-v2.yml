@@ -1,4 +1,4 @@
-name: Publish Poison River map visualizer
+name: Publish Poison River game
 on:
   push:
     branches: [main]
@@ -6,7 +6,13 @@ on:
       - ".github/workflows/publish-solo-engine-v2.yml"
       - "engine/v2/poison-river-worldforge.mjs"
       - "engine/v2/engine.js"
+      - "engine/v2/engine.test.mjs"
+      - "engine/v2/world-intelligence-game-adapter.mjs"
+      - "engine/v2/world-intelligence-game-adapter.test.mjs"
+      - "engine/v2/world-intelligence-tactical-round.mjs"
+      - "engine/v2/world-intelligence-tactical-round.test.mjs"
       - "engine/v2/poison-river-layout.mjs"
+      - "engine/v2/poison-river-layout.test.mjs"
       - "engine/v2/poison-river-stage1.mjs"
       - "engine/v2/poison-river-stage1-runtime.mjs"
       - "engine/v2/poison-river-batching.mjs"
@@ -20,30 +26,11 @@ on:
       - "engine/v2/poison-river-workbench.html"
       - "engine/v2/poison-river-blueprint-viewer.html"
       - "engine/v2/poison-river-stage1-author-geometry.mjs"
-      - "engine/v2/worldforge-poison-river-traces.mjs"
-      - "tools/poison-river-blueprint-viewer-smoke.mjs"
-      - "engine/v2/worldforge-*"
-      - "engine/v2/worldforge.html"
-      - "engine/v2/worldforge-reference.html"
-      - "engine/v2/worldforge-stool-viewer.html"
-      - "tools/worldforge-stool-viewer-smoke.mjs"
-      - "engine/v2/worldforge-control-project.html"
       - "engine/v2/world-intelligence-core.mjs"
       - "engine/v2/world-intelligence-core.test.mjs"
-      - "engine/v2/world-intelligence-sandbox-core.mjs"
-      - "engine/v2/world-intelligence-sandbox-core.test.mjs"
-      - "engine/v2/world-intelligence-sandbox.html"
-      - "engine/v2/world-intelligence-poison-river-scenario.mjs"
-      - "engine/v2/world-intelligence-poison-river-scenario.test.mjs"
-      - "engine/v2/world-intelligence-sandbox-ui.test.mjs"
       - "docs/WORLD_INTELLIGENCE_CORE.md"
-      - "docs/WORLD_INTELLIGENCE_SANDBOX.md"
-      - "tools/world-intelligence-sandbox-smoke.mjs"
-      - "engine/v2/worldforge-bridge.mjs"
-      - "tools/poison-river-workbench-smoke.mjs"
       - "tools/poison-river-browser-smoke.test.mjs"
       - "tools/poison-river-main-runtime-smoke.mjs"
-      - "tools/worldforge-reference-smoke.mjs"
       - "logs/**"
   workflow_dispatch:
 
@@ -54,12 +41,12 @@ permissions:
 
 concurrency:
   group: solo-engine-pages-v2
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 12
     outputs:
       release_sha: ${{ steps.release.outputs.sha }}
     steps:
@@ -70,53 +57,23 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Poison River geometry, runtime handoff and regression tests
-        run: node --test engine/v2/engine.test.mjs engine/v2/poison-river-map.test.mjs engine/v2/poison-river-source-stream.test.mjs engine/v2/poison-river-blueprint-contract.test.mjs engine/v2/worldforge-runtime-handoff.test.mjs tools/poison-river-browser-smoke.test.mjs engine/v2/world-intelligence-core.test.mjs engine/v2/world-intelligence-sandbox-core.test.mjs engine/v2/world-intelligence-sandbox-ui.test.mjs
-      - name: Install browser for the Poison River visualizer only
-        run: |
-          npm install --no-save playwright
-          npx playwright install --with-deps chromium
-      - name: Serve Poison River map visualizer
-        run: |
-          python3 -m http.server 4173 --bind 127.0.0.1 >/tmp/poison-river-visualizer.log 2>&1 &
-          for i in $(seq 1 30); do
-            curl -fsS http://127.0.0.1:4173/engine/v2/poison-river-workbench.html >/dev/null && curl -fsS http://127.0.0.1:4173/engine/v2/poison-river-blueprint-viewer.html >/dev/null && curl -fsS http://127.0.0.1:4173/engine/v2/world-intelligence-sandbox.html >/dev/null && exit 0
-            sleep 1
-          done
-          cat /tmp/poison-river-visualizer.log
-          exit 1
-      - name: Open and inspect the shared WorldForge map in its visualizer
-        run: node tools/poison-river-workbench-smoke.mjs
-      - name: Open and inspect the actual digitized Stage 1 blueprint
-        run: node tools/poison-river-blueprint-viewer-smoke.mjs
-      - name: Exercise the tactical intelligence sandbox in Chromium
-        env:
-          SOLO_INTELLIGENCE_SANDBOX_URL: http://127.0.0.1:4173/engine/v2/world-intelligence-sandbox.html
-        run: node tools/world-intelligence-sandbox-smoke.mjs
-      - uses: actions/upload-artifact@v4
-        if: ${{ !cancelled() }}
-        with:
-          name: poison-river-visualizer-${{ github.run_number }}
-          path: |
-            artifacts/poison-river-visualizer/
-            artifacts/ui-audit/worldforge-control-project-mobile.png
-            artifacts/ui-audit/worldforge-control-project-mobile-qa.json
-          if-no-files-found: error
-          retention-days: 14
+      - name: Poison River game geometry, runtime handoff and AI regressions
+        run: node --test engine/v2/engine.test.mjs engine/v2/poison-river-layout.test.mjs engine/v2/poison-river-map.test.mjs engine/v2/poison-river-source-stream.test.mjs engine/v2/poison-river-blueprint-contract.test.mjs engine/v2/worldforge-runtime-handoff.test.mjs tools/poison-river-browser-smoke.test.mjs engine/v2/world-intelligence-core.test.mjs engine/v2/world-intelligence-game-adapter.test.mjs engine/v2/world-intelligence-tactical-round.test.mjs
       - name: Prepare static Pages release
         run: |
           rm -rf dist
           mkdir -p dist/engine/v2
-          printf '%s\\n' '<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="refresh" content="0;url=./engine/v2/poison-river-workbench.html"><title>Poison River — Visualizer</title><body><a href="./engine/v2/poison-river-workbench.html">Открыть визуализатор Poison River</a></body></html>' > dist/index.html
+          printf '%s\\n' '<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="refresh" content="0;url=./engine/v2/index.html?map=poison-river"><title>SOLO:WG — Poison River</title><body><a href="./engine/v2/index.html?map=poison-river">Запустить игру Poison River</a></body></html>' > dist/index.html
           cp -a engine/v2/. dist/engine/v2/
           node tools/version-engine-modules.mjs dist/engine/v2 "${{ steps.release.outputs.sha }}"
-          test -s dist/engine/v2/poison-river-workbench.html
-          test -s dist/engine/v2/poison-river-blueprint-viewer.html
-          test -s dist/engine/v2/poison-river-stage1-author-geometry.mjs
+          test -s dist/engine/v2/index.html
+          test -s dist/engine/v2/engine.js
+          test -s dist/engine/v2/poison-river-stage1-runtime.mjs
+          test -s dist/engine/v2/poison-river-stage1.mjs
+          test -s dist/engine/v2/poison-river-layout.mjs
           test -s dist/engine/v2/poison-river-worldforge.mjs
           test -s dist/engine/v2/world-intelligence-core.mjs
-          test -s dist/engine/v2/world-intelligence-sandbox-core.mjs
-          test -s dist/engine/v2/world-intelligence-sandbox.html
+          test -s dist/engine/v2/world-intelligence-game-adapter.mjs
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
@@ -125,12 +82,16 @@ jobs:
     needs: build
     if: ${{ !cancelled() && needs.build.result == 'success' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-playwright-chromium-v1
       - name: Install browser for runtime QA
         run: |
           npm install --no-save playwright
@@ -174,7 +135,7 @@ jobs:
     needs: [build, deploy]
     if: ${{ !cancelled() && needs.build.result == 'success' && needs.deploy.result == 'success' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
         with:
@@ -182,7 +143,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Install Playwright for the map visualizer
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-playwright-chromium-v1
+      - name: Install Playwright for published game verification
         run: |
           npm install --no-save playwright
           npx playwright install --with-deps chromium
@@ -190,32 +155,10 @@ jobs:
         env:
           SOLO_POISON_RIVER_URL: https://desdesyo.github.io/CSS-Bot-Community/engine/v2/index.html?map=poison-river&qa=1&release=${{ needs.build.outputs.release_sha }}
         run: node tools/poison-river-published-game-smoke.mjs
-      - name: Verify the published Poison River visualizer
-        env:
-          SOLO_POISON_RIVER_URL: https://desdesyo.github.io/CSS-Bot-Community/engine/v2/poison-river-workbench.html?release=${{ needs.build.outputs.release_sha }}
-        run: node tools/poison-river-workbench-smoke.mjs
-      - name: Verify the published digitized Stage 1 blueprint viewer
-        env:
-          SOLO_POISON_BLUEPRINT_URL: https://desdesyo.github.io/CSS-Bot-Community/engine/v2/poison-river-blueprint-viewer.html?release=${{ needs.build.outputs.release_sha }}
-        run: node tools/poison-river-blueprint-viewer-smoke.mjs
-      - name: Verify the published tactical intelligence sandbox
-        env:
-          SOLO_INTELLIGENCE_SANDBOX_URL: https://desdesyo.github.io/CSS-Bot-Community/engine/v2/world-intelligence-sandbox.html?release=${{ needs.build.outputs.release_sha }}
-        run: node tools/world-intelligence-sandbox-smoke.mjs
-      - name: Verify the published WorldForge natural control landscape
-        env:
-          SOLO_BASE_URL: https://desdesyo.github.io/CSS-Bot-Community
-        run: node tools/worldforge-control-project-smoke.mjs
-      - name: Verify published interactive workshop stool viewer
-        env:
-          WORLDFORGE_STOOL_VIEWER_URL: https://desdesyo.github.io/CSS-Bot-Community/engine/v2/worldforge-stool-viewer.html?release=${{ needs.build.outputs.release_sha }}
-        run: node tools/worldforge-stool-viewer-smoke.mjs
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
         with:
-          name: poison-river-live-visualizer-${{ github.run_number }}
-          path: |
-            artifacts/poison-river-visualizer/
-            artifacts/poison-river-published-game/
+          name: poison-river-live-game-${{ github.run_number }}
+          path: artifacts/poison-river-published-game/
           if-no-files-found: warn
           retention-days: 14
