@@ -1,5 +1,6 @@
 /** Этап 1: цельный рельеф и русло. Геометрия строится из poison-river-layout.mjs без масштабирования корня. */
 import * as L from './poison-river-layout.mjs';
+const ease=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t);};
 
 function mesh(B,scene,name,positions,indices,colors,material){
   const m=new B.Mesh(name,scene),d=new B.VertexData(),normals=[];
@@ -99,8 +100,8 @@ export function buildSourceStream(B,scene){
   const topY=L.sourceStreamWaterHeightAt(end.x,end.z),bottomY=L.waterHeight(joinX)+.055;
   const fallPositions=[],fallIndices=[],fallColors=[],rows=36,cols=10;
   for(let j=0;j<=rows;j++){
-    const v=j/rows,wobble=Math.sin(v*Math.PI*2)*Math.sin(v*Math.PI)**2,x=end.x+(joinX-end.x)*v+.12*wobble,zCenter=end.z+(joinZ-end.z)*L.smooth(v)+.2*wobble;
-    const streamHalf=L.SOURCE_STREAM.width*.5*(.9+.1*Math.sin(Math.PI*v)),flare=L.smooth(v/.28),half=streamHalf+(L.SOURCE_STREAM.waterfallWidth*.5-streamHalf)*flare;
+    const v=j/rows,wobble=Math.sin(v*Math.PI*2)*Math.sin(v*Math.PI)**2,x=end.x+(joinX-end.x)*v+.12*wobble,zCenter=end.z+(joinZ-end.z)*ease(v)+.2*wobble;
+    const streamHalf=L.SOURCE_STREAM.width*.5*(.9+.1*Math.sin(Math.PI*v)),flare=ease(v/.28),half=streamHalf+(L.SOURCE_STREAM.waterfallWidth*.5-streamHalf)*flare;
     for(let k=0;k<=cols;k++){
       const side=-1+2*k/cols,z=zCenter+side*half;
       const turbulence=.055*Math.sin(v*34+k*1.3)+.025*Math.sin(v*71-k*2);
