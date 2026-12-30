@@ -87,7 +87,7 @@ test("live AgentBrain chooses engagement, cover and suppression from current evi
   const cover=adapter.selectTacticalAction(ally,{chosen:contact,chosenDistance:15,combatPlan:{mode:"engage"},coverPlan:{id:"sandbag",x:2,z:0},bots,now:0});
   assert.equal(cover.action,"take-cover");
   const suppress=adapter.selectTacticalAction(ally,{chosen:{kind:"suppression",threatId:"bot-2",position:{x:15,z:0}},chosenDistance:15,combatPlan:null,bots,now:0});
-  assert.equal(suppress.action,"suppress");
+  assert.equal(suppress.action,"engage","direct visual evidence should override a stale suppression suggestion");
 });
 
 
@@ -172,4 +172,15 @@ test("live adapter does not award success for an unproductive action before its 
  assert.equal(adapter.pendingOutcomes.size,0);
  const policy=Object.entries(adapter.runtime.getAgent("bot-1").learningSnapshot().actions);
  assert.ok(policy.some(([key,value])=>key.startsWith("feature::engage::")&&value.value<0),"a stalled engagement should teach a transferable negative lesson");
+});
+
+test("live brain suppresses a threat when it exists only as uncertain ally-reported evidence",()=>{
+ const adapter=new WorldIntelligenceGameAdapter({seed:143});
+ const ally=bot(1,"ally",0,0),enemy=bot(2,"enemy",15,0),bots=[ally,enemy];
+ ally.health=100;ally.maxHealth=100;ally.ammo=30;ally.magazine=30;
+ adapter.beginFrame(bots,0);
+ adapter.runtime.getAgent("bot-1").ingestEvidence({evidenceId:"ally-contact",kind:"ally-contact-report",observerId:"bot-1",sourceId:"bot-2",receivedAt:0,observedAt:0,confidence:.7,subjectId:"enemy",claim:"ally-reported-enemy",position:{x:15,z:0}},0);
+ const intent=adapter.selectTacticalAction(ally,{chosen:{kind:"suppression",threatId:"enemy",position:{x:15,z:0}},chosenDistance:15,combatPlan:null,bots,now:0});
+ assert.equal(intent.action,"suppress");
+ assert.ok(intent.reasonCodes.includes("brain-generated-goal"));
 });
