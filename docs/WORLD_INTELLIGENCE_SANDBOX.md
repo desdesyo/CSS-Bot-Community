@@ -70,7 +70,7 @@ The page currently provides:
 - three repeatable miniature scenarios (street contact, crossfire and warehouse lanes);
 - live canvas minimap with CT/T agents, sight-radius halos, observer-specific visual-contact and unknown-noise markers, typed obstacles and objectives;
 - start, pause, single-step, reset and simulation-speed controls;
-- selected-agent inspector with position, last action, goal and received evidence;
+- selected-agent inspector with position, last action, goal, decision reason codes and received evidence;
 - event feed and manual noise, enemy-spawn, obstacle block/unblock and gate open/close triggers;
 - responsive layout for desktop and mobile browsers.
 
