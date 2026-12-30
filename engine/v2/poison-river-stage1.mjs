@@ -97,9 +97,10 @@ export function buildSourceStream(B,scene){
   const springPool=mesh(B,scene,'PR mountain source spring pool',poolPositions,poolIndices,poolColors,material);
   const end=L.sourceStreamPointAt(1),joinX=L.RIVER.endX-1.25,joinZ=L.riverCentreZ(joinX);
   const topY=L.sourceStreamWaterHeightAt(end.x,end.z),bottomY=L.waterHeight(joinX)+.055;
-  const fallPositions=[],fallIndices=[],fallColors=[],rows=36,cols=10,half=L.SOURCE_STREAM.waterfallWidth*.5;
+  const fallPositions=[],fallIndices=[],fallColors=[],rows=36,cols=10;
   for(let j=0;j<=rows;j++){
-    const v=j/rows,x=end.x+(joinX-end.x)*v+.12*Math.sin(v*Math.PI*2),zCenter=end.z+(joinZ-end.z)*v+.25*Math.sin(v*Math.PI*2);
+    const v=j/rows,wobble=Math.sin(v*Math.PI*2)*Math.sin(v*Math.PI)**2,x=end.x+(joinX-end.x)*v+.12*wobble,zCenter=end.z+(joinZ-end.z)*L.smooth(v)+.2*wobble;
+    const streamHalf=L.SOURCE_STREAM.width*.5*(.9+.1*Math.sin(Math.PI*v)),flare=L.smooth(v/.28),half=streamHalf+(L.SOURCE_STREAM.waterfallWidth*.5-streamHalf)*flare;
     for(let k=0;k<=cols;k++){
       const side=-1+2*k/cols,z=zCenter+side*half;
       const turbulence=.055*Math.sin(v*34+k*1.3)+.025*Math.sin(v*71-k*2);
