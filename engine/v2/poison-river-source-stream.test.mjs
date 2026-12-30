@@ -42,7 +42,7 @@ test('mountain spring follows the mountain surface downhill into the existing to
 
 test('the spring does not replace the three existing crossings or shift their shared map axis',()=>{
   assert.equal(RIVER.endX,40);
-  assert.ok(SOURCE_STREAM.startX>(851-500)*.15);
+  assert.ok(SOURCE_STREAM.startX<(851-500)*.15-2.5&&SOURCE_STREAM.startX>RIVER.endX&&!inTunnelCut(SOURCE_STREAM.startX,SOURCE_STREAM.startZ));
   assert.ok(Math.abs(SOURCE_STREAM.endX-40.35)<.01);
   assert.equal(SOURCE_STREAM.riverJoinX,39.78);
   assert.ok(SOURCE_STREAM.width>=2.2&&SOURCE_STREAM.waterfallWidth>=3.5);
