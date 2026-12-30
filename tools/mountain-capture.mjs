@@ -14,7 +14,7 @@ try{
   await page.waitForFunction(()=>window.__SOLO_RUNTIME_AUDIT__?.().gameplay?.started===true,null,{timeout:30000});
   await page.waitForTimeout(2500);
   const L=await page.evaluate(async()=>{const L=await import('./poison-river-layout.mjs?v=stage1-mountain-r2');return{tx:L.planToWorld(L.CROSSINGS.tunnel.u,1000).x};});
-  const tx=L.tx;
+  const tx=L.tx;const audit=()=>page.evaluate(()=>window.__SOLO_RUNTIME_AUDIT__());
   // [имя, откуда, куда] — мировые координаты
   const views=[
     ['m-overview',[-45,45,-55],[40,12,5]],['m-from-mid',[0,9,-30],[tx,14,5]],['m-from-south',[10,12,60],[tx,14,0]],['m-top',[35,150,3],[36,0,3.2]],
