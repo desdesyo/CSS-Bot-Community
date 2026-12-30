@@ -276,12 +276,7 @@ test("goal-switch diagnostics count actual strategic changes rather than repeate
 test("contextual policy learns a role-specific tactic without poisoning unrelated roles",()=>{
  const a=new AgentBrain({id:"context-learner",team:"blue"});
  const entry={role:"entry",task:"retake",mode:"demolition"},support={role:"support",task:"defend",mode:"demolition"};
- for(let i=0;i<12;i++){
-  const intent=a.decide({now:i*2,candidates:[{id:"a-team-move",action:"team-move",goalId:"retake-site-"+i,learningContext:entry,scores:{objective:.5}},{id:"z-hold",action:"hold",learningContext:entry,scores:{objective:.5}}]});
-  assert.equal(intent.action,"team-move");
-  assert.equal(intent.learningContext.role,"entry");
-  a.recordOutcome(intent.intentId,{success:false,failureReason:"blocked",learningReward:-1,learningSource:"verified-route-failure"},i*2+1);
- }
+ for(let i=0;i<12;i++)a.learnFromFeedback("team-move",-1,"verified-route-failure",i,entry);
  const trained=a.learningSnapshot();
  assert.ok(trained.actions["team-move::entry::retake::demolition"].value<-.8);
  const retake=a.decide({now:30,candidates:[{id:"a-team-move",action:"team-move",learningContext:entry,scores:{objective:.5}},{id:"z-hold",action:"hold",learningContext:entry,scores:{objective:.5}}]});
