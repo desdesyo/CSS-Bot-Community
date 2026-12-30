@@ -250,10 +250,12 @@ export class TacticalSandbox {
       const dx=Math.max(o.x-p.x,0,p.x-(o.x+o.width)),dz=Math.max(o.z-p.z,0,p.z-(o.z+o.depth));
       const d=Math.hypot(dx,dz);return d<5?Math.max(best,o.cover*(1-d/5)):best;
     },0);
+    const hazardAt=p=>this.ordnance.effects.filter(e=>e.type==="incendiary"&&e.expiresAt>this.time).reduce((sum,e)=>sum+Math.max(0,1-distance(p,e.position)/e.radius),0);
+    const directHazard=Array.from({length:Math.max(2,Math.ceil(distance(start,target)/2))},(_,i)=>hazardAt({x:start.x+(target.x-start.x)*i/Math.max(1,Math.ceil(distance(start,target)/2)-1),z:start.z+(target.z-start.z)*i/Math.max(1,Math.ceil(distance(start,target)/2)-1)})).reduce((a,b)=>a+b,0)/Math.max(2,Math.ceil(distance(start,target)/2));
     const directRisk=riskAgent?Array.from({length:Math.max(2,Math.ceil(distance(start,target)/2))},(_,i)=>riskAt({x:start.x+(target.x-start.x)*i/Math.max(1,Math.ceil(distance(start,target)/2)-1),z:start.z+(target.z-start.z)*i/Math.max(1,Math.ceil(distance(start,target)/2)-1)})).reduce((a,b)=>a+b,0)/Math.max(2,Math.ceil(distance(start,target)/2)):0;
     const inside=p=>p.x>=0&&p.z>=0&&p.x<=this.width&&p.z<=this.height;
     if(!inside(start)||!inside(target))return [];
-    if(!blockedByGeometry(start,target,this.obstacles,"movement")&&directRisk<.08)return [{x:target.x,z:target.z}];
+    if(!blockedByGeometry(start,target,this.obstacles,"movement")&&directRisk<.08&&directHazard<.02)return [{x:target.x,z:target.z}];
     const cols=Math.ceil(this.width/cellSize),rows=Math.ceil(this.height/cellSize);
     const index=(x,z)=>z*cols+x,coords=i=>({x:i%cols,z:Math.floor(i/cols)});
     const center=(x,z)=>({x:Math.min(this.width,(x+.5)*cellSize),z:Math.min(this.height,(z+.5)*cellSize)});
@@ -278,7 +280,7 @@ export class TacticalSandbox {
       for(const [dx,dz,cost] of dirs){
         const nx=c.x+dx,nz=c.z+dz;if(blocked(nx,nz))continue;
         if(dx&&dz&&(blocked(c.x+dx,c.z)||blocked(c.x,c.z+dz)))continue;
-        const next=index(nx,nz),p=center(nx,nz),riskPenalty=riskAgent?riskAt(p)*2.4:0,coverDiscount=riskAgent?coverAt(p)*.22:0,tentative=(g.get(current)??Infinity)+cost+riskPenalty-coverDiscount;
+        const next=index(nx,nz),p=center(nx,nz),riskPenalty=riskAgent?riskAt(p)*2.4:0,hazardPenalty=hazardAt(p)*12,coverDiscount=riskAgent?coverAt(p)*.22:0,tentative=(g.get(current)??Infinity)+cost+riskPenalty+hazardPenalty-coverDiscount;
         if(tentative>=(g.get(next)??Infinity))continue;
         came.set(next,current);g.set(next,tentative);
         fScore.set(next,tentative+Math.hypot(to.x-nx,to.z-nz));
