@@ -149,7 +149,7 @@ test("live game policy learns from measured damage after the action executes",()
  assert.equal(adapter.pendingOutcomes.size,1);
  adapter.selectTacticalAction(ally,{chosen:contact,chosenDistance:5,combatPlan:{mode:"engage"},bots,now:.1});
  assert.equal(adapter.runtime.getAgent("bot-1").pendingIntents.size,1,"superseded frame decisions must not accumulate unresolved intents");
- enemy.health=70;
+ enemy.health=70;ally.ammo=29;
  adapter.beginFrame(bots,.5);
  assert.equal(adapter.pendingOutcomes.size,0);
  const actions=adapter.runtime.getAgent("bot-1").learningSnapshot().actions;
