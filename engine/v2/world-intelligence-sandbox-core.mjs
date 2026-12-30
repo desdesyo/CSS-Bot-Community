@@ -432,6 +432,42 @@ export class TacticalSandbox {
 
     return visibleByAgent;
   }
+  agentAffordances(agent) {
+    const brain=this.runtime.getAgent(agent.id),goals=[],round=this.roundController,sites=this.objectives.filter(o=>o.id==="A"||o.id==="B");
+    if(round&&this.coordinator){
+      const attacking=agent.team===this.coordinator.attackingTeam,site=this.objectives.find(o=>o.id===round.siteId);
+      if(["attack","planting"].includes(round.phase)&&site){
+        if(attacking){
+          goals.push({id:site.id,kind:"objective",position:site.position,action:agent.id===round.carrierId&&round.phase==="attack"?"plant":null,moveAction:"team-move",interactionRange:round.config.plantRadius,priority:agent.id===round.carrierId?.98:.72,urgent:agent.id===round.carrierId});
+        }else for(const option of sites)goals.push({id:"defend:"+option.id,kind:"defend",position:option.position,moveAction:"team-move",priority:option.id===site.id?.78:.58});
+      }else if(["planted","defusing"].includes(round.phase)&&site){
+        if(attacking)goals.push({id:"postplant:"+site.id,kind:"defend",position:site.position,moveAction:"team-move",priority:.86});
+        else{
+          const bomb=brain.belief("bomb","bomb-planted-at-site");
+          if(bomb?.position){
+            goals.push({id:"bomb-response",kind:"objective",position:bomb.position,action:agent.id===round.defuserId&&round.phase==="planted"?"defuse":null,moveAction:"team-move",interactionRange:round.config.defuseRadius,priority:agent.id===round.defuserId?.99:.84,urgent:agent.id===round.defuserId});
+          }else for(const option of sites)goals.push({id:"search-site:"+option.id,kind:"investigate",position:option.position,moveAction:"team-move",priority:.62});
+        }
+      }
+    }else{
+      for(const objective of this.objectives)if(objective.ownerTeam!==agent.team)goals.push({id:objective.id,kind:"objective",position:objective.position,action:"capture",moveAction:"move",interactionRange:objective.captureRadius,priority:.78});
+    }
+    const known=brain.buildWorldModel(this.time,{self:{position:agent.position,health:agent.health,maxHealth:agent.maxHealth,ammo:agent.ammo,suppression:agent.suppression}});
+    const safePositions=[];
+    if(known.healthRatio<.8||known.threats.length||known.suppression>.2){
+      const obstacles=this.obstacles.filter(o=>o.active&&o.cover>0).sort((a,b)=>distance(agent.position,{x:a.x+a.width/2,z:a.z+a.depth/2})-distance(agent.position,{x:b.x+b.width/2,z:b.z+b.depth/2})).slice(0,3);
+      for(const obstacle of obstacles){
+        const cx=obstacle.x+obstacle.width/2,cz=obstacle.z+obstacle.depth/2,offset=2;
+        for(const [side,position] of [[0,{x:obstacle.x-offset,z:cz}],[1,{x:obstacle.x+obstacle.width+offset,z:cz}],[2,{x:cx,z:obstacle.z-offset}],[3,{x:cx,z:obstacle.z+obstacle.depth+offset}]]){
+          if(position.x<1||position.z<1||position.x>this.width-1||position.z>this.height-1)continue;
+          if(this.obstacles.some(o=>o.active&&position.x>=o.x&&position.x<=o.x+o.width&&position.z>=o.z&&position.z<=o.z+o.depth))continue;
+          safePositions.push({id:obstacle.id+":"+side,position});
+        }
+      }
+    }
+    const weapon=WEAPONS[agent.weapon];
+    return {goals,safePositions,weapon:{canEngage:true,range:weapon.range,canReload:agent.ammo<weapon.magazine},maxTravelDistance:Math.hypot(this.width,this.height)*.6};
+  }
   candidates(agent,visibleIds) {
     const brain=this.runtime.getAgent(agent.id),known=[];
     for(const enemy of this.agents.values())if(enemy.team!==agent.team&&enemy.alive) {
@@ -784,7 +820,8 @@ export class TacticalSandbox {
         self:{position:agent.position,health:agent.health,maxHealth:agent.maxHealth,ammo:agent.ammo,suppression:agent.suppression},
         allies:[...this.agents.values()].filter(other=>other.alive&&other.team===agent.team&&other.id!==agent.id).map(other=>({id:other.id,position:other.position,goalId:other.goal,role:other.role})),
         visibleThreatIds:visible.get(agent.id)??[],
-        bounds:{width:this.width,height:this.height}
+        bounds:{width:this.width,height:this.height},
+        affordances:this.agentAffordances(agent)
       };
       const intent=this.runtime.decide(agent.id,{now:this.time,candidates,teamProposal,cognitiveContext});
       if(!intent?.intentId)continue;
