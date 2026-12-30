@@ -432,7 +432,7 @@ export class TacticalSandbox {
 
     return visibleByAgent;
   }
-  agentAffordances(agent) {
+  agentAffordances(agent,visibleIds=[]) {
     const brain=this.runtime.getAgent(agent.id),goals=[],round=this.roundController,sites=this.objectives.filter(o=>o.id==="A"||o.id==="B");
     if(round&&this.coordinator){
       const attacking=agent.team===this.coordinator.attackingTeam,site=this.objectives.find(o=>o.id===round.siteId);
@@ -455,7 +455,7 @@ export class TacticalSandbox {
     for(const evidence of brain.memory.recent(this.time,{kind:"sound-contact",minConfidence:.3}).filter(e=>e.position&&this.time-e.receivedAt<=10)){
       goals.push({id:"sound-lead:"+evidence.evidenceId,kind:"investigate",position:evidence.position,moveAction:"investigate",priority:clamp(evidence.confidence*.72),confidence:evidence.confidence});
     }
-    const known=brain.buildWorldModel(this.time,{self:{position:agent.position,health:agent.health,maxHealth:agent.maxHealth,ammo:agent.ammo,suppression:agent.suppression}});
+    const known=brain.buildWorldModel(this.time,{self:{position:agent.position,health:agent.health,maxHealth:agent.maxHealth,ammo:agent.ammo,suppression:agent.suppression},visibleThreatIds:visibleIds});
     const safePositions=[],alreadyProtected=known.threats.length>0&&known.threats.every(threat=>blockedByGeometry(threat.position,agent.position,this.obstacles,"sight"));
     if(!alreadyProtected&&known.threats.length&&(known.healthRatio<.8||known.suppression>.2)){
       const obstacles=this.obstacles.filter(o=>o.active&&o.cover>0).sort((a,b)=>distance(agent.position,{x:a.x+a.width/2,z:a.z+a.depth/2})-distance(agent.position,{x:b.x+b.width/2,z:b.z+b.depth/2})).slice(0,3);
@@ -469,13 +469,24 @@ export class TacticalSandbox {
         }
       }
     }
-    const weapon=WEAPONS[agent.weapon];
-    return {goals,safePositions,weapon:{canEngage:true,range:weapon.range,magazine:weapon.magazine,canReload:agent.ammo<weapon.magazine},learningContext:{role:agent.role,mode:this.roundMode,task:"autonomous"},maxTravelDistance:Math.hypot(this.width,this.height)*.6};
+    const weapon=WEAPONS[agent.weapon],ordnanceOptions=[],visibleThreats=known.threats.filter(threat=>visibleIds.includes(threat.id));
+    const defuseGoal=goals.find(goal=>goal.action==="defuse");
+    if(defuseGoal&&(agent.ordnance?.smoke??0)>0&&visibleThreats.some(threat=>!blockedByGeometry(agent.position,threat.position,this.obstacles,"sight"))){
+      const threat=visibleThreats.sort((a,b)=>distance(agent.position,a.position)-distance(agent.position,b.position))[0];
+      ordnanceOptions.push({type:"smoke",goalId:defuseGoal.id,target:{x:(agent.position.x+defuseGoal.position.x)/2,z:(agent.position.z+defuseGoal.position.z)/2},utility:.95,risk:0,confidence:threat.confidence,urgent:true});
+    }
+    const clustered=visibleThreats.filter(threat=>visibleThreats.some(other=>other.id!==threat.id&&distance(threat.position,other.position)<=7));
+    if((agent.ordnance?.he??0)>0&&clustered.length){
+      const target={x:clustered.reduce((sum,t)=>sum+t.position.x,0)/clustered.length,z:clustered.reduce((sum,t)=>sum+t.position.z,0)/clustered.length};
+      const friendlyRisk=[...this.agents.values()].some(ally=>ally.alive&&ally.team===agent.team&&ally.id!==agent.id&&distance(ally.position,target)<=7);
+      if(!friendlyRisk)ordnanceOptions.push({type:"he",goalId:clustered[0].id,target,utility:.82,risk:0,confidence:Math.max(...clustered.map(t=>t.confidence))});
+    }
+    return {goals,safePositions,ordnanceOptions,weapon:{canEngage:true,range:weapon.range,magazine:weapon.magazine,canReload:agent.ammo<weapon.magazine},learningContext:{role:agent.role,mode:this.roundMode,task:"autonomous"},maxTravelDistance:Math.hypot(this.width,this.height)*.6};
   }
   candidates(agent,visibleIds=[]) {
     const brain=this.runtime.getAgent(agent.id),cognitiveContext={self:{position:agent.position,health:agent.health,maxHealth:agent.maxHealth,ammo:agent.ammo,suppression:agent.suppression},
       allies:[...this.agents.values()].filter(other=>other.alive&&other.team===agent.team&&other.id!==agent.id).map(other=>({id:other.id,position:other.position,goalId:other.goal,role:other.role})),
-      visibleThreatIds:visibleIds,bounds:{width:this.width,height:this.height},affordances:this.agentAffordances(agent)};
+      visibleThreatIds:visibleIds,bounds:{width:this.width,height:this.height},affordances:this.agentAffordances(agent,visibleIds)};
     return brain.generateCandidates(brain.buildWorldModel(this.time,cognitiveContext),cognitiveContext);
   }
   updateObjectives(dt) {
@@ -651,7 +662,7 @@ export class TacticalSandbox {
         allies:[...this.agents.values()].filter(other=>other.alive&&other.team===agent.team&&other.id!==agent.id).map(other=>({id:other.id,position:other.position,goalId:other.goal,role:other.role})),
         visibleThreatIds:visibleIds,
         bounds:{width:this.width,height:this.height},
-        affordances:this.agentAffordances(agent)
+        affordances:this.agentAffordances(agent,visibleIds)
       };
       const intent=this.runtime.decide(agent.id,{now:this.time,candidates,teamProposal,cognitiveContext});
       if(!intent?.intentId)continue;
