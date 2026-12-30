@@ -53,7 +53,7 @@ function containsPoint(p,o) {
 function normalizeAgent(input) {
   const id=idOf(input.id),team=idOf(input.team),position=validatePoint(input.position,"agent position");
   const sightRadius=input.sightRadius??18,speed=input.speed??3,role=input.role??"rifle",weapon=input.weapon??(role==="scout"?"smg":"rifle");
-  const profile=WEAPONS[weapon],maxHealth=input.maxHealth??100,health=input.health??maxHealth,ammo=input.ammo??profile?.magazine;
+  const profile=WEAPONS[weapon],maxHealth=input.maxHealth??100,health=input.health??maxHealth,ammo=input.ammo??profile?.magazine,ordnance={he:input.ordnance?.he??1,smoke:input.ordnance?.smoke??1,flash:input.ordnance?.flash??1};
   if(!finite(sightRadius)||sightRadius<=0||!finite(speed)||speed<0)throw new RangeError("agent sightRadius and speed are invalid");
   if(!["rifle","entry","support","anchor","scout"].includes(role))throw new RangeError("unsupported agent role: "+role);
   if(!profile)throw new RangeError("unsupported weapon: "+weapon);
