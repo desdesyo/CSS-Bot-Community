@@ -561,3 +561,24 @@ test("typed sound events reject unknown event types and out-of-world positions",
  assert.throws(()=>sim.trigger("sound-event",{soundType:"telepathy",position:{x:10,z:10}}),/unsupported sound/);
  assert.throws(()=>sim.trigger("sound-event",{soundType:"gunshot",position:{x:101,z:10}}),/outside world bounds/);
 });
+
+
+test("sound contacts are shared with teammates as uncertain reports without revealing a shooter",()=>{
+ const sim=fixture({agents:[
+  {id:"blue-1",team:"blue",position:{x:10,z:10},sightRadius:4,speed:4},
+  {id:"blue-2",team:"blue",position:{x:42,z:10},sightRadius:4,speed:4},
+  {id:"red-1",team:"red",position:{x:90,z:60},sightRadius:4,speed:3}
+ ]});
+ sim.trigger("sound-event",{soundType:"gunshot",position:{x:12,z:10}});
+ sim.start();sim.step(.25);const snap=sim.step(.25);
+ const recipient=snap.agents.find(a=>a.id==="blue-2");
+ const report=recipient.perception.knownEvidence.find(e=>e.kind==="sound-contact");
+ assert.ok(report,"teammate should receive delayed sound report");
+ assert.equal(report.subjectId,"unknown");
+ assert.equal(report.sourceId,"blue-1");
+ assert.equal(report.tags[0],"sound:gunshot");
+ assert.ok(report.confidence<.72);
+ assert.deepEqual(report.position,{x:12,z:10});
+ assert.ok(snap.events.some(e=>e.type==="team-sound-report-sent"));
+ assert.ok(snap.events.some(e=>e.type==="team-sound-report-received"));
+});
