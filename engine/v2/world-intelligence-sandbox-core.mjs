@@ -119,6 +119,19 @@ export class TacticalSandbox {
       const currentDefuser=[...this.agents.values()].find(a=>a.alive&&informed.includes(a.id)&&this.coordinator.get(a.id)?.task==="defuser");
       const needsAssignment=informed.some(agentId=>!["defuser","defuse-cover","retake-flank","reserve-retake"].includes(this.coordinator.get(agentId)?.task));
       if(informed.length&&(force||!currentDefuser||needsAssignment))this.coordinator.assignPostPlant([...this.agents.values()],this.objectives.find(o=>o.id===round.siteId),this.time,informed);
+    } else if(round&&["attack","planting"].includes(round.phase)) {
+      const defenders=[...this.agents.values()].filter(a=>a.alive&&a.team===this.coordinator.defendingTeam);
+      const contacts=defenders.flatMap(observer=>this.runtime.getAgent(observer.id).memory.recent(this.time,{kind:"visual-contact",minConfidence:.65})
+        .filter(e=>e.subjectId&&e.position&&this.time-e.observedAt<=4)
+        .map(e=>({...e,observerId:observer.id})))
+        .sort((a,b)=>b.observedAt-a.observedAt||b.confidence-a.confidence||String(a.observerId).localeCompare(String(b.observerId)));
+      const contact=contacts.find(e=>sites.some(site=>distance(e.position,site.position)<=26));
+      if(contact) {
+        const previousContact=this.coordinator.contactId,previousRefresh=this.coordinator.nextRefresh;
+        this.coordinator.assignContact([...this.agents.values()],{id:contact.subjectId,team:this.coordinator.defendingTeam,position:contact.position},this.time,force);
+        if(this.coordinator.contactId!==previousContact||this.coordinator.nextRefresh!==previousRefresh)
+          this.emit("defensive-contact-coordinated",{team:this.coordinator.defendingTeam,contactId:contact.subjectId,observerId:contact.observerId});
+      } else this.coordinator.assign([...this.agents.values()],sites,this.time,force);
     } else this.coordinator.assign([...this.agents.values()],sites,this.time,force);
     this.applyTeamAssignments();
     if(round&&["attack","planting"].includes(round.phase)) {
