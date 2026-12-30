@@ -452,6 +452,9 @@ export class TacticalSandbox {
     }else{
       for(const objective of this.objectives)if(objective.ownerTeam!==agent.team)goals.push({id:objective.id,kind:"objective",position:objective.position,action:"capture",moveAction:"move",interactionRange:objective.captureRadius,priority:.78});
     }
+    for(const evidence of brain.memory.recent(this.time,{kind:"sound-contact",minConfidence:.3}).filter(e=>e.position&&this.time-e.receivedAt<=10)){
+      goals.push({id:"sound-lead:"+evidence.evidenceId,kind:"investigate",position:evidence.position,moveAction:"investigate",priority:clamp(evidence.confidence*.72),confidence:evidence.confidence});
+    }
     const known=brain.buildWorldModel(this.time,{self:{position:agent.position,health:agent.health,maxHealth:agent.maxHealth,ammo:agent.ammo,suppression:agent.suppression}});
     const safePositions=[];
     if(known.healthRatio<.8||known.threats.length||known.suppression>.2){
@@ -468,140 +471,7 @@ export class TacticalSandbox {
     const weapon=WEAPONS[agent.weapon];
     return {goals,safePositions,weapon:{canEngage:true,range:weapon.range,canReload:agent.ammo<weapon.magazine},maxTravelDistance:Math.hypot(this.width,this.height)*.6};
   }
-  candidates(agent,visibleIds) {
-    const brain=this.runtime.getAgent(agent.id),known=[];
-    for(const enemy of this.agents.values())if(enemy.team!==agent.team&&enemy.alive) {
-      const visible=visibleIds.includes(enemy.id);
-      const belief=brain.belief(enemy.id,"enemy-visible")??brain.belief(enemy.id,"ally-reported-enemy");
-      const position=visible?enemy.position:belief?.position;
-      if(belief&&position)known.push({enemy,belief,visible,position});
-    }
-    const nearest=known.sort((a,b)=>distance(agent.position,a.position)-distance(agent.position,b.position))[0];
-    // Tactical assessment must use only contacts in this agent's evidence/belief set.
-    // Counting live but unseen opponents here would leak omniscient world state.
-    const enemyCluster=nearest?known.filter(contact=>distance(contact.position,nearest.position)<=7).length:0;
-    const localAllies=[...this.agents.values()].filter(a=>a.alive&&a.team===agent.team&&distance(a.position,agent.position)<=12).length;
-    const healthRatio=agent.maxHealth>0?agent.health/agent.maxHealth:0;
-    const nearestDistance=nearest?distance(agent.position,nearest.position):Infinity;
-    const enemyAdvantage=nearest?Math.max(0,enemyCluster-localAllies):0;
-    const danger=nearest?clamp((1-nearestDistance/28)*.42+enemyAdvantage*.16+(1-healthRatio)*.28+agent.suppression*.18,0,1):0;
-    const sound=brain.memory.recent(this.time,{kind:"sound-contact",minConfidence:.3}).filter(e=>e.position).sort((a,b)=>b.receivedAt-a.receivedAt||String(b.evidenceId).localeCompare(String(a.evidenceId),undefined,{numeric:true}))[0];
-    const confirmedBomb=brain.belief("bomb","bomb-planted-at-site"),confirmedPlantSound=Boolean(confirmedBomb&&sound&&(sound.claim==="possible-objective-interaction-nearby"||sound.tags?.includes("sound:plant")));
-    const defuserDuty=Boolean(this.roundController&&["planted","defusing"].includes(this.roundController.phase)&&this.coordinator&&agent.team===this.coordinator.defendingTeam&&((this.coordinator.get(agent.id)?.task==="defuser"&&confirmedBomb?.position)||agent.id===this.roundController.defuserId));
-
-    const profiles={
-      rifle:{objective:.8,threat:.8,survival:.55,information:.65,route:.7,role:.6,coordination:.55,cover:.65},
-      entry:{objective:.9,threat:.95,survival:.3,information:.65,route:.8,role:.9,coordination:.5,cover:.45},
-      support:{objective:.6,threat:.55,survival:.7,information:.9,route:.65,role:.9,coordination:.95,cover:.9},
-      anchor:{objective:.75,threat:.6,survival:.95,information:.6,route:.5,role:.95,coordination:.7,cover:1},
-      scout:{objective:.55,threat:.7,survival:.5,information:.98,route:.95,role:.9,coordination:.45,cover:.5}
-    };
-    const profile=profiles[agent.role]??profiles.rifle;
-    const candidates=[{id:"hold",action:"hold",target:agent.position,scores:{survival:profile.survival,information:profile.information*.3,role:profile.role,commitment:.25},reasonCodes:["maintain-position","role:"+agent.role]}];
-    const knownCapturedObjectives=brain.memory.recent(this.time,{kind:"objective-alert",minConfidence:.7})
-      .filter(e=>e.claim==="enemy-captured-objective"&&e.subjectId&&e.position)
-      .sort((a,b)=>b.receivedAt-a.receivedAt);
-    for(const report of knownCapturedObjectives) {
-      const captured=this.objectives.find(o=>o.id===report.subjectId);
-      if(!captured||captured.ownerTeam===agent.team)continue;
-      candidates.push({id:"retake-captured:"+captured.id,action:"team-move",goalId:captured.id,target:report.position,
-        plan:{id:"retake-objective:"+captured.id,steps:[{id:"move-to-captured-objective",action:"team-move",target:report.position},{id:"secure-captured-objective",action:"capture",target:report.position}]},
-        scores:{objective:1,threat:.8,information:1,route:1,role:profile.role,coordination:1,commitment:1},
-        reasonCodes:["enemy-objective-capture-reported","retake-initiative","objective:"+captured.id,"role:"+agent.role]});
-    }
-    const objectives=this.objectives.filter(o=>o.ownerTeam===null)
-      .sort((a,b)=>distance(agent.position,a.position)-distance(agent.position,b.position));
-    const objective=objectives[0];
-    if(objective)candidates.push({id:"capture:"+objective.id,action:"capture",goalId:objective.id,target:objective.position,plan:{id:"objective-control:"+objective.id,steps:[{id:"approach-control-point",action:"capture",target:objective.position},{id:"hold-control-point",action:"capture",target:objective.position}]},scores:{objective:profile.objective,route:profile.route,role:profile.role,coordination:profile.coordination,commitment:.65},reasonCodes:["capture-control-point","objective:"+objective.id,"role:"+agent.role]});
-    if(sound&&!confirmedPlantSound&&(!nearest||!nearest.visible)&&this.time-sound.receivedAt<=10)candidates.push({id:"investigate-sound:"+sound.evidenceId,action:"investigate",goalId:"unknown-sound",target:sound.position,scores:{objective:.15,information:1,route:1,threat:.65,survival:.8,role:profile.role,coordination:.6,commitment:.75},reasonCodes:["sound-only-evidence","uncertain-source","investigate-last-known-sound"]});
-    if(nearest) {
-      const retreatNeeded=danger>=.72||(healthRatio<=.35&&nearestDistance<=26),emergencyRetreat=danger>=.92||healthRatio<=.12||(defuserDuty&&nearest.visible&&nearestDistance<=18);
-      if((!defuserDuty&&retreatNeeded)||(defuserDuty&&emergencyRetreat)) {
-        const awayX=agent.position.x-nearest.position.x,awayZ=agent.position.z-nearest.position.z,awayLength=Math.hypot(awayX,awayZ)||1;
-        const ax=awayX/awayLength,az=awayZ/awayLength,px=-az,pz=ax;
-        const retreatPoints=[
-          {x:agent.position.x+ax*11,z:agent.position.z+az*11},
-          {x:agent.position.x+ax*8+px*7,z:agent.position.z+az*8+pz*7},
-          {x:agent.position.x+ax*8-px*7,z:agent.position.z+az*8-pz*7}
-        ];
-        const currentMinThreatDistance=known.length?Math.min(...known.map(contact=>distance(agent.position,contact.position))):nearestDistance;
-        const safeRetreats=retreatPoints.filter(p=>p.x>=0&&p.z>=0&&p.x<=this.width&&p.z<=this.height)
-          .map(target=>({target,path:this.findPath(agent.position,target,{riskAgent:agent})}))
-          .filter(item=>item.path.length>0)
-          .map(item=>{
-            const minThreatDistance=known.length?Math.min(...known.map(contact=>distance(item.target,contact.position))):distance(item.target,nearest.position);
-            const occludedThreats=known.filter(contact=>blockedByGeometry(contact.position,item.target,this.obstacles,"sight")).length;
-            const routeLength=item.path.reduce((sum,p,i)=>sum+distance(i?item.path[i-1]:agent.position,p),0);
-            return{...item,minThreatDistance,occludedThreats,value:minThreatDistance+occludedThreats*6-routeLength*.25};
-          })
-          .filter(item=>item.occludedThreats===known.length&&item.minThreatDistance>=currentMinThreatDistance-1)
-          .sort((a,b)=>b.value-a.value);
-        if(safeRetreats.length) {
-          const target=safeRetreats[0].target;
-          candidates.push({id:"retreat-from:"+nearest.enemy.id,action:"retreat",goalId:nearest.enemy.id,target,urgent:danger>=.78||healthRatio<=.22||(defuserDuty&&nearest.visible&&nearestDistance<=18),
-            scores:{survival:1,threat:danger,resources:1-healthRatio,route:1,role:profile.cover,coordination:.9,commitment:1},
-            reasonCodes:["enemy-contact","danger-assessment","retreat-to-safer-position",...(healthRatio<=.35?["low-health-under-contact"]:[]),...(enemyAdvantage>0?["outnumbered-by-known-enemies"]:[])]});
-        }
-      }
-      const currentlyProtected=blockedByGeometry(nearest.position,agent.position,this.obstacles,"sight");
-      if(currentlyProtected&&!nearest.visible&&!defuserDuty) {
-        const dx=nearest.position.x-agent.position.x,dz=nearest.position.z-agent.position.z,len=Math.hypot(dx,dz)||1,px=-dz/len,pz=dx/len;
-        const repositionPoints=[
-          {x:agent.position.x+px*8,z:agent.position.z+pz*8},
-          {x:agent.position.x-px*8,z:agent.position.z-pz*8},
-          {x:agent.position.x+px*5-dx/len*4,z:agent.position.z+pz*5-dz/len*4},
-          {x:agent.position.x-px*5-dx/len*4,z:agent.position.z-pz*5-dz/len*4}
-        ];
-        const reposition=safeFlankPoint(repositionPoints,this.width,this.height,p=>!blockedByGeometry(nearest.position,p,this.obstacles,"sight")&&this.findPath(agent.position,p,{riskAgent:agent}).length>0);
-        if(reposition)candidates.push({id:"cover-reposition:"+nearest.enemy.id,action:"flank",goalId:nearest.enemy.id,target:reposition,
-          scores:{objective:.62,threat:.9,information:1,survival:.82,route:1,role:profile.role,coordination:.9,commitment:.92},
-          reasonCodes:["reposition-from-cover","avoid-cover-camping","seek-new-line-of-sight","search-known-threat"]});
-      }
-      if(!defuserDuty&&(nearest.visible||currentlyProtected)&&nearestDistance>WEAPONS[agent.weapon].range&&nearestDistance<=Math.min(agent.sightRadius,WEAPONS[agent.weapon].range*2.5)) {
-        const dx=nearest.position.x-agent.position.x,dz=nearest.position.z-agent.position.z,len=Math.hypot(dx,dz)||1;
-        const fx=dx/len,fz=dz/len,px=-fz,pz=fx;
-        const flankPoints=[
-          {x:nearest.position.x-fx*2+px*8,z:nearest.position.z-fz*2+pz*8},
-          {x:nearest.position.x-fx*2-px*8,z:nearest.position.z-fz*2-pz*8}
-        ];
-        const flank=safeFlankPoint(flankPoints, this.width, this.height, p=>this.findPath(agent.position,p,{riskAgent:agent}).length>0);
-        if(flank)candidates.push({id:"flank:"+nearest.enemy.id,action:"flank",goalId:nearest.enemy.id,target:flank, 
-          scores:{objective:.25,threat:.92,information:.95,survival:.85,route:1,role:profile.role,coordination:.9,commitment:.9},
-          reasonCodes:["enemy-contact","weapon-out-of-range","seek-flanking-angle","use-known-contact-position",...(currentlyProtected?["reposition-from-cover","avoid-cover-camping"]:[])]});
-      }
-      if(defuserDuty&&nearest.visible&&enemyCluster>=2&&nearestDistance<=22&&(agent.ordnance?.smoke??0)>0) {
-        const target={x:(agent.position.x+nearest.position.x)/2,z:(agent.position.z+nearest.position.z)/2};
-        candidates.push({id:"defuser-smoke-screen:"+nearest.enemy.id,action:"throw-grenade",ordnanceType:"smoke",goalId:nearest.enemy.id,target,urgent:true,
-          scores:{objective:.95,threat:.85,survival:1,information:.3,role:profile.role,resources:.9,route:.8,coordination:1,commitment:1},
-          reasonCodes:["enemy-contact","defuse-approach-screen","break-enemy-line-of-sight","defuser-objective-priority"]});
-      }
-      if(!defuserDuty)for(const type of ["he","smoke","flash","incendiary"])if((agent.ordnance?.[type]??0)>0&&distance(agent.position,nearest.position)<=({he:24,smoke:22,flash:22,incendiary:18}[type])&&(!nearest.visible||enemyCluster>=2)&&!((type==="he"||type==="incendiary")&&[...this.agents.values()].some(a=>a.alive&&a.team===agent.team&&distance(a.position,nearest.position)<=({he:7,incendiary:6}[type]))))candidates.push({id:"ordnance:"+type+":"+nearest.enemy.id,action:"throw-grenade",ordnanceType:type,goalId:nearest.enemy.id,target:nearest.position,scores:{threat:type==="he"?.9:type==="incendiary"?.72:type==="flash"?.55:.35,objective:type==="incendiary"?.8:.55,survival:type==="he"?.4:type==="incendiary"?.5:.65,information:.45,role:profile.role,resources:.45,coordination:.5},reasonCodes:["enemy-evidence", "ordnance-utility:"+type,"check-friendly-risk-before-throw"]});
-      if(nearest.visible&&distance(agent.position,nearest.position)<=WEAPONS[agent.weapon].range&&agent.ammo>0&&agent.reloadRemaining<=0&&(!defuserDuty||nearestDistance<=5))
-        candidates.push({id:"engage:"+nearest.enemy.id,action:"engage",goalId:nearest.enemy.id,target:nearest.position,urgent:true,scores:{threat:1,survival:.9,resources:1,role:profile.role,coordination:profile.coordination,commitment:1},reasonCodes:["visible-contact","weapon-in-range","engage-before-investigate","role:"+agent.role]});
-      else if(nearest.visible&&!defuserDuty)candidates.push({id:"investigate-contact",action:"investigate",goalId:nearest.enemy.id,target:nearest.position,scores:{objective:.25,threat:1,information:.85,survival:.85,route:1,role:profile.role,coordination:profile.coordination,commitment:.8},reasonCodes:["visual-contact-outside-weapon-range","role:"+agent.role]});
-      else if(!defuserDuty)candidates.push({id:"search-last-known",action:"investigate",goalId:nearest.enemy.id,target:nearest.position,scores:{objective:.2,threat:.7,information:.95,survival:.85,route:1,role:profile.role,coordination:profile.coordination,commitment:.8},reasonCodes:["search-last-known-position","ally-intelligence-or-memory"]});
-      // Cover is a transition, not a permanent objective: once occluded from
-      // the last-known threat, the agent should resume objective/team decisions.
-      if(!currentlyProtected&&!defuserDuty)for(const obstacle of this.obstacles)if(obstacle.active&&obstacle.cover>0) {
-        const cx=obstacle.x+obstacle.width/2,cz=obstacle.z+obstacle.depth/2,offset=2;
-        const positions=[
-          {x:obstacle.x-offset,z:cz},{x:obstacle.x+obstacle.width+offset,z:cz},
-          {x:cx,z:obstacle.z-offset},{x:cx,z:obstacle.z+obstacle.depth+offset}
-        ];
-        for(let side=0;side<positions.length;side++) {
-          const position=positions[side];
-          if(position.x<0||position.z<0||position.x>this.width||position.z>this.height)continue;
-          if(!blockedByGeometry(nearest.position,position,this.obstacles,"sight"))continue;
-          if(!this.findPath(agent.position,position).length)continue;
-          candidates.push({id:"cover:"+obstacle.id+":"+side,action:"take-cover",goalId:obstacle.id,target:position,scores:{survival:1,threat:.72,route:.45,role:profile.cover,coordination:profile.coordination},reasonCodes:["seek-cover-from-contact","line-of-sight-blocked","role:"+agent.role]});
-        }
-      }
-    } else candidates.push({id:"patrol",action:"patrol",target:{x:this.width*.5,z:this.height*.5},scores:{information:profile.information,route:profile.route,role:profile.role,objective:.25},reasonCodes:["no-known-contact","role:"+agent.role]});
-    if(agent.ammo===0||agent.reloadRemaining>0)candidates.push({id:"reload",action:"reload",target:agent.position,urgent:true,scores:{resources:1,survival:1,role:1,commitment:1,objective:.5,route:.5},reasonCodes:[agent.reloadRemaining>0?"reload-in-progress":"empty-magazine"]});
-    // Round objectives are exposed as neutral affordances; AgentBrain chooses the goal and action.
-    for(const candidate of candidates){const codes=candidate.reasonCodes??[],assignment=codes.find(code=>code.startsWith("team-assignment:")),task=assignment?assignment.slice("team-assignment:".length):codes.some(code=>code.includes("retake"))?"retake":codes.some(code=>code.includes("defuse")||code.includes("bomb"))?"bomb-response":codes.some(code=>code.includes("capture")||code.includes("objective"))?"objective":codes.some(code=>code.includes("cover"))?"cover":codes.some(code=>code.includes("contact")||code.includes("enemy"))?"combat":"general";candidate.learningContext={role:agent.role,mode:this.roundMode,task};}
-    return candidates;
-  }
+  candidates(){return[];}
   updateObjectives(dt) {
     for(const objective of this.objectives) {
       const nearby=[...this.agents.values()].filter(agent=>agent.alive&&distance(agent.position,objective.position)<=objective.captureRadius);
