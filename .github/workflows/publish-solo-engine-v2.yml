@@ -6,6 +6,11 @@ on:
       - ".github/workflows/publish-solo-engine-v2.yml"
       - "engine/v2/poison-river-worldforge.mjs"
       - "engine/v2/engine.js"
+      - "engine/v2/poison-river-layout.mjs"
+      - "engine/v2/poison-river-stage1.mjs"
+      - "engine/v2/poison-river-stage1-runtime.mjs"
+      - "engine/v2/poison-river-source-stream.test.mjs"
+      - "tools/poison-river-published-game-smoke.mjs"
       - "engine/v2/poison-river-map.test.mjs"
       - "engine/v2/poison-river-blueprint-contract.mjs"
       - "engine/v2/poison-river-blueprint-contract.test.mjs"
@@ -120,7 +125,6 @@ jobs:
     if: ${{ !cancelled() && needs.build.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 8
-    continue-on-error: true
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -143,12 +147,19 @@ jobs:
           done
           cat /tmp/poison-river-runtime.log
           exit 1
-      - name: Verify live game runtime, actor alignment and all three traversals
+      - name: Verify live game runtime, actor alignment, source waterfall and all three traversals
         run: node tools/poison-river-main-runtime-smoke.mjs
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: poison-river-runtime-qa-${{ github.run_number }}
+          path: artifacts/poison-river-runtime/
+          if-no-files-found: error
+          retention-days: 14
 
   deploy:
-    needs: build
-    if: ${{ !cancelled() && needs.build.result == 'success' }}
+    needs: [build, runtime-qa]
+    if: ${{ !cancelled() && needs.build.result == 'success' && needs.runtime-qa.result == 'success' }}
     runs-on: ubuntu-latest
     environment:
       name: github-pages
@@ -174,6 +185,10 @@ jobs:
         run: |
           npm install --no-save playwright
           npx playwright install --with-deps chromium
+      - name: Verify the published game runtime and mountain source stream
+        env:
+          SOLO_POISON_RIVER_URL: https://desdesyo.github.io/CSS-Bot-Community/engine/v2/index.html?map=poison-river&qa=1&release=${{ needs.build.outputs.release_sha }}
+        run: node tools/poison-river-published-game-smoke.mjs
       - name: Verify the published Poison River visualizer
         env:
           SOLO_POISON_RIVER_URL: https://desdesyo.github.io/CSS-Bot-Community/engine/v2/poison-river-workbench.html?release=${{ needs.build.outputs.release_sha }}
@@ -198,6 +213,8 @@ jobs:
         if: ${{ !cancelled() }}
         with:
           name: poison-river-live-visualizer-${{ github.run_number }}
-          path: artifacts/poison-river-visualizer/
+          path: |
+            artifacts/poison-river-visualizer/
+            artifacts/poison-river-published-game/
           if-no-files-found: warn
           retention-days: 14
