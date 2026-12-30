@@ -340,3 +340,18 @@ test("reset restores initial objective ownership and clears capture progress",()
   assert.deepEqual(sim.objectives[0].progress,{});
   assert.equal(sim.objectives[0].contested,false);
 });
+
+
+test("scenario editor can move agents and add/remove obstacles and objectives safely",()=>{
+  const sim=fixture();
+  const moved=sim.setAgentPosition("blue-1",{x:12,z:14});
+  assert.deepEqual(moved.position,{x:12,z:14});
+  assert.deepEqual(moved.spawnPosition,{x:12,z:14});
+  const obstacle=sim.addObstacle({id:"editor-wall",kind:"wall",x:30,z:20,width:8,depth:4});
+  assert.equal(sim.removeObstacle("editor-wall").id,obstacle.id);
+  const objective=sim.addObjective({id:"editor-objective",position:{x:40,z:30}});
+  assert.equal(sim.removeObjective("editor-objective").id,objective.id);
+  assert.throws(()=>sim.setAgentPosition("blue-1",{x:101,z:14}),/outside world bounds/);
+  sim.addObstacle({id:"editor-block",kind:"wall",x:20,z:20,width:8,depth:8});
+  assert.throws(()=>sim.setAgentPosition("blue-1",{x:22,z:22}),/inside blocking geometry/);
+});

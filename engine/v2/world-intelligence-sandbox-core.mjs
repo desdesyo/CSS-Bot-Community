@@ -112,6 +112,24 @@ export class TacticalSandbox {
     if(this.objectives.some(o=>o.id===objective.id))throw new Error("duplicate objective: "+objective.id);
     this.objectives.push(objective);return clone(objective);
   }
+  setAgentPosition(agentId,position,{updateSpawn=true}={}) {
+    const agent=this.agents.get(idOf(agentId)),p=validatePoint(position,"agent position");
+    if(!agent)throw new RangeError("unknown agent: "+agentId);
+    if(p.x<0||p.z<0||p.x>this.width||p.z>this.height)throw new RangeError("agent position is outside world bounds");
+    if(this.obstacles.some(o=>obstacleBlocks(o,"movement")&&containsPoint(p,o)))throw new RangeError("agent position is inside blocking geometry");
+    agent.position=p;if(updateSpawn)agent.spawnPosition={...p};agent.route=[];
+    this.emit("agent-moved",{agentId:agent.id,position:p,updateSpawn});return this.getAgent(agent.id);
+  }
+  removeObstacle(obstacleId) {
+    const index=this.obstacles.findIndex(o=>o.id===idOf(obstacleId));
+    if(index<0)throw new RangeError("unknown obstacle: "+obstacleId);
+    const [removed]=this.obstacles.splice(index,1);this.emit("obstacle-removed",{obstacleId:removed.id});return clone(removed);
+  }
+  removeObjective(objectiveId) {
+    const index=this.objectives.findIndex(o=>o.id===idOf(objectiveId));
+    if(index<0)throw new RangeError("unknown objective: "+objectiveId);
+    const [removed]=this.objectives.splice(index,1);this.emit("objective-removed",{objectiveId:removed.id});return clone(removed);
+  }
   subscribe(listener) { if(typeof listener!=="function")throw new TypeError("listener must be a function");this.listeners.add(listener);return()=>this.listeners.delete(listener); }
   emit(type,data={}) {
     const event=Object.freeze({id:"sim-event:"+(++this.eventSequence),time:this.time,tick:this.tick,type,data:clone(data)});

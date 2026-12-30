@@ -27,6 +27,7 @@ canvas{display:block;width:100%;height:auto;aspect-ratio:1.55;touch-action:manip
 #status{color:#9ed6c4;font-size:11px}.toggle{display:flex;align-items:center;gap:7px;color:var(--muted);font-size:11px}.toggle input{accent-color:#5cc5c6}
 @media(max-width:900px){.app{grid-template-columns:1fr;padding:8px}.side{display:grid;grid-template-columns:1fr 1fr}.side .wide{grid-column:1/-1}.stage{min-height:0}canvas{aspect-ratio:1.25}header{padding:4px}}
 @media(max-width:560px){.side{display:flex}.toolbar{gap:5px}.toolbar button,.toolbar select{padding:7px 8px;font-size:11px}.speed{margin-left:0;width:100%}.speed input{flex:1}.stage canvas{aspect-ratio:1/1}.legend{gap:8px}}
+.editor-json{width:100%;min-height:110px;resize:vertical;margin-top:10px;padding:10px;border:1px solid #2a414b;border-radius:8px;background:#0d171c;color:#cde0e2;font:12px/1.5 ui-monospace,monospace}.trigger-row select{min-height:38px;padding:8px 10px;border:1px solid #314951;border-radius:8px;background:#142229;color:#dce9e9}.editor-status{margin-top:8px;color:#93aeb3;font-size:12px}
 </style>
 </head>
 <body>
@@ -46,6 +47,7 @@ canvas{display:block;width:100%;height:auto;aspect-ratio:1.55;touch-action:manip
 <section class="panel"><h2>АГЕНТЫ · ВЫБОР ДЛЯ ИНСПЕКТОРА</h2><div id="agentList"></div></section>
 <section class="panel"><h2>ИНСПЕКТОР АГЕНТА</h2><div id="inspector" class="hint">Выбери бойца на карте или в списке.</div></section>
 <section class="panel wide"><h2>РУЧНЫЕ ТРИГГЕРЫ</h2><div class="trigger-row"><button id="noise">＋ ШУМ</button><button id="spawn">＋ ПРОТИВНИК</button><button id="block">▰ ЗАКРЫТЬ ПРОХОД</button><button id="unblock">▱ СНЯТЬ БЛОК</button><button id="gateOpen">↗ ОТКРЫТЬ ВОРОТА</button><button id="gateClose">↘ ЗАКРЫТЬ ВОРОТА</button></div><p class="hint">События поступают в память агентов как наблюдения; неизвестный шум не раскрывает точную позицию противника.</p></section>
+<section class="panel wide"><h2>РЕДАКТОР СЦЕНАРИЯ</h2><div class="trigger-row"><select id="editorTool" aria-label="Инструмент редактора"><option value="select">Выбор объекта</option><option value="move">Переместить выбранного бойца</option><option value="ally">Добавить союзника</option><option value="enemy">Добавить противника</option><option value="wall">Добавить стену</option><option value="cover">Добавить укрытие</option><option value="water">Добавить воду</option><option value="elevation">Добавить возвышенность</option><option value="objective">Добавить цель</option></select><button id="deleteSelected">УДАЛИТЬ ВЫБРАННОЕ</button><button id="exportScenario">ЭКСПОРТ JSON</button><button id="importScenario">ИМПОРТ JSON</button></div><textarea id="scenarioJson" class="editor-json" rows="5" spellcheck="false" placeholder="Экспорт сценария появится здесь. Можно вставить JSON для импорта."></textarea><p id="editorStatus" class="editor-status">Выбери инструмент и щёлкни по карте. Изменения можно экспортировать в JSON.</p></section>
 <section class="panel wide"><h2>ЛЕНТА СОБЫТИЙ</h2><div id="events" aria-live="polite"></div></section>
 </aside>
 </div>
@@ -57,13 +59,13 @@ const presets={
  crossfire:{agents:[["CT-01","CT",120,100],["CT-02","CT",120,500],["CT-03","CT",230,300],["T-01","T",850,100],["T-02","T",850,500],["T-03","T",740,300]],obstacles:[["cover-a",330,70,65,160],["cover-b",330,410,65,160],["building",500,210,100,220],["cover-c",650,70,65,160],["cover-d",650,410,65,160],["gate-east",465,300,70,12]]},
  warehouse:{agents:[["CT-01","CT",130,300],["CT-02","CT",190,390],["CT-03","CT",210,210],["T-01","T",850,300],["T-02","T",800,410],["T-03","T",800,190]],obstacles:[["warehouse-a",330,70,110,210],["warehouse-b",330,360,110,210],["warehouse-c",560,70,110,210],["warehouse-d",560,360,110,210],["partition",470,280,60,80],["gate-east",465,300,70,12]]}
 };
-let sim,selected="CT-01",lastFrame=0,spawnIndex=0,selectedObstacle="block-a",eventUnsub=null;
+let sim,selected="CT-01",lastFrame=0,spawnIndex=0,selectedObstacle="block-a",eventUnsub=null,selectedObject={type:"agent",id:"CT-01"},editorSequence=0;
 const mapPoint=p=>({x:p.x/100*canvas.width,y:p.z/64*canvas.height});
 function createScenario(name){const p=presets[name],agents=p.agents.map(([id,team,x,z],index)=>{const role=["entry","support","anchor"][index%3];return{id,team,position:{x:x/10,z:z/10},sightRadius:18,speed:3.2,role,weapon:role==="entry"?"smg":role==="anchor"?"sniper":"rifle"};});
  const obstacles=p.obstacles.map(([id,x,y,w,h])=>({id,x:x/10,z:y/10,width:w/10,depth:h/10,kind:id.includes("cover")?"cover":id.includes("wall")||id.includes("partition")?"wall":id.includes("gate")?"gate":id.includes("water")?"water":id.includes("ridge")?"elevation":"building",elevation:id==="ridge"?3:0}));
  sim=new TacticalSandbox({seed:20261230,width:100,height:64,agents,obstacles,objectives:[{id:"A",position:{x:50,z:8}},{id:"B",position:{x:50,z:56}}],eventInterval:9,autoEvents:true});
  window.__SOLO_TACTICAL_SANDBOX__=sim;
- selected=agents[0].id;eventUnsub?.();eventUnsub=sim.subscribe(renderEvent);sim.emit("scenario-loaded",{scenario:name});render();
+ selected=agents[0].id;selectedObject={type:"agent",id:selected};eventUnsub?.();eventUnsub=sim.subscribe(renderEvent);sim.emit("scenario-loaded",{scenario:name});render();
 }
 function renderEvent(e){const line=document.createElement("div");line.className="event";const actor=e.data.shooterId?e.data.shooterId+" → "+e.data.targetId:(e.data.agentId||e.data.obstacleId||e.data.objectiveId||(e.data.senderId&&e.data.recipientId?e.data.senderId+" → "+e.data.recipientId:e.data.senderId)||"");const outcome=e.data.hit==null?"":(e.data.hit?" · ПОПАДАНИЕ":" · ПРОМАХ");line.innerHTML='<time>'+e.time.toFixed(2)+'s</time> · '+String(e.type).replaceAll("<","&lt;")+' <span style="color:#718a92">'+String(actor).replaceAll("<","&lt;")+outcome+'</span>';$("events").prepend(line);while($("events").children.length>80)$("events").lastChild.remove();$("eventCount").textContent=String(sim.events.length);}
 function draw(){
@@ -72,8 +74,8 @@ function draw(){
  ctx.strokeStyle="#20323a";ctx.lineWidth=1;for(let x=0;x<w;x+=50){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,h);ctx.stroke()}for(let y=0;y<h;y+=50){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke()}
  ctx.fillStyle="#17262c";ctx.fillRect(0,285,w,70);ctx.fillRect(465,0,70,h);
  ctx.strokeStyle="#40535a";ctx.setLineDash([12,12]);ctx.beginPath();ctx.moveTo(0,320);ctx.lineTo(w,320);ctx.moveTo(500,0);ctx.lineTo(500,h);ctx.stroke();ctx.setLineDash([]);
- for(const o of sim.obstacles){const x=o.x/100*w,z=o.z/64*h,ww=o.width/100*w,hh=o.depth/64*h;ctx.fillStyle=o.kind==="water"?"rgba(40,132,155,.34)":o.kind==="elevation"?"rgba(135,116,82,.35)":o.active&&!o.open?"#35444a":"#1c2a2e";ctx.strokeStyle=o.active&&!o.open?"#82949a":"#52666a";ctx.lineWidth=2;ctx.fillRect(x,z,ww,hh);ctx.strokeRect(x,z,ww,hh);ctx.fillStyle="#b7c5c6";ctx.font="12px system-ui";ctx.fillText(o.kind.toUpperCase()+(o.kind==="gate"?(o.open?" · OPEN":" · CLOSED"):""),x+6,z+17);}
- for(const obj of sim.objectives){const p=mapPoint(obj.position),teamColor=obj.ownerTeam==="CT"?"#5aa9ff":obj.ownerTeam==="T"?"#ff6b68":"#e4bd7d";ctx.fillStyle=teamColor+"22";ctx.beginPath();ctx.arc(p.x,p.y,obj.captureRadius/100*w,0,Math.PI*2);ctx.fill();ctx.strokeStyle=obj.contested?"#f4f4f4":teamColor;ctx.lineWidth=obj.contested?3:2;ctx.beginPath();ctx.arc(p.x,p.y,15,0,Math.PI*2);ctx.stroke();ctx.fillStyle=teamColor;ctx.font="bold 13px system-ui";ctx.fillText(obj.id,p.x+20,p.y+5);const progress=Object.entries(obj.progress).sort((a,b)=>b[1]-a[1])[0];if(progress){ctx.fillStyle="#18242a";ctx.fillRect(p.x-18,p.y+19,36,4);ctx.fillStyle=progress[0]==="CT"?"#5aa9ff":"#ff6b68";ctx.fillRect(p.x-18,p.y+19,36*progress[1],4);}}
+ for(const o of sim.obstacles){const x=o.x/100*w,z=o.z/64*h,ww=o.width/100*w,hh=o.depth/64*h;ctx.fillStyle=o.kind==="water"?"rgba(40,132,155,.34)":o.kind==="elevation"?"rgba(135,116,82,.35)":o.active&&!o.open?"#35444a":"#1c2a2e";ctx.strokeStyle=selectedObject?.type==="obstacle"&&selectedObject.id===o.id?"#f5d36a":o.active&&!o.open?"#82949a":"#52666a";ctx.lineWidth=2;ctx.fillRect(x,z,ww,hh);ctx.strokeRect(x,z,ww,hh);ctx.fillStyle="#b7c5c6";ctx.font="12px system-ui";ctx.fillText(o.kind.toUpperCase()+(o.kind==="gate"?(o.open?" · OPEN":" · CLOSED"):""),x+6,z+17);}
+ for(const obj of sim.objectives){const p=mapPoint(obj.position),teamColor=obj.ownerTeam==="CT"?"#5aa9ff":obj.ownerTeam==="T"?"#ff6b68":"#e4bd7d";ctx.fillStyle=teamColor+"22";ctx.beginPath();ctx.arc(p.x,p.y,obj.captureRadius/100*w,0,Math.PI*2);ctx.fill();ctx.strokeStyle=selectedObject?.type==="objective"&&selectedObject.id===obj.id?"#f5d36a":obj.contested?"#f4f4f4":teamColor;ctx.lineWidth=selectedObject?.type==="objective"&&selectedObject.id===obj.id?4:obj.contested?3:2;ctx.beginPath();ctx.arc(p.x,p.y,15,0,Math.PI*2);ctx.stroke();ctx.fillStyle=teamColor;ctx.font="bold 13px system-ui";ctx.fillText(obj.id,p.x+20,p.y+5);const progress=Object.entries(obj.progress).sort((a,b)=>b[1]-a[1])[0];if(progress){ctx.fillStyle="#18242a";ctx.fillRect(p.x-18,p.y+19,36,4);ctx.fillStyle=progress[0]==="CT"?"#5aa9ff":"#ff6b68";ctx.fillRect(p.x-18,p.y+19,36*progress[1],4);}}
  const agents=sim.snapshot().agents;
  for(const a of agents){if(!a.alive)continue;const p=mapPoint(a.position),col=a.team==="CT"?"#5aa9ff":"#ff6b68";
  if($("halos").checked){ctx.fillStyle=a.team==="CT"?"rgba(65,145,235,.10)":"rgba(235,75,75,.09)";ctx.strokeStyle=col+"88";ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(p.x,p.y,a.sightRadius/100*w,0,Math.PI*2);ctx.fill();ctx.stroke();}
@@ -82,10 +84,15 @@ function draw(){
  }
  const selectedAgent=agents.find(a=>a.id===selected);if(selectedAgent){const marked=new Set();for(const evidence of selectedAgent.perception.knownEvidence){if(evidence.kind==="visual-contact"&&evidence.subjectId&&!marked.has(evidence.subjectId)){const pos=evidence.position;if(pos){const p=mapPoint(pos);ctx.strokeStyle="#ffcf70";ctx.lineWidth=2;ctx.setLineDash([5,4]);ctx.beginPath();ctx.arc(p.x,p.y,18,0,Math.PI*2);ctx.stroke();ctx.setLineDash([]);ctx.fillStyle="#ffcf70";ctx.font="bold 11px system-ui";ctx.fillText("CONTACT",p.x+20,p.y+4);}marked.add(evidence.subjectId);}else if(evidence.kind==="sound-contact"&&evidence.position){const p=mapPoint(evidence.position);ctx.strokeStyle="#e4bd7d";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(p.x,p.y-10);ctx.lineTo(p.x+10,p.y);ctx.lineTo(p.x,p.y+10);ctx.lineTo(p.x-10,p.y);ctx.closePath();ctx.stroke();ctx.fillStyle="#e4bd7d";ctx.font="bold 11px system-ui";ctx.fillText("?",p.x+13,p.y-8);}}}
 }
-function render(){const s=sim.snapshot();$("clock").textContent=s.time.toFixed(2)+"s";$("ticks").textContent=s.tick;$("count").textContent=s.agents.filter(a=>a.alive).length;$("eventCount").textContent=s.events.length;$("status").textContent=s.running?"СИМУЛЯЦИЯ ИДЁТ":"ПАУЗА";$("objectiveStatus").innerHTML=s.world.objectives.map(o=>'<div style="display:flex;justify-content:space-between;gap:12px;padding:4px 0"><b>ТОЧКА '+o.id+'</b><span>'+ (o.contested?"СПОРНАЯ":o.ownerTeam?("КОНТРОЛЬ "+o.ownerTeam):"НЕЙТРАЛЬНАЯ") +(Object.keys(o.progress).length?" · "+Object.entries(o.progress).map(([team,value])=>team+" "+Math.round(value*100)+"%").join(" / "):"")+'</span></div>').join("");$("agentList").replaceChildren();
- for(const a of s.agents){const b=document.createElement("button");b.className="agent"+(a.id===selected?" active":"");b.innerHTML='<span>'+a.id+'</span><span>'+a.team+' · '+a.lastAction+'</span>';b.onclick=()=>{selected=a.id;render()};$("agentList").append(b);}
- const a=s.agents.find(x=>x.id===selected);if(a){const evidence=a.perception.knownEvidence.slice(-5).map(e=>e.kind+" · "+(e.subjectId||"unknown")).join("<br>")||"Нет наблюдений";
+function setSelection(type,id){selectedObject=type?{type,id}:null;selected=type==="agent"?id:null;if(type==="obstacle")selectedObstacle=id;render();}
+function render(){const snap=sim.snapshot();$("clock").textContent=snap.time.toFixed(2)+"s";$("ticks").textContent=snap.tick;$("count").textContent=snap.agents.filter(a=>a.alive).length;$("eventCount").textContent=snap.events.length;$("status").textContent=snap.running?"СИМУЛЯЦИЯ ИДЁТ":"ПАУЗА";$("objectiveStatus").innerHTML=snap.world.objectives.map(o=>'<div style="display:flex;justify-content:space-between;gap:12px;padding:4px 0"><b>ТОЧКА '+o.id+'</b><span>'+ (o.contested?"СПОРНАЯ":o.ownerTeam?("КОНТРОЛЬ "+o.ownerTeam):"НЕЙТРАЛЬНАЯ") +(Object.keys(o.progress).length?" · "+Object.entries(o.progress).map(([team,value])=>team+" "+Math.round(value*100)+"%").join(" / "):"")+'</span></div>').join("");$("agentList").replaceChildren();
+ for(const a of snap.agents){const b=document.createElement("button");b.className="agent"+(selectedObject?.type==="agent"&&a.id===selected?" active":"");b.innerHTML='<span>'+a.id+'</span><span>'+a.team+' · '+a.lastAction+'</span>';b.onclick=()=>setSelection("agent",a.id);$("agentList").append(b);}
+ const a=snap.agents.find(x=>x.id===selected);
+ if(selectedObject?.type==="obstacle"){const o=sim.obstacles.find(x=>x.id===selectedObject.id);$("inspector").innerHTML=o?'<dl class="kv"><dt>Тип</dt><dd>ПРЕПЯТСТВИЕ</dd><dt>ID</dt><dd>'+o.id+'</dd><dt>Класс</dt><dd>'+o.kind+'</dd><dt>Размер</dt><dd>'+o.width.toFixed(1)+' × '+o.depth.toFixed(1)+'</dd><dt>Координаты</dt><dd>'+o.x.toFixed(1)+', '+o.z.toFixed(1)+'</dd><dt>Состояние</dt><dd>'+(o.active?(o.open?"ОТКРЫТО":"АКТИВНО"):"НЕАКТИВНО")+'</dd><dt>Укрытие</dt><dd>'+Math.round(o.cover*100)+'%</dd></dl>':"Объект не найден.";}
+ else if(selectedObject?.type==="objective"){const o=sim.objectives.find(x=>x.id===selectedObject.id);$("inspector").innerHTML=o?'<dl class="kv"><dt>Тип</dt><dd>ЦЕЛЬ</dd><dt>ID</dt><dd>'+o.id+'</dd><dt>Позиция</dt><dd>'+o.position.x.toFixed(1)+', '+o.position.z.toFixed(1)+'</dd><dt>Владелец</dt><dd>'+(o.ownerTeam||"нейтральная")+'</dd><dt>Радиус</dt><dd>'+o.captureRadius+'</dd></dl>':"Цель не найдена.";}
+ else if(a){const evidence=a.perception.knownEvidence.slice(-5).map(e=>e.kind+" · "+(e.subjectId||"unknown")).join("<br>")||"Нет наблюдений";
  $("inspector").innerHTML='<dl class="kv"><dt>ID / команда</dt><dd>'+a.id+' / '+a.team+'</dd><dt>Роль</dt><dd>'+a.role+'</dd><dt>Здоровье</dt><dd>'+a.health+' / '+a.maxHealth+'</dd><dt>Оружие</dt><dd>'+a.weapon+' · '+a.ammo+'</dd><dt>Подавление</dt><dd>'+Math.round(a.suppression*100)+'%</dd><dt>Позиция</dt><dd>'+a.position.x.toFixed(1)+', '+a.position.z.toFixed(1)+'</dd><dt>Действие</dt><dd>'+a.lastAction+'</dd><dt>Цель</dt><dd>'+String(a.goal??"—")+'</dd><dt>Обзор</dt><dd>'+a.sightRadius+' м условно</dd><dt>Наблюдения</dt><dd>'+evidence+'</dd><dt>Решение</dt><dd>'+(a.perception.intent?.action||"ожидание")+'</dd><dt>Причины</dt><dd>'+(a.perception.intent?.reasonCodes?.join(", ")||"—")+'</dd></dl>';}
+ else $("inspector").textContent="Выбери бойца, препятствие или цель на карте.";
  draw();}
 function frame(now){if(!lastFrame)lastFrame=now;const dt=Math.min(.12,(now-lastFrame)/1000);lastFrame=now;if(sim.running){sim.advance(dt,{maxSteps:8,stepSeconds:.05});render();}requestAnimationFrame(frame);}
 $("start").onclick=()=>{sim.start();render()};$("pause").onclick=()=>{sim.pause();render()};$("step").onclick=()=>{if(!sim.running)sim.start();sim.step(.25);sim.pause();render()};$("reset").onclick=()=>{$("events").replaceChildren();sim.reset();render()};
@@ -99,7 +106,42 @@ $("unblock").onclick=()=>{const o=sim.obstacles.find(x=>x.id===selectedObstacle)
 
 $("gateOpen").onclick=()=>{const o=sim.obstacles.find(x=>x.kind==="gate");if(o){sim.trigger("open-obstacle",{obstacleId:o.id});draw();}};
 $("gateClose").onclick=()=>{const o=sim.obstacles.find(x=>x.kind==="gate");if(o){sim.trigger("close-obstacle",{obstacleId:o.id});draw();}};
-canvas.addEventListener("click",e=>{const r=canvas.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*100,z=(e.clientY-r.top)/r.height*64;const a=sim.snapshot().agents.filter(a=>a.alive).sort((a,b)=>Math.hypot(a.position.x-x,a.position.z-z)-Math.hypot(b.position.x-x,b.position.z-z))[0];if(a&&Math.hypot(a.position.x-x,a.position.z-z)<5){selected=a.id;render();}});
+function editorStatus(message){$("editorStatus").textContent=message;}
+function mapClick(e){
+ const rect=canvas.getBoundingClientRect(),x=(e.clientX-rect.left)/rect.width*100,z=(e.clientY-rect.top)/rect.height*64,tool=$("editorTool").value;
+ if(tool==="select"){
+  const agent=sim.snapshot().agents.filter(a=>a.alive).sort((a,b)=>Math.hypot(a.position.x-x,a.position.z-z)-Math.hypot(b.position.x-x,b.position.z-z))[0];
+  if(agent&&Math.hypot(agent.position.x-x,agent.position.z-z)<5){setSelection("agent",agent.id);editorStatus("Выбран боец "+agent.id+". Для перемещения выбери соответствующий инструмент.");return;}
+  const obstacle=[...sim.obstacles].reverse().find(o=>x>=o.x&&x<=o.x+o.width&&z>=o.z&&z<=o.z+o.depth);
+  if(obstacle){setSelection("obstacle",obstacle.id);editorStatus("Выбрано препятствие "+obstacle.id);return;}
+  const objective=sim.objectives.map(o=>({o,d:Math.hypot(o.position.x-x,o.position.z-z)})).sort((a,b)=>a.d-b.d)[0];
+  if(objective&&objective.d<4){setSelection("objective",objective.o.id);editorStatus("Выбрана цель "+objective.o.id);return;}
+  setSelection(null,null);editorStatus("Ничего не выбрано.");return;
+ }
+ if(tool==="move"){
+  if(selectedObject?.type!=="agent"){editorStatus("Сначала выбери бойца инструментом «Выбор объекта».");return;}
+  try{sim.setAgentPosition(selectedObject.id,{x,z});editorStatus("Боец "+selectedObject.id+" перемещён; новая точка сохранена как стартовая.");render();}catch(error){editorStatus("Перемещение невозможно: "+error.message);}return;
+ }
+ editorSequence++;
+ if(tool==="ally"||tool==="enemy"){
+  const id="custom-agent-"+editorSequence,team=tool==="ally"?"CT":"T";
+  try{sim.addAgent({id,team,position:{x,z},sightRadius:18,speed:3.2,role:"rifle",weapon:"rifle"});setSelection("agent",id);editorStatus("Добавлен "+(team==="CT"?"союзник ":"противник ")+id);}catch(error){editorStatus("Не удалось добавить бойца: "+error.message);}return;
+ }
+ if(tool==="objective"){
+  const id="custom-objective-"+editorSequence;
+  try{sim.addObjective({id,position:{x,z},captureRadius:5,captureTime:4});setSelection("objective",id);editorStatus("Добавлена цель "+id);}catch(error){editorStatus("Не удалось добавить цель: "+error.message);}return;
+ }
+ const specs={wall:{kind:"wall",width:9,depth:2.5},cover:{kind:"cover",width:6,depth:4},water:{kind:"water",width:12,depth:8},elevation:{kind:"elevation",width:9,depth:6}};
+ const spec=specs[tool];if(!spec)return;
+ const ox=Math.max(0,Math.min(sim.width-spec.width,x-spec.width/2)),oz=Math.max(0,Math.min(sim.height-spec.depth,z-spec.depth/2)),id="custom-obstacle-"+editorSequence;
+ try{sim.addObstacle({id,kind:spec.kind,x:ox,z:oz,width:spec.width,depth:spec.depth});setSelection("obstacle",id);editorStatus("Добавлено препятствие "+id+" ("+spec.kind+").");}catch(error){editorStatus("Не удалось добавить препятствие: "+error.message);}
+}
+canvas.addEventListener("click",mapClick);
+$("editorTool").onchange=()=>editorStatus("Инструмент: "+$("editorTool").selectedOptions[0].textContent+". Щёлкни по карте.");
+$("deleteSelected").onclick=()=>{if(!selectedObject){editorStatus("Сначала выбери объект.");return;}try{if(selectedObject.type==="agent")sim.trigger("remove-agent",{agentId:selectedObject.id});else if(selectedObject.type==="obstacle")sim.removeObstacle(selectedObject.id);else if(selectedObject.type==="objective")sim.removeObjective(selectedObject.id);editorStatus("Объект удалён или отключён.");setSelection(null,null);}catch(error){editorStatus("Не удалось удалить объект: "+error.message);}};
+$("exportScenario").onclick=()=>{const data={seed:sim.seed,width:sim.width,height:sim.height,agents:[...sim.agents.values()].filter(a=>a.alive).map(a=>({id:a.id,team:a.team,position:a.position,sightRadius:a.sightRadius,speed:a.speed,role:a.role,weapon:a.weapon,health:a.health,maxHealth:a.maxHealth,ammo:a.ammo})),obstacles:sim.obstacles.map(o=>({...o})),objectives:sim.objectives.map(o=>({id:o.id,position:o.position,kind:o.kind,captureRadius:o.captureRadius,captureTime:o.captureTime,ownerTeam:o.ownerTeam}))};$("scenarioJson").value=JSON.stringify(data,null,2);editorStatus("Сценарий экспортирован в JSON. Скопируй текст из поля ниже.");};
+$("importScenario").onclick=()=>{try{const data=JSON.parse($("scenarioJson").value);const next=new TacticalSandbox({seed:data.seed??20261230,width:data.width??100,height:data.height??64,agents:data.agents??[],obstacles:data.obstacles??[],objectives:data.objectives??[],autoEvents:false});sim.pause();sim=next;window.__SOLO_TACTICAL_SANDBOX__=sim;eventUnsub?.();eventUnsub=sim.subscribe(renderEvent);selected=sim.agents.keys().next().value??null;selectedObject=selected?{type:"agent",id:selected}:null;editorStatus("Сценарий импортирован. Симуляция остановлена.");render();}catch(error){editorStatus("Ошибка импорта JSON: "+error.message);}};
+
 createScenario("skirmish");requestAnimationFrame(frame);
 </script>
 </body></html>
