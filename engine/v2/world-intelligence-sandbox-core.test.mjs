@@ -104,3 +104,42 @@ test("agents, objectives, noise and obstacle flags stay inside validated world b
   assert.throws(()=>sim.trigger("noise",{position:{x:-1,z:5}}),/outside world bounds/);
   assert.throws(()=>sim.addObstacle({id:"bad-flags",kind:"wall",x:2,z:2,width:2,depth:2,blocksSight:"yes"}),/blocking flags must be boolean/);
 });
+
+
+test("visual contacts are shared with allies only after communication latency",()=>{
+  const sim=fixture({agents:[
+    {id:"blue-1",team:"blue",position:{x:10,z:10},sightRadius:30,speed:4},
+    {id:"blue-2",team:"blue",position:{x:10,z:42},sightRadius:12,speed:4},
+    {id:"red-1",team:"red",position:{x:25,z:10},sightRadius:30,speed:3}
+  ]});
+  sim.start();let snap=sim.step(.25);
+  let ally=snap.agents.find(a=>a.id==="blue-2");
+  assert.equal(ally.perception.knownEvidence.some(e=>e.subjectId==="red-1"),false);
+  snap=sim.step(.25);ally=snap.agents.find(a=>a.id==="blue-2");
+  assert.ok(ally.perception.knownEvidence.some(e=>e.subjectId==="red-1"&&e.sourceId==="blue-1"&&e.kind==="visual-contact"));
+  assert.ok(snap.events.some(e=>e.type==="team-report-received"&&e.data.recipientId==="blue-2"));
+});
+
+test("squad members can accept a verified leader proposal for a shared objective",()=>{
+  const sim=fixture({agents:[
+    {id:"blue-1",team:"blue",position:{x:10,z:10},sightRadius:12,speed:4},
+    {id:"blue-2",team:"blue",position:{x:12,z:12},sightRadius:12,speed:4},
+    {id:"red-1",team:"red",position:{x:85,z:60},sightRadius:12,speed:3}
+  ]});
+  sim.start();const snap=sim.step(.25);
+  const leader=snap.agents.find(a=>a.id==="blue-1"),wing=snap.agents.find(a=>a.id==="blue-2");
+  assert.equal(leader.lastAction,"move");
+  assert.equal(wing.perception.intent.teamResponse,"follow");
+  assert.ok(wing.perception.intent.reasonCodes.includes("team-proposal-accepted"));
+});
+
+test("team reports never cross team boundaries",()=>{
+  const sim=fixture({agents:[
+    {id:"blue-1",team:"blue",position:{x:10,z:10},sightRadius:30,speed:4},
+    {id:"red-1",team:"red",position:{x:25,z:10},sightRadius:30,speed:3},
+    {id:"red-2",team:"red",position:{x:80,z:60},sightRadius:10,speed:3}
+  ]});
+  sim.start();sim.step(.25);const snap=sim.step(.25);
+  const red= snap.agents.find(a=>a.id==="red-2");
+  assert.equal(red.perception.knownEvidence.some(e=>e.subjectId==="red-1"&&e.sourceId==="blue-1"),false);
+});
