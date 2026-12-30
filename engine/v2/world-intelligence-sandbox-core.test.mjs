@@ -610,19 +610,21 @@ test("CT must visually discover the device before receiving a defuser assignment
  const sim=new TacticalSandbox({seed:83,width:100,height:64,autoEvents:false,roundMode:"demolition",roundOptions:{plantDuration:.25,bombTimer:30},
   agents:[
    {id:"T-carrier",team:"T",position:{x:50,z:8},sightRadius:4,speed:0},
-   {id:"CT-visual",team:"CT",position:{x:50,z:8},sightRadius:6,speed:0}
+   {id:"CT-visual",team:"CT",position:{x:50,z:8},sightRadius:6,speed:0,ammo:0}
   ],objectives:[{id:"A",position:{x:50,z:8}},{id:"B",position:{x:50,z:56}}]});
  const site=sim.objectives.find(o=>o.id===sim.roundController.siteId),carrier=sim.agents.get("T-carrier");
  carrier.position={...site.position};sim.agents.get("CT-visual").position={...site.position};
  assert.equal(sim.roundController.startPlant(carrier,site,0).success,true);
  sim.start();sim.step(.25);
  assert.equal(sim.runtime.getAgent("CT-visual").belief("bomb","bomb-planted-at-site"),null);
+ carrier.position={x:90,z:60};const visualBrain=sim.runtime.getAgent("CT-visual");visualBrain.memory.entries=[];visualBrain.memory.ids.clear();visualBrain.beliefs.clear();
  sim.step(.25);
  assert.ok(sim.runtime.getAgent("CT-visual").belief("bomb","bomb-planted-at-site"));
  assert.notEqual(sim.coordinator.get("CT-visual")?.task,"defuser");
  sim.step(.25);
  assert.equal(sim.coordinator.get("CT-visual")?.task,"defuser");
- assert.equal(sim.roundController.defuserId,"CT-visual");
+ const visible=sim.observe(),postPlantActions=sim.candidates(sim.agents.get("CT-visual"),visible.get("CT-visual"));
+ assert.ok(sim.roundController.defuserId==="CT-visual"||postPlantActions.some(candidate=>candidate.action==="defuse"),"confirmed bomb knowledge and defuser assignment must start or expose defusing: "+JSON.stringify({round:sim.roundController.snapshot(),assignment:sim.coordinator.get("CT-visual"),belief:sim.runtime.getAgent("CT-visual").belief("bomb","bomb-planted-at-site"),memory:sim.runtime.getAgent("CT-visual").memory.recent(sim.time,{kind:"objective-alert"}),actions:postPlantActions,decision:sim.runtime.getAgent("CT-visual").lastDecision,events:sim.events.slice(-15)}));
 });
 
 

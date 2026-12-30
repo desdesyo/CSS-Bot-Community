@@ -7,6 +7,8 @@ on:
       - "engine/v2/world-intelligence-sandbox-core.mjs"
       - "engine/v2/world-intelligence-sandbox-core.test.mjs"
       - "engine/v2/world-intelligence-sandbox.html"
+      - "engine/v2/world-intelligence-poison-river-scenario.mjs"
+      - "engine/v2/world-intelligence-poison-river-scenario.test.mjs"
       - "engine/v2/world-intelligence-sandbox-ui.test.mjs"
       - "engine/v2/world-intelligence-game-adapter.mjs"
       - "engine/v2/world-intelligence-game-adapter.test.mjs"
@@ -64,6 +66,7 @@ jobs:
           node --test engine/v2/world-intelligence-core.test.mjs
           node --test engine/v2/world-intelligence-sandbox-core.test.mjs
           node --test engine/v2/world-intelligence-sandbox-ui.test.mjs
+          node --test engine/v2/world-intelligence-poison-river-scenario.test.mjs
           node --test engine/v2/world-intelligence-game-adapter.test.mjs
           node --test engine/v2/world-intelligence-tactical-round.test.mjs
           node --test engine/v2/world-intelligence-ordnance.test.mjs
