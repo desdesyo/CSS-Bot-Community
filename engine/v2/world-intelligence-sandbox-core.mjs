@@ -321,13 +321,22 @@ export class TacticalSandbox {
     }
     for(const message of this.runtime.communication.deliver(this.time)) {
       const payload=message.payload;
-      const accepted=this.runtime.ingest(message.recipientId,{evidenceId:"relay:"+message.messageId+":"+message.recipientId,kind:payload.kind,observerId:message.recipientId,recipientId:message.recipientId,sourceId:message.senderId,observedAt:payload.observedAt,receivedAt:this.time,confidence:payload.confidence,claim:payload.claim,subjectId:payload.subjectId,position:payload.position,parentEvidenceId:message.originalMessageId,relayChain:[message.senderId],expiresAt:message.expiresAt},this.time);
-      if(accepted.accepted)this.emit("team-report-received",{senderId:message.senderId,recipientId:message.recipientId,subjectId:payload.subjectId});
+      const accepted=this.runtime.ingest(message.recipientId,{evidenceId:"relay:"+message.messageId+":"+message.recipientId,kind:payload.kind,observerId:message.recipientId,recipientId:message.recipientId,sourceId:message.senderId,observedAt:payload.observedAt,receivedAt:this.time,confidence:payload.confidence,claim:payload.claim,subjectId:payload.subjectId,position:payload.position,parentEvidenceId:message.originalMessageId,relayChain:[message.senderId],expiresAt:message.expiresAt,tags:payload.tags??[]},this.time);
+      if(accepted.accepted)this.emit(payload.kind==="sound-contact"?"team-sound-report-received":"team-report-received",{senderId:message.senderId,recipientId:message.recipientId,subjectId:payload.subjectId});
     }
     for(const event of this.events)if(event.type==="noise-heard"&&event.time<=this.time&&!this.consumedNoise.has(event.id)) {
       this.consumedNoise.add(event.id);
       for(const a of this.agents.values())if(a.alive&&distance(a.position,event.data.position)<=event.data.radius) {
-        this.runtime.ingest(a.id,{evidenceId:"sim-evidence:"+(++this.evidenceSequence),kind:"sound-contact",observerId:a.id,sourceId:event.data.sourceId,observedAt:event.time,receivedAt:this.time,confidence:event.data.confidence??.45,claim:event.data.claim??"possible-enemy-nearby",subjectId:"unknown",position:event.data.position,expiresAt:this.time+(event.data.soundType==="explosion"?6:10),tags:["sound:"+String(event.data.soundType??"unknown")]},this.time);
+        const soundEvidence={evidenceId:"sim-evidence:"+(++this.evidenceSequence),kind:"sound-contact",observerId:a.id,sourceId:event.data.sourceId,observedAt:event.time,receivedAt:this.time,confidence:event.data.confidence??.45,claim:event.data.claim??"possible-enemy-nearby",subjectId:"unknown",position:event.data.position,expiresAt:this.time+(event.data.soundType==="explosion"?6:10),tags:["sound:"+String(event.data.soundType??"unknown")]};
+        const accepted=this.runtime.ingest(a.id,soundEvidence,this.time);
+        const shareKey="sound:"+event.id+":"+a.id,last=this.lastShared.get(shareKey)??-Infinity;
+        if(accepted.accepted&&this.time-last>=2) {
+          const recipients=[...this.agents.values()].filter(teammate=>teammate.alive&&teammate.team===a.team&&teammate.id!==a.id).map(teammate=>teammate.id);
+          if(recipients.length) {
+            const sent=this.runtime.communication.send({senderId:a.id,recipientIds:recipients,sentAt:this.time,latencyMs:.25,ttlMs:8,payload:{kind:"sound-contact",subjectId:"unknown",position:event.data.position,observedAt:event.time,confidence:(event.data.confidence??.45)*.82,claim:event.data.claim??"possible-enemy-nearby",tags:soundEvidence.tags}});
+            if(sent.accepted){this.lastShared.set(shareKey,this.time);this.emit("team-sound-report-sent",{senderId:a.id,recipientIds:recipients,soundType:event.data.soundType??"unknown"});}
+          }
+        }
       }
     }
     return visibleByAgent;
