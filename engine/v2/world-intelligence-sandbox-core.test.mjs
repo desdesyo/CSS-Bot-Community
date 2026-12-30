@@ -267,6 +267,18 @@ test("manageable contact pressure does not make a healthy agent abandon its posi
     "a healthy agent under manageable pressure should hold/engage or seek cover, not flee automatically");
 });
 
+test("wounded agent does not retreat into another known enemy's firing lane",()=>{
+  const sim=fixture({agents:[
+    {id:"blue-1",team:"blue",role:"anchor",position:{x:20,z:10},health:20,maxHealth:100,sightRadius:30,speed:4},
+    {id:"red-west",team:"red",position:{x:10,z:10},sightRadius:30,speed:3},
+    {id:"red-east",team:"red",position:{x:30,z:10},sightRadius:30,speed:3}
+  ]});
+  const agent=sim.agents.get("blue-1"),visible=sim.observe();
+  const candidates=sim.candidates(agent,visible.get(agent.id));
+  assert.equal(candidates.some(c=>c.action==="retreat"),false,
+    "retreat must be rejected when every candidate moves into another known threat");
+});
+
 test("visible out-of-range contact creates a reachable flank option",()=>{
   const sim=fixture({agents:[
     {id:"blue-1",team:"blue",role:"entry",weapon:"shotgun",position:{x:10,z:10},sightRadius:30,speed:4},
