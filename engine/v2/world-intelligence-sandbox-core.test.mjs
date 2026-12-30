@@ -713,3 +713,20 @@ test("false plant sound creates an investigation lead without confirming the dec
  assert.equal(brain.belief("bomb","bomb-planted-at-site"),null);
  assert.notEqual(sim.coordinator.get("CT-1")?.task,"defuser");
 });
+
+
+test("sandbox commander succession updates after the elected leader is eliminated",()=>{
+ const sim=new TacticalSandbox({seed:86,width:100,height:64,autoEvents:false,roundMode:"demolition",
+  agents:[
+   {id:"T-entry",team:"T",role:"entry",position:{x:10,z:10}},
+   {id:"T-support",team:"T",role:"support",position:{x:12,z:12}},
+   {id:"T-anchor",team:"T",role:"anchor",position:{x:15,z:14}},
+   {id:"CT-entry",team:"CT",role:"entry",position:{x:90,z:10}},
+   {id:"CT-support",team:"CT",role:"support",position:{x:90,z:56}}
+  ],objectives:[{id:"A",position:{x:50,z:8}},{id:"B",position:{x:50,z:56}}]});
+ assert.equal(sim.coordinator.getLeader("T"),"T-support");
+ sim.agents.get("T-support").alive=false;
+ sim.refreshTeamAssignments(true);
+ assert.equal(sim.coordinator.getLeader("T"),"T-anchor");
+ assert.ok(sim.snapshot().events.some(e=>e.type==="agent-eliminated")===false);
+});
