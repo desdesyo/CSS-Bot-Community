@@ -120,7 +120,7 @@ export const SOURCE_STREAM=Object.freeze({
 export function sourceStreamPointAt(t){
   const q=clamp(Number(t)||0,0,1);
   return {x:lerp(SOURCE_STREAM.startX,SOURCE_STREAM.endX,q),
-    z:lerp(SOURCE_STREAM.startZ,SOURCE_STREAM.endZ,q)+0.3*Math.sin(2*Math.PI*q)};
+    z:lerp(SOURCE_STREAM.startZ,SOURCE_STREAM.endZ,smooth(q))+0.3*Math.sin(2*Math.PI*q)*Math.sin(Math.PI*q)**2};
 }
 export function sourceStreamProjection(x,z){
   let best={distance:Infinity,t:0,x:SOURCE_STREAM.startX,z:SOURCE_STREAM.startZ};
