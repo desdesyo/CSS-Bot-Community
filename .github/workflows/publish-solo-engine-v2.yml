@@ -21,6 +21,7 @@ on:
       - "engine/v2/poison-river-tactics-view.mjs"
       - "engine/v2/poison-river-tactics.mjs"
       - "engine/v2/poison-river-ground.mjs"
+      - "engine/v2/poison-river-backdrop.mjs"
       - "engine/v2/poison-river-buildings-view.mjs"
       - "engine/v2/poison-river-batching.mjs"
       - "engine/v2/poison-river-source-stream.test.mjs"
