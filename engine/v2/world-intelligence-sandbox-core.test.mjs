@@ -88,6 +88,7 @@ test("obstacle kinds have distinct sight, movement, water and elevation semantic
   sim.trigger("open-obstacle",{obstacleId:"gate"});
   assert.equal(sim.obstacles.find(o=>o.id==="gate").open,true);
   assert.equal(sim.visible(sim.agents.get("blue-1"),sim.agents.get("red-1")),true);
+  sim.agents.get("red-1").alive=false;
   const mover=sim.agents.get("blue-1");
   const waterMove=sim.moveAgent(mover,{action:"move",target:{x:80,z:10}},.25);
   assert.equal(waterMove.actualResult.movementCost,2);
@@ -499,7 +500,7 @@ test("risk-aware navigation detours around a visible threat using agent knowledg
 
 test("smoke volume blocks a sight ray passing through it even when endpoints are outside",()=>{
   const sim=new TacticalSandbox({seed:77,width:50,height:30,autoEvents:false,
-    agents:[{id:"T-1",team:"T",position:{x:2,z:5}},{id:"CT-1",team:"CT",position:{x:28,z:5}}]});
+    agents:[{id:"T-1",team:"T",position:{x:2,z:5},sightRadius:40},{id:"CT-1",team:"CT",position:{x:28,z:5},sightRadius:40}]});
   const t=sim.agents.get("T-1"),ct=sim.agents.get("CT-1");
   assert.equal(sim.visible(t,ct),true);
   assert.equal(sim.ordnance.throw(t,"smoke",{x:15,z:5},0,[t,ct]).success,true);
