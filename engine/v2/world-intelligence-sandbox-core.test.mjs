@@ -753,3 +753,28 @@ test("sandbox derives movement learning only from measured progress toward the s
  assert.ok(away<0);
  assert.equal(sim.learningReward(agent,{action:"engage"},{success:true,actualResult:{fired:true,hit:true}},before,.25),.75);
 });
+
+
+test("live sandbox agents hold a strategic objective and make steady progress instead of oscillating",()=>{
+ const sim=new TacticalSandbox({seed:901,width:100,height:64,autoEvents:false,
+  agents:[
+   {id:"blue-planner",team:"blue",role:"entry",position:{x:10,z:10},sightRadius:4,speed:4,ammo:0},
+   {id:"red-distant",team:"red",role:"anchor",position:{x:90,z:60},sightRadius:4,speed:0,ammo:0}
+  ],
+  objectives:[
+   {id:"A",position:{x:80,z:10},captureTime:20},
+   {id:"B",position:{x:80,z:55},captureTime:20}
+  ]});
+ sim.start();
+ const goals=[],positions=[];
+ for(let i=0;i<16;i++){
+  const snap=sim.step(.25),agent=snap.agents.find(item=>item.id==="blue-planner");
+  goals.push(agent.goal);positions.push(agent.position);
+ }
+ assert.ok(goals.every(goal=>goal==="A"),"agent should retain the nearest strategic objective: "+JSON.stringify(goals));
+ for(let i=1;i<positions.length;i++)assert.ok(positions[i].x>=positions[i-1].x-.001,"agent should keep progressing toward A, not reverse direction: "+JSON.stringify(positions));
+ const diagnostics=sim.getAgent("blue-planner").learning.decisionMemory.diagnostics;
+ assert.equal(diagnostics.decisions,16);
+ assert.equal(diagnostics.goalSwitches,0);
+ assert.equal(diagnostics.goalSwitchRate,0);
+});
