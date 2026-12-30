@@ -31,6 +31,11 @@ jobs:
       - name: Run original Stage 1 layout and tactics regression tests
         run: node --test engine/v2/poison-river-layout.test.mjs engine/v2/poison-river-tactics.test.mjs
 
+      - name: Validate the authored AK-74 GLB and first-person viewmodel wiring
+        run: |
+          node --check engine/v2/ak74-viewmodel.mjs
+          node --test engine/v2/ak74-viewmodel.test.mjs
+
       - name: Install Babylon.js and browser automation
         shell: bash
         run: |
