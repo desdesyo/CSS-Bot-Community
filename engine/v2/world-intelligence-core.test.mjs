@@ -492,3 +492,16 @@ test("a successful but incomplete movement does not advance the brain's multi-st
  a.recordOutcome(interaction.intentId,{success:true,actualResult:{planStepCompleted:true}},3);
  assert.equal(a.activePlan.currentStep,1);
 });
+
+test("brain spreads defensive search using locally perceived ally crowding without a leader assignment",()=>{
+ const a=new AgentBrain({id:"ct-scout",team:"CT"});
+ const goals=[
+  {id:"search-site:A",kind:"investigate",position:{x:30,z:10},moveAction:"team-move",priority:.62,coordinationMode:"spread"},
+  {id:"search-site:B",kind:"investigate",position:{x:30,z:47},moveAction:"team-move",priority:.62,coordinationMode:"spread"}
+ ];
+ const allies=Array.from({length:4},(_,i)=>({id:"ct-"+i,position:{x:30+i*.5,z:47+i*.3}}));
+ const intent=a.decide({now:1,candidates:[],cognitiveContext:{self:{position:{x:30,z:47},health:100,maxHealth:100},allies,bounds:{width:100,height:64},affordances:{goals,maxTravelDistance:64}}});
+ assert.equal(intent.goalId,"search-site:A");
+ assert.equal(intent.teamResponse,"independent");
+ assert.ok(intent.reasonCodes.includes("brain-generated-goal"));
+});
