@@ -59,13 +59,13 @@ const presets={
  crossfire:{agents:[["CT-01","CT",120,100],["CT-02","CT",120,500],["CT-03","CT",230,300],["T-01","T",850,100],["T-02","T",850,500],["T-03","T",740,300]],obstacles:[["cover-a",330,70,65,160],["cover-b",330,410,65,160],["building",500,210,100,220],["cover-c",650,70,65,160],["cover-d",650,410,65,160],["gate-east",465,300,70,12]]},
  warehouse:{agents:[["CT-01","CT",130,300],["CT-02","CT",190,390],["CT-03","CT",210,210],["T-01","T",850,300],["T-02","T",800,410],["T-03","T",800,190]],obstacles:[["warehouse-a",330,70,110,210],["warehouse-b",330,360,110,210],["warehouse-c",560,70,110,210],["warehouse-d",560,360,110,210],["partition",470,280,60,80],["gate-east",465,300,70,12]]}
 };
-let sim,selected="CT-01",lastFrame=0,spawnIndex=0,selectedObstacle="block-a",eventUnsub=null;
+let sim,selected="CT-01",lastFrame=0,spawnIndex=0,selectedObstacle="block-a",eventUnsub=null,selectedObject={type:"agent",id:"CT-01"},editorSequence=0;
 const mapPoint=p=>({x:p.x/100*canvas.width,y:p.z/64*canvas.height});
 function createScenario(name){const p=presets[name],agents=p.agents.map(([id,team,x,z],index)=>{const role=["entry","support","anchor"][index%3];return{id,team,position:{x:x/10,z:z/10},sightRadius:18,speed:3.2,role,weapon:role==="entry"?"smg":role==="anchor"?"sniper":"rifle"};});
  const obstacles=p.obstacles.map(([id,x,y,w,h])=>({id,x:x/10,z:y/10,width:w/10,depth:h/10,kind:id.includes("cover")?"cover":id.includes("wall")||id.includes("partition")?"wall":id.includes("gate")?"gate":id.includes("water")?"water":id.includes("ridge")?"elevation":"building",elevation:id==="ridge"?3:0}));
  sim=new TacticalSandbox({seed:20261230,width:100,height:64,agents,obstacles,objectives:[{id:"A",position:{x:50,z:8}},{id:"B",position:{x:50,z:56}}],eventInterval:9,autoEvents:true});
  window.__SOLO_TACTICAL_SANDBOX__=sim;
- selected=agents[0].id;eventUnsub?.();eventUnsub=sim.subscribe(renderEvent);sim.emit("scenario-loaded",{scenario:name});render();
+ selected=agents[0].id;selectedObject={type:"agent",id:selected};eventUnsub?.();eventUnsub=sim.subscribe(renderEvent);sim.emit("scenario-loaded",{scenario:name});render();
 }
 function renderEvent(e){const line=document.createElement("div");line.className="event";const actor=e.data.shooterId?e.data.shooterId+" → "+e.data.targetId:(e.data.agentId||e.data.obstacleId||e.data.objectiveId||(e.data.senderId&&e.data.recipientId?e.data.senderId+" → "+e.data.recipientId:e.data.senderId)||"");const outcome=e.data.hit==null?"":(e.data.hit?" · ПОПАДАНИЕ":" · ПРОМАХ");line.innerHTML='<time>'+e.time.toFixed(2)+'s</time> · '+String(e.type).replaceAll("<","&lt;")+' <span style="color:#718a92">'+String(actor).replaceAll("<","&lt;")+outcome+'</span>';$("events").prepend(line);while($("events").children.length>80)$("events").lastChild.remove();$("eventCount").textContent=String(sim.events.length);}
 function draw(){
