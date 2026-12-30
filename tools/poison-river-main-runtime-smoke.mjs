@@ -80,7 +80,7 @@ try{
     if(!(stream?.source?.y>35&&stream?.outlet?.y>stream?.riverJoin?.y+20&&stream?.drop>12&&stream?.meshes?.includes('PR mountain source spring pool')&&stream?.meshes?.includes('PR mountain source stream')&&stream?.meshes?.includes('PR mountain source waterfall')&&stream?.renderAudit?.length===3&&stream.renderAudit.every(m=>m.visible&&m.visibility>0&&m.vertices>0&&m.max.y>m.min.y)))throw new Error('The mountain spring is not integrated into the active game scene or does not reach the toxic river: '+JSON.stringify(stream));
     if(!before.runtime.sky?.exists)throw new Error('Poison River atmosphere is missing from the live scene: '+JSON.stringify(before.runtime.sky));
      
-     if(!forest?.instanced||forest.treeCount!==460||forest.shrubCount!==160||forest.style!=='dense-layered-spruce'||!forest.colliders||forest.colliderCount!==forest.treeCount||before.runtime.collision?.stage1UnpickableColliderCount<forest.treeCount)throw new Error('Stage 1 forest is missing from the active game scene: '+JSON.stringify(forest));
+     if(!forest?.instanced||forest.treeCount!==460||forest.shrubCount!==160||forest.rockCount!==80||forest.rockColliderCount!==80||forest.style!=='dense-layered-spruce'||!forest.colliders||forest.colliderCount!==forest.treeCount||before.runtime.collision?.stage1UnpickableColliderCount<forest.treeCount)throw new Error('Stage 1 forest is missing from the active game scene: '+JSON.stringify(forest));
      if(!storyProps?.anchoredToSpawnZones||storyProps.T?.vehicleCount!==1||!storyProps.T?.barrier||!storyProps.T?.evidenceTable||storyProps.CT?.vehicleCount!==1||!storyProps.CT?.operationBoard||storyProps.collisionProxyCount<9)throw new Error('T/CT spawn story props are missing from the active game scene: '+JSON.stringify(storyProps));
   }else{
     if(!before.mapStats?.geometry?.terrain?.visible)throw new Error('Poison River terrain surface is not visible in the live scene: '+JSON.stringify(before.mapStats?.geometry?.terrain));
@@ -108,6 +108,8 @@ try{
     await setView({...westCamera,pitch:Math.atan2(-fallDy,Math.hypot(fallDx,fallDz)),yaw:Math.atan2(fallDx,fallDz)},'poison-river-waterfall-river-join.png');
      const tree=forest.sampleTrees?.[0];
      if(tree){const tx=tree.x,ty=tree.y+4,tz=tree.z,fx=tx+14,fy=tree.y+8,fz=tz+14,dx=tx-fx,dy=ty-fy,dz=tz-fz;await setView({x:fx,y:fy,z:fz,pitch:Math.atan2(-dy,Math.hypot(dx,dz)),yaw:Math.atan2(dx,dz)},'poison-river-forest-overview.png');}
+     const rock=forest.sampleRocks?.[0];
+     if(rock){const tx=rock.x,ty=rock.y+rock.scale*.6,tz=rock.z,fx=tx+8,fy=ty+5,fz=tz+8,dx=tx-fx,dy=ty-fy,dz=tz-fz;await setView({x:fx,y:fy,z:fz,pitch:Math.atan2(-dy,Math.hypot(dx,dz)),yaw:Math.atan2(dx,dz)},'poison-river-forest-rocks.png');}
      const tStory=storyProps.samplePositions?.T,ctStory=storyProps.samplePositions?.CT,boardStory=storyProps.samplePositions?.board;
      if(tStory){const tx=tStory.x,ty=tStory.y+2,tz=tStory.z,fx=tx-12,fy=ty+8,fz=tz+12,dx=tx-fx,dy=ty-fy,dz=tz-fz;await setView({x:fx,y:fy,z:fz,pitch:Math.atan2(-dy,Math.hypot(dx,dz)),yaw:Math.atan2(dx,dz)},'poison-river-t-spawn-story.png');}
      if(ctStory){const tx=ctStory.x,ty=ctStory.y+2,tz=ctStory.z,fx=tx+8,fy=ty+8,fz=tz-12,dx=tx-fx,dy=ty-fy,dz=tz-fz;await setView({x:fx,y:fy,z:fz,pitch:Math.atan2(-dy,Math.hypot(dx,dz)),yaw:Math.atan2(dx,dz)},'poison-river-ct-spawn-story.png');}
