@@ -128,3 +128,12 @@ test("evidence expiry cannot precede receipt",()=>{
  assert.throws(()=>createEvidenceRecord({evidenceId:"expired",kind:"sight",observerId:"a",observedAt:2,receivedAt:5,expiresAt:4,confidence:.5}),/expiry/);
  assert.throws(()=>createEvidenceRecord({evidenceId:"bad-expiry",kind:"sight",observerId:"a",observedAt:2,receivedAt:5,expiresAt:Infinity,confidence:.5}),/expiry/);
 });
+
+
+test("agent beliefs retain last-known positions across later evidence without coordinates",()=>{
+ const a=new AgentBrain({id:"blue-1",team:"blue"});
+ a.ingestEvidence({evidenceId:"seen-1",kind:"visual-contact",observerId:"blue-1",sourceId:"blue-1",observedAt:1,receivedAt:1,confidence:1,subjectId:"red-1",claim:"enemy-visible",position:{x:25,z:10}},1);
+ assert.deepEqual(a.belief("red-1","enemy-visible").position,{x:25,z:10});
+ a.ingestEvidence({evidenceId:"heard-1",kind:"sound-contact",observerId:"blue-1",sourceId:"blue-1",observedAt:2,receivedAt:2,confidence:.5,subjectId:"red-1",claim:"enemy-visible"},2);
+ assert.deepEqual(a.belief("red-1","enemy-visible").position,{x:25,z:10});
+});
