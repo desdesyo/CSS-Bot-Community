@@ -18,7 +18,7 @@ on:
       - "docs/WORLD_INTELLIGENCE_SANDBOX.md"
       - ".github/workflows/world-intelligence-core.yml"
   push:
-    branches: [main, feat/solo-world-intelligence-core, feat/solo-intelligence-sandbox-core, feat/solo-intelligence-cover-roles, feat/solo-world-intelligence-game-adapter, feat/solo-world-intelligence-tactical-control]
+    branches: [main, feat/solo-world-intelligence-core, feat/solo-intelligence-sandbox-core, feat/solo-intelligence-cover-roles, feat/solo-world-intelligence-game-adapter, feat/solo-world-intelligence-tactical-control, feat/solo-intelligence-demolition-mode]
     paths:
       - "engine/v2/world-intelligence-core.mjs"
       - "engine/v2/world-intelligence-core.test.mjs"
@@ -28,6 +28,8 @@ on:
       - "engine/v2/world-intelligence-sandbox-ui.test.mjs"
       - "engine/v2/world-intelligence-game-adapter.mjs"
       - "engine/v2/world-intelligence-game-adapter.test.mjs"
+      - "engine/v2/world-intelligence-tactical-round.mjs"
+      - "engine/v2/world-intelligence-tactical-round.test.mjs"
       - "engine/v2/engine.js"
       - "tools/world-intelligence-sandbox-smoke.mjs"
       - "docs/WORLD_INTELLIGENCE_CORE.md"
