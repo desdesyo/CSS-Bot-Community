@@ -408,7 +408,7 @@ test("demolition reset restores a single fresh round and bomb carrier",()=>{
 test("sandbox grenade intent spends inventory and resolves a safe HE blast",()=>{
   const sim=new TacticalSandbox({seed:71,width:50,height:30,autoEvents:false,
     agents:[
-      {id:"T-1",team:"T",position:{x:5,z:5},ordnance:{he:1,smoke:1,flash:1}},
+      {id:"T-1",team:"T",position:{x:2,z:5},ordnance:{he:1,smoke:1,flash:1}},
       {id:"CT-1",team:"CT",position:{x:12,z:5}}
     ]});
   const thrower=sim.agents.get("T-1");
@@ -422,7 +422,7 @@ test("sandbox grenade intent spends inventory and resolves a safe HE blast",()=>
 test("sandbox rejects HE grenade when a teammate is inside blast radius",()=>{
   const sim=new TacticalSandbox({seed:72,width:50,height:30,autoEvents:false,
     agents:[
-      {id:"T-1",team:"T",position:{x:5,z:5}},
+      {id:"T-1",team:"T",position:{x:2,z:5}},
       {id:"T-2",team:"T",position:{x:12,z:5}},
       {id:"CT-1",team:"CT",position:{x:15,z:5}}
     ]});
