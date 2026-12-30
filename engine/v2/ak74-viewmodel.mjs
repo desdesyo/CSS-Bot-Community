@@ -52,9 +52,6 @@ export function createAK74Viewmodel(B,scene,camera){
   // Магазин отделяется от коробки и качается вокруг переднего зацепа.
   const pivot=new B.Vector3(-.148,.118,0),magazine=node('ak74-magazine-pivot',gun);magazine.position.copyFrom(pivot);
   const handle=node('ak74-charging-handle',gun);
-  const steel=material('vm AK-74 charging handle','#343b3c',.42);steel.metallic=.7;
-  limb('charging handle stem',handle,[.030,.196,.036],[.030,.196,.066],.006,.006,steel);
-  limb('charging handle knob',handle,[.030,.196,.066],[.012,.196,.070],.007,.008,steel);
 
   // Load the exact GLB authored and saved by WorldForge Modeler. No Modeler
   // runtime or procedural rifle is used by the game viewmodel.
@@ -63,7 +60,10 @@ export function createAK74Viewmodel(B,scene,camera){
     for(const object of imported.filter(item=>!item.parent))object.parent=modelRoot;
     modelMeshes=(asset.meshes||[]).filter(mesh=>mesh.getTotalVertices?.()>0);
     for(const mesh of modelMeshes)dress(mesh);
-    for(const mesh of modelMeshes)if(/magazine/i.test(mesh.name)&&typeof mesh.setParent==='function')mesh.setParent(magazine);
+    for(const mesh of modelMeshes){
+      if(/^magazine_(body|rib_|front_lip|rear_spine|floorplate)/i.test(mesh.name)&&typeof mesh.setParent==='function')mesh.setParent(magazine);
+      if(/^charging_handle(_knob)?$/i.test(mesh.name)&&typeof mesh.setParent==='function')mesh.setParent(handle);
+    }
     modelRoot.metadata={worldForge:{modelId:'ak74-classic-01',source:'WorldForge-Modeler exported GLB',meshCount:modelMeshes.length}};
     return {meshCount:modelMeshes.length,source:'ak74-classic-01.glb'};
   }).catch(error=>{console.error('[SOLO] WorldForge AK-74 GLB failed to load',error);return {meshCount:0,error:String(error?.message||error)};});
