@@ -355,3 +355,51 @@ test("scenario editor can move agents and add/remove obstacles and objectives sa
   sim.addObstacle({id:"editor-block",kind:"wall",x:20,z:20,width:8,depth:8});
   assert.throws(()=>sim.setAgentPosition("blue-1",{x:22,z:22}),/inside blocking geometry/);
 });
+
+
+test("demolition mode selects exactly one site and distributes team assignments",()=>{
+  const sim=new TacticalSandbox({seed:17,width:100,height:70,autoEvents:false,roundMode:"demolition",
+    agents:[
+      {id:"T-1",team:"T",position:{x:10,z:10},role:"entry"},
+      {id:"T-2",team:"T",position:{x:14,z:12},role:"support"},
+      {id:"T-3",team:"T",position:{x:18,z:14},role:"anchor"},
+      {id:"CT-1",team:"CT",position:{x:90,z:10}},
+      {id:"CT-2",team:"CT",position:{x:90,z:60}},
+      {id:"CT-3",team:"CT",position:{x:80,z:35}}
+    ],objectives:[{id:"A",position:{x:50,z:8}},{id:"B",position:{x:50,z:62}}]});
+  const round=sim.snapshot().round;
+  assert.ok(["A","B"].includes(round.siteId));
+  assert.equal(round.phase,"attack");
+  assert.equal(round.assignments.filter(a=>a.task==="bomb-carrier").length,1);
+  assert.equal(new Set(round.assignments.filter(a=>a.team==="T").map(a=>a.siteId)).size,1);
+  assert.equal(new Set(round.assignments.filter(a=>a.team==="CT").map(a=>a.siteId)).size,2);
+  assert.ok(new Set(round.assignments.filter(a=>a.team==="T").map(a=>a.target.x+":"+a.target.z)).size>1);
+});
+
+test("demolition sandbox routes the carrier to one site and exposes round state",()=>{
+  const sim=new TacticalSandbox({seed:18,width:100,height:70,autoEvents:false,roundMode:"demolition",
+    agents:[
+      {id:"T-1",team:"T",position:{x:10,z:10}},
+      {id:"T-2",team:"T",position:{x:14,z:12}},
+      {id:"CT-1",team:"CT",position:{x:90,z:10}},
+      {id:"CT-2",team:"CT",position:{x:90,z:60}}
+    ],objectives:[{id:"A",position:{x:50,z:8}},{id:"B",position:{x:50,z:62}}]});
+  sim.start();const snap=sim.step(.25);
+  const carrier=snap.agents.find(a=>a.id===snap.round.carrierId);
+  assert.ok(carrier);
+  assert.ok(["team-move","plant","hold"].includes(carrier.lastAction));
+  assert.equal(snap.world.objectives.filter(o=>o.ownerTeam).length,0);
+  assert.equal(snap.round.assignments.filter(a=>a.task==="bomb-carrier").length,1);
+});
+
+test("demolition reset restores a single fresh round and bomb carrier",()=>{
+  const sim=new TacticalSandbox({seed:18,width:100,height:70,autoEvents:false,roundMode:"demolition",
+    agents:[{id:"T-1",team:"T",position:{x:10,z:10}},{id:"CT-1",team:"CT",position:{x:90,z:10}}],
+    objectives:[{id:"A",position:{x:50,z:8}},{id:"B",position:{x:50,z:62}}]});
+  const selected=sim.snapshot().round.siteId;
+  sim.start();sim.step(.5);const reset=sim.reset().round;
+  assert.equal(reset.phase,"attack");
+  assert.equal(reset.siteId,selected);
+  assert.equal(reset.assignments.filter(a=>a.task==="bomb-carrier").length,1);
+  assert.equal(reset.device,null);
+});
