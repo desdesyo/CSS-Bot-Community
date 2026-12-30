@@ -92,8 +92,8 @@ $("speed").oninput=e=>{sim.setSpeed(Number(e.target.value));$("speedValue").text
 $("halos").onchange=draw;$("paths").onchange=draw;
 $("noise").onclick=()=>{sim.trigger("noise",{position:{x:50,z:32},radius:28,sourceId:"unknown-noise"});render()};
 $("spawn").onclick=()=>{spawnIndex++;const x=68+(spawnIndex%3)*5,z=15+(spawnIndex%4)*8;sim.trigger("enemy-spawn",{id:"T-extra-"+spawnIndex,team:"T",position:{x,z},sightRadius:18,speed:3});render()};
-$("block").onclick=()=>{const o=sim.obstacles.find(x=>x.id===selectedObstacle)||sim.obstacles[0];if(o){sim.trigger("block-obstacle",{obstacleId:o.id});renderEvent({type:"obstacle-blocked",time:sim.time,data:{obstacleId:o.id}});draw();}};
-$("unblock").onclick=()=>{const o=sim.obstacles.find(x=>x.id===selectedObstacle)||sim.obstacles[0];if(o){sim.trigger("unblock-obstacle",{obstacleId:o.id});renderEvent({type:"obstacle-cleared",time:sim.time,data:{obstacleId:o.id}});draw();}};
+$("block").onclick=()=>{const o=sim.obstacles.find(x=>x.id===selectedObstacle)||sim.obstacles[0];if(o){sim.trigger("block-obstacle",{obstacleId:o.id});draw();}};
+$("unblock").onclick=()=>{const o=sim.obstacles.find(x=>x.id===selectedObstacle)||sim.obstacles[0];if(o){sim.trigger("unblock-obstacle",{obstacleId:o.id});draw();}};
 \n$("gateOpen").onclick=()=>{const o=sim.obstacles.find(x=>x.kind==="gate");if(o){sim.trigger("open-obstacle",{obstacleId:o.id});draw();}};\n$("gateClose").onclick=()=>{const o=sim.obstacles.find(x=>x.kind==="gate");if(o){sim.trigger("close-obstacle",{obstacleId:o.id});draw();}};\ncanvas.addEventListener("click",e=>{const r=canvas.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*100,z=(e.clientY-r.top)/r.height*64;const a=sim.snapshot().agents.filter(a=>a.alive).sort((a,b)=>Math.hypot(a.position.x-x,a.position.z-z)-Math.hypot(b.position.x-x,b.position.z-z))[0];if(a&&Math.hypot(a.position.x-x,a.position.z-z)<5){selected=a.id;render();}});
 createScenario("skirmish");requestAnimationFrame(frame);
 </script>
