@@ -274,7 +274,8 @@ export class TacticalSandbox {
     const observerHeight=this.obstacles.filter(o=>o.active&&o.kind==="elevation"&&containsPoint(observer.position,o)).reduce((h,o)=>Math.max(h,o.elevation),0);
     const targetHeight=this.obstacles.filter(o=>o.active&&o.kind==="elevation"&&containsPoint(target.position,o)).reduce((h,o)=>Math.max(h,o.elevation),0);
     const effectiveRange=observer.sightRadius+observerHeight*3-targetHeight;
-    const smoke=this.ordnance?.effects?.some(e=>e.type==="smoke"&&(distance(observer.position,e.position)<=e.radius||distance(target.position,e.position)<=e.radius));\n    return observer.alive&&observer.flashRemaining<=0&&target.alive&&observer.team!==target.team&&distance(observer.position,target.position)<=effectiveRange&&!smoke&&!blockedByGeometry(observer.position,target.position,this.obstacles,"sight");
+    const smoke=this.ordnance?.effects?.some(e=>e.type==="smoke"&&(distance(observer.position,e.position)<=e.radius||distance(target.position,e.position)<=e.radius));
+    return observer.alive&&observer.flashRemaining<=0&&target.alive&&observer.team!==target.team&&distance(observer.position,target.position)<=effectiveRange&&!smoke&&!blockedByGeometry(observer.position,target.position,this.obstacles,"sight");
   }
   observe() {
     const visibleByAgent=new Map();
