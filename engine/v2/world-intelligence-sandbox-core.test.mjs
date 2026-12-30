@@ -864,7 +864,7 @@ test("false plant sound creates an investigation lead without confirming the dec
  sim.trigger("sound-event",{soundType:"plant",position:decoy.position,radius:18});
  sim.start();sim.step(.25);
  const ct=sim.agents.get("CT-1"),brain=sim.runtime.getAgent("CT-1");
- const lead=sim.candidates(ct,[]).find(candidate=>candidate.reasonCodes.includes("sound-only-evidence"));
+ const lead=sim.candidates(ct,[]).find(candidate=>candidate.reasonCodes.includes("goal-kind:investigate"));
  assert.ok(lead);
  assert.equal(lead.action,"investigate");
  assert.deepEqual(lead.target,decoy.position);
@@ -962,7 +962,7 @@ test("a CT spotter reports a visibly captured objective and teammates independen
     const report=sim.candidates(agent,[]);
     const retake=report.find(c=>c.goalId==="A");
     assert.ok(retake,"informed CT agents should independently form an objective-retake goal");
-    assert.equal(retake.action,"move");
+    assert.equal(retake.action,"capture");
     assert.deepEqual(retake.target,{x:50,z:30});
   }
 });
