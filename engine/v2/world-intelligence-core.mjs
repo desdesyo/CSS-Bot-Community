@@ -94,10 +94,10 @@ function scoreCandidate(c,w){let score=0;for(const key of ["objective","threat",
 function normalizeAgentLearningState(input){
  if(input==null)return{samples:0,actions:new Map()};
  if(!input||input.schema!==LEARNING_SCHEMA||!input.actions||typeof input.actions!=="object"||Array.isArray(input.actions))throw new TypeError("invalid agent learning state");
- const actions=new Map();let samples=0;
+ const actions=new Map();let samples=Number.isInteger(input.samples)&&input.samples>=0?input.samples:0;
  for(const [action,item] of Object.entries(input.actions)){
   if(!action||!item||!finite(item.value)||item.value< -1||item.value>1||!Number.isInteger(item.samples)||item.samples<1)throw new TypeError("invalid learned action profile");
-  actions.set(action,{value:item.value,samples:item.samples,lastReward:finite(item.lastReward)?item.lastReward:0,lastUpdatedAt:finite(item.lastUpdatedAt)?item.lastUpdatedAt:null});samples+=item.samples;
+  actions.set(action,{value:item.value,samples:item.samples,lastReward:finite(item.lastReward)?item.lastReward:0,lastUpdatedAt:finite(item.lastUpdatedAt)?item.lastUpdatedAt:null});
  }
  const memory=input.decisionMemory??{};
  const failures=new Map();
