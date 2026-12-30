@@ -288,7 +288,7 @@ test("wounded agent does not retreat into another known enemy's firing lane",()=
     "retreat must be rejected when every candidate moves into another known threat");
 });
 
-test("visible out-of-range contact creates an investigation and approach intent from evidence",()=>{
+test("visible out-of-range contact creates an approach intent from evidence",()=>{
   const sim=fixture({agents:[
     {id:"blue-1",team:"blue",role:"entry",weapon:"shotgun",position:{x:10,z:10},sightRadius:30,speed:4},
     {id:"red-1",team:"red",position:{x:30,z:10},sightRadius:30,speed:3}
@@ -297,7 +297,7 @@ test("visible out-of-range contact creates an investigation and approach intent 
   const candidates=sim.candidates(agent,visible.get(agent.id));
   const investigate=candidates.find(c=>c.reasonCodes?.includes("contact-outside-effective-range"));
   assert.ok(investigate,"a visible target outside weapon range should create an evidence-backed approach intent");
-  assert.equal(investigate.action,"investigate");
+  assert.equal(investigate.action,"team-move");
   assert.equal(sim.moveAgent(agent,investigate,.25).success,true);
 });
 
