@@ -182,3 +182,8 @@ The sandbox now includes incendiary grenades alongside HE, smoke and flash. An i
 ## Navigation progress recovery
 
 Movement intents now track their active target, time without progress and repeated navigation failures. After a sustained stall the sandbox emits one navigation-stalled event, retries pathfinding with a finer grid and reduced clearance, and clears the stall state as soon as movement resumes. The public agent inspector exposes the no-progress timer and failure count. This is a deterministic recovery layer; it does not change the accepted Poison River geometry.
+
+
+## Team commander election and succession
+
+Each team now elects one tactical coordinator using role priority (support, anchor, entry, scout, then stable ID order). The elected leader remains stable while alive; if eliminated or unavailable, the next eligible teammate is elected and a commander-elected event is recorded. Team proposals in the sandbox and live shadow adapter use the elected leader's last validated decision rather than whichever teammate happens to appear first in the bot list. The public round panel displays the elected commanders. Individual agents still make their own decisions through the shared GameBrainRuntime; the leader proposes, it does not directly control another agent.
