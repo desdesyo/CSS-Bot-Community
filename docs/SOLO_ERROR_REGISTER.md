@@ -1288,3 +1288,31 @@
 - Run: https://github.com/desdesyo/CSS-Bot-Community/actions/runs/52389357077 (ветка claude/poison-river-build), шаг «Run live Poison River gameplay, noclip and traversal smoke».
 - Обстоятельство: в триггер workflow старой карты добавили рабочую ветку и стали чинить старый runtime (растянутый корень) ради прохождения теста.
 - Решение: изменения старого runtime/engine/тестов откатаны к main; новая основа проверяется своим workflow «Poison River stage 1 preview». Сам smoke старой карты НЕ исправлен (статус: open); не считать verified-fixed.
+
+
+### ERR-082 — 2026-12-30 — World Intelligence traversal recovery rejected a changed-approach retry
+
+**Статус:** исправлено и проверено — World Intelligence core 19/19 и SOLO Engine V2 source checks успешно на SHA `17a57e438ba2b150addac94b129c0cf704189094`.
+
+- Run: [52755072865](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/52755072865), job [163281472992](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/52755072865/job/163281472992), SHA \`2a17c923abbc91f490575e82aecc8e53aede114a\`.
+- Шаг: Run World Intelligence core tests; 17/18 тестов прошли.
+- Тест ожидал повторный прыжок с изменённым подходом, но recovery selector вернул alternate-traversal.
+- **Подтверждённая причина:** единый фильтр запрещал повторять то же действие. Это правильно для альтернативного способа преодоления и обхода, но неправильно для retry с изменённой траекторией/подходом.
+- **Исправление:** разрешать повтор того же действия только при явном изменении подхода или траектории и пока не исчерпан лимит retry. Неизменённая попытка по-прежнему запрещена.
+- **Исправление:** тот же action разрешён только при изменённом approach или trajectory; одинаковая попытка остаётся запрещена.
+- **Проверка:** [World Intelligence Core](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/52755260634) — 19/19; [SOLO Engine V2 source checks](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/52755260601) — success.
+- Record: SOLO-WI-TRAVERSAL-RETRY-001; incident: INC-SOLO-WI-TRAVERSAL-52755072865.
+
+
+### ERR-083 — 2026-12-30 — Stage 1 player jump smoke timed out before the observed jump apex
+
+**Статус:** NEW / NEEDS RESEARCH. Не исправлять jump physics или smoke threshold в рамках World Intelligence PR.
+
+- Run: [52755379825](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/52755379825), job [163282494640](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/52755379825/job/163282494640), tested head \`dff7aa81c6b026d8c838b260c088807b03e07891\`.
+- Упал только live Stage 1 player Space jump wait. Roster/layout и предшествующие проверки прошли.
+- Audit в момент timeout: camera Y 11.856 при start Y 11.72; playerMotor grounded=false, vy=2.481; gameplay started=true, paused=false, simTime=0.15, FPS=19.
+- Следовательно, audit показывает игрока в воздухе с положительной вертикальной скоростью и подъёмом на 0.136 м, но тест не дождался ожидаемого apex +0.35 м за 10 секунд wall-clock.
+- **Причина пока не подтверждена:** возможна проблема продвижения simulation clock/headless frames, различие synthetic document Space event и реального ввода либо ошибка ожидания теста. Это не доказательство поломки физики прыжка.
+- **Следующий шаг:** сравнить с baseline без World Intelligence PR; проверить simulation time/requestAnimationFrame и тот же прыжок реальным вводом.
+- **Запрещено:** ослаблять ожидаемую высоту ради зелёного CI, менять jump handler в рамках этого PR или объявлять smoke успешным.
+- Record: SOLO-PLAYER-JUMP-SMOKE-SIMTIME-001; incident: INC-SOLO-PLAYER-JUMP-SMOKE-52755379825.

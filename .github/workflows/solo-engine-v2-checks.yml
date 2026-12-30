@@ -1,6 +1,12 @@
 name: SOLO Engine V2 source checks
 
 on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "engine/v2/world-intelligence-core.mjs"
+      - "engine/v2/world-intelligence-core.test.mjs"
+      - ".github/workflows/solo-engine-v2-checks.yml"
   workflow_dispatch:
 
 concurrency:
@@ -51,6 +57,11 @@ jobs:
 
       - name: Run engine unit tests
         run: node --test engine/v2/engine.test.mjs
+
+      - name: Run World Intelligence core tests
+        run: |
+          node --check engine/v2/world-intelligence-core.mjs
+          node --test engine/v2/world-intelligence-core.test.mjs
 
       - name: Run 720p-first mobile gameplay performance tests
         run: node --test engine/v2/gameplay-performance-governor.test.mjs

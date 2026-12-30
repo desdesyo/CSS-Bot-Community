@@ -1,0 +1,141 @@
+/**
+ * SOLO:WG World Intelligence core.
+ * Engine-independent decision and knowledge contracts for SOLO's own game.
+ * No Babylon.js, Source SDK, CS:S, DOM, network, or provider dependency.
+ * The game adapter remains authoritative for physics and world mutations.
+ */
+export const WORLD_INTELLIGENCE_VERSION = "1.0.0";
+export const EVIDENCE_SCHEMA = "solo.wg.evidence/v1";
+export const INTENT_SCHEMA = "solo.wg.intent/v1";
+const VERIFIED_TEAM_PROPOSAL = Symbol("verified-team-proposal");
+const clamp=(v,min=0,max=1)=>Math.max(min,Math.min(max,v));
+const finite=Number.isFinite;
+const own=(v,k)=>Object.prototype.hasOwnProperty.call(v,k);
+function requireId(v,label){if(typeof v!=="string"&&!Number.isInteger(v))throw new TypeError(label+" must be a string or integer");if(String(v).length===0)throw new TypeError(label+" must not be empty");return String(v);}
+function hashSeed(value){let h=2166136261;for(const c of String(value))h=Math.imul(h^c.charCodeAt(0),16777619);return h>>>0||0x9e3779b9;}
+function immutableSnapshot(value,seen=new WeakSet()){
+ if(value===null||["string","boolean","undefined"].includes(typeof value))return value;
+ if(typeof value==="number"){if(!finite(value))throw new TypeError("payload numbers must be finite");return value;}
+ if(typeof value!=="object")throw new TypeError("payloads must contain only data values");
+ if(seen.has(value))throw new TypeError("cyclic payloads are not supported");
+ seen.add(value);let copy;
+ if(Array.isArray(value))copy=value.map(item=>immutableSnapshot(item,seen));
+ else if(Object.getPrototypeOf(value)===Object.prototype||Object.getPrototypeOf(value)===null){copy={};for(const [key,item] of Object.entries(value))Object.defineProperty(copy,key,{value:immutableSnapshot(item,seen),enumerable:true,writable:false,configurable:false});}
+ else throw new TypeError("payloads must contain only plain objects and arrays");
+ seen.delete(value);return Object.freeze(copy);
+}
+
+export class DeterministicRandom{
+ constructor(seed=1){this.state=hashSeed(seed);}
+ next(){let x=this.state;x^=x<<13;x^=x>>>17;x^=x<<5;this.state=x>>>0;return this.state/0x100000000;}
+ integer(maxExclusive){if(!Number.isInteger(maxExclusive)||maxExclusive<=0)throw new RangeError("maxExclusive must be positive");return Math.floor(this.next()*maxExclusive);}
+}
+
+export function createEvidenceRecord(input){
+ if(!input||typeof input!=="object")throw new TypeError("evidence input is required");
+ const evidenceId=requireId(input.evidenceId,"evidenceId"),observerId=requireId(input.observerId,"observerId");
+ const sourceId=requireId(input.sourceId??observerId,"sourceId");
+ if(typeof input.kind!=="string"||!input.kind)throw new TypeError("evidence kind is required");
+ if(!finite(input.observedAt)||!finite(input.receivedAt)||input.observedAt<0||input.receivedAt<input.observedAt)throw new TypeError("evidence timestamps must be finite and ordered");
+ if(!finite(input.confidence)||input.confidence<0||input.confidence>1)throw new RangeError("confidence must be in [0, 1]");
+ const position=input.position==null?null:{x:Number(input.position.x),z:Number(input.position.z),...(finite(input.position.y)?{y:input.position.y}:{})};
+ if(position&&(!finite(position.x)||!finite(position.z)))throw new TypeError("evidence position must contain finite x/z");
+ if(input.expiresAt!=null&&(!finite(input.expiresAt)||input.expiresAt<input.receivedAt))throw new RangeError("evidence expiry must be finite and not precede receipt");
+ return Object.freeze({
+  schema:EVIDENCE_SCHEMA,evidenceId,kind:input.kind,sourceId,observerId,
+  recipientId:input.recipientId==null?null:requireId(input.recipientId,"recipientId"),
+  observedAt:input.observedAt,receivedAt:input.receivedAt,confidence:input.confidence,
+  claim:input.claim==null?null:String(input.claim),subjectId:input.subjectId==null?null:String(input.subjectId),
+  position:position?Object.freeze(position):null,
+  parentEvidenceId:input.parentEvidenceId==null?null:requireId(input.parentEvidenceId,"parentEvidenceId"),
+  relayChain:Object.freeze(Array.isArray(input.relayChain)?input.relayChain.map(String):[]),
+  expiresAt:finite(input.expiresAt)?input.expiresAt:null,tags:Object.freeze(Array.isArray(input.tags)?input.tags.map(String):[])
+ });
+}
+
+export class AgentMemory{
+ constructor({maxEntries=256,maxAgeMs=120000}={}){if(!Number.isInteger(maxEntries)||maxEntries<1)throw new RangeError("maxEntries must be positive");if(!finite(maxAgeMs)||maxAgeMs<0)throw new RangeError("maxAgeMs must be non-negative");this.maxEntries=maxEntries;this.maxAgeMs=maxAgeMs;this.entries=[];this.ids=new Set();}
+ ingest(record,now=record?.receivedAt){const validated=createEvidenceRecord(record);if(!finite(now)||now<validated.receivedAt)throw new RangeError("now precedes evidence receipt");if(this.ids.has(validated.evidenceId))return false;this.ids.add(validated.evidenceId);this.entries.push(validated);this.prune(now);return true;}
+ prune(now){const cutoff=now-this.maxAgeMs;this.entries=this.entries.filter(e=>e.receivedAt>=cutoff&&(e.expiresAt==null||e.expiresAt>now)).slice(-this.maxEntries);this.ids=new Set(this.entries.map(e=>e.evidenceId));}
+ recent(now,{subjectId=null,kind=null,minConfidence=0}={}){this.prune(now);return this.entries.filter(e=>(subjectId==null||e.subjectId===String(subjectId))&&(kind==null||e.kind===kind)&&e.confidence>=minConfidence);}
+ snapshot(now){this.prune(now);return Object.freeze(this.entries.slice());}
+}
+
+const SOCIAL_DEFAULTS=Object.freeze({trust:.5,authority:.5,respect:0,affinity:0,rivalry:0,resentment:0,suspicion:0,willingness:.5});
+export class SocialBeliefs{
+ constructor(){this.byAgent=new Map();}
+ get(agentId){const id=requireId(agentId,"agentId");if(!this.byAgent.has(id))this.byAgent.set(id,{...SOCIAL_DEFAULTS,competence:new Map()});const v=this.byAgent.get(id);return Object.freeze({...v,competence:Object.freeze(Object.fromEntries(v.competence))});}
+ adjust(agentId,dimension,delta,{task=null}={}){const id=requireId(agentId,"agentId");if(!finite(delta))throw new TypeError("social delta must be finite");if(!this.byAgent.has(id))this.byAgent.set(id,{...SOCIAL_DEFAULTS,competence:new Map()});const v=this.byAgent.get(id);
+  if(dimension==="competence"){if(typeof task!=="string"||!task)throw new TypeError("competence updates require a task");v.competence.set(task,clamp((v.competence.get(task)??.5)+delta));}
+  else if(own(SOCIAL_DEFAULTS,dimension)){const signed=["respect","affinity","rivalry","resentment"].includes(dimension);v[dimension]=clamp(v[dimension]+delta,signed?-1:0,1);}
+  else throw new RangeError("unknown social dimension: "+dimension);return this.get(id);}
+ competence(agentId,task){return this.byAgent.get(String(agentId))?.competence.get(task)??.5;}
+}
+
+const DEFAULT_CONFIG=Object.freeze({
+ memory:Object.freeze({maxEntries:256,maxAgeMs:120000}),
+ decision:Object.freeze({weights:Object.freeze({objective:1.2,threat:1.1,survival:1.4,information:.65,role:.45,resources:.35,route:.8,coordination:.45,commitment:.35}),teamProposalThreshold:.56,minimumCandidateScore:-Infinity}),
+ communication:Object.freeze({maxQueue:512}),
+ pending:Object.freeze({maxIntents:128,ttlMs:30000})
+});
+function mergeConfig(c={}){
+ const config={memory:{...DEFAULT_CONFIG.memory,...(c.memory||{})},decision:{...DEFAULT_CONFIG.decision,...(c.decision||{}),weights:{...DEFAULT_CONFIG.decision.weights,...(c.decision?.weights||{})}},communication:{...DEFAULT_CONFIG.communication,...(c.communication||{})},pending:{...DEFAULT_CONFIG.pending,...(c.pending||{})}};
+ for(const [key,value] of Object.entries(config.decision.weights))if(!finite(value)||value<0)throw new RangeError("decision weight "+key+" must be finite and non-negative");
+ if(!finite(config.decision.teamProposalThreshold)||config.decision.teamProposalThreshold<0||config.decision.teamProposalThreshold>1)throw new RangeError("teamProposalThreshold must be in [0, 1]");
+ if(!(config.decision.minimumCandidateScore===-Infinity||finite(config.decision.minimumCandidateScore)))throw new RangeError("minimumCandidateScore must be finite or -Infinity");
+ if(!Number.isInteger(config.pending.maxIntents)||config.pending.maxIntents<1)throw new RangeError("pending.maxIntents must be a positive integer");
+ if(!finite(config.pending.ttlMs)||config.pending.ttlMs<0)throw new RangeError("pending.ttlMs must be non-negative");
+ return config;
+}
+function scoreCandidate(c,w){let score=0;for(const key of ["objective","threat","survival","information","role","resources","route","coordination","commitment"]){const n=c.scores?.[key]??0;if(!finite(n)||n<0||n>1)throw new RangeError("candidate score "+key+" must be in [0, 1]");score+=n*w[key];}return score;}
+
+export class AgentBrain{
+ constructor({id,team,seed=1,config={}}){this.id=requireId(id,"agent id");this.team=requireId(team,"team");this.config=mergeConfig(config);this.random=new DeterministicRandom(String(seed)+":"+this.id);this.memory=new AgentMemory(this.config.memory);this.social=new SocialBeliefs();this.beliefs=new Map();this.pendingIntents=new Map();this.sequence=0;this.dynamicState={stress:0,confidence:.5,morale:.5,pressure:0};this.lastDecision=null;}
+ ingestEvidence(input,now=input?.receivedAt){const r=createEvidenceRecord(input);if(r.observerId!==this.id&&r.recipientId!==this.id)return{accepted:false,reason:"outside-knowledge-boundary"};if(!this.memory.ingest(r,now))return{accepted:false,reason:"duplicate"};if(r.subjectId&&r.claim){const key=r.subjectId+"|"+r.claim,p=this.beliefs.get(key),weight=r.confidence*(r.observedAt===r.receivedAt?1:.85);this.beliefs.set(key,Object.freeze({subjectId:r.subjectId,claim:r.claim,confidence:p?clamp(p.confidence*.55+weight*.45):weight,lastEvidenceId:r.evidenceId,observedAt:r.observedAt,receivedAt:r.receivedAt,sourceId:r.sourceId}));}return{accepted:true,record:r};}
+ belief(subjectId,claim){return this.beliefs.get(String(subjectId)+"|"+String(claim))??null;}
+ updateState(patch={}){if(!patch||typeof patch!=="object"||Array.isArray(patch))throw new TypeError("state patch must be an object");const next={...this.dynamicState};for(const k of ["stress","confidence","morale","pressure"])if(own(patch,k)){if(!finite(patch[k]))throw new TypeError(k+" must be finite");next[k]=clamp(patch[k]);}this.dynamicState=next;return Object.freeze({...next});}
+ decide({now,candidates,teamProposal=null}={}){if(!finite(now)||now<0)throw new TypeError("decision time must be finite and non-negative");if(!Array.isArray(candidates))throw new TypeError("candidates must be an array");
+  const feasible=candidates.filter(c=>{if(!c||typeof c.action!=="string"||!c.action)throw new TypeError("each candidate requires an action");return c.feasible!==false&&c.safetyVeto!==true;}).map(candidate=>({candidate,score:scoreCandidate(candidate,this.config.decision.weights)})).filter(x=>x.score>=this.config.decision.minimumCandidateScore).sort((a,b)=>b.score-a.score||(String(a.candidate.id??a.candidate.action)<String(b.candidate.id??b.candidate.action)?-1:String(a.candidate.id??a.candidate.action)>String(b.candidate.id??b.candidate.action)?1:0));
+  if(!feasible.length){this.lastDecision=Object.freeze({status:"no-feasible-action",agentId:this.id,at:now});return this.lastDecision;}
+  const cutoff=now-this.config.pending.ttlMs;
+  for(const [id,pending] of this.pendingIntents)if(pending.createdAt+this.config.pending.ttlMs<=now)this.pendingIntents.delete(id);
+  if(this.pendingIntents.size>=this.config.pending.maxIntents){this.lastDecision=Object.freeze({status:"intent-capacity-reached",agentId:this.id,at:now});return this.lastDecision;}
+  const best=feasible[0];let teamResponse="independent",proposalScore=null,requested=null;
+  if(teamProposal&&teamProposal.senderId!=null){
+   if(teamProposal[VERIFIED_TEAM_PROPOSAL]!==true||teamProposal.team!==this.team)teamResponse="decline";
+   else{const sender=String(teamProposal.senderId),s=this.social.get(sender),competence=this.social.competence(sender,teamProposal.task||"general");proposalScore=s.trust*.35+s.authority*.25+competence*.2+s.willingness*.2;
+    requested=feasible.find(x=>(teamProposal.action&&x.candidate.action===teamProposal.action)||(teamProposal.goalId&&x.candidate.goalId===teamProposal.goalId));
+    if(requested&&proposalScore>=this.config.decision.teamProposalThreshold)teamResponse="follow";else if(proposalScore>=this.config.decision.teamProposalThreshold)teamResponse="adapt";else teamResponse="decline";
+   }
+  }
+  const selected=teamResponse==="follow"?(requested||best):best,intentId=this.id+":"+(++this.sequence);
+  const intent=Object.freeze({schema:INTENT_SCHEMA,intentId,agentId:this.id,team:this.team,action:selected.candidate.action,target:immutableSnapshot(selected.candidate.target??null),goalId:selected.candidate.goalId??null,createdAt:now,decisionScore:selected.score,teamResponse,proposalScore,reasonCodes:Object.freeze(["highest-feasible-utility",...(teamResponse==="follow"?["team-proposal-accepted"]:[]),...(teamResponse==="adapt"?["team-proposal-adapted"]:[]),...(teamResponse==="decline"?["team-proposal-declined"]:[]),...(selected.candidate.reasonCodes||[])])});
+  this.pendingIntents.set(intentId,intent);this.lastDecision=intent;return intent;}
+ recordOutcome(intentId,outcome,now){const id=requireId(intentId,"intentId");if(!finite(now)||now<0)throw new TypeError("outcome time must be finite and non-negative");const intent=this.pendingIntents.get(id);if(!intent)return{accepted:false,reason:"unknown-or-already-resolved-intent"};if(now<intent.createdAt)throw new TypeError("outcome time precedes intent creation");if(now>=intent.createdAt+this.config.pending.ttlMs){this.pendingIntents.delete(id);return{accepted:false,reason:"intent-expired"};}if(!outcome||typeof outcome.success!=="boolean")throw new TypeError("outcome requires boolean success");const event=Object.freeze({kind:"action-outcome",intentId:id,agentId:this.id,action:intent.action,success:outcome.success,failureReason:outcome.failureReason==null?null:String(outcome.failureReason),completedAt:now,actualResult:immutableSnapshot(outcome.actualResult??null)});
+  this.ingestEvidence({evidenceId:"outcome:"+id,kind:"action-outcome",sourceId:"game-adapter",observerId:this.id,observedAt:now,receivedAt:now,confidence:1,claim:outcome.success?"action-succeeded":"action-failed",subjectId:this.id,tags:[intent.action,...(outcome.failureReason?[String(outcome.failureReason)]:[])]},now);this.pendingIntents.delete(id);return{accepted:true,event};}
+}
+
+export class CommunicationBus{
+ constructor({seed=1,maxQueue=512}={}){if(!Number.isInteger(maxQueue)||maxQueue<1)throw new RangeError("maxQueue must be positive");this.random=new DeterministicRandom(seed);this.maxQueue=maxQueue;this.queue=[];this.sequence=0;}
+ send({senderId,recipientIds,payload,sentAt,latencyMs=0,lossProbability=0,ttlMs=15000,parentEvidenceId=null}){requireId(senderId,"senderId");if(!Array.isArray(recipientIds)||!recipientIds.length)throw new TypeError("recipientIds must be non-empty");const recipients=recipientIds.map(id=>requireId(id,"recipient id"));if(!finite(sentAt)||!finite(latencyMs)||latencyMs<0||!finite(ttlMs)||ttlMs<0)throw new RangeError("invalid message timing");if(!finite(lossProbability)||lossProbability<0||lossProbability>1)throw new RangeError("lossProbability must be in [0, 1]");if(this.queue.length>=this.maxQueue)return{accepted:false,reason:"queue-full"};
+  const id="msg:"+(++this.sequence),safePayload=immutableSnapshot(payload),m=Object.freeze({messageId:id,originalMessageId:parentEvidenceId||id,senderId:String(senderId),recipientIds:Object.freeze([...new Set(recipients)]),payload:safePayload,sentAt,deliverAt:sentAt+latencyMs,expiresAt:sentAt+latencyMs+ttlMs,dropped:this.random.next()<lossProbability,relayChain:Object.freeze(parentEvidenceId?[String(senderId)]:[])});this.queue.push(m);return{accepted:true,messageId:id};}
+ deliver(now,recipientId=null){if(!finite(now))throw new TypeError("delivery time must be finite");const recipient=recipientId==null?null:String(recipientId),delivered=[],remaining=[];
+  for(const m of this.queue){if(m.expiresAt<=now)continue;if(m.deliverAt>now||m.dropped||(recipient&&!m.recipientIds.includes(recipient))){remaining.push(m);continue;}for(const id of recipient?[recipient]:m.recipientIds)delivered.push(Object.freeze({messageId:m.messageId,originalMessageId:m.originalMessageId,senderId:m.senderId,recipientId:id,payload:m.payload,sentAt:m.sentAt,receivedAt:now,expiresAt:m.expiresAt,relayChain:m.relayChain}));if(recipient){const left=m.recipientIds.filter(id=>id!==recipient);if(left.length)remaining.push(Object.freeze({...m,recipientIds:Object.freeze(left)}));}}
+  this.queue=remaining;return delivered;}
+}
+
+export function resolveTraversalFailure({failureCount=0,attemptedAction="walk",attemptedApproach=null,attemptedTrajectory=null,changedRetry=null,alternateTraversal=null,detour=null,maxRetries=1}={}){if(!Number.isInteger(failureCount)||failureCount<0||!Number.isInteger(maxRetries)||maxRetries<0)throw new RangeError("failureCount and maxRetries must be non-negative integers");const differentAction=o=>o&&typeof o.action==="string"&&o.action!==attemptedAction;const changedApproach=changedRetry&&typeof changedRetry.action==="string"&&((changedRetry.action!==attemptedAction)||(changedRetry.approach!=null&&changedRetry.approach!==attemptedApproach)||(changedRetry.trajectoryId!=null&&changedRetry.trajectoryId!==attemptedTrajectory));
+ if(failureCount<maxRetries&&changedApproach)return Object.freeze({...changedRetry,status:"retry",reason:"changed-approach"});if(differentAction(alternateTraversal))return Object.freeze({...alternateTraversal,status:"alternate-traversal",reason:"different-traversal-action"});if(differentAction(detour))return Object.freeze({...detour,status:"detour",reason:"alternate-route"});return Object.freeze({status:"blocked",action:"replan",reason:"no-recovery-option"});}
+
+export class GameBrainRuntime{
+ constructor({seed=1,config={}}={}){this.seed=seed;this.config=mergeConfig(config);this.agents=new Map();this.communication=new CommunicationBus({seed,maxQueue:this.config.communication.maxQueue});}
+ registerAgent({id,team,seed=this.seed}){const key=requireId(id,"agent id");if(this.agents.has(key)){const existing=this.agents.get(key);if(existing.team!==requireId(team,"team"))throw new Error("agent is already registered with a different team");return existing;}const brain=new AgentBrain({id:key,team,seed,config:this.config});this.agents.set(key,brain);return brain;}
+ removeAgent(id){return this.agents.delete(String(id));}
+ getAgent(id){return this.agents.get(String(id))??null;}
+ ingest(agentId,evidence,now){const brain=this.getAgent(agentId);return brain?brain.ingestEvidence(evidence,now):{accepted:false,reason:"unknown-agent"};}
+ decide(agentId,input){const brain=this.getAgent(agentId);if(!brain)throw new RangeError("unknown agent: "+agentId);
+  const proposal=input?.teamProposal;
+  if(proposal){const sender=this.getAgent(proposal.senderId);if(!sender||sender.team!==brain.team)return brain.decide({...input,teamProposal:{...proposal,team:"__unverified__"}});const verified={...proposal,team:sender.team};Object.defineProperty(verified,VERIFIED_TEAM_PROPOSAL,{value:true});return brain.decide({...input,teamProposal:verified});}
+  return brain.decide(input);}
+ recordOutcome(agentId,intentId,outcome,now){const brain=this.getAgent(agentId);return brain?brain.recordOutcome(intentId,outcome,now):{accepted:false,reason:"unknown-agent"};}
+}

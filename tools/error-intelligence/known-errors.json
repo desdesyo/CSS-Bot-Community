@@ -4193,53 +4193,164 @@
       "updatedAt": "2026-12-07T10:13:20Z",
       "verification": "awaiting-picker-first-browser-smoke"
     },
-{
-  "id": "WORLDFORGE-CONTROL-CANCELLED-BY-CONCURRENCY-001",
-  "category": "ci/worldforge-control",
-  "fingerprint": "worldforge-control:cancelled-before-task-resolution",
-  "title": "WorldForge direct-control run can be cancelled before modeler execution",
-  "signature": [
-    "WorldForge Direct Control Bridge",
-    "Install browser runtime",
-    "conclusion\":\"cancelled\"",
-    "cancel-in-progress: true"
-  ],
-  "severity": "high",
-  "status": "fix-applied-pending-verification",
-  "rootCause": "The WorldForge Direct Control workflow used cancel-in-progress:true on a shared concurrency group. A later run can cancel the active modeler job before its task is resolved or executed.",
-  "diagnosis": "Run 47877608745 (job 146833420371, SHA 492916ade6c9670095db82662688542effb394c0) was cancelled during Install browser runtime. The task-resolution and modeler-execution steps were skipped. The exact competing run is not established, so only the unsafe cancellation configuration is treated as proven.",
-  "safeNextSteps": [
-    "Keep cancel-in-progress:false for the WorldForge Direct Control concurrency group",
-    "Submit one control task JSON per commit and wait for its workflow run to reach a terminal state before submitting the next task",
-    "Check the exact task result JSON, persisted project metadata, GLB and preview before accepting the operation",
-    "Split task batches larger than the 24-command control contract into sequential tasks with saved checkpoints"
-  ],
-  "doNotDo": [
-    "Do not allow a new task to cancel an active modeler run",
-    "Do not submit dependent control tasks concurrently",
-    "Do not treat a task file or a cancelled run as proof of modeler execution",
-    "Do not exceed the control contract's 24-command limit"
-  ],
-  "sources": [
-    "https://github.com/desdesyo/CSS-Bot-Community/blob/main/.github/workflows/worldforge-control.yml",
-    "https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47877608745"
-  ],
-  "validation": "The regression test must assert cancel-in-progress:false. A subsequent WorldForge Direct Control run must execute the submitted task, publish a completed result, and persist the expected project version and GLB. This record remains unverified until that exact run succeeds.",
-  "occurrences": 1,
-  "attempts": 1,
-  "successfulResolutions": 0,
-  "observedCases": [
     {
-      "runId": 47877608745,
-      "jobId": 146833420371,
-      "headSha": "492916ade6c9670095db82662688542effb394c0",
-      "branch": "main",
-      "workflow": "WorldForge Direct Control Bridge",
-      "step": "Install browser runtime",
-      "conclusion": "cancelled"
+      "id": "WORLDFORGE-CONTROL-CANCELLED-BY-CONCURRENCY-001",
+      "category": "ci/worldforge-control",
+      "fingerprint": "worldforge-control:cancelled-before-task-resolution",
+      "title": "WorldForge direct-control run can be cancelled before modeler execution",
+      "signature": [
+        "WorldForge Direct Control Bridge",
+        "Install browser runtime",
+        "conclusion\":\"cancelled\"",
+        "cancel-in-progress: true"
+      ],
+      "severity": "high",
+      "status": "fix-applied-pending-verification",
+      "rootCause": "The WorldForge Direct Control workflow used cancel-in-progress:true on a shared concurrency group. A later run can cancel the active modeler job before its task is resolved or executed.",
+      "diagnosis": "Run 47877608745 (job 146833420371, SHA 492916ade6c9670095db82662688542effb394c0) was cancelled during Install browser runtime. The task-resolution and modeler-execution steps were skipped. The exact competing run is not established, so only the unsafe cancellation configuration is treated as proven.",
+      "safeNextSteps": [
+        "Keep cancel-in-progress:false for the WorldForge Direct Control concurrency group",
+        "Submit one control task JSON per commit and wait for its workflow run to reach a terminal state before submitting the next task",
+        "Check the exact task result JSON, persisted project metadata, GLB and preview before accepting the operation",
+        "Split task batches larger than the 24-command control contract into sequential tasks with saved checkpoints"
+      ],
+      "doNotDo": [
+        "Do not allow a new task to cancel an active modeler run",
+        "Do not submit dependent control tasks concurrently",
+        "Do not treat a task file or a cancelled run as proof of modeler execution",
+        "Do not exceed the control contract's 24-command limit"
+      ],
+      "sources": [
+        "https://github.com/desdesyo/CSS-Bot-Community/blob/main/.github/workflows/worldforge-control.yml",
+        "https://github.com/desdesyo/CSS-Bot-Community/actions/runs/47877608745"
+      ],
+      "validation": "The regression test must assert cancel-in-progress:false. A subsequent WorldForge Direct Control run must execute the submitted task, publish a completed result, and persist the expected project version and GLB. This record remains unverified until that exact run succeeds.",
+      "occurrences": 1,
+      "attempts": 1,
+      "successfulResolutions": 0,
+      "observedCases": [
+        {
+          "runId": 47877608745,
+          "jobId": 146833420371,
+          "headSha": "492916ade6c9670095db82662688542effb394c0",
+          "branch": "main",
+          "workflow": "WorldForge Direct Control Bridge",
+          "step": "Install browser runtime",
+          "conclusion": "cancelled"
+        }
+      ],
+      "updatedAt": "2026-12-08T01:45:00+07:00"
+    },
+    {
+      "id": "SOLO-WI-TRAVERSAL-RETRY-001",
+      "category": "gameplay-ai/navigation",
+      "fingerprint": "world-intelligence:changed-approach-retry-same-action-rejected",
+      "title": "Traversal recovery rejects a retry that changes approach but keeps the same movement action",
+      "signature": [
+        "Expected values to be strictly equal",
+        "alternate-traversal",
+        "retry",
+        "resolveTraversalFailure"
+      ],
+      "severity": "medium",
+      "status": "verified-fixed",
+      "rootCause": "The recovery selector used one predicate that rejected any option whose action matched the failed action. That is correct for alternate traversal and detour options, but incorrect for a changed-approach retry, which must be allowed to reuse the same action with a materially different approach/trajectory.",
+      "diagnosis": "Run 52755072865, job 163281472992, commit 2a17c923abbc91f490575e82aecc8e53aede114a. Seventeen of eighteen World Intelligence core tests passed. The traversal-recovery test expected a jump retry with a changed approach, but the selector skipped it and returned alternate traversal. Syntax check passed.",
+      "safeNextSteps": [
+        "Allow same-action retry only when the retry explicitly describes a changed approach/trajectory and retry budget remains",
+        "Continue requiring alternate traversal and detour actions to differ from the failed action",
+        "Rerun the exact World Intelligence core test suite on the corrected commit"
+      ],
+      "doNotDo": [
+        "Do not permit an identical retry with no changed approach or trajectory",
+        "Do not weaken the test to accept an alternate traversal instead of the intended changed retry",
+        "Do not report the feature verified before the exact suite passes"
+      ],
+      "sources": [],
+      "validation": "Verified: exact World Intelligence core suite passed 19/19 on commit 17a57e438ba2b150addac94b129c0cf704189094; SOLO Engine V2 source checks also passed on the same commit.",
+      "occurrences": 1,
+      "attempts": 2,
+      "successfulResolutions": 1,
+      "observedCases": [
+        {
+          "runId": 52755072865,
+          "jobId": 163281472992,
+          "headSha": "2a17c923abbc91f490575e82aecc8e53aede114a",
+          "branch": "feat/solo-world-intelligence-core",
+          "workflow": "SOLO World Intelligence Core",
+          "step": "Run World Intelligence core tests",
+          "conclusion": "failure",
+          "resolution": {
+            "commit": "68e7489e2c40e6d78cb3d150dab5b51e8a6a1d11",
+            "change": "Changed-approach retry now permits the same traversal action only when approach or trajectory differs; identical retries remain rejected."
+          },
+          "verification": {
+            "runId": 52755260634,
+            "url": "https://github.com/desdesyo/CSS-Bot-Community/actions/runs/52755260634",
+            "commit": "17a57e438ba2b150addac94b129c0cf704189094",
+            "result": "success",
+            "tests": "19/19"
+          }
+        }
+      ],
+      "updatedAt": "2026-12-30T13:01:12Z"
+    },
+    {
+      "id": "SOLO-PLAYER-JUMP-SMOKE-SIMTIME-001",
+      "category": "gameplay-qa/browser-smoke",
+      "fingerprint": "solo-stage1-player-jump:headless-timeout-before-apex",
+      "title": "Stage 1 player jump smoke times out before the observed jump reaches its expected apex",
+      "signature": [
+        "Stage 1 player Space input did not produce a live jump",
+        "jumpHeight must exceed 0.35",
+        "playerMotor.grounded=false",
+        "vy:2.481",
+        "simTime:0.15"
+      ],
+      "severity": "medium",
+      "status": "new-needs-research",
+      "rootCause": "Not confirmed. At the 10-second wall-clock timeout the runtime audit still showed the player airborne with positive vertical velocity and the camera already 0.136 m above its start height, while game simulation time was only 0.15 s. This indicates the smoke observed a jump in progress but did not observe the required 0.35 m apex before timeout. The evidence does not establish whether the game simulation stalled, headless event/frame timing was abnormal, or the test's wait/clock assumptions are wrong.",
+      "diagnosis": "Run 52755379825, job 163282494640, current PR head dff7aa81c6b026d8c838b260c088807b03e07891. The Stage 1 roster/layout and pre-jump checks passed. The failure occurred in tools/poison-river-stage1-game-smoke.mjs at the player Space jump wait. Audit at timeout: camera y 11.856 vs start y 11.72; playerMotor grounded false, vy 2.481; gameplay started true, paused false, simTime 0.15, FPS 19. The new World Intelligence core is not imported by engine.js and this PR does not modify the jump handler or smoke script.",
+      "safeNextSteps": [
+        "Compare this exact smoke against a baseline run on the same base commit without the World Intelligence PR",
+        "Inspect simulation-clock advancement and requestAnimationFrame progress during the 10-second wall-clock wait",
+        "Verify whether the synthetic document-level Space event reaches the same input path as a real user key press",
+        "Use a real browser/manual jump and a focused runtime hook to distinguish test false-negative from a real physics/input defect"
+      ],
+      "doNotDo": [
+        "Do not weaken the expected jump-height contract just to make CI green",
+        "Do not alter player jump physics or input handling as part of the World Intelligence core PR",
+        "Do not claim the player jump is broken based only on this headless timeout; the audit shows positive vertical velocity and an airborne state",
+        "Do not claim the smoke passed or hide this failure"
+      ],
+      "sources": [
+        "https://github.com/desdesyo/CSS-Bot-Community/actions/runs/52755379825",
+        "https://github.com/desdesyo/CSS-Bot-Community/blob/main/tools/poison-river-stage1-game-smoke.mjs"
+      ],
+      "validation": "Research against a same-base baseline and a real-browser jump observation. Keep this record open until the test and live jump behavior are independently explained.",
+      "occurrences": 1,
+      "attempts": 1,
+      "successfulResolutions": 0,
+      "observedCases": [
+        {
+          "runId": 52755379825,
+          "jobId": 163282494640,
+          "headSha": "dff7aa81c6b026d8c838b260c088807b03e07891",
+          "branch": "feat/solo-world-intelligence-core",
+          "workflow": "Poison River Stage 1 Game Smoke",
+          "step": "Verify the actual Stage 1 game runtime",
+          "conclusion": "failure",
+          "evidence": {
+            "jumpStartY": 11.72,
+            "cameraY": 11.856,
+            "playerVy": 2.481,
+            "grounded": false,
+            "simTime": 0.15,
+            "fps": 19
+          }
+        }
+      ],
+      "updatedAt": "2026-12-30T13:03:11Z"
     }
-  ],
-  "updatedAt": "2026-12-08T01:45:00+07:00"
-}
   ]
 }

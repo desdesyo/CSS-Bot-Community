@@ -1,0 +1,73 @@
+# SOLO:WG World Intelligence Core
+
+**Status:** first executable foundation; adapter integration is a separate task.  
+**Product:** SOLO:WG independent game project.  
+**Runtime:** Babylon.js game adapter with an engine-independent JavaScript core.
+
+## Purpose
+
+This module establishes reusable decision and knowledge contracts for SOLO:WG. It is not a port of another game's AI. The game adapter owns authoritative world state, physics, collision, visibility, damage, spawning and all physical mutations.
+
+## Implemented contracts
+
+- Persistent per-agent brains managed by GameBrainRuntime.
+- Deterministic per-agent random streams.
+- Immutable evidence records with observer, source, receive time, confidence and relay provenance.
+- Bounded per-agent memory with deduplication, expiry and age pruning.
+- Knowledge-boundary enforcement: an agent accepts only its own observations or reports addressed to it.
+- Directional social beliefs, including separate task competence.
+- Explainable tactical candidate scoring with hard feasibility and safety vetoes.
+- Voluntary team-proposal arbitration; no central commander and no requirement for a leader.
+- Typed action intents separated from adapter-confirmed outcomes.
+- Bounded pending-intent lifecycle with expiry and configurable capacity.
+- Validated decision weights and proposal thresholds.
+- Deep immutable snapshots of communication payloads, action targets and adapter outcome data; non-finite numeric payloads are rejected.
+- Atomic dynamic-state updates and outcome resolution that retains pending intents when outcome validation fails.
+- Locale-independent candidate tie-breaking, validated recipient IDs and evidence expiry, and team-consistent agent registration.
+- Runtime verification that team proposals originate from registered same-team agents; direct AgentBrain calls cannot self-assert proposal provenance.
+- Bounded message transport with latency, loss, expiry and original-report provenance.
+- Explicit traversal recovery selection: changed retry, alternate traversal, detour or blocked/replan.
+
+## Canonical adapter cycle
+
+1. The game adapter reads current SOLO world state and builds an individual observation for each bot.
+2. The adapter sends that observation only to the corresponding persistent brain.
+3. The brain updates its own evidence, memory and beliefs.
+4. Existing game-specific tactical logic or a future candidate generator supplies feasible candidate actions and named score dimensions.
+5. The brain chooses an action and returns an intent. It does not move, fire, buy, spawn or mutate the world.
+6. The adapter executes the intent and reports the actual result.
+7. Only the result event resolves the pending intent; requested actions are never assumed successful.
+
+## Deliberate boundaries
+
+This is a foundation, not a finished game AI. It does not yet implement the complete game perception adapter, map-aware pathfinding, weapon tactics, objective strategy, social learning policy, minimap projection, economy, support or Juggernaut lifecycle. Those systems must extend existing owners, not create duplicate planners. Current runtime files including bot-tactics.mjs, bot-cover.mjs, bot-suppression.mjs, poison-river-tactics.mjs and engine.js must be inspected before replacement or integration.
+
+The weights and memory bounds are versioned defaults for deterministic tests, not final game-balance decisions. The core is still intentionally a single small engine-independent module; splitting it into independently versioned packages should wait until the adapter boundary and runtime ownership are proven. Current evidence fusion is a simple confidence update, not a fully calibrated Bayesian model. Social learning policy, evidence conflict resolution, persistence across matches and long-running load behavior remain future work.
+
+## Verification
+
+Run: node --test engine/v2/world-intelligence-core.test.mjs
+
+Tests cover provenance, knowledge isolation, direct memory re-validation, memory bounds, message loss/latency and recipient validation, finite immutable payloads and intent-target snapshots (including prototype-sensitive keys), directional social state, verified same-team proposal handling and rejection of unverified proposals, safety vetoes, configuration validation, pending-intent expiry/capacity and late-outcome rejection, atomic state updates, deterministic tie-breaking, typed intent/outcome separation, traversal recovery status integrity and persistent brain lifecycle.
+
+## Hardening in this revision
+
+- Re-validate incoming evidence even when callers supply the schema marker.
+- Reject invalid decision weights and thresholds at construction.
+- Expire pending intents, reject late outcomes and cap their number per agent.
+- Snapshot and freeze message payloads, intent targets and reported actual results; reject non-finite payload numbers.
+- Keep pending intents intact when outcome snapshot validation fails.
+- Make state updates atomic and recovery statuses authoritative over caller-provided option fields.
+- Use locale-independent tie-breaking; validate recipient IDs, evidence expiry and duplicate agent team consistency.
+- Re-validate records at the public AgentMemory.ingest boundary; a schema marker alone is not trusted.
+- Use an unforgeable in-module verification marker for proposals accepted through GameBrainRuntime; direct AgentBrain calls cannot claim sender registration or team membership.
+- Verify proposal sender registration and team membership at the runtime boundary; unverified direct brain proposals are declined.
+
+## Next integration slice
+
+Integrate one bot end-to-end behind the existing runtime without changing current game behavior by default:
+- build its own observation from current visible/known state;
+- adapt existing tactical candidates rather than duplicating pathfinding or combat;
+- execute one typed movement intent through the existing movement owner;
+- feed the actual movement/collision result back as an outcome;
+- compare old and new decisions in shadow mode before enabling behavior changes.
