@@ -5,7 +5,7 @@ import { TacticalOrdnance } from "./world-intelligence-ordnance.mjs";
 const agent=(id,team,x,z,ordnance={he:1,smoke:1,flash:1})=>({id,team,alive:true,position:{x,z},health:100,suppression:0,ordnance,flashRemaining:0,route:[]});
 
 test("HE grenade uses inventory, fuse and deterministic radial damage",()=>{
- const ord=new TacticalOrdnance(),thrower=agent("T1","T",5,5),enemy=agent("CT1","CT",10,5);
+ const ord=new TacticalOrdnance(),thrower=agent("T1","T",1,5),enemy=agent("CT1","CT",10,5);
  const result=ord.throw(thrower,"he",{x:10,z:5},0,[thrower,enemy]);
  assert.equal(result.success,true);assert.equal(thrower.ordnance.he,0);
  assert.equal(ord.tick(2.4,2.4,[thrower,enemy]).length,1);
@@ -14,7 +14,7 @@ test("HE grenade uses inventory, fuse and deterministic radial damage",()=>{
 });
 
 test("HE throw is rejected when an ally occupies the blast radius",()=>{
- const ord=new TacticalOrdnance(),thrower=agent("T1","T",5,5),ally=agent("T2","T",10,5),enemy=agent("CT1","CT",12,5);
+ const ord=new TacticalOrdnance(),thrower=agent("T1","T",1,5),ally=agent("T2","T",10,5),enemy=agent("CT1","CT",12,5);
  const result=ord.throw(thrower,"he",{x:10, z:5},0,[thrower,ally,enemy]);
  assert.deepEqual(result,{success:false,reason:"friendly-risk"});
  assert.equal(thrower.ordnance.he,1);
