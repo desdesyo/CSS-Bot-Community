@@ -92,7 +92,7 @@ export class WorldIntelligenceGameAdapter {
       else candidates.push({id:"engage:"+id,action:"engage",goalId:id,target:position,
         scores:{threat:.95,information:.75,survival:.62,role:roleProfile.engage,coordination:.7,commitment:.9,route:.6},
         reasonCodes:["visible-contact","inside-preferred-combat-distance","role:"+role]});
-      if(coverPlan)candidates.push({id:"take-cover:"+String(coverPlan.id),action:"take-cover",goalId:String(coverPlan.id),target:{x:coverPlan.x,z:coverPlan.z},
+      if(coverPlan)candidates.push({id:"take-cover:"+String(coverPlan.id),action:"take-cover",goalId:String(coverPlan.id),target:{x:coverPlan.x,z:coverPlan.z},urgent:true,
         scores:{survival:1,threat:.95,route:.9,role:roleProfile.cover,coordination:.9,commitment:1},
         reasonCodes:["low-health-cover-candidate","line-of-sight-blocked","role:"+role]});
     }
