@@ -1,7 +1,7 @@
 name: Weapon Feel Capture
 on:
   push:
-    branches: [codex/poison-river-stage1-game-integration]
+    branches: [claude/poison-river-natural-ground]
     paths:
       - "engine/v2/**"
       - "tools/weapon-feel-capture.mjs"
