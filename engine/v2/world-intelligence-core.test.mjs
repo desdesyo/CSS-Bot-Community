@@ -488,4 +488,7 @@ test("a successful but incomplete movement does not advance the brain's multi-st
  const intent=a.decide({now:1,candidates:[{id:"plant-site",action:"move",goalId:"site",target:{x:50,z:50},plan:{id:"site-plan",steps:[{action:"move",target:{x:50,z:50}},{action:"plant",target:{x:50,z:50}}]},scores:{objective:.9,route:.8}}]});
  a.recordOutcome(intent.intentId,{success:true,actualResult:{reached:false,progress:.4}},2);
  assert.equal(a.activePlan.currentStep,0);
+ const interaction=a.decide({now:2.1,candidates:[{id:"plant-site",action:"plant",goalId:"site",target:{x:50,z:50},plan:{id:"site-plan",steps:[{action:"move",target:{x:50,z:50}},{action:"plant",target:{x:50,z:50}}]},scores:{objective:.9,route:.8}}]});
+ a.recordOutcome(interaction.intentId,{success:true,actualResult:{planStepCompleted:true}},3);
+ assert.equal(a.activePlan.currentStep,1);
 });
