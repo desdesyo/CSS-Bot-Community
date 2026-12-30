@@ -133,7 +133,7 @@ export class GameBrainRuntime{
  ingest(agentId,evidence,now){const brain=this.getAgent(agentId);return brain?brain.ingestEvidence(evidence,now):{accepted:false,reason:"unknown-agent"};}
  decide(agentId,input){const brain=this.getAgent(agentId);if(!brain)throw new RangeError("unknown agent: "+agentId);
   const proposal=input?.teamProposal;
-  if(proposal){const sender=this.getAgent(proposal.senderId);if(!sender||sender.team!==brain.team)return brain.decide({...input,teamProposal:{...proposal,team:"__unverified__"}});}
+  if(proposal){const sender=this.getAgent(proposal.senderId);if(!sender||sender.team!==brain.team)return brain.decide({...input,teamProposal:{...proposal,team:"__unverified__"}});return brain.decide({...input,teamProposal:{...proposal,team:sender.team}});}
   return brain.decide(input);}
  recordOutcome(agentId,intentId,outcome,now){const brain=this.getAgent(agentId);return brain?brain.recordOutcome(intentId,outcome,now):{accepted:false,reason:"unknown-agent"};}
 }
