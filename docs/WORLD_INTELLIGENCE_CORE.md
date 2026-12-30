@@ -1,0 +1,54 @@
+# SOLO:WG World Intelligence Core
+
+**Status:** first executable foundation; adapter integration is a separate task.  
+**Product:** SOLO:WG independent game project.  
+**Runtime:** Babylon.js game adapter with an engine-independent JavaScript core.
+
+## Purpose
+
+This module establishes reusable decision and knowledge contracts for SOLO:WG. It is not a port of another game's AI. The game adapter owns authoritative world state, physics, collision, visibility, damage, spawning and all physical mutations.
+
+## Implemented contracts
+
+- Persistent per-agent brains managed by GameBrainRuntime.
+- Deterministic per-agent random streams.
+- Immutable evidence records with observer, source, receive time, confidence and relay provenance.
+- Bounded per-agent memory with deduplication, expiry and age pruning.
+- Knowledge-boundary enforcement: an agent accepts only its own observations or reports addressed to it.
+- Directional social beliefs, including separate task competence.
+- Explainable tactical candidate scoring with hard feasibility and safety vetoes.
+- Voluntary team-proposal arbitration; no central commander and no requirement for a leader.
+- Typed action intents separated from adapter-confirmed outcomes.
+- Bounded message transport with latency, loss, expiry and original-report provenance.
+- Explicit traversal recovery selection: changed retry, alternate traversal, detour or blocked/replan.
+
+## Canonical adapter cycle
+
+1. The game adapter reads current SOLO world state and builds an individual observation for each bot.
+2. The adapter sends that observation only to the corresponding persistent brain.
+3. The brain updates its own evidence, memory and beliefs.
+4. Existing game-specific tactical logic or a future candidate generator supplies feasible candidate actions and named score dimensions.
+5. The brain chooses an action and returns an intent. It does not move, fire, buy, spawn or mutate the world.
+6. The adapter executes the intent and reports the actual result.
+7. Only the result event resolves the pending intent; requested actions are never assumed successful.
+
+## Deliberate boundaries
+
+This is a foundation, not a finished game AI. It does not yet implement the complete game perception adapter, map-aware pathfinding, weapon tactics, objective strategy, social learning policy, minimap projection, economy, support or Juggernaut lifecycle. Those systems must extend existing owners, not create duplicate planners. Current runtime files including bot-tactics.mjs, bot-cover.mjs, bot-suppression.mjs, poison-river-tactics.mjs and engine.js must be inspected before replacement or integration.
+
+The weights and memory bounds are versioned defaults for deterministic tests, not final game-balance decisions.
+
+## Verification
+
+Run: node --test engine/v2/world-intelligence-core.test.mjs
+
+Tests cover provenance, knowledge isolation, memory bounds, message loss/latency, directional social state, voluntary team proposals, safety vetoes, deterministic tie-breaking, typed intent/outcome separation, traversal recovery and persistent brain lifecycle.
+
+## Next integration slice
+
+Integrate one bot end-to-end behind the existing runtime without changing current game behavior by default:
+- build its own observation from current visible/known state;
+- adapt existing tactical candidates rather than duplicating pathfinding or combat;
+- execute one typed movement intent through the existing movement owner;
+- feed the actual movement/collision result back as an outcome;
+- compare old and new decisions in shadow mode before enabling behavior changes.
