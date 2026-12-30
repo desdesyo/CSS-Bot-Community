@@ -85,6 +85,7 @@ export class WorldIntelligenceGameAdapter {
     const teamProposal=leaderDecision?{senderId:botAgentId(commander),action:leaderDecision.action,goalId:leaderDecision.goalId,task:"visible-target-selection"}:null;
     const intent=this.runtime.decide(observerId,{now,candidates,teamProposal});
     const selected=visibleTargets.find(target=>targetId(target)===intent.goalId)??null;
+    if(selected){bot.lastThreatPosition={x:selected.position.x,y:0,z:selected.position.z};bot.lastThreatAt=now*1000;bot.lastThreatId=targetId(selected);}
     this.runtime.recordOutcome(observerId,intent.intentId,{
       success:!!selected,failureReason:selected?undefined:"selected-contact-not-present",
       actualResult:{controller:"legacy-combat",targetId:selected?targetId(selected):null,visibleCount:visibleTargets.length}
