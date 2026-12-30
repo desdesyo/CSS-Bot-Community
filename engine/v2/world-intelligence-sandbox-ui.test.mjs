@@ -108,7 +108,9 @@ test("sandbox persists the shared policy-learning state between scenario iterati
 test("sandbox inspector exposes strategic commitment, plan stage and remembered failures",()=>{
  assert.match(moduleScript,/Стратегическая цель/);
  assert.match(moduleScript,/План \/ этап/);
- assert.match(moduleScript,/Запомненные ошибки/);
+ assert.match(moduleScript,/Сбои действий/);
+ assert.match(moduleScript,/Выученные повторные ошибки/);
+ assert.match(moduleScript,/повторных ошибок запомнено/);
  assert.match(moduleScript,/decisionMemory\.failures/);
  assert.match(moduleScript,/plan\.currentStep/);
 });
