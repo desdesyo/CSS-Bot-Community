@@ -456,20 +456,21 @@ export class TacticalSandbox {
       goals.push({id:"sound-lead:"+evidence.evidenceId,kind:"investigate",position:evidence.position,moveAction:"investigate",priority:clamp(evidence.confidence*.72),confidence:evidence.confidence});
     }
     const known=brain.buildWorldModel(this.time,{self:{position:agent.position,health:agent.health,maxHealth:agent.maxHealth,ammo:agent.ammo,suppression:agent.suppression}});
-    const safePositions=[];
-    if(known.healthRatio<.8||known.threats.length||known.suppression>.2){
+    const safePositions=[],alreadyProtected=known.threats.length>0&&known.threats.every(threat=>blockedByGeometry(threat.position,agent.position,this.obstacles,"sight"));
+    if(!alreadyProtected&&known.threats.length&&(known.healthRatio<.8||known.suppression>.2)){
       const obstacles=this.obstacles.filter(o=>o.active&&o.cover>0).sort((a,b)=>distance(agent.position,{x:a.x+a.width/2,z:a.z+a.depth/2})-distance(agent.position,{x:b.x+b.width/2,z:b.z+b.depth/2})).slice(0,3);
       for(const obstacle of obstacles){
         const cx=obstacle.x+obstacle.width/2,cz=obstacle.z+obstacle.depth/2,offset=2;
         for(const [side,position] of [[0,{x:obstacle.x-offset,z:cz}],[1,{x:obstacle.x+obstacle.width+offset,z:cz}],[2,{x:cx,z:obstacle.z-offset}],[3,{x:cx,z:obstacle.z+obstacle.depth+offset}]]){
           if(position.x<1||position.z<1||position.x>this.width-1||position.z>this.height-1)continue;
           if(this.obstacles.some(o=>o.active&&position.x>=o.x&&position.x<=o.x+o.width&&position.z>=o.z&&position.z<=o.z+o.depth))continue;
-          safePositions.push({id:obstacle.id+":"+side,position});
+          if(!known.threats.every(threat=>blockedByGeometry(threat.position,position,this.obstacles,"sight")))continue;
+          safePositions.push({id:obstacle.id+":"+side,position,action:known.healthRatio<.35?"retreat":"take-cover"});
         }
       }
     }
     const weapon=WEAPONS[agent.weapon];
-    return {goals,safePositions,weapon:{canEngage:true,range:weapon.range,canReload:agent.ammo<weapon.magazine},maxTravelDistance:Math.hypot(this.width,this.height)*.6};
+    return {goals,safePositions,weapon:{canEngage:true,range:weapon.range,magazine:weapon.magazine,canReload:agent.ammo<weapon.magazine},learningContext:{role:agent.role,mode:this.roundMode,task:"autonomous"},maxTravelDistance:Math.hypot(this.width,this.height)*.6};
   }
   candidates(agent,visibleIds=[]) {
     const brain=this.runtime.getAgent(agent.id),cognitiveContext={self:{position:agent.position,health:agent.health,maxHealth:agent.maxHealth,ammo:agent.ammo,suppression:agent.suppression},
