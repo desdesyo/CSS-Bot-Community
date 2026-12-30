@@ -80,13 +80,14 @@ export class BombRoundController {
     if(!finite(dt)||dt<0||!finite(now))throw new RangeError("round time must be finite and non-negative");
     this.time=now;
     if(["complete","deployment","exploded","defused","eliminated","time-expired"].includes(this.phase))return this.snapshot();
+    const justPlanted=this.phase==="planting"&&this.plantProgress+dt>=this.config.plantDuration;
     if(this.phase==="planting"){this.plantProgress+=dt;if(this.plantProgress>=this.config.plantDuration){this.device={id:"bomb-round-"+this.siteId,siteId:this.siteId,plantedAt:now,position:null};this.phase="planted";this.remaining=this.config.bombTimer;this.record("bomb-planted",{siteId:this.siteId,deviceId:this.device.id,timer:this.remaining});}}
     if(this.phase==="defusing"){
       this.defuseProgress+=dt;this.remaining=Math.max(0,this.remaining-dt);
       if(this.defuseProgress>=this.config.defuseDuration){this.phase="defused";this.winner=this.config.defendingTeam;this.reason="bomb-defused";this.record("bomb-defused",{defuserId:this.defuserId});}
       else if(this.remaining===0){this.phase="exploded";this.winner=this.config.attackingTeam;this.reason="bomb-exploded";this.record("bomb-exploded",{siteId:this.siteId,duringDefuse:true});}
     }
-    if(this.phase==="planted"){this.remaining=Math.max(0,this.remaining-dt);if(this.remaining===0){this.phase="exploded";this.winner=this.config.attackingTeam;this.reason="bomb-exploded";this.record("bomb-exploded",{siteId:this.siteId});}}
+    if(this.phase==="planted"&&!justPlanted){this.remaining=Math.max(0,this.remaining-dt);if(this.remaining===0){this.phase="exploded";this.winner=this.config.attackingTeam;this.reason="bomb-exploded";this.record("bomb-exploded",{siteId:this.siteId});}}
     if(aliveByTeam&&this.phase!=="planted"&&this.phase!=="defusing"&&this.phase!=="defused"&&this.phase!=="exploded"){
       if((aliveByTeam[this.attackingTeam]??1)===0){this.phase="eliminated";this.winner=this.defendingTeam;this.reason="attackers-eliminated";this.record("round-ended",{winner:this.winner,reason:this.reason});}
       else if((aliveByTeam[this.defendingTeam]??1)===0){this.phase="eliminated";this.winner=this.attackingTeam;this.reason="defenders-eliminated";this.record("round-ended",{winner:this.winner,reason:this.reason});}
