@@ -179,3 +179,13 @@ test("round ends when a team has no surviving agents and its count key is absent
   assert.equal(opposite.winner,"T");
   assert.equal(opposite.reason,"defenders-eliminated");
 });
+
+
+test("CT cannot plant even if incorrectly supplied as the round carrier",()=>{
+  const bomb=new BombRoundController({plantDuration:1});
+  bomb.begin({siteId:"A",carrierId:"CT-1"});
+  const defender={id:"CT-1",team:"CT",alive:true,position:{x:50,z:8}};
+  assert.deepEqual(bomb.startPlant(defender,sites[0],0),{success:false,reason:"plant-not-authorized"});
+  assert.equal(bomb.snapshot().phase,"attack");
+  assert.equal(bomb.snapshot().history.some(event=>event.type==="plant-started"),false);
+});
