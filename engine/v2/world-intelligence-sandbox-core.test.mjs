@@ -990,21 +990,33 @@ test("plant and grenade initiation alone do not create misleading positive learn
 });
 
 
-test("completed rounds deliver delayed team-outcome feedback to each agent policy",()=>{
+test("completed rounds assign delayed credit to every distinct action and tactical context",()=>{
  const sim=new TacticalSandbox({seed:101,width:100,height:64,autoEvents:false,roundMode:"demolition",
-  agents:[{id:"T-last",team:"T",position:{x:10,z:10}},{id:"CT-last",team:"CT",position:{x:90,z:10}}],
+  agents:[{id:"T-last",team:"T",role:"entry",position:{x:10,z:10}},{id:"CT-last",team:"CT",role:"support",position:{x:90,z:10}}],
   objectives:[{id:"A",position:{x:50,z:8}},{id:"B",position:{x:50,z:56}}]});
  sim.start();sim.step(.25);
  const before=new Map([...sim.agents.keys()].map(id=>[id,sim.runtime.getAgent(id).learning.samples]));
+ sim.recordRoundExperience(sim.agents.get("T-last"),{action:"team-move",goalId:"A",learningContext:{role:"entry",task:"approach",mode:"demolition"}},{success:true,actualResult:{reached:true}},.2);
+ sim.recordRoundExperience(sim.agents.get("T-last"),{action:"engage",goalId:"CT-last",learningContext:{role:"entry",task:"combat",mode:"demolition"}},{success:true,actualResult:{fired:true,hit:true,damage:28}},.75);
+ sim.recordRoundExperience(sim.agents.get("CT-last"),{action:"team-move",goalId:"A",learningContext:{role:"support",task:"retake",mode:"demolition"}},{success:false,failureReason:"no-route",actualResult:{failures:2}},-.35);
+ sim.recordRoundExperience(sim.agents.get("CT-last"),{action:"defuse",goalId:"A",learningContext:{role:"support",task:"bomb-response",mode:"demolition"}},{success:true,actualResult:{started:true}},null);
  sim.roundController.tick=()=>({phase:"defused",winner:"CT",reason:"verified-test"});
  sim.step(.25);
- const updates=sim.events.filter(event=>event.type==="agent-learning-updated"&&event.data.source==="verified-round-outcome");
- assert.ok(updates.length>=2);
- assert.ok(updates.every(event=>event.data.reward===(event.data.agentId==="CT-last"?0.45:-0.45)));
- for(const id of sim.agents.keys())assert.ok(sim.runtime.getAgent(id).learning.samples>=before.get(id)+1);
+ const updates=sim.events.filter(event=>event.type==="agent-learning-updated"&&event.data.source==="verified-round-outcome"&&event.data.roundNumber===1);
+ assert.ok(updates.length>=4,"each action/context pair should receive round credit");
+ assert.ok(updates.every(event=>Number.isFinite(event.data.reward)&&event.data.attempts>=1));
+ assert.ok(updates.some(event=>event.data.agentId==="T-last"&&event.data.action==="engage"&&event.data.context.task==="combat"));
+ assert.ok(updates.some(event=>event.data.agentId==="T-last"&&event.data.action==="team-move"&&event.data.context.task==="approach"));
+ assert.ok(updates.some(event=>event.data.agentId==="CT-last"&&event.data.action==="defuse"&&event.data.context.task==="bomb-response"));
+ assert.ok(updates.some(event=>event.data.agentId==="CT-last"&&event.data.action==="team-move"&&event.data.context.task==="retake"));
+ const settled=sim.events.find(event=>event.type==="round-learning-settled");
+ assert.equal(settled.data.agents,2);assert.ok(settled.data.creditedActions>=4);
+ assert.ok(updates.filter(event=>event.data.agentId==="CT-last").every(event=>event.data.roundOutcome===1));
+ assert.ok(updates.filter(event=>event.data.agentId==="T-last").every(event=>event.data.roundOutcome===-1));
+ for(const id of sim.agents.keys())assert.ok(sim.runtime.getAgent(id).learning.samples>=before.get(id)+2);
+ const exported=sim.exportLearningState();sim.reset();
+ assert.deepEqual(sim.exportLearningState(),exported,"per-agent learning from the completed round must survive sandbox reset");
 });
-
-
 test("seeded path randomization produces varied but repeatable obstacle routes",()=>{
   const routeFor=seed=>new TacticalSandbox({seed,width:40,height:40,autoEvents:false,
     obstacles:[{id:"divider",kind:"wall",x:18,z:8,width:4,depth:24}]})
