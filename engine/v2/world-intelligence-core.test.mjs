@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {AgentBrain,AgentMemory,CommunicationBus,DeterministicRandom,GameBrainRuntime,createEvidenceRecord,resolveTraversalFailure,EVIDENCE_SCHEMA,INTENT_SCHEMA} from "./world-intelligence-core.mjs";
+import {AgentBrain,AgentMemory,CommunicationBus,DeterministicRandom,GameBrainRuntime,createEvidenceRecord,resolveTraversalFailure,EVIDENCE_SCHEMA,INTENT_SCHEMA,LEARNING_SCHEMA} from "./world-intelligence-core.mjs";
 
 test("evidence is validated, immutable and provenance-aware",()=>{const e=createEvidenceRecord({evidenceId:"e1",kind:"visual-contact",observerId:"bot-1",sourceId:"sensor",observedAt:10,receivedAt:10,confidence:.9,subjectId:"enemy",claim:"seen",position:{x:2,z:4},relayChain:["bot-0"]});assert.equal(e.schema,EVIDENCE_SCHEMA);assert.equal(e.sourceId,"sensor");assert.deepEqual(e.position,{x:2,z:4});assert.ok(Object.isFrozen(e));assert.throws(()=>createEvidenceRecord({...e,confidence:2}),/confidence/);});
 test("memory deduplicates and prunes by age and capacity",()=>{const m=new AgentMemory({maxEntries:2,maxAgeMs:20}),make=(id,t)=>createEvidenceRecord({evidenceId:id,kind:"test",observerId:"a",observedAt:t,receivedAt:t,confidence:.5});assert.equal(m.ingest(make("1",1),1),true);assert.equal(m.ingest(make("1",1),1),false);m.ingest(make("2",2),2);m.ingest(make("3",3),3);assert.deepEqual(m.snapshot(3).map(x=>x.evidenceId),["2","3"]);assert.deepEqual(m.snapshot(30),[]);});
@@ -136,4 +136,65 @@ test("agent beliefs retain last-known positions across later evidence without co
  assert.deepEqual(a.belief("red-1","enemy-visible").position,{x:25,z:10});
  a.ingestEvidence({evidenceId:"heard-1",kind:"sound-contact",observerId:"blue-1",sourceId:"blue-1",observedAt:2,receivedAt:2,confidence:.5,subjectId:"red-1",claim:"enemy-visible"},2);
  assert.deepEqual(a.belief("red-1","enemy-visible").position,{x:25,z:10});
+});
+
+
+test("agent policy learns from verified action feedback and changes later choices",()=>{
+ const a=new AgentBrain({id:"learner",team:"blue"});
+ const candidates=[{id:"a-engage",action:"engage",scores:{objective:.5}},{id:"z-hold",action:"hold",scores:{objective:.5}}];
+ for(let i=0;i<12;i++){
+  const intent=a.decide({now:i*2,candidates:[{action:"engage",scores:{objective:.5}}]});
+  const result=a.recordOutcome(intent.intentId,{success:false,failureReason:"target-not-visible",learningReward:-1,learningSource:"verified-test"},i*2+1);
+  assert.equal(result.learning.action,"engage");
+ }
+ assert.ok(a.learningSnapshot().actions.engage.value<-.8);
+ const next=a.decide({now:30,candidates});
+ assert.equal(next.action,"hold");
+ assert.ok(next.learningAdjustment===0);
+});
+
+test("runtime exports and restores learned policy profiles across agent recreation",()=>{
+ const runtime=new GameBrainRuntime({seed:7}),brain=runtime.registerAgent({id:"persistent-bot",team:"blue"});
+ const intent=runtime.decide("persistent-bot",{now:1,candidates:[{action:"team-move",scores:{route:1}}]});
+ runtime.recordOutcome("persistent-bot",intent.intentId,{success:false,learningReward:-.8},2);
+ const saved=runtime.exportLearningState();
+ const restored=new GameBrainRuntime({seed:7,learningState:saved});
+ const loaded=restored.registerAgent({id:"persistent-bot",team:"blue"});
+ assert.equal(loaded.learningSnapshot().actions["team-move"].samples,1);
+ assert.ok(Math.abs(loaded.learningSnapshot().actions["team-move"].value+.16)<1e-12);
+ assert.equal(restored.learningSummary().samples,1);
+});
+
+test("ordinary action success is not mistaken for strategic learning feedback",()=>{
+ const a=new AgentBrain({id:"neutral",team:"blue"});
+ const intent=a.decide({now:1,candidates:[{action:"move",scores:{route:1}}]});
+ const result=a.recordOutcome(intent.intentId,{success:true,actualResult:{position:{x:1,z:1}}},2);
+ assert.equal(result.learning,null);
+ assert.equal(a.learningSnapshot().samples,0);
+});
+
+test("invalid learning feedback is rejected without consuming the pending intent",()=>{
+ const a=new AgentBrain({id:"safe",team:"blue"});
+ const intent=a.decide({now:1,candidates:[{action:"engage",scores:{threat:1}}]});
+ assert.throws(()=>a.recordOutcome(intent.intentId,{success:true,learningReward:2},2),/learning reward/);
+ assert.equal(a.pendingIntents.has(intent.intentId),true);
+});
+
+
+test("runtime export retains learned profiles for agents from other scenarios",()=>{
+ const profile={schema:LEARNING_SCHEMA,samples:2,actions:{engage:{value:-.3,samples:2,lastReward:-.5,lastUpdatedAt:12}}};
+ const runtime=new GameBrainRuntime({learningState:{schema:LEARNING_SCHEMA,agents:{"old-scenario-bot":profile}}});
+ runtime.registerAgent({id:"new-scenario-bot",team:"blue"});
+ const exported=runtime.exportLearningState();
+ assert.deepEqual(exported.agents["old-scenario-bot"],profile);
+ assert.equal(runtime.learningSummary().samples,2);
+});
+
+
+test("invalid adapter payload cannot mutate learned policy before outcome validation",()=>{
+ const a=new AgentBrain({id:"atomic",team:"blue"});
+ const intent=a.decide({now:1,candidates:[{action:"engage",scores:{threat:1}}]});
+ assert.throws(()=>a.recordOutcome(intent.intentId,{success:true,learningReward:1,actualResult:{bad:Infinity}},2),/finite/);
+ assert.equal(a.learningSnapshot().samples,0);
+ assert.equal(a.pendingIntents.has(intent.intentId),true);
 });

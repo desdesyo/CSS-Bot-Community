@@ -7,6 +7,7 @@
 export const WORLD_INTELLIGENCE_VERSION = "1.0.0";
 export const EVIDENCE_SCHEMA = "solo.wg.evidence/v1";
 export const INTENT_SCHEMA = "solo.wg.intent/v1";
+export const LEARNING_SCHEMA = "solo.wg.policy-learning/v1";
 const VERIFIED_TEAM_PROPOSAL = Symbol("verified-team-proposal");
 const clamp=(v,min=0,max=1)=>Math.max(min,Math.min(max,v));
 const finite=Number.isFinite;
@@ -88,14 +89,45 @@ function mergeConfig(c={}){
  return config;
 }
 function scoreCandidate(c,w){let score=0;for(const key of ["objective","threat","survival","information","role","resources","route","coordination","commitment"]){const n=c.scores?.[key]??0;if(!finite(n)||n<0||n>1)throw new RangeError("candidate score "+key+" must be in [0, 1]");score+=n*w[key];}return score;}
+function normalizeAgentLearningState(input){
+ if(input==null)return{samples:0,actions:new Map()};
+ if(!input||input.schema!==LEARNING_SCHEMA||!input.actions||typeof input.actions!=="object"||Array.isArray(input.actions))throw new TypeError("invalid agent learning state");
+ const actions=new Map();let samples=0;
+ for(const [action,item] of Object.entries(input.actions)){
+  if(!action||!item||!finite(item.value)||item.value< -1||item.value>1||!Number.isInteger(item.samples)||item.samples<1)throw new TypeError("invalid learned action profile");
+  actions.set(action,{value:item.value,samples:item.samples,lastReward:finite(item.lastReward)?item.lastReward:0,lastUpdatedAt:finite(item.lastUpdatedAt)?item.lastUpdatedAt:null});samples+=item.samples;
+ }
+ return{samples,actions};
+}
+function normalizeRuntimeLearningState(input){
+ if(input==null)return null;
+ if(!input||input.schema!==LEARNING_SCHEMA||!input.agents||typeof input.agents!=="object"||Array.isArray(input.agents))throw new TypeError("invalid runtime learning state");
+ return input;
+}
 
 export class AgentBrain{
- constructor({id,team,seed=1,config={}}){this.id=requireId(id,"agent id");this.team=requireId(team,"team");this.config=mergeConfig(config);this.random=new DeterministicRandom(String(seed)+":"+this.id);this.memory=new AgentMemory(this.config.memory);this.social=new SocialBeliefs();this.beliefs=new Map();this.pendingIntents=new Map();this.sequence=0;this.dynamicState={stress:0,confidence:.5,morale:.5,pressure:0};this.lastDecision=null;}
+ constructor({id,team,seed=1,config={},learningState=null}){this.id=requireId(id,"agent id");this.team=requireId(team,"team");this.config=mergeConfig(config);this.random=new DeterministicRandom(String(seed)+":"+this.id);this.memory=new AgentMemory(this.config.memory);this.social=new SocialBeliefs();this.beliefs=new Map();this.pendingIntents=new Map();this.sequence=0;this.dynamicState={stress:0,confidence:.5,morale:.5,pressure:0};this.lastDecision=null;this.learning=normalizeAgentLearningState(learningState);}
+ learningBias(action){return(this.learning.actions.get(String(action))?.value??0)*.4;}
+ learnFromFeedback(action,reward,source="adapter-outcome",now=0){
+  if(typeof action!=="string"||!action)throw new TypeError("learned action must be a non-empty string");
+  if(!finite(reward)||reward< -1||reward>1)throw new RangeError("learning reward must be in [-1, 1]");
+  if(typeof source!=="string"||!source)throw new TypeError("learning source must be a non-empty string");
+  if(!finite(now)||now<0)throw new TypeError("learning time must be finite and non-negative");
+  const prior=this.learning.actions.get(action)??{value:0,samples:0,lastReward:0,lastUpdatedAt:null};
+  const value=clamp(prior.value*.8+reward*.2,-1,1),entry={value,samples:prior.samples+1,lastReward:reward,lastUpdatedAt:now};
+  this.learning.actions.set(action,entry);this.learning.samples++;
+  return Object.freeze({agentId:this.id,action,reward,value,samples:entry.samples,totalSamples:this.learning.samples,source,at:now});
+ }
+ learningSnapshot(){
+  const actions=Object.fromEntries([...this.learning.actions.entries()].sort((a,b)=>a[0]<b[0]?-1:a[0]>b[0]?1:0).map(([action,item])=>[action,{...item}]));
+  return immutableSnapshot({schema:LEARNING_SCHEMA,samples:this.learning.samples,actions});
+ }
+ exportLearningState(){return this.learningSnapshot();}
  ingestEvidence(input,now=input?.receivedAt){const r=createEvidenceRecord(input);if(r.observerId!==this.id&&r.recipientId!==this.id)return{accepted:false,reason:"outside-knowledge-boundary"};if(!this.memory.ingest(r,now))return{accepted:false,reason:"duplicate"};if(r.subjectId&&r.claim){const key=r.subjectId+"|"+r.claim,p=this.beliefs.get(key),weight=r.confidence*(r.observedAt===r.receivedAt?1:.85);this.beliefs.set(key,Object.freeze({subjectId:r.subjectId,claim:r.claim,confidence:p?clamp(p.confidence*.55+weight*.45):weight,position:r.position??p?.position??null,lastEvidenceId:r.evidenceId,observedAt:r.observedAt,receivedAt:r.receivedAt,sourceId:r.sourceId}));}return{accepted:true,record:r};}
  belief(subjectId,claim){return this.beliefs.get(String(subjectId)+"|"+String(claim))??null;}
  updateState(patch={}){if(!patch||typeof patch!=="object"||Array.isArray(patch))throw new TypeError("state patch must be an object");const next={...this.dynamicState};for(const k of ["stress","confidence","morale","pressure"])if(own(patch,k)){if(!finite(patch[k]))throw new TypeError(k+" must be finite");next[k]=clamp(patch[k]);}this.dynamicState=next;return Object.freeze({...next});}
  decide({now,candidates,teamProposal=null}={}){if(!finite(now)||now<0)throw new TypeError("decision time must be finite and non-negative");if(!Array.isArray(candidates))throw new TypeError("candidates must be an array");
-  const feasible=candidates.filter(c=>{if(!c||typeof c.action!=="string"||!c.action)throw new TypeError("each candidate requires an action");return c.feasible!==false&&c.safetyVeto!==true;}).map(candidate=>({candidate,score:scoreCandidate(candidate,this.config.decision.weights)})).filter(x=>x.score>=this.config.decision.minimumCandidateScore).sort((a,b)=>b.score-a.score||(String(a.candidate.id??a.candidate.action)<String(b.candidate.id??b.candidate.action)?-1:String(a.candidate.id??a.candidate.action)>String(b.candidate.id??b.candidate.action)?1:0));
+  const feasible=candidates.filter(c=>{if(!c||typeof c.action!=="string"||!c.action)throw new TypeError("each candidate requires an action");return c.feasible!==false&&c.safetyVeto!==true;}).map(candidate=>({candidate,score:scoreCandidate(candidate,this.config.decision.weights)+this.learningBias(candidate.action)})).filter(x=>x.score>=this.config.decision.minimumCandidateScore).sort((a,b)=>b.score-a.score||(String(a.candidate.id??a.candidate.action)<String(b.candidate.id??b.candidate.action)?-1:String(a.candidate.id??a.candidate.action)>String(b.candidate.id??b.candidate.action)?1:0));
   if(!feasible.length){this.lastDecision=Object.freeze({status:"no-feasible-action",agentId:this.id,at:now});return this.lastDecision;}
   const cutoff=now-this.config.pending.ttlMs;
   for(const [id,pending] of this.pendingIntents)if(pending.createdAt+this.config.pending.ttlMs<=now)this.pendingIntents.delete(id);
@@ -109,10 +141,22 @@ export class AgentBrain{
    }
   }
   const selected=teamResponse==="follow"?(requested||best):best,intentId=this.id+":"+(++this.sequence);
-  const intent=Object.freeze({schema:INTENT_SCHEMA,intentId,agentId:this.id,team:this.team,action:selected.candidate.action,target:immutableSnapshot(selected.candidate.target??null),goalId:selected.candidate.goalId??null,createdAt:now,decisionScore:selected.score,teamResponse,proposalScore,reasonCodes:Object.freeze(["highest-feasible-utility",...(teamResponse==="follow"?["team-proposal-accepted"]:[]),...(teamResponse==="adapt"?["team-proposal-adapted"]:[]),...(teamResponse==="decline"?["team-proposal-declined"]:[]),...(selected.candidate.reasonCodes||[])])});
+  const intent=Object.freeze({schema:INTENT_SCHEMA,intentId,agentId:this.id,team:this.team,action:selected.candidate.action,target:immutableSnapshot(selected.candidate.target??null),goalId:selected.candidate.goalId??null,createdAt:now,decisionScore:selected.score,learningAdjustment:this.learningBias(selected.candidate.action),teamResponse,proposalScore,reasonCodes:Object.freeze(["highest-feasible-utility",...(teamResponse==="follow"?["team-proposal-accepted"]:[]),...(teamResponse==="adapt"?["team-proposal-adapted"]:[]),...(teamResponse==="decline"?["team-proposal-declined"]:[]),...(selected.candidate.reasonCodes||[])])});
   this.pendingIntents.set(intentId,intent);this.lastDecision=intent;return intent;}
- recordOutcome(intentId,outcome,now){const id=requireId(intentId,"intentId");if(!finite(now)||now<0)throw new TypeError("outcome time must be finite and non-negative");const intent=this.pendingIntents.get(id);if(!intent)return{accepted:false,reason:"unknown-or-already-resolved-intent"};if(now<intent.createdAt)throw new TypeError("outcome time precedes intent creation");if(now>=intent.createdAt+this.config.pending.ttlMs){this.pendingIntents.delete(id);return{accepted:false,reason:"intent-expired"};}if(!outcome||typeof outcome.success!=="boolean")throw new TypeError("outcome requires boolean success");const event=Object.freeze({kind:"action-outcome",intentId:id,agentId:this.id,action:intent.action,success:outcome.success,failureReason:outcome.failureReason==null?null:String(outcome.failureReason),completedAt:now,actualResult:immutableSnapshot(outcome.actualResult??null)});
-  this.ingestEvidence({evidenceId:"outcome:"+id,kind:"action-outcome",sourceId:"game-adapter",observerId:this.id,observedAt:now,receivedAt:now,confidence:1,claim:outcome.success?"action-succeeded":"action-failed",subjectId:this.id,tags:[intent.action,...(outcome.failureReason?[String(outcome.failureReason)]:[])]},now);this.pendingIntents.delete(id);return{accepted:true,event};}
+ recordOutcome(intentId,outcome,now){
+  const id=requireId(intentId,"intentId");
+  if(!finite(now)||now<0)throw new TypeError("outcome time must be finite and non-negative");
+  const intent=this.pendingIntents.get(id);if(!intent)return{accepted:false,reason:"unknown-or-already-resolved-intent"};
+  if(now<intent.createdAt)throw new TypeError("outcome time precedes intent creation");
+  if(now>=intent.createdAt+this.config.pending.ttlMs){this.pendingIntents.delete(id);return{accepted:false,reason:"intent-expired"};}
+  if(!outcome||typeof outcome.success!=="boolean")throw new TypeError("outcome requires boolean success");
+  if(outcome.learningReward!=null&&(!finite(outcome.learningReward)||outcome.learningReward< -1||outcome.learningReward>1))throw new RangeError("learning reward must be in [-1, 1]");
+  const actualResult=immutableSnapshot(outcome.actualResult??null);
+  const learning=outcome.learningReward==null?null:this.learnFromFeedback(intent.action,outcome.learningReward,outcome.learningSource??"adapter-outcome",now);
+  const event=Object.freeze({kind:"action-outcome",intentId:id,agentId:this.id,action:intent.action,success:outcome.success,failureReason:outcome.failureReason==null?null:String(outcome.failureReason),completedAt:now,actualResult,learning});
+  this.ingestEvidence({evidenceId:"outcome:"+id,kind:"action-outcome",sourceId:"game-adapter",observerId:this.id,observedAt:now,receivedAt:now,confidence:1,claim:outcome.success?"action-succeeded":"action-failed",subjectId:this.id,tags:[intent.action,...(outcome.failureReason?[String(outcome.failureReason)]:[])]},now);
+  this.pendingIntents.delete(id);return{accepted:true,event,learning};
+ }
 }
 
 export class CommunicationBus{
@@ -128,8 +172,8 @@ export function resolveTraversalFailure({failureCount=0,attemptedAction="walk",a
  if(failureCount<maxRetries&&changedApproach)return Object.freeze({...changedRetry,status:"retry",reason:"changed-approach"});if(differentAction(alternateTraversal))return Object.freeze({...alternateTraversal,status:"alternate-traversal",reason:"different-traversal-action"});if(differentAction(detour))return Object.freeze({...detour,status:"detour",reason:"alternate-route"});return Object.freeze({status:"blocked",action:"replan",reason:"no-recovery-option"});}
 
 export class GameBrainRuntime{
- constructor({seed=1,config={}}={}){this.seed=seed;this.config=mergeConfig(config);this.agents=new Map();this.communication=new CommunicationBus({seed,maxQueue:this.config.communication.maxQueue});}
- registerAgent({id,team,seed=this.seed}){const key=requireId(id,"agent id");if(this.agents.has(key)){const existing=this.agents.get(key);if(existing.team!==requireId(team,"team"))throw new Error("agent is already registered with a different team");return existing;}const brain=new AgentBrain({id:key,team,seed,config:this.config});this.agents.set(key,brain);return brain;}
+ constructor({seed=1,config={},learningState=null}={}){this.seed=seed;this.config=mergeConfig(config);this.agents=new Map();this.communication=new CommunicationBus({seed,maxQueue:this.config.communication.maxQueue});this.learningState=normalizeRuntimeLearningState(learningState);this.learningProfiles={...(this.learningState?.agents??{})};}
+ registerAgent({id,team,seed=this.seed}){const key=requireId(id,"agent id");if(this.agents.has(key)){const existing=this.agents.get(key);if(existing.team!==requireId(team,"team"))throw new Error("agent is already registered with a different team");return existing;}const brain=new AgentBrain({id:key,team,seed,config:this.config,learningState:this.learningProfiles[key]??null});this.agents.set(key,brain);return brain;}
  removeAgent(id){return this.agents.delete(String(id));}
  getAgent(id){return this.agents.get(String(id))??null;}
  ingest(agentId,evidence,now){const brain=this.getAgent(agentId);return brain?brain.ingestEvidence(evidence,now):{accepted:false,reason:"unknown-agent"};}
@@ -138,4 +182,7 @@ export class GameBrainRuntime{
   if(proposal){const sender=this.getAgent(proposal.senderId);if(!sender||sender.team!==brain.team)return brain.decide({...input,teamProposal:{...proposal,team:"__unverified__"}});const verified={...proposal,team:sender.team};Object.defineProperty(verified,VERIFIED_TEAM_PROPOSAL,{value:true});return brain.decide({...input,teamProposal:verified});}
   return brain.decide(input);}
  recordOutcome(agentId,intentId,outcome,now){const brain=this.getAgent(agentId);return brain?brain.recordOutcome(intentId,outcome,now):{accepted:false,reason:"unknown-agent"};}
+ learnFromFeedback(agentId,action,reward,source="world-outcome",now=0){const brain=this.getAgent(agentId);return brain?brain.learnFromFeedback(action,reward,source,now):{accepted:false,reason:"unknown-agent"};}
+ exportLearningState(){const agents={...this.learningProfiles};for(const [id,brain] of this.agents)if(brain.learning.samples>0)agents[id]=brain.exportLearningState();return immutableSnapshot({schema:LEARNING_SCHEMA,agents});}
+ learningSummary(){const profiles={...this.learningProfiles};for(const [id,brain] of this.agents)if(brain.learning.samples>0)profiles[id]=brain.exportLearningState();let samples=0,actions=0,agents=0;for(const profile of Object.values(profiles)){if(profile?.samples){agents++;samples+=profile.samples;actions+=Object.keys(profile.actions??{}).length;}}return Object.freeze({samples,agents,actions,schema:LEARNING_SCHEMA});}
 }
