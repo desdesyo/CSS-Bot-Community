@@ -83,7 +83,7 @@ export class TeamTacticalCoordinator {
     if(!members.length)return this.snapshot();
     if(!force&&this.contactId&&this.contactId!==id(contact.id)&&now<this.nextRefresh)return this.snapshot();
     if(force||this.contactId!==id(contact.id)||now>=this.nextRefresh) {
-      this.contactId=id(contact.id);this.assignments.clear();
+      this.contactId=id(contact.id);for(const member of members)this.assignments.delete(id(member.id));
       const offsets=[[0,0],[1.1,-.35],[-1.2,.9],[1.45,1.05],[-1.5,-1.1]];
       members.forEach((agent,index)=>{
         const tasks=["contact-lead","support-cover","flank","reserve","observer"];
@@ -144,11 +144,11 @@ export class BombRoundController {
     return this.snapshot();
   }
   startPlant(agent,site,now=this.time) {
-    if(this.phase!=="attack"||!agent?.alive||id(agent.id)!==this.carrierId||id(site?.id)!==this.siteId)return{success:false,reason:"plant-not-authorized"};
+    if(this.phase!=="attack"||!agent?.alive||agent.team!==this.config.attackingTeam||id(agent.id)!==this.carrierId||id(site?.id)!==this.siteId)return{success:false,reason:"plant-not-authorized"};
     if(dist(agent.position,site.position)>this.config.plantRadius)return{success:false,reason:"outside-plant-radius"};
     this.phase="planting";this.plantProgress=0;this.time=now;this.record("plant-started",{agentId:this.carrierId,siteId:this.siteId});return{success:true};
   }
-  transferCarrier(agentId){if(!["attack","planting"].includes(this.phase))return false;this.carrierId=id(agentId);this.phase="attack";this.plantProgress=0;this.record("bomb-carrier-transferred",{carrierId:this.carrierId});return true;}
+  transferCarrier(agentId){if(!["attack","planting"].includes(this.phase))return false;const previousCarrierId=this.carrierId;if(this.phase==="planting")this.record("plant-cancelled",{reason:"carrier-transferred",previousCarrierId});this.carrierId=id(agentId);this.phase="attack";this.plantProgress=0;this.record("bomb-carrier-transferred",{carrierId:this.carrierId,previousCarrierId});return true;}
   cancelPlant(reason="interrupted"){if(this.phase!=="planting")return false;this.phase="attack";this.plantProgress=0;this.record("plant-cancelled",{reason});return true;}
   startDefuse(agent,devicePosition,now=this.time) {
     if(this.phase!=="planted"||!agent?.alive||agent.team!==this.config.defendingTeam||!devicePosition||dist(agent.position,devicePosition)>this.config.defuseRadius)return{success:false,reason:"defuse-not-available"};

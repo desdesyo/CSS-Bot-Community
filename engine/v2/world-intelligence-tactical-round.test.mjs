@@ -57,6 +57,20 @@ test("plant requires the selected site and carrier proximity, then starts one co
   assert.equal(bomb.snapshot().winner,"T");
 });
 
+test("carrier succession during planting records an interruption before retry",()=>{
+  const bomb=new BombRoundController({bombTimer:20,plantDuration:2,defuseDuration:3});
+  bomb.begin({siteId:"A",carrierId:"T-1",now:0});
+  const first={id:"T-1",team:"T",alive:true,position:{x:50,z:8}};
+  const next={id:"T-2",team:"T",alive:true,position:{x:50,z:8}};
+  assert.equal(bomb.startPlant(first,sites[0],0).success,true);
+  assert.equal(bomb.transferCarrier("T-2"),true);
+  assert.equal(bomb.snapshot().phase,"attack");
+  assert.equal(bomb.snapshot().plantProgress,0);
+  assert.ok(bomb.snapshot().history.some(event=>event.type==="plant-cancelled"&&event.data.reason==="carrier-transferred"));
+  assert.equal(bomb.startPlant(next,sites[0],1).success,true);
+  assert.equal(bomb.snapshot().history.filter(event=>event.type==="plant-started").length,2);
+});
+
 test("plant can be interrupted and CT can complete a defuse",()=>{
   const bomb=new BombRoundController({bombTimer:20,plantDuration:1,defuseDuration:2});
   bomb.begin({siteId:"A",carrierId:"T-1",now:0});
@@ -122,6 +136,15 @@ test("live contact coordination keeps a stable team target through its hysteresi
 });
 
 
+test("defensive contact assignment preserves the attacking team bomb carrier",()=>{
+  const c=new TeamTacticalCoordinator({seed:42,width:100,height:70});
+  const initial=c.beginRound(roster(),sites,0),carrier=initial.assignments.find(a=>a.task==="bomb-carrier").agentId;
+  const contact=c.assignContact(roster(),{id:"T-contact",team:"CT",position:{x:50,z:8}},1,true);
+  assert.equal(contact.assignments.filter(a=>a.team==="T"&&a.task==="bomb-carrier").length,1);
+  assert.equal(contact.assignments.find(a=>a.task==="bomb-carrier")?.agentId,carrier);
+  assert.deepEqual(new Set(contact.assignments.filter(a=>a.team==="CT").map(a=>a.task)),new Set(["contact-lead","support-cover","flank"]));
+});
+
 test("team commander is elected by role and automatically succeeds after death",()=>{
  const agents=[
   {id:"T-1",team:"T",role:"entry",alive:true,position:{x:10,z:10}},
@@ -155,4 +178,14 @@ test("round ends when a team has no surviving agents and its count key is absent
   assert.equal(opposite.phase,"eliminated");
   assert.equal(opposite.winner,"T");
   assert.equal(opposite.reason,"defenders-eliminated");
+});
+
+
+test("CT cannot plant even if incorrectly supplied as the round carrier",()=>{
+  const bomb=new BombRoundController({plantDuration:1});
+  bomb.begin({siteId:"A",carrierId:"CT-1"});
+  const defender={id:"CT-1",team:"CT",alive:true,position:{x:50,z:8}};
+  assert.deepEqual(bomb.startPlant(defender,sites[0],0),{success:false,reason:"plant-not-authorized"});
+  assert.equal(bomb.snapshot().phase,"attack");
+  assert.equal(bomb.snapshot().history.some(event=>event.type==="plant-started"),false);
 });

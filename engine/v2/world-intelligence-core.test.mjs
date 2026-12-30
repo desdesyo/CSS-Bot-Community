@@ -4,6 +4,7 @@ import {AgentBrain,AgentMemory,CommunicationBus,DeterministicRandom,GameBrainRun
 
 test("evidence is validated, immutable and provenance-aware",()=>{const e=createEvidenceRecord({evidenceId:"e1",kind:"visual-contact",observerId:"bot-1",sourceId:"sensor",observedAt:10,receivedAt:10,confidence:.9,subjectId:"enemy",claim:"seen",position:{x:2,z:4},relayChain:["bot-0"]});assert.equal(e.schema,EVIDENCE_SCHEMA);assert.equal(e.sourceId,"sensor");assert.deepEqual(e.position,{x:2,z:4});assert.ok(Object.isFrozen(e));assert.throws(()=>createEvidenceRecord({...e,confidence:2}),/confidence/);});
 test("memory deduplicates and prunes by age and capacity",()=>{const m=new AgentMemory({maxEntries:2,maxAgeMs:20}),make=(id,t)=>createEvidenceRecord({evidenceId:id,kind:"test",observerId:"a",observedAt:t,receivedAt:t,confidence:.5});assert.equal(m.ingest(make("1",1),1),true);assert.equal(m.ingest(make("1",1),1),false);m.ingest(make("2",2),2);m.ingest(make("3",3),3);assert.deepEqual(m.snapshot(3).map(x=>x.evidenceId),["2","3"]);assert.deepEqual(m.snapshot(30),[]);});
+test("selected tactical intent preserves grenade type for the action adapter",()=>{const a=new AgentBrain({id:"a",team:"blue"}),intent=a.decide({now:1,candidates:[{id:"smoke-screen",action:"throw-grenade",ordnanceType:"smoke",target:{x:4,z:6},urgent:true,scores:{survival:1,threat:1,resources:1}}]});assert.equal(intent.action,"throw-grenade");assert.equal(intent.ordnanceType,"smoke");assert.deepEqual(intent.target,{x:4,z:6});});
 test("agent rejects evidence outside its knowledge boundary",()=>{const a=new AgentBrain({id:"a",team:"blue"}),r=a.ingestEvidence({evidenceId:"secret",kind:"enemy-location",observerId:"b",recipientId:"c",observedAt:1,receivedAt:1,confidence:1,subjectId:"enemy",claim:"seen"},1);assert.deepEqual(r,{accepted:false,reason:"outside-knowledge-boundary"});});
 test("relayed messages preserve original provenance and latency",()=>{const bus=new CommunicationBus({seed:2});bus.send({senderId:"a",recipientIds:["b"],payload:{claim:"enemy-seen"},sentAt:10,latencyMs:20,parentEvidenceId:"e-original"});assert.equal(bus.deliver(29,"b").length,0);const [m]=bus.deliver(30,"b");assert.equal(m.originalMessageId,"e-original");assert.equal(m.receivedAt,30);});
 test("message delivery is once per recipient while preserving other recipients",()=>{const bus=new CommunicationBus();bus.send({senderId:"a",recipientIds:["b","c"],payload:"hello",sentAt:0});assert.equal(bus.deliver(0,"b").length,1);assert.equal(bus.deliver(0,"b").length,0);assert.equal(bus.deliver(0,"c").length,1);assert.equal(bus.queue.length,0);});
@@ -256,6 +257,44 @@ test("failure memory is included in exported decision profile and expires",()=>{
  assert.equal(restored.failureMemory.size,0);
 });
 
+
+test("bots learn a repeated tactical failure across different goals and preserve the lesson",()=>{
+ const context={role:"entry",task:"retake",mode:"demolition"};
+ const a=new AgentBrain({id:"mistake-learner",team:"CT",config:{decision:{commitmentMs:0}}});
+ const candidates=goal=>[
+  {id:"move-"+goal,action:"team-move",goalId:goal,learningContext:context,scores:{objective:.6,route:.5}},
+  {id:"hold-"+goal,action:"hold",goalId:"hold-"+goal,learningContext:context,scores:{objective:.8}}
+ ];
+ const first=a.decide({now:1,candidates:candidates("lane-a")});
+ assert.equal(first.action,"team-move");
+ a.recordOutcome(first.intentId,{success:false,failureReason:"blocked"},2);
+ const second=a.decide({now:3,candidates:candidates("lane-b")});
+ assert.equal(second.action,"team-move","one isolated failure should not make the bot abandon a useful tactic");
+ a.recordOutcome(second.intentId,{success:false,failureReason:"no-route"},4);
+ const third=a.decide({now:5,candidates:candidates("lane-c")});
+ assert.equal(third.action,"hold","repeated failures in the same role/task should make the bot choose a different action, even for a new goal");
+ assert.ok(third.reasonCodes.includes("learned-from-repeated-failure"));
+ const exported=a.exportLearningState();
+ assert.equal(Object.values(exported.decisionMemory.lessons)[0].count,2);
+ const restored=new AgentBrain({id:"mistake-learner",team:"CT",learningState:exported});
+ assert.equal(restored.learningSnapshot().decisionMemory.diagnostics.learnedMistakes,1);
+ assert.equal(restored.mistakeMemory.size,1);
+});
+
+test("urgent tactical actions are not suppressed by learned failure penalties",()=>{
+ const context={role:"entry",task:"combat",mode:"demolition"};
+ const a=new AgentBrain({id:"urgent-learner",team:"CT",config:{decision:{commitmentMs:0}}});
+ for(let i=0;i<3;i++){
+  const intent=a.decide({now:i*2+1,candidates:[{action:"engage",goalId:"enemy-"+i,learningContext:context,scores:{threat:.7}}]});
+  a.recordOutcome(intent.intentId,{success:false,failureReason:"target-not-visible"},i*2+2);
+ }
+ const urgent=a.decide({now:9,candidates:[
+  {action:"engage",goalId:"urgent-enemy",urgent:true,learningContext:context,scores:{threat:.7}},
+  {action:"hold",goalId:"hold",learningContext:context,scores:{survival:.4}}
+ ]});
+ assert.equal(urgent.action,"engage");
+ assert.equal(urgent.lessonPenalty,0);
+});
 
 test("goal-switch diagnostics count actual strategic changes rather than repeated decisions",()=>{
  const a=new AgentBrain({id:"switch-meter",team:"blue"});

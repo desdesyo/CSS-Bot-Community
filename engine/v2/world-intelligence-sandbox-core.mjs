@@ -17,6 +17,7 @@ const idOf = value => {
 const distance = (a,b) => Math.hypot(a.x-b.x,a.z-b.z);
 const distanceToSegment=(p,a,b)=>{const dx=b.x-a.x,dz=b.z-a.z,len=dx*dx+dz*dz,t=len?clamp(((p.x-a.x)*dx+(p.z-a.z)*dz)/len,0,1):0;return Math.hypot(p.x-(a.x+t*dx),p.z-(a.z+t*dz));};
 const clamp = (v,min,max) => Math.max(min,Math.min(max,v));
+const stableHash = value => { let h=2166136261; for(const c of String(value)) h=Math.imul(h^c.charCodeAt(0),16777619); return h>>>0; };
 const point = p => ({x:Number(p.x),z:Number(p.z)});
 const nextPoint = (p,dx,dz,step) => ({x:p.x+dx*step,z:p.z+dz*step});
 const WEAPONS=Object.freeze({
@@ -51,6 +52,10 @@ function blockedByGeometry(a,b,obstacles,mode="movement") {
 function containsPoint(p,o) {
   return p.x>=o.x&&p.x<=o.x+o.width&&p.z>=o.z&&p.z<=o.z+o.depth;
 }
+function safeFlankPoint(points,width,height,isReachable) {
+  return points.filter(p=>p.x>=0&&p.z>=0&&p.x<=width&&p.z<=height&&isReachable(p))
+    .sort((a,b)=>a.x-b.x||a.z-b.z)[0]??null;
+}
 function normalizeAgent(input) {
   const id=idOf(input.id),team=idOf(input.team),position=validatePoint(input.position,"agent position");
   const sightRadius=input.sightRadius??18,speed=input.speed??3,role=input.role??"rifle",weapon=input.weapon??(role==="scout"?"smg":"rifle");
@@ -60,17 +65,17 @@ function normalizeAgent(input) {
   if(!profile)throw new RangeError("unsupported weapon: "+weapon);
   if(!finite(maxHealth)||maxHealth<=0||!finite(health)||health<0||health>maxHealth||!Number.isInteger(ammo)||ammo<0||ammo>profile.magazine)throw new RangeError("agent health or ammunition is invalid");
   if(Object.values(ordnance).some(value=>!Number.isInteger(value)||value<0||value>5))throw new RangeError("agent ordnance inventory must contain integer counts from 0 to 5");
-  return {id,team,position,spawnPosition:{...position},sightRadius,speed,ordnance,spawnOrdnance:{...ordnance},flashRemaining:0,alive:input.alive!==false&&health>0,role,weapon,health,maxHealth,ammo,fireCooldown:0,reloadRemaining:0,suppression:0,lastAction:"spawn",lastIntentId:null,knownThreats:[],observedAt:0,goal:null,route:[]};
+  return {id,team,position,spawnPosition:{...position},sightRadius,speed,ordnance,spawnOrdnance:{...ordnance},flashRemaining:0,alive:input.alive!==false&&health>0,role,weapon,health,maxHealth,ammo,fireCooldown:0,reloadRemaining:0,suppression:0,lastAction:"spawn",lastIntentId:null,knownThreats:[],observedAt:0,goal:null,route:[],searchTarget:null,searchCycle:0};
 }
 
 export class TacticalSandbox {
   constructor({seed=1,width=100,height=70,agents=[],obstacles=[],objectives=[],eventInterval=12,autoEvents=true,roundMode="none",roundOptions={},learningState=null,learningConfig={}}={}) {
     if(!finite(width)||!finite(height)||width<=0||height<=0)throw new RangeError("world dimensions must be positive");
     if(!finite(eventInterval)||eventInterval<=0)throw new RangeError("eventInterval must be positive");
-    this.seed=seed;this.random=new DeterministicRandom(seed);this.width=width;this.height=height;this.roundMode=roundMode;this.roundOptions={...roundOptions};this.learningConfig={...learningConfig};
+    this.seed=seed;this.random=new DeterministicRandom(seed);this.roundSequence=0;this.width=width;this.height=height;this.roundMode=roundMode;this.roundOptions={...roundOptions};this.learningConfig={...learningConfig};
     this.time=0;this.tick=0;this.running=false;this.speed=1;this.eventInterval=eventInterval;this.nextAutoEvent=eventInterval;this.autoEvents=autoEvents;
     this.agents=new Map();this.obstacles=[];this.objectives=[];this.events=[];this.consumedNoise=new Set();this.eventSequence=0;this.evidenceSequence=0;this.listeners=new Set();
-    this.runtime=new GameBrainRuntime({seed,learningState,config:{learning:this.learningConfig}});this.ordnance=new TacticalOrdnance({friendlyFire:false});this.lastShared=new Map();
+    this.runtime=new GameBrainRuntime({seed,learningState,config:{learning:this.learningConfig}});this.ordnance=new TacticalOrdnance({friendlyFire:false});this.lastShared=new Map();this.roundExperience=new Map();this.lastRoundCredit=[];
     for(const obstacle of obstacles)this.addObstacle(obstacle);
     for(const objective of objectives)this.addObjective(objective);
     for(const agent of agents)this.addAgent(agent);
@@ -85,12 +90,12 @@ export class TacticalSandbox {
     const attackingTeam=this.roundOptions.attackingTeam??(teams.includes("T")?"T":teams[0]);
     const defendingTeam=this.roundOptions.defendingTeam??(teams.includes("CT")?"CT":teams.find(t=>t!==attackingTeam));
     if(!attackingTeam||!defendingTeam||attackingTeam===defendingTeam)throw new Error("demolition mode requires two distinct teams");
-    this.coordinator=new TeamTacticalCoordinator({seed:this.seed,attackingTeam,defendingTeam,width:this.width,height:this.height,spacing:this.roundOptions.spacing??7,refreshSeconds:this.roundOptions.refreshSeconds??2.5});
+    this.coordinator=new TeamTacticalCoordinator({seed:this.seed,attackingTeam,defendingTeam,width:this.width,height:this.height,spacing:this.roundOptions.spacing??7,refreshSeconds:this.roundOptions.refreshSeconds??2.5});this.coordinator.roundNumber=this.roundSequence;
     this.roundController=new BombRoundController({...this.roundOptions,attackingTeam,defendingTeam});
-    const plan=this.coordinator.beginRound([...this.agents.values()],sites,this.time);
+    const plan=this.coordinator.beginRound([...this.agents.values()],sites,this.time);this.roundSequence=this.coordinator.roundNumber;
     const carrier=plan.assignments.find(a=>a.team===attackingTeam&&a.task==="bomb-carrier");
     if(!carrier)throw new Error("demolition round requires at least one attacker");
-    this.roundController.begin({siteId:plan.siteId,carrierId:carrier.agentId,now:this.time});
+    this.roundController.begin({siteId:plan.siteId,carrierId:carrier.agentId,now:this.time});this.roundExperience=new Map();
     this.emit("round-started",{roundNumber:plan.roundNumber,attackingTeam,defendingTeam,siteId:plan.siteId,carrierId:carrier.agentId});
     this.applyTeamAssignments();
     return this.roundSnapshot();
@@ -115,13 +120,26 @@ export class TacticalSandbox {
       const currentDefuser=[...this.agents.values()].find(a=>a.alive&&informed.includes(a.id)&&this.coordinator.get(a.id)?.task==="defuser");
       const needsAssignment=informed.some(agentId=>!["defuser","defuse-cover","retake-flank","reserve-retake"].includes(this.coordinator.get(agentId)?.task));
       if(informed.length&&(force||!currentDefuser||needsAssignment))this.coordinator.assignPostPlant([...this.agents.values()],this.objectives.find(o=>o.id===round.siteId),this.time,informed);
+    } else if(round&&["attack","planting"].includes(round.phase)) {
+      const defenders=[...this.agents.values()].filter(a=>a.alive&&a.team===this.coordinator.defendingTeam);
+      const contacts=defenders.flatMap(observer=>this.runtime.getAgent(observer.id).memory.recent(this.time,{kind:"visual-contact",minConfidence:.65})
+        .filter(e=>e.subjectId&&e.position&&this.time-e.observedAt<=4)
+        .map(e=>({...e,observerId:observer.id})))
+        .sort((a,b)=>b.observedAt-a.observedAt||b.confidence-a.confidence||String(a.observerId).localeCompare(String(b.observerId)));
+      const contact=contacts.find(e=>sites.some(site=>distance(e.position,site.position)<=26));
+      if(contact) {
+        const previousContact=this.coordinator.contactId,previousRefresh=this.coordinator.nextRefresh;
+        this.coordinator.assignContact([...this.agents.values()],{id:contact.subjectId,team:this.coordinator.defendingTeam,position:contact.position},this.time,force);
+        if(this.coordinator.contactId!==previousContact||this.coordinator.nextRefresh!==previousRefresh)
+          this.emit("defensive-contact-coordinated",{team:this.coordinator.defendingTeam,contactId:contact.subjectId,observerId:contact.observerId});
+      } else this.coordinator.assign([...this.agents.values()],sites,this.time,force);
     } else this.coordinator.assign([...this.agents.values()],sites,this.time,force);
     this.applyTeamAssignments();
     if(round&&["attack","planting"].includes(round.phase)) {
       const carrier=this.agents.get(round.carrierId);
       if(!carrier?.alive) {
         const replacement=[...this.agents.values()].filter(a=>a.alive&&a.team===this.coordinator.attackingTeam).sort((a,b)=>distance(a.position,this.objectives.find(o=>o.id===round.siteId).position)-distance(b.position,this.objectives.find(o=>o.id===round.siteId).position))[0];
-        if(replacement){round.transferCarrier(replacement.id);this.coordinator.assign([...this.agents.values()],sites,this.time,true);this.applyTeamAssignments();this.emit("bomb-carrier-transferred",{agentId:replacement.id});}
+        if(replacement){const previousCarrierId=round.carrierId,planting=round.phase==="planting";round.transferCarrier(replacement.id);if(planting)this.emit("plant-cancelled",{agentId:previousCarrierId,reason:"carrier-transferred"});this.coordinator.assign([...this.agents.values()],sites,this.time,true);this.applyTeamAssignments();this.emit("bomb-carrier-transferred",{agentId:replacement.id,previousCarrierId});}
       }
     }
   }
@@ -193,7 +211,7 @@ export class TacticalSandbox {
   pause(){this.running=false;this.emit("simulation-paused");return this.snapshot();}
   reset({keepAgents=true}={}) {
     this.running=false;this.time=0;this.tick=0;this.nextAutoEvent=this.eventInterval;this.events=[];this.consumedNoise.clear();this.eventSequence=0;this.evidenceSequence=0;
-    for(const a of this.agents.values()){a.position={...a.spawnPosition};a.alive=true;a.health=a.maxHealth;a.ammo=WEAPONS[a.weapon].magazine;a.fireCooldown=0;a.reloadRemaining=0;a.suppression=0;a.flashRemaining=0;a.ordnance={...a.spawnOrdnance};a.lastAction="spawn";a.lastIntentId=null;a.knownThreats=[];a.goal=null;a.route=[];}
+    for(const a of this.agents.values()){a.position={...a.spawnPosition};a.alive=true;a.health=a.maxHealth;a.ammo=WEAPONS[a.weapon].magazine;a.fireCooldown=0;a.reloadRemaining=0;a.suppression=0;a.flashRemaining=0;a.ordnance={...a.spawnOrdnance};a.lastAction="spawn";a.lastIntentId=null;a.knownThreats=[];a.goal=null;a.route=[];a.searchTarget=null;a.searchCycle=0;}
     for(const objective of this.objectives){objective.ownerTeam=objective.spawnOwnerTeam;objective.progress={};objective.contested=false;}
     this.roundController=null;this.coordinator=null;this.ordnance=new TacticalOrdnance({friendlyFire:false});
     const learningState=this.runtime.exportLearningState();this.runtime=new GameBrainRuntime({seed:this.seed,learningState,config:{learning:this.learningConfig}});this.lastShared=new Map();for(const a of this.agents.values())this.runtime.registerAgent({id:a.id,team:a.team});
@@ -230,8 +248,8 @@ export class TacticalSandbox {
     }
     if(type==="remove-agent") {
       const agent=this.agents.get(idOf(payload.agentId));if(!agent)throw new RangeError("unknown agent");
-      if(this.roundController?.phase==="planting"&&agent.id===this.roundController.carrierId)this.roundController.cancelPlant("carrier-removed");
-      if(this.roundController?.phase==="defusing"&&agent.id===this.roundController.defuserId)this.roundController.cancelDefuse("defuser-removed");
+      if(this.roundController?.phase==="planting"&&agent.id===this.roundController.carrierId&&this.roundController.cancelPlant("carrier-removed"))this.emit("plant-cancelled",{agentId:agent.id,reason:"carrier-removed"});
+      if(this.roundController?.phase==="defusing"&&agent.id===this.roundController.defuserId&&this.roundController.cancelDefuse("defuser-removed"))this.emit("defuse-cancelled",{agentId:agent.id,reason:"defuser-removed"});
       agent.alive=false;if(this.coordinator)this.refreshTeamAssignments(true);this.emit("agent-disabled",{agentId:agent.id});return true;
     }
     throw new RangeError("unknown sandbox trigger: "+type);
@@ -249,6 +267,7 @@ export class TacticalSandbox {
       }
     }
     const riskAt=p=>threats.reduce((sum,t)=>sum+Math.max(0,1-distance(p,t.position)/t.range)*t.weight,0);
+    const bombRunner=Boolean(riskAgent&&this.roundController&&["planted","defusing"].includes(this.roundController.phase)&&this.coordinator?.get(riskAgent.id)?.task==="defuser"),riskScale=bombRunner?5.6:2.4;
     const coverAt=p=>this.obstacles.filter(o=>o.active&&o.cover>0).reduce((best,o)=>{
       const dx=Math.max(o.x-p.x,0,p.x-(o.x+o.width)),dz=Math.max(o.z-p.z,0,p.z-(o.z+o.depth));
       const d=Math.hypot(dx,dz);return d<5?Math.max(best,o.cover*(1-d/5)):best;
@@ -273,17 +292,17 @@ export class TacticalSandbox {
     const startId=index(from.x,from.z),goalId=index(to.x,to.z);
     if(startId===goalId)return [{x:target.x,z:target.z}];
     const open=new Set([startId]),came=new Map(),g=new Map([[startId,0]]),fScore=new Map([[startId,Math.hypot(to.x-from.x,to.z-from.z)]]);
-    const dirs=[[-1,0,1],[1,0,1],[0,-1,1],[0,1,1],[-1,-1,Math.SQRT2],[1,-1,Math.SQRT2],[-1,1,Math.SQRT2],[1,1,Math.SQRT2]];
+    const baseDirs=[[-1,0,1],[1,0,1],[0,-1,1],[0,1,1],[-1,-1,Math.SQRT2],[1,-1,Math.SQRT2],[-1,1,Math.SQRT2],[1,1,Math.SQRT2]],salt=stableHash(`${this.seed}:${riskAgent?.id??"world"}:${target.x.toFixed(2)}:${target.z.toFixed(2)}:${cellSize}`),rotation=salt%baseDirs.length,dirs=[...baseDirs.slice(rotation),...baseDirs.slice(0,rotation)];
     let found=false,iterations=0;
     while(open.size&&iterations++<cols*rows){
       let current=null,best=Infinity;
-      for(const id of open){const score=fScore.get(id)??Infinity;if(score<best){best=score;current=id;}}
+      for(const id of open){const score=(fScore.get(id)??Infinity)+((stableHash(`${salt}:${id}`)%1000)*1e-8);if(score<best){best=score;current=id;}}
       if(current===goalId){found=true;break;}
       open.delete(current);const c=coords(current);
       for(const [dx,dz,cost] of dirs){
         const nx=c.x+dx,nz=c.z+dz;if(blocked(nx,nz))continue;
         if(dx&&dz&&(blocked(c.x+dx,c.z)||blocked(c.x,c.z+dz)))continue;
-        const next=index(nx,nz),p=center(nx,nz),riskPenalty=riskAgent?riskAt(p)*2.4:0,hazardPenalty=hazardAt(p)*12,coverDiscount=riskAgent?coverAt(p)*.22:0,tentative=(g.get(current)??Infinity)+cost+riskPenalty+hazardPenalty-coverDiscount;
+        const next=index(nx,nz),p=center(nx,nz),riskPenalty=riskAgent?riskAt(p)*riskScale:0,hazardPenalty=hazardAt(p)*12,coverDiscount=riskAgent?coverAt(p)*.22:0,tentative=(g.get(current)??Infinity)+cost+riskPenalty+hazardPenalty-coverDiscount;
         if(tentative>=(g.get(next)??Infinity))continue;
         came.set(next,current);g.set(next,tentative);
         fScore.set(next,tentative+Math.hypot(to.x-nx,to.z-nz));
@@ -422,9 +441,17 @@ export class TacticalSandbox {
       if(belief&&position)known.push({enemy,belief,visible,position});
     }
     const nearest=known.sort((a,b)=>distance(agent.position,a.position)-distance(agent.position,b.position))[0];
-    const enemyCluster=nearest?[...this.agents.values()].filter(a=>a.alive&&a.team!==agent.team&&distance(a.position,nearest.position)<=7).length:0;
+    // Tactical assessment must use only contacts in this agent's evidence/belief set.
+    // Counting live but unseen opponents here would leak omniscient world state.
+    const enemyCluster=nearest?known.filter(contact=>distance(contact.position,nearest.position)<=7).length:0;
+    const localAllies=[...this.agents.values()].filter(a=>a.alive&&a.team===agent.team&&distance(a.position,agent.position)<=12).length;
+    const healthRatio=agent.maxHealth>0?agent.health/agent.maxHealth:0;
+    const nearestDistance=nearest?distance(agent.position,nearest.position):Infinity;
+    const enemyAdvantage=nearest?Math.max(0,enemyCluster-localAllies):0;
+    const danger=nearest?clamp((1-nearestDistance/28)*.42+enemyAdvantage*.16+(1-healthRatio)*.28+agent.suppression*.18,0,1):0;
     const sound=brain.memory.recent(this.time,{kind:"sound-contact",minConfidence:.3}).filter(e=>e.position).sort((a,b)=>b.receivedAt-a.receivedAt||String(b.evidenceId).localeCompare(String(a.evidenceId),undefined,{numeric:true}))[0];
     const confirmedBomb=brain.belief("bomb","bomb-planted-at-site"),confirmedPlantSound=Boolean(confirmedBomb&&sound&&(sound.claim==="possible-objective-interaction-nearby"||sound.tags?.includes("sound:plant")));
+    const defuserDuty=Boolean(this.roundController&&["planted","defusing"].includes(this.roundController.phase)&&this.coordinator&&agent.team===this.coordinator.defendingTeam&&((this.coordinator.get(agent.id)?.task==="defuser"&&confirmedBomb?.position)||agent.id===this.roundController.defuserId));
 
     const profiles={
       rifle:{objective:.8,threat:.8,survival:.55,information:.65,route:.7,role:.6,coordination:.55,cover:.65},
@@ -452,12 +479,74 @@ export class TacticalSandbox {
     if(objective)candidates.push({id:"capture:"+objective.id,action:"capture",goalId:objective.id,target:objective.position,plan:{id:"objective-control:"+objective.id,steps:[{id:"approach-control-point",action:"capture",target:objective.position},{id:"hold-control-point",action:"capture",target:objective.position}]},scores:{objective:profile.objective,route:profile.route,role:profile.role,coordination:profile.coordination,commitment:.65},reasonCodes:["capture-control-point","objective:"+objective.id,"role:"+agent.role]});
     if(sound&&!confirmedPlantSound&&(!nearest||!nearest.visible)&&this.time-sound.receivedAt<=10)candidates.push({id:"investigate-sound:"+sound.evidenceId,action:"investigate",goalId:"unknown-sound",target:sound.position,scores:{objective:.15,information:1,route:1,threat:.65,survival:.8,role:profile.role,coordination:.6,commitment:.75},reasonCodes:["sound-only-evidence","uncertain-source","investigate-last-known-sound"]});
     if(nearest) {
-      for(const type of ["he","smoke","flash","incendiary"])if((agent.ordnance?.[type]??0)>0&&distance(agent.position,nearest.position)<=({he:24,smoke:22,flash:22,incendiary:18}[type])&&(!nearest.visible||enemyCluster>=2)&&!((type==="he"||type==="incendiary")&&[...this.agents.values()].some(a=>a.alive&&a.team===agent.team&&distance(a.position,nearest.position)<=({he:7,incendiary:6}[type]))))candidates.push({id:"ordnance:"+type+":"+nearest.enemy.id,action:"throw-grenade",ordnanceType:type,goalId:nearest.enemy.id,target:nearest.position,scores:{threat:type==="he"?.9:type==="incendiary"?.72:type==="flash"?.55:.35,objective:type==="incendiary"?.8:.55,survival:type==="he"?.4:type==="incendiary"?.5:.65,information:.45,role:profile.role,resources:.45,coordination:.5},reasonCodes:["enemy-evidence", "ordnance-utility:"+type,"check-friendly-risk-before-throw"]});
-      if(nearest.visible&&distance(agent.position,nearest.position)<=WEAPONS[agent.weapon].range&&agent.ammo>0&&agent.reloadRemaining<=0)
+      const retreatNeeded=danger>=.72||(healthRatio<=.35&&nearestDistance<=26),emergencyRetreat=danger>=.92||healthRatio<=.12||(defuserDuty&&nearest.visible&&nearestDistance<=18);
+      if((!defuserDuty&&retreatNeeded)||(defuserDuty&&emergencyRetreat)) {
+        const awayX=agent.position.x-nearest.position.x,awayZ=agent.position.z-nearest.position.z,awayLength=Math.hypot(awayX,awayZ)||1;
+        const ax=awayX/awayLength,az=awayZ/awayLength,px=-az,pz=ax;
+        const retreatPoints=[
+          {x:agent.position.x+ax*11,z:agent.position.z+az*11},
+          {x:agent.position.x+ax*8+px*7,z:agent.position.z+az*8+pz*7},
+          {x:agent.position.x+ax*8-px*7,z:agent.position.z+az*8-pz*7}
+        ];
+        const currentMinThreatDistance=known.length?Math.min(...known.map(contact=>distance(agent.position,contact.position))):nearestDistance;
+        const safeRetreats=retreatPoints.filter(p=>p.x>=0&&p.z>=0&&p.x<=this.width&&p.z<=this.height)
+          .map(target=>({target,path:this.findPath(agent.position,target,{riskAgent:agent})}))
+          .filter(item=>item.path.length>0)
+          .map(item=>{
+            const minThreatDistance=known.length?Math.min(...known.map(contact=>distance(item.target,contact.position))):distance(item.target,nearest.position);
+            const occludedThreats=known.filter(contact=>blockedByGeometry(contact.position,item.target,this.obstacles,"sight")).length;
+            const routeLength=item.path.reduce((sum,p,i)=>sum+distance(i?item.path[i-1]:agent.position,p),0);
+            return{...item,minThreatDistance,occludedThreats,value:minThreatDistance+occludedThreats*6-routeLength*.25};
+          })
+          .filter(item=>item.occludedThreats===known.length&&item.minThreatDistance>=currentMinThreatDistance-1)
+          .sort((a,b)=>b.value-a.value);
+        if(safeRetreats.length) {
+          const target=safeRetreats[0].target;
+          candidates.push({id:"retreat-from:"+nearest.enemy.id,action:"retreat",goalId:nearest.enemy.id,target,urgent:danger>=.78||healthRatio<=.22||(defuserDuty&&nearest.visible&&nearestDistance<=18),
+            scores:{survival:1,threat:danger,resources:1-healthRatio,route:1,role:profile.cover,coordination:.9,commitment:1},
+            reasonCodes:["enemy-contact","danger-assessment","retreat-to-safer-position",...(healthRatio<=.35?["low-health-under-contact"]:[]),...(enemyAdvantage>0?["outnumbered-by-known-enemies"]:[])]});
+        }
+      }
+      const currentlyProtected=blockedByGeometry(nearest.position,agent.position,this.obstacles,"sight");
+      if(currentlyProtected&&!nearest.visible&&!defuserDuty) {
+        const dx=nearest.position.x-agent.position.x,dz=nearest.position.z-agent.position.z,len=Math.hypot(dx,dz)||1,px=-dz/len,pz=dx/len;
+        const repositionPoints=[
+          {x:agent.position.x+px*8,z:agent.position.z+pz*8},
+          {x:agent.position.x-px*8,z:agent.position.z-pz*8},
+          {x:agent.position.x+px*5-dx/len*4,z:agent.position.z+pz*5-dz/len*4},
+          {x:agent.position.x-px*5-dx/len*4,z:agent.position.z-pz*5-dz/len*4}
+        ];
+        const reposition=safeFlankPoint(repositionPoints,this.width,this.height,p=>!blockedByGeometry(nearest.position,p,this.obstacles,"sight")&&this.findPath(agent.position,p,{riskAgent:agent}).length>0);
+        if(reposition)candidates.push({id:"cover-reposition:"+nearest.enemy.id,action:"flank",goalId:nearest.enemy.id,target:reposition,
+          scores:{objective:.62,threat:.9,information:1,survival:.82,route:1,role:profile.role,coordination:.9,commitment:.92},
+          reasonCodes:["reposition-from-cover","avoid-cover-camping","seek-new-line-of-sight","search-known-threat"]});
+      }
+      if(!defuserDuty&&(nearest.visible||currentlyProtected)&&nearestDistance>WEAPONS[agent.weapon].range&&nearestDistance<=Math.min(agent.sightRadius,WEAPONS[agent.weapon].range*2.5)) {
+        const dx=nearest.position.x-agent.position.x,dz=nearest.position.z-agent.position.z,len=Math.hypot(dx,dz)||1;
+        const fx=dx/len,fz=dz/len,px=-fz,pz=fx;
+        const flankPoints=[
+          {x:nearest.position.x-fx*2+px*8,z:nearest.position.z-fz*2+pz*8},
+          {x:nearest.position.x-fx*2-px*8,z:nearest.position.z-fz*2-pz*8}
+        ];
+        const flank=safeFlankPoint(flankPoints, this.width, this.height, p=>this.findPath(agent.position,p,{riskAgent:agent}).length>0);
+        if(flank)candidates.push({id:"flank:"+nearest.enemy.id,action:"flank",goalId:nearest.enemy.id,target:flank, 
+          scores:{objective:.25,threat:.92,information:.95,survival:.85,route:1,role:profile.role,coordination:.9,commitment:.9},
+          reasonCodes:["enemy-contact","weapon-out-of-range","seek-flanking-angle","use-known-contact-position",...(currentlyProtected?["reposition-from-cover","avoid-cover-camping"]:[])]});
+      }
+      if(defuserDuty&&nearest.visible&&enemyCluster>=2&&nearestDistance<=22&&(agent.ordnance?.smoke??0)>0) {
+        const target={x:(agent.position.x+nearest.position.x)/2,z:(agent.position.z+nearest.position.z)/2};
+        candidates.push({id:"defuser-smoke-screen:"+nearest.enemy.id,action:"throw-grenade",ordnanceType:"smoke",goalId:nearest.enemy.id,target,urgent:true,
+          scores:{objective:.95,threat:.85,survival:1,information:.3,role:profile.role,resources:.9,route:.8,coordination:1,commitment:1},
+          reasonCodes:["enemy-contact","defuse-approach-screen","break-enemy-line-of-sight","defuser-objective-priority"]});
+      }
+      if(!defuserDuty)for(const type of ["he","smoke","flash","incendiary"])if((agent.ordnance?.[type]??0)>0&&distance(agent.position,nearest.position)<=({he:24,smoke:22,flash:22,incendiary:18}[type])&&(!nearest.visible||enemyCluster>=2)&&!((type==="he"||type==="incendiary")&&[...this.agents.values()].some(a=>a.alive&&a.team===agent.team&&distance(a.position,nearest.position)<=({he:7,incendiary:6}[type]))))candidates.push({id:"ordnance:"+type+":"+nearest.enemy.id,action:"throw-grenade",ordnanceType:type,goalId:nearest.enemy.id,target:nearest.position,scores:{threat:type==="he"?.9:type==="incendiary"?.72:type==="flash"?.55:.35,objective:type==="incendiary"?.8:.55,survival:type==="he"?.4:type==="incendiary"?.5:.65,information:.45,role:profile.role,resources:.45,coordination:.5},reasonCodes:["enemy-evidence", "ordnance-utility:"+type,"check-friendly-risk-before-throw"]});
+      if(nearest.visible&&distance(agent.position,nearest.position)<=WEAPONS[agent.weapon].range&&agent.ammo>0&&agent.reloadRemaining<=0&&(!defuserDuty||nearestDistance<=5))
         candidates.push({id:"engage:"+nearest.enemy.id,action:"engage",goalId:nearest.enemy.id,target:nearest.position,urgent:true,scores:{threat:1,survival:.9,resources:1,role:profile.role,coordination:profile.coordination,commitment:1},reasonCodes:["visible-contact","weapon-in-range","engage-before-investigate","role:"+agent.role]});
-      else if(nearest.visible)candidates.push({id:"investigate-contact",action:"investigate",goalId:nearest.enemy.id,target:nearest.position,scores:{objective:.25,threat:1,information:.85,survival:.85,route:1,role:profile.role,coordination:profile.coordination,commitment:.8},reasonCodes:["visual-contact-outside-weapon-range","role:"+agent.role]});
-      else candidates.push({id:"search-last-known",action:"investigate",goalId:nearest.enemy.id,target:nearest.position,scores:{objective:.2,threat:.7,information:.95,survival:.85,route:1,role:profile.role,coordination:profile.coordination,commitment:.8},reasonCodes:["search-last-known-position","ally-intelligence-or-memory"]});
-      for(const obstacle of this.obstacles)if(obstacle.active&&obstacle.cover>0) {
+      else if(nearest.visible&&!defuserDuty)candidates.push({id:"investigate-contact",action:"investigate",goalId:nearest.enemy.id,target:nearest.position,scores:{objective:.25,threat:1,information:.85,survival:.85,route:1,role:profile.role,coordination:profile.coordination,commitment:.8},reasonCodes:["visual-contact-outside-weapon-range","role:"+agent.role]});
+      else if(!defuserDuty)candidates.push({id:"search-last-known",action:"investigate",goalId:nearest.enemy.id,target:nearest.position,scores:{objective:.2,threat:.7,information:.95,survival:.85,route:1,role:profile.role,coordination:profile.coordination,commitment:.8},reasonCodes:["search-last-known-position","ally-intelligence-or-memory"]});
+      // Cover is a transition, not a permanent objective: once occluded from
+      // the last-known threat, the agent should resume objective/team decisions.
+      if(!currentlyProtected&&!defuserDuty)for(const obstacle of this.obstacles)if(obstacle.active&&obstacle.cover>0) {
         const cx=obstacle.x+obstacle.width/2,cz=obstacle.z+obstacle.depth/2,offset=2;
         const positions=[
           {x:obstacle.x-offset,z:cz},{x:obstacle.x+obstacle.width+offset,z:cz},
@@ -485,9 +574,18 @@ export class TacticalSandbox {
               candidates.push({id:"plant:"+site.id,action:"plant",goalId:site.id,target:agent.position,urgent:true,plan:{id:"demolition:"+site.id,steps:[{id:"reach-selected-site",action:"team-move",target:site.position},{id:"plant-device",action:"plant",target:site.position}]},scores:{objective:1,role:1,coordination:1,commitment:1,survival:.8},reasonCodes:["single-round-objective","assigned-bomb-carrier","inside-plant-zone"]});
             else candidates.push({id:"reach-plant:"+site.id,action:"team-move",goalId:site.id,target:site.position,plan:{id:"demolition:"+site.id,steps:[{id:"reach-selected-site",action:"team-move",target:site.position},{id:"plant-device",action:"plant",target:site.position}]},scores:{objective:1,route:1,role:1,coordination:1,commitment:1},reasonCodes:["assigned-bomb-carrier","move-to-selected-site"]});
           } else candidates.push({id:"team-task:"+agent.id,action:"team-move",goalId:round.siteId,target:target,scores:{objective:.9,route:1,role:1,coordination:1,commitment:.9},reasonCodes:["team-assignment:"+String(assignment?.task??"support"),"single-selected-site"]});
+        } else if(["contact-lead","support-cover","flank","reserve","observer"].includes(assignment?.task)) {
+          candidates.push({id:"contact-response:"+assignment.task,action:"team-move",goalId:"contact:"+assignment.siteId,target:assignment.target,scores:{objective:.85,threat:.9,route:.95,role:1,coordination:1,commitment:.9},reasonCodes:["team-assignment:"+assignment.task,"respond-to-known-contact","defend-nearby-site"]});
         } else {
           const defendSite=this.objectives.find(o=>o.id===assignment?.siteId)??site;
-          candidates.push({id:"defend-site:"+defendSite.id,action:"team-move",goalId:defendSite.id,target:assignment?.target??defendSite.position,scores:{objective:.95,route:.9,role:1,coordination:1,commitment:.9},reasonCodes:["defensive-site-assignment","hold-and-observe"]});
+          let searchTarget=agent.searchTarget;
+          if(!searchTarget||distance(agent.position,searchTarget)<3) {
+            const cycle=(agent.searchCycle??0)+1,searchSeed=stableHash(`${this.seed}:ct-search:${round.roundNumber}:${agent.id}:${cycle}`),angle=(searchSeed%6283)/1000,radius=7+((searchSeed>>>8)%10),origin=assignment?.target??defendSite.position;
+            searchTarget={x:clamp(origin.x+Math.cos(angle)*radius,2,this.width-2),z:clamp(origin.z+Math.sin(angle)*radius,2,this.height-2)};
+            if(!this.findPath(agent.position,searchTarget,{riskAgent:agent}).length)searchTarget={...origin};
+            agent.searchTarget={...searchTarget};agent.searchCycle=cycle;
+          }
+          candidates.push({id:"search-terrorists:"+defendSite.id+":"+(agent.searchCycle??0),action:"team-move",goalId:"search:"+defendSite.id,target:searchTarget,scores:{objective:.88,threat:.78,information:1,route:.98,role:1,coordination:.9,commitment:.85},reasonCodes:["defensive-site-assignment","search-for-terrorists","sweep-defensive-sector","look-for-bomb-carrier"]});
         }
       } else if(["planted","defusing"].includes(round.phase)) {
         if(attacking) {
@@ -500,7 +598,7 @@ export class TacticalSandbox {
           else if(assignment?.task==="defuser"&&knownPosition&&round.phase==="planted"&&distance(agent.position,knownPosition)<=round.config.defuseRadius)
             candidates.push({id:"defuse:"+site.id,action:"defuse",goalId:site.id,target:agent.position,urgent:true,plan:{id:"retake:"+site.id,steps:[{id:"reach-device",action:"team-move",target:knownPosition},{id:"defuse-device",action:"defuse",target:knownPosition}]},scores:{objective:1,survival:.9,role:1,coordination:1,commitment:1},reasonCodes:["bomb-site-alert-received","assigned-single-defuser","within-defuse-radius"]});
           else if(assignment?.task==="defuser"&&knownPosition)
-            candidates.push({id:"reach-device:"+site.id,action:"team-move",goalId:site.id,target:knownPosition,plan:{id:"retake:"+site.id,steps:[{id:"reach-device",action:"team-move",target:knownPosition},{id:"defuse-device",action:"defuse",target:knownPosition}]},scores:{objective:1,information:1,route:.9,role:1,coordination:1,commitment:1},reasonCodes:["bomb-site-alert-received","assigned-single-defuser","reach-device"]});
+            candidates.push({id:"reach-device:"+site.id,action:"team-move",goalId:site.id,target:knownPosition,urgent:true,plan:{id:"retake:"+site.id,steps:[{id:"reach-device",action:"team-move",target:knownPosition},{id:"defuse-device",action:"defuse",target:knownPosition}]},scores:{objective:1,information:1,route:.9,role:1,coordination:1,commitment:1},reasonCodes:["bomb-site-alert-received","assigned-single-defuser","defuser-objective-priority","reach-device"]});
           else if(knownPosition)
             candidates.push({id:"cover-device:"+site.id,action:"team-move",goalId:site.id,target:assignment?.target??knownPosition,scores:{objective:.9,threat:.7,route:.9,role:1,coordination:1,commitment:1},reasonCodes:["bomb-site-alert-received","assigned-cover-or-retake","protect-defuser-lane"]});
           else {
@@ -565,9 +663,26 @@ export class TacticalSandbox {
     const rangeFactor=clamp(1-distance(agent.position,target.position)/weapon.range*.35,.5,1);
     const accuracy=clamp(weapon.accuracy*rangeFactor*(1-agent.suppression*.45),.05,.98);
     const hit=this.random.next()<accuracy,damage=hit?weapon.damage:0;
-    if(hit){if(this.roundController?.phase==="planting"&&target.id===this.roundController.carrierId)this.roundController.cancelPlant("carrier-hit");if(this.roundController?.phase==="defusing"&&target.id===this.roundController.defuserId)this.roundController.cancelDefuse("defuser-hit");target.health=Math.max(0,target.health-damage);target.suppression=clamp(target.suppression+weapon.suppression,0,1);this.emit("weapon-hit",{shooterId:agent.id,targetId:target.id,damage,health:target.health,suppression:target.suppression});if(target.health<=0){target.alive=false;target.route=[];if(this.coordinator)this.refreshTeamAssignments(true);this.emit("agent-eliminated",{agentId:target.id,by:agent.id,weapon:agent.weapon});}}
+    if(hit){if(this.roundController?.phase==="planting"&&target.id===this.roundController.carrierId&&this.roundController.cancelPlant("carrier-hit"))this.emit("plant-cancelled",{agentId:target.id,reason:"carrier-hit"});if(this.roundController?.phase==="defusing"&&target.id===this.roundController.defuserId&&this.roundController.cancelDefuse("defuser-hit"))this.emit("defuse-cancelled",{agentId:target.id,reason:"defuser-hit"});target.health=Math.max(0,target.health-damage);target.suppression=clamp(target.suppression+weapon.suppression,0,1);this.emit("weapon-hit",{shooterId:agent.id,targetId:target.id,damage,health:target.health,suppression:target.suppression});if(target.health<=0){target.alive=false;target.route=[];if(this.coordinator)this.refreshTeamAssignments(true);this.emit("agent-eliminated",{agentId:target.id,by:agent.id,weapon:agent.weapon});}}
     this.emit("weapon-fired",{agentId:agent.id,targetId:target.id,weapon:agent.weapon,hit,ammo:agent.ammo,accuracy});
     return {success:true,actualResult:{fired:true,hit,targetId:target.id,damage,targetHealth:target.health,ammo:agent.ammo,accuracy,suppression:target.suppression}};
+  }
+  recordRoundExperience(agent,intent,result,reward) {
+    if(!this.roundController||!intent?.action)return null;
+    let actions=this.roundExperience.get(agent.id);if(!actions){actions=new Map();this.roundExperience.set(agent.id,actions);}
+    const context=intent.learningContext??{role:agent.role,mode:this.roundMode,task:agent.teamTask??"general"};
+    const contextKey=[intent.action,context.role??agent.role,context.task??"general",context.mode??this.roundMode].join("|");
+    let entry=actions.get(contextKey);if(!entry){entry={action:intent.action,context:{role:context.role??agent.role,task:context.task??"general",mode:context.mode??this.roundMode},attempts:0,successes:0,rewardTotal:0,rewardSamples:0,damage:0,reached:0,failures:0,lastGoal:null,lastAt:this.time};actions.set(contextKey,entry);}
+    const actual=result?.actualResult??{};entry.attempts++;if(result?.success)entry.successes++;else entry.failures++;if(finite(reward)){entry.rewardTotal+=reward;entry.rewardSamples++;}entry.damage+=Math.max(0,Number(actual.damage)||0);if(actual.reached===true)entry.reached++;entry.lastGoal=intent.goalId??entry.lastGoal;entry.lastAt=this.time;return entry;
+  }
+  settleRoundLearning(round) {
+    const winner=round?.winner;if(!winner)return[];const updates=[];
+    for(const [agentId,actions] of this.roundExperience){const agent=this.agents.get(agentId);if(!agent)continue;const outcome=winner===agent.team?1:-1;
+      for(const entry of actions.values()){const local=entry.rewardSamples?entry.rewardTotal/entry.rewardSamples:0,contribution=clamp(entry.damage/Math.max(1,agent.maxHealth)+entry.reached/Math.max(1,entry.attempts)*.35,0,1),reward=clamp(local*.65+outcome*.25+contribution*.1,-1,1);
+        const feedback=this.runtime.learnFromFeedback(agentId,entry.action,reward,"verified-round-outcome",this.time,entry.context);if(feedback?.agentId){const update={...feedback,context:{...entry.context},roundNumber:this.coordinator?.roundNumber??null,attempts:entry.attempts,successes:entry.successes,failures:entry.failures,localOutcome:Number(local.toFixed(4)),roundOutcome:outcome,contribution:Number(contribution.toFixed(4)),credit:Number(reward.toFixed(4))};updates.push(update);this.emit("agent-learning-updated",update);}
+      }
+    }
+    this.lastRoundCredit=updates;this.roundExperience.clear();return updates;
   }
   learningReward(agent,intent,result,beforePosition,dt) {
     if(!result.success)return -0.35;
@@ -587,6 +702,7 @@ export class TacticalSandbox {
   }
   resolveIntent(agent,intent,dt) {
     if(intent?.action==="plant") {
+      if(!this.roundController||agent.team!==this.roundController.config.attackingTeam||agent.id!==this.roundController.carrierId||this.roundController.phase!=="attack")return {success:false,failureReason:"plant-not-authorized",actualResult:{success:false,reason:"plant-not-authorized"}};
       const site=this.objectives.find(o=>o.id===this.roundController?.siteId);
       const result=this.roundController?.startPlant(agent,site,this.time)??{success:false,reason:"round-disabled"};
       if(result.success)this.emit("plant-started",{agentId:agent.id,siteId:site.id});
@@ -608,7 +724,7 @@ export class TacticalSandbox {
     return this.moveAgent(agent,intent,dt);
   }
   moveAgent(agent,intent,dt) {
-    if(!intent||!["move","investigate","patrol","take-cover","capture","team-move"].includes(intent.action)||!intent.target){agent.route=[];agent.navTarget=null;agent.navStuckTime=0;agent.navFailureCount=0;agent.navStallReported=false;return {success:true,actualResult:{stationary:true}};}
+    if(!intent||!["move","investigate","patrol","take-cover","capture","team-move","retreat","flank"].includes(intent.action)||!intent.target){agent.route=[];agent.navTarget=null;agent.navStuckTime=0;agent.navFailureCount=0;agent.navStallReported=false;return {success:true,actualResult:{stationary:true}};}
     const target=point(intent.target),targetChanged=!agent.navTarget||distance(agent.navTarget,target)>1;
     if(targetChanged){agent.navTarget={...target};agent.navStuckTime=0;agent.navFailureCount=0;agent.navStallReported=false;}
     const fail=(reason,waypoint=null)=>{
@@ -645,8 +761,8 @@ export class TacticalSandbox {
       this.emit("ordnance-detonated",{effectId:effect.id,ordnanceType:effect.type,position:effect.position,hits:effect.hits??[]});
       this.trigger("noise",{position:effect.position,radius:30,sourceId:"ordnance:"+effect.id});
       for(const hit of effect.hits??[]) {
-        if(hit.damage>0&&this.roundController?.phase==="planting"&&hit.agentId===this.roundController.carrierId)this.roundController.cancelPlant("ordnance-hit");
-        if(hit.damage>0&&this.roundController?.phase==="defusing"&&hit.agentId===this.roundController.defuserId)this.roundController.cancelDefuse("ordnance-hit");
+        if(hit.damage>0&&this.roundController?.phase==="planting"&&hit.agentId===this.roundController.carrierId&&this.roundController.cancelPlant("ordnance-hit"))this.emit("plant-cancelled",{agentId:hit.agentId,reason:"ordnance-hit"});
+        if(hit.damage>0&&this.roundController?.phase==="defusing"&&hit.agentId===this.roundController.defuserId&&this.roundController.cancelDefuse("ordnance-hit"))this.emit("defuse-cancelled",{agentId:hit.agentId,reason:"ordnance-hit"});
         if(hit.eliminated){if(this.coordinator)this.refreshTeamAssignments(true);this.emit("agent-eliminated",{agentId:hit.agentId,by:effect.ownerId,weapon:effect.type});}
       }
     }
@@ -669,6 +785,7 @@ export class TacticalSandbox {
       agent.lastIntentId=intent.intentId;agent.lastAction=intent.action;agent.goal=intent.goalId;
       const beforePosition={...agent.position},result=this.resolveIntent(agent,intent,scaled);
       const learningReward=this.learningReward(agent,intent,result,beforePosition,scaled);
+      this.recordRoundExperience(agent,intent,result,learningReward);
       const outcome=this.runtime.recordOutcome(agent.id,intent.intentId,{...result,...(learningReward==null?{}:{learningReward,learningSource:"sandbox-verified-outcome"})},this.time);
       if(outcome.learning)this.emit("agent-learning-updated",outcome.learning);
       if(!result.success)this.emit("movement-failed",{agentId:agent.id,action:intent.action,reason:result.failureReason});
@@ -680,7 +797,7 @@ export class TacticalSandbox {
       const before=this.roundController.phase,round=this.roundController.tick(scaled,this.time,{aliveByTeam:counts});
       if(before!==round.phase)this.emit(round.phase==="planted"?"bomb-planted":round.phase==="defused"?"bomb-defused":round.phase==="exploded"?"bomb-exploded":"round-phase-changed",{phase:round.phase,siteId:round.siteId,remaining:round.remaining,winner:round.winner,reason:round.reason});
       if(round.phase==="planted"&&before!=="planted")this.emit("post-plant-awaiting-confirmation",{siteId:round.siteId,recipientTeam:this.coordinator.defendingTeam});
-      if(["defused","exploded","eliminated"].includes(round.phase)){this.running=false;this.emit("round-ended",{winner:round.winner,reason:round.reason});for(const member of this.agents.values()){const brain=this.runtime.getAgent(member.id),last=brain?.lastDecision;if(!last)continue;const reward=round.winner===member.team?0.45:-0.45,feedback=this.runtime.learnFromFeedback(member.id,last.action,reward,"verified-round-outcome",this.time,last.learningContext??{role:member.role,mode:this.roundMode,task:"round-result"});if(feedback?.agentId)this.emit("agent-learning-updated",feedback);}}
+      if(["defused","exploded","eliminated"].includes(round.phase)){this.running=false;this.emit("round-ended",{winner:round.winner,reason:round.reason,roundNumber:this.coordinator?.roundNumber??null});const credits=this.settleRoundLearning(round);this.emit("round-learning-settled",{roundNumber:this.coordinator?.roundNumber??null,winner:round.winner,creditedActions:credits.length,agents:new Set(credits.map(item=>item.agentId)).size,credits:credits.map(({agentId,action,context,attempts,credit,localOutcome,contribution})=>({agentId,action,context,attempts,credit,localOutcome,contribution}))});}
       if(round.phase==="planted"&&this.roundController.device&&!this.roundController.device.position){
         const site=this.objectives.find(o=>o.id===round.siteId);this.roundController.device.position={...site.position};
         this.trigger("sound-event",{soundType:"plant",position:site.position,radius:18});

@@ -207,7 +207,7 @@ test("role profiles change risk priorities and cover is a feasible tactical acti
     {id:"red-1",team:"red",position:{x:25,z:10},sightRadius:30,speed:3}
   ]});
   sim.observe();
-  sim.addObstacle({id:"sandbag",kind:"cover",x:16,z:5,width:2,depth:10});
+  sim.addObstacle({id:"sandbag",kind:"cover",x:16,z:15,width:2,depth:10});
   const visible=sim.observe(),anchor=sim.agents.get("blue-1");
   const candidates=sim.candidates(anchor,visible.get("blue-1"));
   const hold=candidates.find(c=>c.id==="hold");
@@ -216,6 +216,104 @@ test("role profiles change risk priorities and cover is a feasible tactical acti
   assert.ok(cover,"anchor should find a reachable position shielded by cover");
   assert.ok(cover.reasonCodes.includes("line-of-sight-blocked"));
   assert.equal(sim.moveAgent(anchor,cover,.25).success,true);
+});
+
+test("agents stop selecting cover after reaching an occluded position",()=>{
+  const sim=fixture({agents:[
+    {id:"blue-1",team:"blue",role:"anchor",position:{x:10,z:10},sightRadius:30,speed:4},
+    {id:"red-1",team:"red",position:{x:25,z:10},sightRadius:30,speed:3}
+  ]});
+  sim.observe();
+  sim.addObstacle({id:"sandbag",kind:"cover",x:16,z:15,width:2,depth:10});
+  let visible=sim.observe(),agent=sim.agents.get("blue-1");
+  const cover=sim.candidates(agent,visible.get(agent.id)).find(c=>c.action==="take-cover");
+  assert.ok(cover,"an exposed agent should initially seek cover");
+  assert.equal(sim.moveAgent(agent,cover,1).success,true);
+  for(let i=0;i<5&&distanceForTest(agent.position,cover.target)>.1;i++)
+    assert.equal(sim.moveAgent(agent,cover,1).success,true);
+  assert.ok(distanceForTest(agent.position,cover.target)<.1,"agent should reach the selected protected position");
+  visible=sim.observe();
+  assert.equal(sim.candidates(agent,visible.get(agent.id)).some(c=>c.action==="take-cover"),false,
+    "already-occluded agents must not receive another cover objective");
+});
+
+test("danger assessment can select a retreat when an agent is critically wounded",()=>{
+  const sim=fixture({agents:[
+    {id:"blue-1",team:"blue",role:"anchor",position:{x:20,z:10},health:20,maxHealth:100,sightRadius:30,speed:4},
+    {id:"red-1",team:"red",position:{x:30,z:10},sightRadius:30,speed:3}
+  ],obstacles:[{id:"rear-cover",kind:"cover",x:18,z:13,width:2,depth:4}]});
+  const visible=sim.observe(),agent=sim.agents.get("blue-1");
+  const candidates=sim.candidates(agent,visible.get(agent.id));
+  const retreat=candidates.find(c=>c.action==="retreat");
+  assert.ok(retreat,"critical health under known enemy contact should create a retreat option");
+  assert.equal(retreat.urgent,true);
+  assert.ok(Math.hypot(retreat.target.x-agent.position.x,retreat.target.z-agent.position.z)>5);
+  const decision=sim.runtime.decide(agent.id,{now:1,candidates});
+  assert.equal(decision.action,"retreat","critical survival pressure should override a routine engagement");
+  const before={...agent.position};
+  assert.equal(sim.moveAgent(agent,decision,.25).success,true);
+  assert.ok(distanceForTest(before,agent.position)>0);
+});
+
+test("manageable contact pressure does not make a healthy agent abandon its position",()=>{
+  const sim=fixture({agents:[
+    {id:"blue-1",team:"blue",role:"anchor",position:{x:20,z:10},health:100,maxHealth:100,sightRadius:30,speed:4},
+    {id:"red-1",team:"red",position:{x:30,z:10},sightRadius:30,speed:3},
+    {id:"red-2",team:"red",position:{x:31,z:14},sightRadius:30,speed:3}
+  ]});
+  const agent=sim.agents.get("blue-1");agent.suppression=.4;
+  const visible=sim.observe(),candidates=sim.candidates(agent,visible.get(agent.id));
+  assert.equal(candidates.some(c=>c.action==="retreat"),false,
+    "a healthy agent under manageable pressure should hold/engage or seek cover, not flee automatically");
+});
+
+test("critically wounded agent does not flee into open ground without protective cover",()=>{
+  const sim=fixture({agents:[
+    {id:"blue-1",team:"blue",role:"anchor",position:{x:20,z:10},health:20,maxHealth:100,sightRadius:30,speed:4},
+    {id:"red-1",team:"red",position:{x:30,z:10},sightRadius:30,speed:3}
+  ]});
+  const agent=sim.agents.get("blue-1"),visible=sim.observe();
+  assert.equal(sim.candidates(agent,visible.get(agent.id)).some(c=>c.action==="retreat"),false,
+    "without a position protected from known threats, the agent should not run into open ground");
+});
+
+test("wounded agent does not retreat into another known enemy's firing lane",()=>{
+  const sim=fixture({agents:[
+    {id:"blue-1",team:"blue",role:"anchor",position:{x:20,z:10},health:20,maxHealth:100,sightRadius:30,speed:4},
+    {id:"red-west",team:"red",position:{x:10,z:10},sightRadius:30,speed:3},
+    {id:"red-east",team:"red",position:{x:30,z:10},sightRadius:30,speed:3}
+  ]});
+  const agent=sim.agents.get("blue-1"),visible=sim.observe();
+  const candidates=sim.candidates(agent,visible.get(agent.id));
+  assert.equal(candidates.some(c=>c.action==="retreat"),false,
+    "retreat must be rejected when every candidate moves into another known threat");
+});
+
+test("visible out-of-range contact creates a reachable flank option",()=>{
+  const sim=fixture({agents:[
+    {id:"blue-1",team:"blue",role:"entry",weapon:"shotgun",position:{x:10,z:10},sightRadius:30,speed:4},
+    {id:"red-1",team:"red",position:{x:30,z:10},sightRadius:30,speed:3}
+  ]});
+  const visible=sim.observe(),agent=sim.agents.get("blue-1");
+  const candidates=sim.candidates(agent,visible.get(agent.id));
+  const flank=candidates.find(c=>c.action==="flank");
+  assert.ok(flank,"a visible target outside weapon range should create a flank maneuver");
+  assert.ok(flank.reasonCodes.includes("seek-flanking-angle"));
+  assert.equal(sim.moveAgent(agent,flank,.25).success,true);
+});
+
+test("unseen nearby enemies do not inflate threat clusters or trigger cluster grenades",()=>{
+  const sim=fixture({agents:[
+    {id:"blue-1",team:"blue",position:{x:10,z:10},sightRadius:30,speed:4},
+    {id:"red-visible",team:"red",position:{x:20,z:10},sightRadius:30,speed:3},
+    {id:"red-hidden",team:"red",position:{x:22,z:16},sightRadius:30,speed:3}
+  ],obstacles:[{id:"occluder",kind:"wall",x:15,z:12,width:2,depth:4}]});
+  const visible=sim.observe();
+  assert.ok(visible.get("blue-1").includes("red-visible"));
+  assert.equal(visible.get("blue-1").includes("red-hidden"),false);
+  const candidates=sim.candidates(sim.agents.get("blue-1"),visible.get("blue-1"));
+  assert.equal(candidates.some(c=>c.action==="throw-grenade"),false,
+    "a hidden live enemy must not affect the agent's cluster assessment");
 });
 
 test("unsupported tactical roles are rejected",()=>{
@@ -398,10 +496,11 @@ test("demolition reset restores a single fresh round and bomb carrier",()=>{
   const sim=new TacticalSandbox({seed:18,width:100,height:70,autoEvents:false,roundMode:"demolition",
     agents:[{id:"T-1",team:"T",position:{x:10,z:10}},{id:"CT-1",team:"CT",position:{x:90,z:10}}],
     objectives:[{id:"A",position:{x:50,z:8}},{id:"B",position:{x:50,z:62}}]});
-  const selected=sim.snapshot().round.siteId;
+  const first=sim.snapshot().round;
   sim.start();sim.step(.5);const reset=sim.reset().round;
   assert.equal(reset.phase,"attack");
-  assert.equal(reset.siteId,selected);
+  assert.equal(reset.roundNumber,first.roundNumber+1,"reset must begin a new round rather than replaying round one");
+  assert.ok(["A","B"].includes(reset.siteId));
   assert.equal(reset.assignments.filter(a=>a.task==="bomb-carrier").length,1);
   assert.equal(reset.device,null);
 });
@@ -536,6 +635,41 @@ test("planted-site response creates one CT defuse intent while teammates cover s
 });
 
 
+test("assigned CT defuser keeps bomb priority over a flank when contact is visible",()=>{
+  const sim=new TacticalSandbox({seed:781,width:100,height:64,autoEvents:false,roundMode:"demolition",
+    roundOptions:{plantDuration:1,bombTimer:20,defuseDuration:2},
+    agents:[
+      {id:"T-1",team:"T",position:{x:10,z:10}},
+      {id:"T-2",team:"T",position:{x:14,z:12}},
+      {id:"CT-1",team:"CT",weapon:"shotgun",ordnance:{he:1,smoke:1,flash:1},position:{x:30,z:8},sightRadius:40},
+      {id:"CT-2",team:"CT",position:{x:90,z:56}}
+    ],objectives:[{id:"A",position:{x:50,z:8}},{id:"B",position:{x:50,z:56}}]});
+  const site=sim.objectives.find(o=>o.id===sim.roundController.siteId),carrier=sim.agents.get(sim.roundController.carrierId),defuser=sim.agents.get("CT-1");
+  carrier.position={...site.position};
+  const secondAttacker=[...sim.agents.values()].find(a=>a.team==="T"&&a.id!==carrier.id);
+  secondAttacker.position={x:site.position.x+2,z:site.position.z+2};
+  defuser.position={x:site.position.x-20,z:site.position.z};
+  assert.equal(sim.roundController.startPlant(carrier,site,0).success,true);
+  sim.roundController.tick(1,1);
+  sim.coordinator.assignPostPlant([...sim.agents.values()],site,1,["CT-1"]);
+  sim.applyTeamAssignments();
+  sim.runtime.getAgent("CT-1").ingestEvidence({
+    evidenceId:"defuser-priority-alert",kind:"objective-alert",observerId:"CT-1",sourceId:"round-announcer",
+    observedAt:1,receivedAt:1,confidence:1,claim:"bomb-planted-at-site",subjectId:"bomb",position:site.position
+  },1);
+  const visible=sim.observe(),candidates=sim.candidates(defuser,visible.get(defuser.id));
+  const reach=candidates.find(c=>c.id==="reach-device:"+site.id);
+  assert.equal(sim.coordinator.get("CT-1")?.task,"defuser");
+  assert.ok(reach?.urgent,"assigned defuser must have an urgent route to the known device");
+  assert.equal(candidates.some(c=>c.action==="flank"),false,"defuser must not abandon the device to flank");
+  const screen=sim.runtime.decide("CT-1",{now:2,candidates});
+  assert.equal(screen.action,"throw-grenade","defuser should screen a concentrated visible threat before crossing its firing lane");
+  assert.equal(screen.ordnanceType,"smoke");
+  assert.equal(sim.resolveIntent(defuser,screen,.25).success,true);
+  const afterScreen=sim.candidates(defuser,sim.observe().get(defuser.id));
+  assert.equal(sim.runtime.decide("CT-1",{now:3,candidates:afterScreen}).action,"team-move","after screening the lane, defuser should resume the device route");
+});
+
 test("typed footsteps, gunshot and objective sounds create distinct bounded evidence without source identity",()=>{
  const sim=fixture({agents:[
   {id:"blue-1",team:"blue",position:{x:10,z:10},sightRadius:4,speed:4},
@@ -627,6 +761,29 @@ test("CT must visually discover the device before receiving a defuser assignment
  assert.ok(sim.roundController.defuserId==="CT-visual"||postPlantActions.some(candidate=>candidate.action==="defuse"),"confirmed bomb knowledge and defuser assignment must start or expose defusing: "+JSON.stringify({round:sim.roundController.snapshot(),assignment:sim.coordinator.get("CT-visual"),belief:sim.runtime.getAgent("CT-visual").belief("bomb","bomb-planted-at-site"),memory:sim.runtime.getAgent("CT-visual").memory.recent(sim.time,{kind:"objective-alert"}),actions:postPlantActions,decision:sim.runtime.getAgent("CT-visual").lastDecision,events:sim.events.slice(-15)}));
 });
 
+
+test("defenders coordinate around a confirmed contact without erasing the attacker's carrier role",()=>{
+  const sim=new TacticalSandbox({seed:91,width:100,height:70,autoEvents:false,roundMode:"demolition",
+    agents:[
+      {id:"T-1",team:"T",position:{x:10,z:10},sightRadius:30},
+      {id:"T-2",team:"T",position:{x:14,z:12},sightRadius:30},
+      {id:"CT-1",team:"CT",position:{x:90,z:10},sightRadius:30},
+      {id:"CT-2",team:"CT",position:{x:90,z:56},sightRadius:30}
+    ],objectives:[{id:"A",position:{x:50,z:8}},{id:"B",position:{x:50,z:56}}]});
+  const site=sim.objectives.find(o=>o.id===sim.roundController.siteId),carrier=sim.agents.get(sim.roundController.carrierId);
+  carrier.position={x:site.position.x,z:site.position.z};
+  const second=[...sim.agents.values()].find(a=>a.team==="T"&&a.id!==carrier.id);
+  second.position={x:site.position.x+3,z:site.position.z+2};
+  for(const defender of [...sim.agents.values()].filter(a=>a.team==="CT"))defender.position={x:site.position.x,z:site.position.z+10};
+  const visible=sim.observe();
+  sim.refreshTeamAssignments(true);
+  assert.ok(["contact-lead","support-cover"].includes(sim.coordinator.get("CT-1")?.task));
+  assert.ok(["contact-lead","support-cover"].includes(sim.coordinator.get("CT-2")?.task));
+  assert.equal(sim.coordinator.get(carrier.id)?.task,"bomb-carrier","defensive contact response must preserve the attacker's carrier assignment");
+  const candidates=sim.candidates(sim.agents.get("CT-1"),visible.get("CT-1"));
+  assert.ok(candidates.some(c=>c.id.startsWith("contact-response:")&&c.action==="team-move"));
+  assert.ok(sim.snapshot().events.some(e=>e.type==="defensive-contact-coordinated"));
+});
 
 test("visual bomb discovery is shared with the CT team before post-plant role expansion",()=>{
  const sim=new TacticalSandbox({seed:84,width:100,height:64,autoEvents:false,roundMode:"demolition",roundOptions:{plantDuration:.25,bombTimer:30},
@@ -834,16 +991,101 @@ test("plant and grenade initiation alone do not create misleading positive learn
 });
 
 
-test("completed rounds deliver delayed team-outcome feedback to each agent policy",()=>{
+test("completed rounds assign delayed credit to every distinct action and tactical context",()=>{
  const sim=new TacticalSandbox({seed:101,width:100,height:64,autoEvents:false,roundMode:"demolition",
-  agents:[{id:"T-last",team:"T",position:{x:10,z:10}},{id:"CT-last",team:"CT",position:{x:90,z:10}}],
+  agents:[{id:"T-last",team:"T",role:"entry",position:{x:10,z:10}},{id:"CT-last",team:"CT",role:"support",position:{x:90,z:10}}],
   objectives:[{id:"A",position:{x:50,z:8}},{id:"B",position:{x:50,z:56}}]});
  sim.start();sim.step(.25);
  const before=new Map([...sim.agents.keys()].map(id=>[id,sim.runtime.getAgent(id).learning.samples]));
+ sim.recordRoundExperience(sim.agents.get("T-last"),{action:"team-move",goalId:"A",learningContext:{role:"entry",task:"approach",mode:"demolition"}},{success:true,actualResult:{reached:true}},.2);
+ sim.recordRoundExperience(sim.agents.get("T-last"),{action:"engage",goalId:"CT-last",learningContext:{role:"entry",task:"combat",mode:"demolition"}},{success:true,actualResult:{fired:true,hit:true,damage:28}},.75);
+ sim.recordRoundExperience(sim.agents.get("CT-last"),{action:"team-move",goalId:"A",learningContext:{role:"support",task:"retake",mode:"demolition"}},{success:false,failureReason:"no-route",actualResult:{failures:2}},-.35);
+ sim.recordRoundExperience(sim.agents.get("CT-last"),{action:"defuse",goalId:"A",learningContext:{role:"support",task:"bomb-response",mode:"demolition"}},{success:true,actualResult:{started:true}},null);
  sim.roundController.tick=()=>({phase:"defused",winner:"CT",reason:"verified-test"});
  sim.step(.25);
- const updates=sim.events.filter(event=>event.type==="agent-learning-updated"&&event.data.source==="verified-round-outcome");
- assert.ok(updates.length>=2);
- assert.ok(updates.every(event=>event.data.reward===(event.data.agentId==="CT-last"?0.45:-0.45)));
- for(const id of sim.agents.keys())assert.ok(sim.runtime.getAgent(id).learning.samples>=before.get(id)+1);
+ const updates=sim.events.filter(event=>event.type==="agent-learning-updated"&&event.data.source==="verified-round-outcome"&&event.data.roundNumber===1);
+ assert.ok(updates.length>=4,"each action/context pair should receive round credit");
+ assert.ok(updates.every(event=>Number.isFinite(event.data.reward)&&event.data.attempts>=1));
+ assert.ok(updates.some(event=>event.data.agentId==="T-last"&&event.data.action==="engage"&&event.data.context.task==="combat"));
+ assert.ok(updates.some(event=>event.data.agentId==="T-last"&&event.data.action==="team-move"&&event.data.context.task==="approach"));
+ assert.ok(updates.some(event=>event.data.agentId==="CT-last"&&event.data.action==="defuse"&&event.data.context.task==="bomb-response"));
+ assert.ok(updates.some(event=>event.data.agentId==="CT-last"&&event.data.action==="team-move"&&event.data.context.task==="retake"));
+ const settled=sim.events.find(event=>event.type==="round-learning-settled");
+ assert.equal(settled.data.agents,2);assert.ok(settled.data.creditedActions>=4);
+ assert.ok(updates.filter(event=>event.data.agentId==="CT-last").every(event=>event.data.roundOutcome===1));
+ assert.ok(updates.filter(event=>event.data.agentId==="T-last").every(event=>event.data.roundOutcome===-1));
+ for(const id of sim.agents.keys())assert.ok(sim.runtime.getAgent(id).learning.samples>=before.get(id)+2);
+ const exported=sim.exportLearningState();sim.reset();
+ assert.deepEqual(sim.exportLearningState(),exported,"per-agent learning from the completed round must survive sandbox reset");
+});
+test("agents carry tactical lessons across consecutive completed rounds and change a repeated losing choice",()=>{
+ const sim=new TacticalSandbox({seed:118,width:100,height:64,autoEvents:false,roundMode:"demolition",
+  agents:[{id:"T-learner",team:"T",role:"entry",position:{x:10,z:10}},{id:"CT-opponent",team:"CT",role:"support",position:{x:90,z:10}}],
+  objectives:[{id:"A",position:{x:50,z:8}},{id:"B",position:{x:50,z:56}}]});
+ const context={role:"entry",task:"approach",mode:"demolition"};
+ const loseRound=round=>{
+  const brain=sim.runtime.getAgent("T-learner"),agent=sim.agents.get("T-learner");
+  const intent=brain.decide({now:.01,candidates:[
+   {action:"team-move",goalId:"blocked-lane-"+round,learningContext:context,scores:{objective:.8,route:.8}},
+   {action:"hold",goalId:"safe-hold-"+round,learningContext:{...context,task:"wait"},scores:{objective:.75,survival:.4}}
+  ]});
+  assert.equal(intent.action,"team-move","the first isolated failure should not erase a useful action");
+  const outcome={success:false,failureReason:"repeated-no-route",actualResult:{position:agent.position}};
+  brain.recordOutcome(intent.intentId,outcome,.02);
+  sim.recordRoundExperience(agent,intent,outcome,-.35);
+  agent.alive=false;
+  sim.roundController.tick=()=>({phase:"defused",winner:"T",reason:"verified-round-"+round});
+  sim.start();sim.step(.25);
+  assert.ok(sim.events.some(event=>event.type==="round-learning-settled"&&event.data.roundNumber===round));
+ };
+ loseRound(1);
+ assert.equal(sim.runtime.getAgent("T-learner").mistakeMemory.size,1);
+ sim.reset();
+ assert.equal(sim.snapshot().round.roundNumber,2);
+ assert.equal([...sim.runtime.getAgent("T-learner").mistakeMemory.values()][0].count,1);
+ loseRound(2);
+ sim.reset();
+ assert.equal(sim.snapshot().round.roundNumber,3);
+ const learned=sim.runtime.getAgent("T-learner").decide({now:.01,candidates:[
+  {action:"team-move",goalId:"new-blocked-lane",learningContext:context,scores:{objective:.8,route:.8}},
+  {action:"hold",goalId:"new-safe-hold",learningContext:{...context,task:"wait"},scores:{objective:.75,survival:.4}}
+ ]});
+ assert.equal(learned.action,"hold","after the same tactical failure across two rounds the agent must change its choice");
+ assert.ok(learned.reasonCodes.includes("learned-from-repeated-failure"));
+ assert.equal(sim.runtime.getAgent("T-learner").mistakeMemory.values().next().value.count,2);
+});
+
+test("seeded path randomization produces varied but repeatable obstacle routes",()=>{
+  const routeFor=seed=>new TacticalSandbox({seed,width:40,height:40,autoEvents:false,
+    obstacles:[{id:"divider",kind:"wall",x:18,z:8,width:4,depth:24}]})
+    .findPath({x:10,z:20},{x:30,z:20});
+  const first=routeFor(11),repeat=routeFor(11),other=routeFor(12);
+  assert.ok(first.length>1&&other.length>1);
+  assert.deepEqual(first,repeat,"same seed must reproduce the same route");
+  assert.notDeepEqual(first,other,"different seeds should explore different equal-cost lanes");
+});
+
+test("CT actively sweeps its assigned defensive sector and never receives a plant action",()=>{
+  const sim=new TacticalSandbox({seed:913,width:100,height:64,autoEvents:false,roundMode:"demolition",
+    agents:[
+      {id:"T-carrier",team:"T",position:{x:10,z:10},sightRadius:8},
+      {id:"CT-searcher",team:"CT",position:{x:90,z:10},sightRadius:8}
+    ],objectives:[{id:"A",position:{x:50,z:8}},{id:"B",position:{x:50,z:56}}]});
+  const ct=sim.agents.get("CT-searcher"),candidates=sim.candidates(ct,[]);
+  assert.equal(candidates.some(candidate=>candidate.action==="plant"),false);
+  const search=candidates.find(candidate=>candidate.reasonCodes?.includes("search-for-terrorists"));
+  assert.ok(search,"CT should actively search for the bomb carrier instead of remaining on a static anchor");
+  assert.equal(search.action,"team-move");
+  assert.ok(search.target.x>=0&&search.target.x<=100&&search.target.z>=0&&search.target.z<=64);
+});
+
+test("an agent behind cover repositions toward a new line of sight instead of camping",()=>{
+  const sim=fixture();
+  sim.observe();
+  sim.addObstacle({id:"short-cover",kind:"cover",x:16,z:9,width:2,depth:2});
+  const agent=sim.agents.get("blue-1"),visible=sim.observe();
+  assert.equal(visible.get(agent.id).includes("red-1"),false);
+  const reposition=sim.candidates(agent,visible.get(agent.id)).find(candidate=>candidate.reasonCodes?.includes("reposition-from-cover"));
+  assert.ok(reposition,"a protected agent with a known hidden contact should receive a reposition objective");
+  assert.equal(reposition.action,"flank");
 });
