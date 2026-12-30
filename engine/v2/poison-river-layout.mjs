@@ -39,7 +39,7 @@ export const CROSSINGS=Object.freeze({
 export const LANDMARKS=Object.freeze({ruins:[397, 1227],residential:[665, 885],ridge:[[635, 1050],[988, 1304]]});
 /** Профиль преграды по 04.12: гора справа → снижение к ровному MID → спуск в ущелье слева. Высоты — выбор Claude. */
 export const RIVER=Object.freeze({bedHalfWidthM:4.6,rimHalfWidthM:5.6,gorgeRimHalfWidthM:9,bedY:-2.6,waterAboveBedM:1.9,gorgeDepthM:8,endX:40});
-export const HEIGHTS=Object.freeze({mountainM:48,mountainFromX:12,mountainFaceM:48});
+export const HEIGHTS=Object.freeze({mountainM:40,mountainFromX:30,mountainFaceM:22});
 /** Отметки площадок (прямые уточнения пользователя), MID = 0. */
 export const ELEVATIONS=Object.freeze({MID:0,T:-10,CT:10,A:10,B:-10});
 export const BOUNDS=Object.freeze({halfX:75,halfZ:150});
@@ -103,38 +103,37 @@ export const riverHalfWidth=x=>lerp(RIVER.rimHalfWidthM,RIVER.gorgeRimHalfWidthM
 export const bedHeight=x=>RIVER.bedY-RIVER.gorgeDepthM*gorgeFactor(x);
 export const waterHeight=x=>bedHeight(x)+RIVER.waterAboveBedM;
 const tunnelX=()=>crossingX(CROSSINGS.tunnel);
-/** Гребень горы: от нуля у MID плавно растёт вправо до полной высоты над тоннелем. */
-export const mountainCrest=x=>{
-  const peak=tunnelX(),rise=smooth((x-HEIGHTS.mountainFromX)/(peak-HEIGHTS.mountainFromX));
-  const fall=1-smooth((x-peak)/45);
-  return HEIGHTS.mountainM*rise*fall;
-};
+/** Продольный профиль массива: от подножия у тоннеля до вершины за ним; восточнее гряда уходит за карту. */
+export const mountainCrest=x=>HEIGHTS.mountainM*smooth((x-HEIGHTS.mountainFromX)/(tunnelX()-HEIGHTS.mountainFromX))*(1-.2*smooth((x-tunnelX())/25));
 /** Высота массива горы без выемки тоннеля (нужна и для «крышки» над сводом). */
 export function mountainHeight(x,z){
-  const crest=mountainCrest(x),center=3+5*Math.sin(x/17),outside=Math.abs(z-center);
-  if(crest<=0)return 0;
-  // Округлая широкая скальная гряда с естественным спадом к обоим краям.
-  const width=HEIGHTS.mountainFaceM*(.9+.2*valueNoise(x/8.5,z>center?7.3:2.1));
-  if(outside>=width)return 0;
-  const q=outside/width,face=Math.pow(1-q,2.1);
-  const summit=Math.max(0,1-outside/10);
-  const relief=.86+.14*summit+.22*(fbm(x+40,z+11)-.35);
-  const gully=1-.12*Math.max(0,Math.sin(x*.47+2.3*valueNoise(x/6,z/6)))*Math.sin(Math.PI*q);
-  const height=Math.max(0,crest*face*relief*gully);
-  // Never flatten the authored spring channel: it must stay on the mountain surface.
-  if(sourceStreamDistance(x,z)<3.2)return height;
+  const crest=mountainCrest(x);
+  // уступ, из-под которого река вырывается водопадом
+  const bench=14*smooth((x-39.4)/1.3)*Math.exp(-(((z-riverCentreZ(x))/11)**2));
+  if(crest<=0&&bench<=.01)return 0;
+  // широкий купол с отрогами: радиус меняется от места к месту, поверх — гребни и скальные ступени
+  const spine=3.2+3*Math.sin(x/13),radius=34*(.82+.36*valueNoise(x/9,z>spine?7.3:2.1));
+  const q=(z-spine)/radius;
+  if(Math.abs(q)>=1)return 0;
+  const dome=(1-q*q)**1.7;
+  const ridges=1+.2*(fbm(x*1.3+40,z*1.3+11)-.5)+.12*Math.sin(x*.34+3*valueNoise(x/11,z/11))*Math.sin(z*.21+1.7);
+  // ложбина у устья реки: склон расступается, а не стоит стенами над водой
+  const mouth=1-.6*Math.exp(-(((z-riverCentreZ(x))/10)**2))*(1-smooth((x-40)/12));
+  let height=Math.max(crest*dome*ridges*mouth,bench*Math.min(1,dome*1.5));
+  const step=4.5,k=Math.floor(height/step),ledged=step*(k+smooth((height/step-k-.3)/.45));
+  height=lerp(height,ledged,.55*smooth((height-4)/6));
   return Math.min(height,approachCeiling(x,z));
 }
 /**
- * Потолок склона у тоннеля и троп. Над тоннелем гора остаётся целой: у порталов — невысокий
- * оголовок, дальше склон круто растёт. Снаружи тропы идут по V-образной выемке, а не в щели.
+ * Потолок склона у тоннеля и троп. Над тоннелем гора остаётся целой: у порталов — оголовок
+ * 6,5 м, дальше склон растёт. Снаружи тропы идут по V-образным долинам, а не в щелях.
  */
 export function approachCeiling(x,z){
   const t=CROSSINGS.tunnel,dx=Math.abs(x-tunnelX()),depth=Math.min(z-t.z0,t.z1-z);
-  const headwall=5.5+2.6*depth+1.5*Math.max(0,dx-3.2);
-  if(depth>=0&&dx<14)return headwall;
-  const valley=Math.max(.2,(tunnelAccessDistance(x,z)-3.5)*1.3);
-  if(depth>-8&&dx<14)return dx<3.2?.2:Math.max(valley,headwall);
+  const headwall=6.5+1.8*depth+1.1*Math.max(0,dx-3.2);
+  if(depth>=0&&dx<16)return headwall;
+  const valley=Math.max(.2,(tunnelAccessDistance(x,z)-3.5)*.95);
+  if(depth>-6&&dx<16)return dx<3.2?.2:Math.max(valley,headwall);
   return valley;
 }
 const SOURCE_STREAM_START_X=tunnelX()-3.8;
@@ -151,6 +150,12 @@ export function sourceStreamPointAt(t){
   const q=clamp(Number(t)||0,0,1);
   return {x:lerp(SOURCE_STREAM.startX,SOURCE_STREAM.endX,q),
     z:lerp(SOURCE_STREAM.startZ,SOURCE_STREAM.endZ,smooth(q))+0.3*Math.sin(2*Math.PI*q)*Math.sin(Math.PI*q)**2};
+}
+/** Дно русла: каскад уступов строго вниз от родника к кромке водопада. */
+export function sourceStreamBed(x){
+  const a=sourceStreamPointAt(0),b=sourceStreamPointAt(1),top=mountainHeight(a.x,a.z)-.8,low=mountainHeight(b.x,b.z)-.6;
+  const steps=4,t=clamp((x-b.x)/(a.x-b.x),0,1)*steps,i=Math.min(steps-1,Math.floor(t));
+  return lerp(low,top,(i+.7*smooth((t-i-.45)/.55)+.3*(t-i))/steps);
 }
 export function sourceStreamProjection(x,z){
   let best={distance:Infinity,t:0,x:SOURCE_STREAM.startX,z:SOURCE_STREAM.startZ};
@@ -194,9 +199,9 @@ export function terrainHeight(x,z){
   if(x>=RIVER.endX){if(m>.001)h=Math.max(h,m);}
   else if(m>.001&&d>=half)h=Math.max(h,m);
   // Неглубокое русло прорезает поверхность горы и ведёт воду к уступу над главной рекой.
-  if(x>=SOURCE_STREAM.endX-1&&x<=SOURCE_STREAM.startX+1){
-    const distance=sourceStreamDistance(x,z);
-    if(distance<SOURCE_STREAM.channelHalfWidth)h-=SOURCE_STREAM.channelDepth*(1-smooth(distance/SOURCE_STREAM.channelHalfWidth));
+  if(x>=SOURCE_STREAM.endX&&x<=SOURCE_STREAM.startX+1){
+    const distance=sourceStreamDistance(x,z),half=SOURCE_STREAM.channelHalfWidth;
+    if(distance<half)h=lerp(sourceStreamBed(x),h,smooth((distance-.9)/(half-.9)));
   }
   return h;
 }

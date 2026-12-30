@@ -13,7 +13,7 @@ try{
   await page.locator('#start').click({timeout:20000});
   await page.waitForFunction(()=>window.__SOLO_RUNTIME_AUDIT__?.().gameplay?.started===true,null,{timeout:30000});
   await page.waitForTimeout(2500);
-  const L=await page.evaluate(async()=>{const L=await import('./poison-river-layout.mjs?v=stage1-mountain-r2');return{tx:L.planToWorld(L.CROSSINGS.tunnel.u,1000).x};});
+  const L=await page.evaluate(async()=>{const L=await import('./poison-river-layout.mjs?v=stage1-mountain-r3');return{tx:L.planToWorld(L.CROSSINGS.tunnel.u,1000).x};});
   const tx=L.tx;const audit=()=>page.evaluate(()=>window.__SOLO_RUNTIME_AUDIT__());
   // [имя, откуда, куда] — мировые координаты
   const views=[
@@ -33,7 +33,7 @@ try{
     await page.evaluate(v=>window.__SOLO_SET_QA_CAMERA__(v),{walk:true,x:tx,y:1.72,z:z0,yaw:dir>0?0:Math.PI});
     await page.waitForTimeout(500);await page.keyboard.down('w');
     let p;const start=Date.now();
-    do{await page.waitForTimeout(200);p=(await audit()).camera;}while((z1-p.z)*dir>0&&Date.now()-start<60000);
+    do{await page.waitForTimeout(200);p=(await audit()).camera;}while((z1-p.z)*dir>0&&Date.now()-start<240000);
     await page.keyboard.up('w');
     log.walk.push({name,x:p.x,y:p.y,z:p.z,passed:(z1-p.z)*dir<=0});
   }

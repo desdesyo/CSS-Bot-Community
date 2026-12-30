@@ -1,5 +1,5 @@
 /** Этап 1: цельный рельеф и русло. Геометрия строится из poison-river-layout.mjs без масштабирования корня. */
-import * as L from './poison-river-layout.mjs?v=stage1-mountain-r2';
+import * as L from './poison-river-layout.mjs?v=stage1-mountain-r3';
 const ease=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t);};
 
 function mesh(B,scene,name,positions,indices,colors,material){
