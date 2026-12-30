@@ -469,3 +469,16 @@ test("smoke blocks sight and flash temporarily blinds the affected observer",()=
   sim.updateCombatTimers(3.1);
   assert.equal(sim.visible(ct,t),true);
 });
+
+
+test("sound-only evidence creates an investigation intent without revealing an enemy",()=>{
+  const sim=new TacticalSandbox({seed:75,width:50,height:30,autoEvents:false,
+    agents:[{id:"CT-1",team:"CT",position:{x:5,z:5}},{id:"T-1",team:"T",position:{x:40,z:25}}]});
+  sim.trigger("noise",{position:{x:10,z:5},radius:20,sourceId:"distant-shot"});
+  const visible=sim.observe().get("CT-1"),brain=sim.runtime.getAgent("CT-1");
+  const candidate=sim.candidates(sim.agents.get("CT-1"),visible).find(c=>c.id.startsWith("investigate-sound:"));
+  assert.ok(candidate);
+  assert.equal(candidate.goalId,"unknown-sound");
+  assert.deepEqual(candidate.target,{x:10,z:5});
+  assert.equal(brain.belief("T-1","enemy-visible"),null);
+});
