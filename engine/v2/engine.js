@@ -560,6 +560,15 @@ function updateBotAI() {
               gameLogEvent('bot-world-intelligence-team-shadow',{id:bot.id,team:bot.team,contactId:selection.teamAssignment.siteId,task:nextTask,target:nextTarget});
             }
           }
+          if(selection.teamAssignment&&now-(bot.worldBrainShadowSampleAt??-Infinity)>=2000){
+            bot.worldBrainShadowSampleAt=now;
+            const p=bot.root.position,assigned=selection.teamAssignment.target,legacy=bot.navGoal;
+            gameLogEvent('bot-world-intelligence-shadow-sample',{
+              id:bot.id,team:bot.team,task:selection.teamAssignment.task,contactId:selection.teamAssignment.siteId,
+              distanceToAssignedTarget:+Math.hypot(p.x-assigned.x,p.z-assigned.z).toFixed(2),
+              legacyNavAlignment:legacy?+Math.hypot(legacy.x-assigned.x,legacy.z-assigned.z).toFixed(2):null
+            });
+          }
         }
       }catch(error){
         chosen=visibleCandidates[0];
