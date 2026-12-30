@@ -47,7 +47,7 @@ permissions:
   id-token: write
 
 concurrency:
-  group: solo-engine-pages-v2
+  group: solo-engine-pages-v2-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
