@@ -687,3 +687,9 @@ test("navigation detects no progress, reports a stall once, and recovers when mo
  assert.equal(agent.navStuckTime,0);
  assert.equal(agent.navFailureCount,0);
 });
+
+
+test("sandbox agents receive a validated incendiary grenade by default",()=>{
+ const sim=fixture();
+ assert.equal(sim.agents.get("blue-1").ordnance.incendiary,1);
+});
