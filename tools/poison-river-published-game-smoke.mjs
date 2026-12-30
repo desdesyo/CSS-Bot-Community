@@ -25,7 +25,7 @@ try{
   const forest=state.mapStats.forest;
   if(!forest?.instanced||forest.treeCount!==460||forest.shrubCount!==160||forest.style!=='dense-layered-spruce')throw new Error('Published game is missing the active Stage 1 forest: '+JSON.stringify(forest));
   const storyProps=state.mapStats.storyProps;
-  if(!storyProps?.anchoredToSpawnZones||storyProps.T?.vehicleCount!==1||!storyProps.T?.barrier||!storyProps.T?.evidenceTable||storyProps.CT?.vehicleCount!==1||!storyProps.CT?.operationBoard)throw new Error('Published game is missing T/CT spawn story props: '+JSON.stringify(storyProps));
+  if(!storyProps?.anchoredToSpawnZones||storyProps.T?.vehicleCount!==1||!storyProps.T?.barrier||!storyProps.T?.evidenceTable||storyProps.CT?.vehicleCount!==1||!storyProps.CT?.operationBoard||storyProps.collisionProxyCount<9)throw new Error('Published game is missing T/CT spawn story props: '+JSON.stringify(storyProps));
   await page.locator('#start').click({timeout:30000});
   await page.waitForFunction(()=>window.__SOLO_RUNTIME_AUDIT__?.()?.gameplay?.started===true,null,{timeout:30000});
   const view=await page.evaluate(()=>{
