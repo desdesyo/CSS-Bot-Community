@@ -5,11 +5,11 @@ import { planStage1Forest } from './poison-river-stage1-forest.mjs';
 
 test('Stage 1 woodland is deterministic, instanced and keeps authored routes clear',()=>{
   const plan=planStage1Forest(),again=planStage1Forest();
-  assert.equal(plan.treeCount,280);
-  assert.equal(plan.shrubCount,90);
+  assert.equal(plan.treeCount,460);
+  assert.equal(plan.shrubCount,160);
   assert.deepEqual(plan.trees,again.trees);
   assert.deepEqual(plan.shrubs,again.shrubs);
-  assert.equal(plan.style,'layered-conifer-boughs');
+  assert.equal(plan.style,'dense-layered-spruce');
   for(const p of plan.trees){
     assert.ok(p.x>=-84&&p.x<=84&&p.z>=-158&&p.z<=158);
     assert.ok(L.trailDistance(p.x,p.z)>=4.8);
@@ -22,8 +22,8 @@ test('Stage 1 woodland is deterministic, instanced and keeps authored routes cle
 
 test('mobile woodland retains a dense visible tree line with a lighter understory budget',()=>{
   const plan=planStage1Forest({mobile:true});
-  assert.equal(plan.treeCount,220);
-  assert.equal(plan.shrubCount,60);
-  assert.equal(plan.trees.length,220);
-  assert.equal(plan.shrubs.length,60);
+  assert.equal(plan.treeCount,320);
+  assert.equal(plan.shrubCount,110);
+  assert.equal(plan.trees.length,320);
+  assert.equal(plan.shrubs.length,110);
 });
