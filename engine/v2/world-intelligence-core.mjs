@@ -11,6 +11,8 @@ export const LEARNING_SCHEMA = "solo.wg.policy-learning/v1";
 const ENEMY_CLAIMS=Object.freeze(["enemy-visible","ally-reported-enemy","enemy-last-known","possible-enemy"]);
 const THREAT_BELIEF_TTL=30;
 const ALLY_STATUS_TTL=4;
+const NAVIGATION_ONLY_ACTIONS=new Set(["move","team-move","approach","reposition","investigate","patrol","flank","retreat","take-cover","capture","walk","run","sprint"]);
+const isNavigationOnlyAction=action=>NAVIGATION_ONLY_ACTIONS.has(String(action??"").toLowerCase());
 const VERIFIED_TEAM_PROPOSAL = Symbol("verified-team-proposal");
 const clamp=(v,min=0,max=1)=>Math.max(min,Math.min(max,v));
 const finite=Number.isFinite;
@@ -190,7 +192,7 @@ export class AgentBrain{
   if(!["damaged","eliminated"].includes(type))throw new RangeError("unsupported consequence: "+type);
   if(!finite(now))throw new TypeError("consequence requires finite time");
   const last=this.decisionHistory.at(-1);
-  if(!last?.action)return null;
+  if(!last?.action||isNavigationOnlyAction(last.action))return null;
   return this.learnFromFeedback(last.action,type==="eliminated"?-.9:-.45,"verified-"+type,now,last.learningContext??{});
  }
  belief(subjectId,claim){return this.beliefs.get(String(subjectId)+"|"+String(claim))??null;}
@@ -366,13 +368,14 @@ export class AgentBrain{
   if(!outcome||typeof outcome.success!=="boolean")throw new TypeError("outcome requires boolean success");
   if(outcome.learningReward!=null&&(!finite(outcome.learningReward)||outcome.learningReward< -1||outcome.learningReward>1))throw new RangeError("learning reward must be in [-1, 1]");
   const actualResult=immutableSnapshot(outcome.actualResult??null);
-  const learning=outcome.learningReward==null?null:this.learnFromFeedback(intent.action,outcome.learningReward,outcome.learningSource??"adapter-outcome",now,intent.learningContext??{});
+  const navigationOnly=isNavigationOnlyAction(intent.action);
+  const learning=outcome.learningReward==null||navigationOnly?null:this.learnFromFeedback(intent.action,outcome.learningReward,outcome.learningSource??"adapter-outcome",now,intent.learningContext??{});
   const failureKey=intent.action+"|"+(intent.goalKey??(intent.goalId!=null?"goal:"+intent.goalId:"candidate:"+intent.action));
   const lessonKey=learningContextKey(intent.action,intent.learningContext??{}),lesson=this.mistakeMemory.get(lessonKey);
   if(!outcome.success){const reason=outcome.failureReason==null?"unspecified":String(outcome.failureReason),prior=this.failureMemory.get(failureKey)??{count:0,lastFailedAt:now,lastReason:null};this.failureMemory.set(failureKey,{count:Math.min(8,prior.count+1),lastFailedAt:now,lastReason:reason});this.mistakeMemory.set(lessonKey,{count:Math.min(16,(lesson?.count??0)+1),lastFailedAt:now,lastReason:reason,lastGoalKey:intent.goalKey??null});if(this.mistakeMemory.size>64){const oldest=[...this.mistakeMemory.entries()].sort((a,b)=>a[1].lastFailedAt-b[1].lastFailedAt)[0];if(oldest)this.mistakeMemory.delete(oldest[0]);}}if(!outcome.success&&this.activePlan?.goalKey===intent.goalKey)this.activePlan=null;if(!outcome.success&&this.goalCommitment?.goalKey===intent.goalKey)this.goalCommitment={...this.goalCommitment,until:now};
   else {const prior=this.failureMemory.get(failureKey);if(prior){if(prior.count<=1)this.failureMemory.delete(failureKey);else this.failureMemory.set(failureKey,{...prior,count:prior.count-1});}if(lesson){if(lesson.count<=1)this.mistakeMemory.delete(lessonKey);else this.mistakeMemory.set(lessonKey,{...lesson,count:lesson.count-1});}}
   if(this.activePlan&&intent.goalKey===this.activePlan.goalKey){const currentStep=this.activePlan.currentStep??0,stepIndex=this.activePlan.steps.findIndex((step,index)=>index>=currentStep&&step?.action===intent.action),movementActions=["move","team-move","approach","reposition","investigate","patrol","flank","retreat","take-cover"],completed=actualResult?.planStepCompleted===true||actualResult?.reached===true||(outcome.success&&stepIndex>=0&&!movementActions.includes(intent.action));if(completed)this.activePlan={...this.activePlan,currentStep:Math.min(this.activePlan.steps.length-1,Math.max(currentStep,(stepIndex>=0?stepIndex:currentStep)+1))};}
-  const event=Object.freeze({kind:"action-outcome",intentId:id,agentId:this.id,action:intent.action,goalKey:intent.goalKey??null,success:outcome.success,failureReason:outcome.failureReason==null?null:String(outcome.failureReason),completedAt:now,actualResult,learning});
+  const event=Object.freeze({kind:"action-outcome",intentId:id,agentId:this.id,action:intent.action,goalKey:intent.goalKey??null,success:outcome.success,failureReason:outcome.failureReason==null?null:String(outcome.failureReason),completedAt:now,actualResult,learning,learningSuppressedReason:navigationOnly?"navigation-skill-not-cognitive":null});
   this.ingestEvidence({evidenceId:"outcome:"+id,kind:"action-outcome",sourceId:"game-adapter",observerId:this.id,observedAt:now,receivedAt:now,confidence:1,claim:outcome.success?"action-succeeded":"action-failed",subjectId:this.id,tags:[intent.action,...(outcome.failureReason?[String(outcome.failureReason)]:[])]},now);
   this.pendingIntents.delete(id);return{accepted:true,event,learning};
  }
