@@ -1136,7 +1136,9 @@ test("advance skips discarded per-step snapshots and returns one snapshot only w
 
 
 test("agent policy learning transfers across different map layouts without map identity",()=>{
- const first=new TacticalSandbox({seed:42,width:100,height:70,autoEvents:false,roundMode:"demolition",\n  agents:[{id:"blue-1",team:"blue",role:"entry",position:{x:10,z:10}},{id:"red-1",team:"red",position:{x:25,z:10}}],\n  objectives:[{id:"A",position:{x:80,z:10}},{id:"B",position:{x:80,z:60}}]}),brain=null;\n const trained=first.runtime.getAgent("blue-1");
+ const first=new TacticalSandbox({seed:42,width:100,height:70,autoEvents:false,roundMode:"demolition",
+  agents:[{id:"blue-1",team:"blue",role:"entry",position:{x:10,z:10}},{id:"red-1",team:"red",position:{x:25,z:10}}],\n  objectives:[{id:"A",position:{x:80,z:10}},{id:"B",position:{x:80,z:60}}]});
+ const trained=first.runtime.getAgent("blue-1");
  trained.learnFromFeedback("team-move",.8,"verified-progress",1,{role:"entry",task:"advance",mode:"demolition"});
  const state=first.exportLearningState();
  const second=new TacticalSandbox({seed:99,width:160,height:90,autoEvents:false,roundMode:"none",learningState:state,
