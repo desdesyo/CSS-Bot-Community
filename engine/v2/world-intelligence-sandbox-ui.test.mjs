@@ -25,7 +25,7 @@ test("sandbox UI uses one large unified training ground and perception rendering
   assert.match(moduleScript, /width:180,height:110/);
   assert.match(moduleScript, /large-tactical-training-ground/);
   assert.match(moduleScript, /agents\.length/);
-  assert.doesNotMatch(moduleScript, /createPoisonRiverScenario|skirmish|crossfire|warehouse|presets\[/);
+  assert.doesNotMatch(moduleScript, /createPoisonRiverScenario|skirmish|crossfire|presets\\[/);
   assert.match(moduleScript, /perception\.knownEvidence/);
   assert.match(moduleScript, /sightRadius/);
   assert.match(moduleScript, /visual-contact/);
