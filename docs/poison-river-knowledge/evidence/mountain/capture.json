@@ -3,23 +3,28 @@
     {
       "name": "south-to-north",
       "x": 52.65,
-      "y": 1.727,
-      "z": 7.808,
+      "y": 1.733,
+      "z": 19.598,
       "passed": false
     },
     {
       "name": "north-to-south",
       "x": 52.65,
-      "y": 1.709,
-      "z": -1.039,
+      "y": 1.923,
+      "z": -13.462,
       "passed": false
     }
   ],
-  "fps": 58,
-  "meshes": 1811,
-  "active": 149,
+  "stage": [
+    0.49,
+    0.435,
+    0.502
+  ],
+  "fps": 21,
+  "meshes": 1900,
+  "active": 183,
   "errors": [
-    "BJS - [22:15:46]: Babylon.js v7.54.3 - WebGL2",
+    "BJS - [09:22:10]: Babylon.js v7.54.3 - WebGL2",
     "WebGL: INVALID_OPERATION: texParameter: no texture bound to target",
     "WebGL: INVALID_OPERATION: texParameter: no texture bound to target"
   ]
