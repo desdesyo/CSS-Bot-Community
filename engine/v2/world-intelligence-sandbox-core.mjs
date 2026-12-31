@@ -143,9 +143,24 @@ export class TacticalSandbox {
       const needsAssignment=informed.some(agentId=>!["defuser","defuse-cover","retake-flank","reserve-retake"].includes(this.coordinator.get(agentId)?.task));
       if(informed.length&&(force||!currentDefuser||needsAssignment))this.coordinator.assignPostPlant([...this.agents.values()],this.objectives.find(o=>o.id===round.siteId),this.time,informed);
     } else if(round&&["attack","planting"].includes(round.phase)) {
-      // Keep CT sectors stable. Enemy sightings feed each agent's own threat model;
-      // they do not make the entire squad abandon its assigned bomb-site sector.
-      this.coordinator.assign([...this.agents.values()],sites,this.time,force);
+      const defenders=[...this.agents.values()].filter(agent=>agent.alive&&agent.team===this.coordinator.defendingTeam);
+      const contacts=defenders.flatMap(observer=>this.runtime.getAgent(observer.id).memory.recent(this.time,{kind:"visual-contact",minConfidence:.65})
+        .filter(evidence=>evidence.subjectId&&evidence.position&&this.time-evidence.observedAt<=4)
+        .map(evidence=>({...evidence,observerId:observer.id})))
+        .sort((a,b)=>b.observedAt-a.observedAt||b.confidence-a.confidence||String(a.observerId).localeCompare(String(b.observerId)));
+      const contact=contacts.find(evidence=>sites.some(site=>distance(evidence.position,site.position)<=Math.max(14,this.coordinator.spacing*3)));
+      if(contact){
+        const contactSite=[...sites].sort((a,b)=>distance(contact.position,a.position)-distance(contact.position,b.position))[0];
+        const radius=Math.max(14,this.coordinator.spacing*3);
+        const informed=defenders.filter(agent=>this.runtime.getAgent(agent.id).memory.recent(this.time,{kind:"visual-contact",minConfidence:.65})
+          .some(evidence=>evidence.subjectId===contact.subjectId&&this.time-evidence.observedAt<=4));
+        const responders=informed.filter(agent=>this.coordinator.get(agent.id)?.siteId===contactSite.id||distance(agent.position,contactSite.position)<=radius*.75).map(agent=>agent.id);
+        if(!responders.includes(contact.observerId))responders.push(contact.observerId);
+        const previousContact=this.coordinator.contactId,previousRefresh=this.coordinator.nextRefresh;
+        this.coordinator.assignContact([...this.agents.values()],{id:contact.subjectId,team:this.coordinator.defendingTeam,position:contact.position,siteId:contactSite.id,sitePosition:contactSite.position},this.time,force,responders);
+        if(this.coordinator.contactId!==previousContact||this.coordinator.nextRefresh!==previousRefresh)
+          this.emit("defensive-contact-coordinated",{team:this.coordinator.defendingTeam,contactId:contact.subjectId,observerId:contact.observerId,siteId:contactSite.id,responders:responders.length});
+      }else this.coordinator.assign([...this.agents.values()],sites,this.time,force);
     } else this.coordinator.assign([...this.agents.values()],sites,this.time,force);
     this.applyTeamAssignments();
     if(round&&["attack","planting"].includes(round.phase)) {
@@ -481,7 +496,8 @@ export class TacticalSandbox {
           goals.push({id:"bomb-plant:"+site.id,kind:"objective",position:site.position,action:round.phase==="attack"?"plant":null,moveAction:"team-move",interactionRange:round.config.plantRadius,priority:1,urgent:true,criticalObjective:true});
         }else{
           const target=attacking?(assignedTarget??site.position):(assignedTarget??site.position);
-          goals.push({id:(attacking?"attack-position:":"defense-sector:")+agent.id,kind:"defend",position:target,moveAction:"team-move",priority:attacking ? .84 : .88,urgent:false,coordinationMode:"spread"});
+          const contactRole=!attacking&&["contact-lead","support-cover","flank","reserve","observer"].includes(assignment?.task);
+          goals.push({id:attacking?"attack-position:"+agent.id:(contactRole?"contact-response:":"defense-sector:")+agent.id,kind:"defend",position:target,moveAction:"team-move",priority:attacking ? .84 : contactRole ? .94 : .88,urgent:false,coordinationMode:"spread"});
         }
       }else if(["planted","defusing"].includes(round.phase)&&site){
         if(attacking){
