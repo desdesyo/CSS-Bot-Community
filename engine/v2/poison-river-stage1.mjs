@@ -12,6 +12,7 @@ function mesh(B,scene,name,positions,indices,colors,material){
 }
 const noise=(x,z)=>{const n=Math.sin(x*12.9898+z*78.233)*43758.5453;return n-Math.floor(n);};
 /** Небо закрытой лесной территории: unlit procedural overcast shader, без текстур и внешних ресурсов. */
+/** Голубое горное небо с редкими медленно движущимися облаками; без объёмного рендера. */
 export function buildOvercastSky(B,scene,mobile=false){
   B.Effect.ShadersStore.prOvercastSkyVertexShader=`
     precision highp float;
@@ -26,28 +27,44 @@ export function buildOvercastSky(B,scene,mobile=false){
   B.Effect.ShadersStore.prOvercastSkyFragmentShader=`
     precision highp float;
     varying vec3 vSkyDirection;
+    uniform float time;
+    float cloudNoise(vec3 p){
+      float a=sin(p.x*3.1+p.z*2.7+p.y*1.8)*sin(p.z*4.3-p.x*2.2+p.y*2.4);
+      float b=sin(p.x*7.7-p.z*5.2+p.y*3.8)*sin(p.z*6.4+p.x*4.1);
+      return 0.5+0.25*a+0.25*b;
+    }
     void main(void){
       vec3 d=normalize(vSkyDirection);
-      float horizon=exp(-pow((d.y-0.035)/0.47,2.0));
-      float cloudWave=0.5+0.5*sin(d.x*7.1+d.z*4.3+d.y*3.2)*sin(d.z*9.7-d.x*4.8+d.y*5.1);
-      float cloud=smoothstep(0.28,0.96,cloudWave)*horizon;
-      vec3 top=vec3(0.25,0.33,0.39);
-      vec3 horizonLight=vec3(0.69,0.75,0.75);
-      vec3 colour=mix(top,horizonLight,horizon)+(cloud-0.35)*0.055;
-      gl_FragColor=vec4(colour,1.0);
+      float horizon=exp(-pow((d.y-0.015)/0.42,2.0));
+      vec3 top=vec3(0.20,0.43,0.68);
+      vec3 mid=vec3(0.37,0.61,0.79);
+      vec3 horizonLight=vec3(0.67,0.76,0.81);
+      vec3 sky=mix(top,mid,smoothstep(0.02,0.72,d.y));
+      sky=mix(sky,horizonLight,horizon*0.72);
+      vec3 cloudPos=vec3(d.x*8.0+time*0.012,d.y*5.0,d.z*8.0-time*0.008);
+      float n=cloudNoise(cloudPos)+0.13*cloudNoise(cloudPos*1.9);
+      float cloudBand=smoothstep(0.60,0.79,n)*smoothstep(-0.02,0.22,d.y)*(1.0-smoothstep(0.58,0.92,d.y));
+      float softEdge=smoothstep(0.0,0.18,cloudBand);
+      vec3 cloudColour=mix(vec3(0.78,0.84,0.87),vec3(0.96,0.97,0.96),clamp(n,0.0,1.0));
+      sky=mix(sky,cloudColour,softEdge*0.78);
+      gl_FragColor=vec4(sky,1.0);
     }
   `;
-  const sky=B.MeshBuilder.CreateSphere('PR overcast sky',{diameter:520,segments:64},scene);
+  const sky=B.MeshBuilder.CreateSphere('PR overcast sky',{diameter:520,segments:48},scene);
   const material=new B.ShaderMaterial('PR overcast sky material',scene,{vertex:'prOvercastSky',fragment:'prOvercastSky'},
-    {attributes:['position'],uniforms:['worldViewProjection']});
+    {attributes:['position'],uniforms:['worldViewProjection','time']});
   material.backFaceCulling=false;material.disableDepthWrite=true;
+  material.setFloat('time',0);
   sky.material=material;sky.infiniteDistance=true;sky.isPickable=false;sky.renderingGroupId=0;
   sky.checkCollisions=false;sky.applyFog=false;sky.alwaysSelectAsActiveMesh=true;
-  const follow=()=>{const camera=scene.activeCamera;if(camera)sky.position.copyFrom(camera.position);};
+  const follow=()=>{
+    const camera=scene.activeCamera;if(camera)sky.position.copyFrom(camera.position);
+    material.setFloat('time',(typeof performance!=='undefined'?performance.now():Date.now())*.001);
+  };
   scene.onBeforeRenderObservable.add(follow);follow();
-  scene.clearColor=B.Color4.FromHexString('#aeb9bdff');scene.fogMode=B.Scene.FOGMODE_EXP2;
-  scene.fogDensity=mobile?.00034:.00024;scene.fogColor=B.Color3.FromHexString('#87969b');scene.fogEnabled=true;
-  return {mesh:sky,style:'procedural-overcast-shader'};
+  scene.clearColor=B.Color4.FromHexString('#b4c9d8ff');scene.fogMode=B.Scene.FOGMODE_EXP2;
+  scene.fogDensity=mobile?.0048:.0036;scene.fogColor=B.Color3.FromHexString('#82969b');scene.fogEnabled=true;
+  return {mesh:sky,style:'procedural-blue-sky-sparse-moving-clouds'};
 }
 /** Цвет склона горы и ущелья: выходы скалы, осыпи, земля с мхом. */
 export function slopeColour(x,y,z){
@@ -86,25 +103,81 @@ export function buildTerrain(B,scene,{step=.75,margin=12}={}){
 }
 
 export function buildRiver(B,scene){
-  const positions=[],indices=[],colors=[],n=400,x0=-87,x1=L.RIVER.endX+1;
+  const positions=[],indices=[],uvs=[],n=400,x0=-87,x1=L.RIVER.endX+1;
   for(let i=0;i<=n;i++){
     const x=x0+(x1-x0)*i/n,zc=L.riverCentreZ(x),half=L.riverHalfWidth(x)-.15;
     for(let k=0;k<=6;k++){
-      const z=zc-half+2*half*k/6,flow=.85+.3*noise(Math.floor(x/3),k);
+      const across=k/6,z=zc-half+2*half*across;
       positions.push(x,L.waterHeight(x)+.025*Math.sin(x*1.3+z*2),z);
-      colors.push(.34*flow,.27*flow,.012,1);
+      uvs.push(i/n*18,across*2.2);
     }
   }
   for(let i=0;i<n;i++)for(let k=0;k<6;k++){const a=i*7+k;indices.push(a,a+1,a+7,a+1,a+8,a+7);}
-  const water=new B.PBRMaterial('PR toxic water',scene);
-  water.roughness=.3;water.metallic=0;water.emissiveColor=new B.Color3(.07,.055,0);
-  return mesh(B,scene,'PR toxic river',positions,indices,colors,water);
+  B.Effect.ShadersStore.prRiverWaterVertexShader=`
+    precision highp float;
+    attribute vec3 position;
+    attribute vec3 normal;
+    attribute vec2 uv;
+    uniform mat4 world;
+    uniform mat4 worldViewProjection;
+    varying vec3 vWorldPosition;
+    varying vec3 vWorldNormal;
+    varying vec2 vUV;
+    void main(void){
+      vec4 wp=world*vec4(position,1.0);
+      vWorldPosition=wp.xyz;
+      vWorldNormal=normalize(mat3(world)*normal);
+      vUV=uv;
+      gl_Position=worldViewProjection*vec4(position,1.0);
+    }
+  `;
+  B.Effect.ShadersStore.prRiverWaterFragmentShader=`
+    precision highp float;
+    varying vec3 vWorldPosition;
+    varying vec3 vWorldNormal;
+    varying vec2 vUV;
+    uniform vec3 cameraPosition;
+    uniform float time;
+    uniform samplerCube reflectionSampler;
+    void main(void){
+      float phaseA=vWorldPosition.x*0.62+vWorldPosition.z*0.31+time*1.15;
+      float phaseB=vWorldPosition.z*0.91-vWorldPosition.x*0.22-time*0.82;
+      vec3 n=normalize(vWorldNormal+vec3(cos(phaseA)*0.12+sin(phaseB)*0.07,0.0,sin(phaseA)*0.10+cos(phaseB)*0.08));
+      vec3 viewDir=normalize(cameraPosition-vWorldPosition);
+      vec3 reflected=textureCube(reflectionSampler,reflect(-viewDir,n)).rgb;
+      vec3 refracted=textureCube(reflectionSampler,refract(-viewDir,n,0.78)).rgb;
+      float fresnel=pow(1.0-max(dot(viewDir,n),0.0),3.0);
+      float depthTint=1.0-abs(vUV.y-0.5)*1.25;
+      vec3 deepWater=vec3(0.035,0.20,0.23);
+      vec3 shallowWater=vec3(0.10,0.34,0.37);
+      vec3 base=mix(deepWater,shallowWater,clamp(depthTint,0.0,1.0));
+      float ripple=0.5+0.5*sin(phaseA*2.2+sin(phaseB));
+      base+=vec3(0.012,0.028,0.030)*ripple;
+      vec3 colour=mix(base,refracted,0.12);
+      colour=mix(colour,reflected,0.18+0.38*fresnel);
+      gl_FragColor=vec4(colour,1.0);
+    }
+  `;
+  const water=new B.Mesh('PR toxic river',scene),data=new B.VertexData(),normals=[];
+  B.VertexData.ComputeNormals(positions,indices,normals);
+  Object.assign(data,{positions,indices,normals,uvs});data.applyToMesh(water);
+  const material=new B.ShaderMaterial('PR natural river water material',scene,{vertex:'prRiverWater',fragment:'prRiverWater'},
+    {attributes:['position','normal','uv'],uniforms:['world','worldViewProjection','cameraPosition','time'],samplers:['reflectionSampler']});
+  material.backFaceCulling=false;material.needAlphaBlending=false;material.disableDepthWrite=false;
+  material.setFloat('time',0);
+  water.material=material;water.isPickable=false;water.checkCollisions=false;
+  scene.onBeforeRenderObservable.add(()=>{
+    material.setFloat('time',(typeof performance!=='undefined'?performance.now():Date.now())*.001);
+    const camera=scene.activeCamera;if(camera)material.setVector3('cameraPosition',camera.globalPosition||camera.position);
+  });
+  water.metadata={...(water.metadata||{}),poisonRiverNaturalWater:true,animatedShader:true,reflectionReady:false};
+  return water;
 }
 
 /** Исток на поверхности горы: узкое русло по склону и водопад в существующую реку. */
 export function buildSourceStream(B,scene){
   const material=new B.PBRMaterial('PR mountain source stream water',scene);
-  material.albedoColor=new B.Color3(.58,.58,.28);material.emissiveColor=new B.Color3(.018,.02,.004);
+  material.albedoColor=new B.Color3(.20,.39,.43);material.emissiveColor=new B.Color3(.004,.012,.016);
   material.roughness=.34;material.metallic=0;material.alpha=.82;
   material.transparencyMode=B.PBRMaterial.PBRMATERIAL_ALPHABLEND;material.backFaceCulling=false;material.useVertexColors=true;
   const positions=[],indices=[],colors=[],segments=112,across=6;
@@ -117,7 +190,7 @@ export function buildSourceStream(B,scene){
       const ripple=.018*Math.sin(t*82+k*1.7)+.012*Math.sin(t*31-k*2.1);
       positions.push(x,L.sourceStreamWaterHeightAt(x,z)+ripple,z);
       const foam=Math.max(0,1-Math.abs(side))*.12,flow=.9+.1*Math.sin(t*45+k);
-      colors.push(...linearColourAlpha([.43+foam*.45,.45+foam*.4,.16+foam*.3],flow,.66+foam*.22));
+      colors.push(...linearColourAlpha([.12+foam*.16,.34+foam*.12,.39+foam*.10],flow,.66+foam*.22));
     }
   }
   for(let i=0;i<segments;i++)for(let k=0;k<across;k++){
@@ -129,10 +202,10 @@ export function buildSourceStream(B,scene){
   for(let i=0;i<poolSegments;i++){
     const a=i*Math.PI*2/poolSegments,x=start.x+Math.cos(a)*poolRadiusX,z=start.z+Math.sin(a)*poolRadiusZ;
     poolPositions.push(x,L.sourceStreamWaterHeightAt(x,z)+.025,z);
-    poolColors.push(...linearColourAlpha([.54,.57,.22],.92,.68));
+    poolColors.push(...linearColourAlpha([.16,.39,.44],.92,.68));
     poolIndices.push(0,1+i,1+(i+1)%poolSegments);
   }
-  poolColors.unshift(...linearColourAlpha([.58,.6,.25],.95,.72));
+  poolColors.unshift(...linearColourAlpha([.18,.42,.46],.95,.72));
   const springPool=mesh(B,scene,'PR mountain source spring pool',poolPositions,poolIndices,poolColors,material);
   const end=L.sourceStreamPointAt(1),joinX=L.RIVER.endX-1.25,joinZ=L.riverCentreZ(joinX);
   const topY=L.sourceStreamWaterHeightAt(end.x,end.z),bottomY=L.waterHeight(joinX)+.055;
@@ -151,7 +224,7 @@ export function buildSourceStream(B,scene){
       const foam=Math.max(0,1-Math.abs(side))*.2,fade=.78+.22*Math.sin(v*Math.PI);
       const streak=Math.max(Math.exp(-Math.pow((side+.58)/.13,2)),Math.exp(-Math.pow(side/.17,2)),Math.exp(-Math.pow((side-.58)/.13,2)));
       const alpha=.13+.43*streak+.08*foam;
-      fallColors.push(...linearColourAlpha([.43+foam*.4,.46+foam*.4,.17+foam*.3],fade,alpha));
+      fallColors.push(...linearColourAlpha([.12+foam*.14,.35+foam*.12,.41+foam*.10],fade,alpha));
     }
   }
   for(let j=0;j<rows;j++)for(let k=0;k<cols;k++){
