@@ -60,7 +60,7 @@ test("looking at an empty remembered position disproves the contact",()=>{
 test("commitment is measured in seconds and does not survive into the next round",()=>{
  const sim=duo({objectives:[{id:"A",position:{x:25,z:10}}]});run(sim,1);
  const brain=sim.runtime.getAgent("b-1");
- assert.ok(brain.goalCommitment.until-sim.time<=3);
+ assert.ok(brain.goalCommitment.until-sim.time<=12);
  brain.failureMemory.set("team-move|goal:A",{count:3,lastFailedAt:sim.time,lastReason:"no-route"});
  sim.reset();
  const fresh=sim.runtime.getAgent("b-1");

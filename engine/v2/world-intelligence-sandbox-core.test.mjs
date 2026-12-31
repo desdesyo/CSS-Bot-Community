@@ -1310,3 +1310,19 @@ test("real observation-to-decision-to-fire pipeline produces a firefight without
  assert.ok(sim.events.some(event=>event.type==="weapon-hit"),"combat must resolve through hit, damage and consequence adapters");
  assert.ok(sim.events.some(event=>event.type==="agent-decision"&&event.data.intent?.action==="engage"),"engagement must come from the agent brain decision pipeline");
 });
+
+
+test("CT intercepts a visible T bomb carrier through the real sandbox perception-to-fire pipeline",()=>{
+ const sim=new TacticalSandbox({seed:712,width:100,height:64,autoEvents:false,roundMode:"demolition",autoRestartRounds:false,
+  agents:[
+   {id:"T-carrier",team:"T",position:{x:15,z:30},sightRadius:30,speed:3,ammo:30},
+   {id:"CT-interceptor",team:"CT",position:{x:20,z:30},sightRadius:30,speed:3,ammo:30}
+  ],
+  objectives:[{id:"A",position:{x:75,z:10}},{id:"B",position:{x:75,z:54}}]
+ });
+ sim.start();sim.step(.25);
+ const decisions=sim.events.filter(event=>event.type==="agent-decision"&&event.data.agentId==="CT-interceptor");
+ assert.ok(decisions.some(event=>event.data.intent?.action==="engage"),"CT must choose the visible T carrier as an immediate tactical target");
+ assert.ok(sim.events.some(event=>event.type==="weapon-fired"&&event.data.agentId==="CT-interceptor"),"the decision must reach the real weapon adapter");
+ assert.ok(sim.runtime.getAgent("CT-interceptor").belief("T-carrier","enemy-visible"),"the decision must be based on the CT agent's own observation");
+});
