@@ -156,13 +156,13 @@ test("agent policy learns from verified action feedback and changes later choice
 
 test("runtime exports and restores learned policy profiles across agent recreation",()=>{
  const runtime=new GameBrainRuntime({seed:7}),brain=runtime.registerAgent({id:"persistent-bot",team:"blue"});
- const intent=runtime.decide("persistent-bot",{now:1,candidates:[{action:"team-move",scores:{route:1}}]});
+ const intent=runtime.decide("persistent-bot",{now:1,candidates:[{action:"engage",scores:{threat:1}}]});
  runtime.recordOutcome("persistent-bot",intent.intentId,{success:false,learningReward:-.8},2);
  const saved=runtime.exportLearningState();
  const restored=new GameBrainRuntime({seed:7,learningState:saved});
  const loaded=restored.registerAgent({id:"persistent-bot",team:"blue"});
- assert.equal(loaded.learningSnapshot().actions["team-move"].samples,1);
- assert.ok(Math.abs(loaded.learningSnapshot().actions["team-move"].value+.16)<1e-12);
+ assert.equal(loaded.learningSnapshot().actions.engage.samples,1);
+ assert.ok(Math.abs(loaded.learningSnapshot().actions.engage.value+.28)<1e-12);
  assert.equal(restored.learningSummary().samples,1);
 });
 
@@ -277,10 +277,10 @@ test("bots learn a repeated tactical failure across different goals and preserve
  assert.equal(third.action,"hold","repeated failures in the same role/task should make the bot choose a different action, even for a new goal");
  assert.ok(third.reasonCodes.includes("learned-from-repeated-failure"));
  const exported=a.exportLearningState();
- assert.equal(Object.values(exported.decisionMemory.lessons)[0].count,2);
+ assert.equal(Object.values(exported.decisionMemory.lessons??{}).length,0,"route-only mistakes are not exported as cognitive lessons");
  const restored=new AgentBrain({id:"mistake-learner",team:"CT",learningState:exported});
- assert.equal(restored.learningSnapshot().decisionMemory.diagnostics.learnedMistakes,1);
- assert.equal(restored.mistakeMemory.size,1);
+ assert.equal(restored.learningSnapshot().decisionMemory.diagnostics.learnedMistakes,0);
+ assert.equal(restored.mistakeMemory.size,0);
 });
 
 test("urgent tactical actions are not suppressed by learned failure penalties",()=>{
@@ -317,9 +317,10 @@ test("goal-switch diagnostics count actual strategic changes rather than repeate
 test("contextual policy learns a role-specific tactic without poisoning unrelated roles",()=>{
  const a=new AgentBrain({id:"context-learner",team:"blue"});
  const entry={role:"entry",task:"retake",mode:"demolition"},support={role:"support",task:"defend",mode:"demolition"};
- for(let i=0;i<12;i++)a.learnFromFeedback("team-move",-1,"verified-route-failure",i,entry);
+ for(let i=0;i<12;i++){const intent=a.decide({now:i*2,candidates:[{id:"route-entry",action:"team-move",goalId:"route-"+i,learningContext:entry,scores:{objective:.7}}]});a.recordOutcome(intent.intentId,{success:false,failureReason:"blocked"},i*2+1);}
  const trained=a.learningSnapshot();
- assert.ok(trained.actions["team-move::entry"].value<-.8);
+ assert.equal(trained.samples,0,"route failures must not become cognitive policy samples");
+ assert.equal(a.mistakeMemory.size,1,"route memory remains available inside the active scenario");
  const retake=a.decide({now:30,candidates:[{id:"a-team-move",action:"team-move",learningContext:entry,scores:{objective:.5}},{id:"z-hold",action:"hold",learningContext:entry,scores:{objective:.5}}]});
  assert.equal(retake.action,"hold");
  a.goalCommitment=null;
@@ -328,7 +329,8 @@ test("contextual policy learns a role-specific tactic without poisoning unrelate
  const restored=new GameBrainRuntime({learningState:{schema:LEARNING_SCHEMA,agents:{"context-learner":a.exportLearningState()}}});
  const loaded=restored.registerAgent({id:"context-learner",team:"blue"});
  assert.equal(loaded.learningSnapshot().samples,12);
- assert.ok(loaded.learningSnapshot().actions["team-move::entry"].value<-.8);
+ assert.equal(loaded.learningSnapshot().samples,0);
+ assert.equal(loaded.mistakeMemory.size,0,"navigation memory must not transfer as portable intelligence");
 });
 
 
