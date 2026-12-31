@@ -33,11 +33,13 @@ try{
   for(const [name,z0,z1] of [['south-to-north',-18,21],['north-to-south',24,-14]]){
     const dir=Math.sign(z1-z0);
     await page.evaluate(v=>window.__SOLO_SET_QA_CAMERA__(v),{walk:true,x:tx,y:1.72,z:z0,yaw:dir>0?0:Math.PI});
+    await page.locator('#renderCanvas').focus();
+    await page.evaluate(()=>window.focus());
     await page.waitForTimeout(500);await page.keyboard.down('w');
-    let p;const start=Date.now();
-    do{await page.waitForTimeout(200);p=(await audit()).camera;}while((z1-p.z)*dir>0&&Date.now()-start<240000);
+    let sample=null,p=null;const start=Date.now();
+    do{await page.waitForTimeout(200);sample=await audit();p=sample.camera;if(!sample.inputKeys?.includes('KeyW'))break;}while((z1-p.z)*dir>0&&Date.now()-start<240000);
     await page.keyboard.up('w');
-    log.walk.push({name,x:p.x,y:p.y,z:p.z,passed:(z1-p.z)*dir<=0});
+    log.walk.push({name,x:p?.x??null,y:p?.y??null,z:p?.z??null,passed:!!p&&(z1-p.z)*dir<=0,inputKeys:sample?.inputKeys||[],lastMove:sample?.lastMove||null,playerMotor:sample?.playerMotor||null});
   }
   const end=await audit();log.stage=await page.evaluate(()=>window.__SOLO_RUNTIME_AUDIT__().scene.clearColor);log.fps=end.gameplay.fps;log.meshes=end.scene.meshCount;log.active=end.scene.activeMeshes;
   log.viewsCaptured=views.length;
