@@ -191,11 +191,11 @@ export class AgentBrain{
   for(const [key,lesson] of this.mistakeMemory)this.mistakeMemory.set(key,{...lesson,lastFailedAt:0});
  }
  // Learning from a verified consequence this agent felt itself: being hurt or eliminated.
- recordConsequence({type,now}){
-  if(!["damaged","eliminated"].includes(type))throw new RangeError("unsupported consequence: "+type);
+ recordConsequence({type,now,relatedAgentId=null}){
+  if(!["damaged","eliminated","ally-eliminated"].includes(type))throw new RangeError("unsupported consequence: "+type);
   if(!finite(now))throw new TypeError("consequence requires finite time");
-  const last=this.decisionHistory.at(-1);
-  if(!last?.action||now-last.at>1.5||this.lastConsequenceIntentId===last.intentId)return null;
+  const last=this.decisionHistory.at(-1),supportDecision=type==="ally-eliminated"&&relatedAgentId!=null&&last?.goalId==="support:"+String(relatedAgentId);
+  if(!last?.action||(now-last.at>1.5&&!supportDecision)||this.lastConsequenceIntentId===last.intentId)return null;
   this.lastConsequenceIntentId=last.intentId;
   const reward=type==="eliminated"?-.9:type==="ally-eliminated"?-.75:-.45;
   return this.learnFromFeedback(last.action,reward,"verified-"+type,now,last.learningContext??{});
@@ -362,7 +362,7 @@ export class AgentBrain{
   if(suppliedPlan!=null){if(!suppliedPlan||typeof suppliedPlan!=="object"||!Array.isArray(suppliedPlan.steps)||!suppliedPlan.steps.length)throw new TypeError("candidate plan requires non-empty steps");this.activePlan={id:String(suppliedPlan.id??goalKey),goalKey,steps:immutableSnapshot(suppliedPlan.steps),startedAt:this.activePlan?.goalKey===goalKey?this.activePlan.startedAt:now,currentStep:Math.min(this.activePlan?.goalKey===goalKey?this.activePlan.currentStep??0:0,Math.max(0,suppliedPlan.steps.length-1))};}
   else if(switched)this.activePlan=null;
   const intent=Object.freeze({schema:INTENT_SCHEMA,intentId,agentId:this.id,team:this.team,action:selected.candidate.action,ordnanceType:selected.candidate.ordnanceType??null,target:immutableSnapshot(selected.candidate.target??null),goalId:selected.candidate.goalId??null,goalKey,createdAt:now,decisionScore:selected.score,learningAdjustment:this.learningBias(selected.candidate.action,selected.learningContext),learningContext:immutableSnapshot(selected.learningContext),learningExploration:Boolean(exploration),failurePenalty:selected.failurePenalty,lessonPenalty:selected.lessonPenalty,cognitiveAdjustment:selected.deliberation.cognitiveAdjustment,threatExposure:selected.deliberation.threatExposure,nearbySupport:selected.deliberation.nearbySupport,goalHypotheses,worldModel:Object.freeze({knownThreats:worldModel.threats.length,visibleThreats:worldModel.visibleThreatIds.length,healthRatio:worldModel.healthRatio}),commitment:Object.freeze({held:Boolean(held),since:this.goalCommitment.since,until:this.goalCommitment.until}),plan:this.activePlan?immutableSnapshot(this.activePlan):null,teamResponse,proposalScore,reasonCodes:Object.freeze(["highest-feasible-utility",...(interrupt?["urgent-tactical-interrupt"]:[]),...(held?["goal-commitment-held"]:[]),...(switched?["strategic-goal-selected"]:[]),...(exploration?["learning-exploration"]:[]),...(feasible.some(item=>item.lessonPenalty>0)?["learned-from-repeated-failure"]:[]),...selected.deliberation.reasonCodes,...(selectedGoal?.evidenceBacked?["evidence-backed-strategic-goal"]:[]),...(feasible.some(item=>item.deliberation.threatExposure>=.35)?["world-model-threat-exposure"]:[]),...(worldModel.healthRatio<.35?["self-preservation-priority"]:[]),...(worldModel.ammo!=null&&worldModel.ammo<=2?["low-ammunition-conservation"]:[]),...(teamResponse==="follow"?["team-proposal-accepted"]:[]),...(teamResponse==="adapt"?["team-proposal-adapted"]:[]),...(teamResponse==="decline"?["team-proposal-declined"]:[]),...(selected.candidate.reasonCodes||[])])});
-  this.pendingIntents.set(intentId,{...intent,goalKey});this.decisionHistory.push({at:now,intentId,goalKey,action:intent.action,score:intent.decisionScore,learningContext:intent.learningContext});if(this.decisionHistory.length>64)this.decisionHistory.shift();this.lastDecision=intent;return intent;}
+  this.pendingIntents.set(intentId,{...intent,goalKey});this.decisionHistory.push({at:now,intentId,goalId:intent.goalId??null,goalKey,action:intent.action,score:intent.decisionScore,learningContext:intent.learningContext});if(this.decisionHistory.length>64)this.decisionHistory.shift();this.lastDecision=intent;return intent;}
  discardIntent(intentId){return this.pendingIntents.delete(requireId(intentId,"intentId"));}
  recordOutcome(intentId,outcome,now){
   const id=requireId(intentId,"intentId");
