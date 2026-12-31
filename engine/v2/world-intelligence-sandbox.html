@@ -141,20 +141,62 @@ function draw(snap=latestSnapshot,alpha=interpolationAlpha){if(!snap)return;rend
   if(!terrainCanvas||terrainKey!==terrainSignature){
    if(!terrainCanvas)terrainCanvas=document.createElement("canvas");
    terrainCanvas.width=w;terrainCanvas.height=h;const terrain=terrainCanvas.getContext("2d");
-   terrain.fillStyle="#101b20";terrain.fillRect(0,0,w,h);
-   terrain.strokeStyle="#20323a";terrain.lineWidth=1;
-   for(let x=0;x<w;x+=50){terrain.beginPath();terrain.moveTo(x,0);terrain.lineTo(x,h);terrain.stroke();}
-   for(let y=0;y<h;y+=50){terrain.beginPath();terrain.moveTo(0,y);terrain.lineTo(w,y);terrain.stroke();}
-   terrain.fillStyle="rgba(32,57,62,.12)";terrain.fillRect(w*.08,h*.08,w*.84,h*.84);
-   terrain.strokeStyle="#40535a";terrain.setLineDash([12,12]);terrain.beginPath();terrain.moveTo(0,h/2);terrain.lineTo(w,h/2);terrain.moveTo(w/2,0);terrain.lineTo(w/2,h);terrain.stroke();terrain.setLineDash([]);
-   for(const o of snap.world.obstacles){
-    const x=o.x/sim.width*w,z=o.z/sim.height*h,ww=o.width/sim.width*w,hh=o.depth/sim.height*h;
-    terrain.fillStyle=o.kind==="water"?"rgba(40,132,155,.34)":o.kind==="elevation"?"rgba(135,116,82,.35)":o.active&&!o.open?"#35444a":"#1c2a2e";
-    terrain.strokeStyle=o.active&&!o.open?"#82949a":"#52666a";terrain.lineWidth=2;terrain.fillRect(x,z,ww,hh);terrain.strokeRect(x,z,ww,hh);
-    terrain.fillStyle="#b7c5c6";terrain.font="12px system-ui";
-    const label=o.id==="poison-river-water"?"TOXIC RIVER":o.id==="left-bridge-deck"?"LEFT BRIDGE":o.id==="mid-container-crossing"?"CONTAINER CROSSING":o.id==="right-tunnel-crossing"?"RIGHT TUNNEL":o.kind.toUpperCase()+(o.kind==="gate"?(o.open?" · OPEN":" · CLOSED"):"");
-    terrain.fillText(label,x+6,z+17);
+   // Urban district ground: asphalt streets, sidewalks, planted courtyards and detailed rooftops.
+   terrain.fillStyle="#77796f";terrain.fillRect(0,0,w,h);
+   const sx=w/sim.width, sz=h/sim.height;
+   const rect=(x,y,ww,hh,fill,stroke=null,lw=1)=>{terrain.fillStyle=fill;terrain.fillRect(x,y,ww,hh);if(stroke){terrain.strokeStyle=stroke;terrain.lineWidth=lw;terrain.strokeRect(x,y,ww,hh);}};
+   // Grass lots and small green courtyards between city blocks.
+   rect(0,0,w,h,"#77796f");
+   for(let gy=0;gy<5;gy++)for(let gx=0;gx<7;gx++){
+    const x=(gx*27+4)*sx,y=(gy*23+4)*sz;
+    rect(x,y,Math.min(18*sx,w-x),Math.min(13*sz,h-y),((gx+gy)%2)?"#858875":"#8a8c7b");
    }
+   // Main asphalt streets with concrete sidewalks and lane markings.
+   const roadH=(z,width)=>{const y=z*sz,hh=width*sz;rect(0,y-3*sz,w,hh+6*sz,"#b2b0a5");rect(0,y,w,hh,"#42484a");terrain.strokeStyle="#d4cda9";terrain.lineWidth=2;terrain.setLineDash([18,16]);terrain.beginPath();terrain.moveTo(0,y+hh/2);terrain.lineTo(w,y+hh/2);terrain.stroke();terrain.setLineDash([]);};
+   const roadV=(x,width)=>{const xx=x*sx,ww=width*sx;rect(xx-3*sx,0,ww+6*sx,h,"#b2b0a5");rect(xx,0,ww,h,"#42484a");terrain.strokeStyle="#d4cda9";terrain.lineWidth=2;terrain.setLineDash([18,16]);terrain.beginPath();terrain.moveTo(xx+ww/2,0);terrain.lineTo(xx+ww/2,h);terrain.stroke();terrain.setLineDash([]);};
+   roadH(29,9);roadH(69,10);roadV(83,9);roadV(128,8);
+   // Crosswalks at major intersections.
+   for(const [cx,cy] of [[83,29],[83,69],[128,29],[128,69]]){for(let k=-3;k<=3;k++){rect((cx-5+k*1.35)*sx,(cy-5)*sz,0.65*sx,2.2*sz,"#d8d8cf");rect((cx-5+k*1.35)*sx,(cy+3)*sz,0.65*sx,2.2*sz,"#d8d8cf");}}
+   // Curbs, building footprints, roofs, rooftop equipment and facade-side shadows.
+   for(const o of snap.world.obstacles){
+    const x=o.x*sx,z=o.z*sz,ww=o.width*sx,hh=o.depth*sz;
+    if(o.kind==="water"){
+     rect(x,z,ww,hh,"#788f91","#536f72",2);
+     terrain.strokeStyle="#a9b8ad";terrain.lineWidth=1;
+     for(let k=0;k<5;k++){terrain.beginPath();terrain.moveTo(x+5+k*13,z+hh*.25);terrain.quadraticCurveTo(x+ww*.5,z+hh*.1,x+ww-5-k*4,z+hh*.72);terrain.stroke();}
+     continue;
+    }
+    if(o.kind==="building"){
+     rect(x-4,z-4,ww+8,hh+8,"#aaa99d","#686b65",2);
+     rect(x+2,z+2,ww-4,hh-4,"#9b9b90","#5d625f",1.5);
+     // Roof slabs and subtle seams create readable building shapes from above.
+     rect(x+5,z+5,ww-10,hh-10,"#b8b7ac","#85877e",1);
+     terrain.strokeStyle="#8b8d84";terrain.lineWidth=1;
+     terrain.beginPath();terrain.moveTo(x+8,z+hh*.52);terrain.lineTo(x+ww-8,z+hh*.52);terrain.moveTo(x+ww*.52,z+8);terrain.lineTo(x+ww*.52,z+hh-8);terrain.stroke();
+     // Rooftop service blocks / vents.
+     const ventW=Math.max(5,Math.min(ww*.18,13)),ventH=Math.max(4,Math.min(hh*.18,9));
+     rect(x+ww*.16,z+hh*.18,ventW,ventH,"#777d7b","#626966",1);
+     rect(x+ww*.67,z+hh*.62,ventW*.75,ventH*.75,"#858a84","#666c68",1);
+     // Small roof access room.
+     rect(x+ww*.39,z+hh*.34,ww*.22,hh*.25,"#a4a59c","#747970",1);
+    }else if(o.kind==="elevation"){
+     rect(x,z,ww,hh,"#8d927b","#626c5d",2);
+     terrain.strokeStyle="#aab096";terrain.lineWidth=1;for(let k=1;k<5;k++){terrain.beginPath();terrain.ellipse(x+ww/2,z+hh/2,ww*k/6,hh*k/6,0,0,Math.PI*2);terrain.stroke();}
+    }else{
+     const fill=o.kind==="gate"?(o.open?"#b8b7a9":"#6c7776"):o.kind==="wall"?"#777a75":"#777d75";
+     rect(x,z,ww,hh,fill,"#4f5b59",2);
+     if(o.kind==="cover"){terrain.strokeStyle="#c2c2b5";terrain.lineWidth=1;terrain.beginPath();terrain.moveTo(x+2,z+hh/2);terrain.lineTo(x+ww-2,z+hh/2);terrain.stroke();}
+    }
+   }
+   // Parked cars along the curb and green street trees; deterministic placement.
+   const car=(x,y,angle=0)=>{terrain.save();terrain.translate(x*sx,y*sz);terrain.rotate(angle);rect(-5,-2.5,10,5,"#59666a","#303a3d",1);rect(-2.8,-1.8,5.6,3.6,"#9ba9aa");terrain.restore();};
+   [[17,25,0],[24,25,0],[72,64,Math.PI/2],[72,77,Math.PI/2],[116,25,0],[145,64,Math.PI/2],[151,64,Math.PI/2],[59,75,0],[19,75,0],[160,25,0]].forEach(p=>car(...p));
+   const tree=(x,y,r=3)=>{terrain.fillStyle="#536e4d";terrain.beginPath();terrain.arc(x*sx,y*sz,r*Math.min(sx,sz),0,Math.PI*2);terrain.fill();terrain.fillStyle="#78906a";terrain.beginPath();terrain.arc((x-.6)*sx,(y-.6)*sz,r*.62*Math.min(sx,sz),0,Math.PI*2);terrain.fill();terrain.strokeStyle="#40573d";terrain.lineWidth=1;terrain.stroke();};
+   [[7,19],[15,19],[26,33],[51,18],[67,18],[111,20],[151,17],[169,35],[17,54],[51,57],[95,55],[119,57],[166,82],[14,96],[60,101],[113,101],[157,103],[172,14],[32,72],[147,73]].forEach(p=>tree(...p));
+   // Fine asphalt texture / subtle block grid, kept low contrast for unit readability.
+   terrain.strokeStyle="rgba(235,232,218,.08)";terrain.lineWidth=1;
+   for(let x=0;x<w;x+=32){terrain.beginPath();terrain.moveTo(x,0);terrain.lineTo(x,h);terrain.stroke();}
+   for(let y=0;y<h;y+=32){terrain.beginPath();terrain.moveTo(0,y);terrain.lineTo(w,y);terrain.stroke();}
    terrainSignature=terrainKey;
   }
   ctx.clearRect(0,0,w,h);ctx.drawImage(terrainCanvas,0,0);
