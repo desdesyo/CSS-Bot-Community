@@ -634,7 +634,7 @@ export class TacticalSandbox {
     if(!round?.winner)return[];const updates=[];
     for(const [agentId,actions] of this.roundExperience){const agent=this.agents.get(agentId);if(!agent)continue;const roundOutcome=round.winner===agent.team?1:-1;
       for(const entry of actions.values()){if(entry.rewardSamples===0)continue;const local=entry.rewardTotal/entry.rewardSamples,contribution=clamp(entry.damage/Math.max(1,agent.maxHealth),0,1),reward=clamp(local*.8+contribution*.2,-1,1);
-        const feedback=this.runtime.learnFromFeedback(agentId,entry.action,reward,"verified-round-outcome",this.time,entry.context);if(feedback?.agentId){const update={...feedback,context:{...entry.context},roundNumber:this.coordinator?.roundNumber??null,attempts:entry.attempts,successes:entry.successes,failures:entry.failures,localOutcome:Number(local.toFixed(4)),roundOutcome:outcome,contribution:Number(contribution.toFixed(4)),credit:Number(reward.toFixed(4))};updates.push(update);this.emit("agent-learning-updated",update);}
+        const feedback=this.runtime.learnFromFeedback(agentId,entry.action,reward,"verified-round-outcome",this.time,entry.context);if(feedback?.agentId){const update={...feedback,context:{...entry.context},roundNumber:this.coordinator?.roundNumber??null,attempts:entry.attempts,successes:entry.successes,failures:entry.failures,localOutcome:Number(local.toFixed(4)),roundOutcome,contribution:Number(contribution.toFixed(4)),credit:Number(reward.toFixed(4))};updates.push(update);this.emit("agent-learning-updated",update);}
       }
     }
     this.lastRoundCredit=updates;this.roundExperience.clear();return updates;
@@ -646,19 +646,14 @@ export class TacticalSandbox {
     const actual=result.actualResult??{};
     if(intent.action==="engage"&&actual.fired)return actual.hit?0.75:-0.12;
     if(intent.action==="plant"||intent.action==="defuse"||intent.action==="throw-grenade")return null;
-    const target=intent.target&&finite(intent.target.x)&&finite(intent.target.z)?intent.target:agent.teamTarget;
-    if(target&&["team-move","move","investigate","patrol","take-cover","capture"].includes(intent.action)){
-      const before=distance(beforePosition,target),after=distance(agent.position,target);
-      // Navigation progress is intentionally excluded from cognitive policy rewards.
+    // No generic success reward: only explicitly measured tactical outcomes qualify.
     return null;
   }
-  // Per-tick progress is only a measurement for round credit. The policy itself changes on a
-  // verified result: a shot, a failure or the first arrival at a chosen goal.
+  // Only consequential tactical results update the cognitive policy; navigation remains separate.
   verifiedReward(agent,intent,result,reward) {
     if(reward==null)return null;
     if(["move","team-move","approach","reposition","investigate","patrol","flank","retreat","take-cover","capture","walk","run","sprint"].includes(String(intent?.action??"").toLowerCase()))return null;
     if(!result.success||intent.action==="engage")return reward;
-    if(result.actualResult?.reached===true&&agent.arrivedGoal!==intent.goalKey){}
     return null;
   }
   applyConsequence(agentId,type) {
