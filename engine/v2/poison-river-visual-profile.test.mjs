@@ -67,3 +67,9 @@ test('short Poison River view distance keeps thin-instanced forest bounds accura
   const forest = await readFile(new URL('./poison-river-stage1-forest.mjs', import.meta.url), 'utf8');
   assert.equal((forest.match(/thinInstanceRefreshBoundingInfo\?\./g) || []).length, 3);
 });
+
+test('reflection capture excludes malformed material objects before Babylon render dispatch', async () => {
+  const source = await readFile(new URL('./poison-river-visual-profile.mjs', import.meta.url), 'utf8');
+  assert.match(source, /typeof material\.needAlphaBlending !== 'function'/);
+  assert.match(source, /typeof material\.needAlphaTesting !== 'function'/);
+});
