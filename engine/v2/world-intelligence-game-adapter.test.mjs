@@ -138,6 +138,18 @@ test("live adapter exposes team-separated shadow contact tasks without crossing 
 });
 
 
+test("live game contact assignments do not pull remote teammates across the map",()=>{
+  const adapter=new WorldIntelligenceGameAdapter({seed:32});
+  const observer=bot(1,"CT",0,0,"entry"),local=bot(2,"CT",8,0,"support"),remote=bot(3,"CT",82,58,"anchor"),enemy=bot(4,"T",10,0);
+  const bots=[observer,local,remote,enemy];adapter.beginFrame(bots,0);
+  const result=adapter.selectVisibleTarget(observer,[{kind:"bot",bot:enemy,position:enemy.root.position}],bots,0);
+  const coordinator=adapter.teamCoordinators.get("CT");
+  assert.equal(result.teamAssignment.task,"contact-lead");
+  assert.ok(coordinator.get("bot-2"),"nearby teammates should coordinate around the visible contact");
+  assert.equal(coordinator.get("bot-3"),null,"remote teammates must retain their current position instead of chasing a contact across the map");
+  assert.ok(adapter.runtime.getAgent("bot-3").belief("bot-4","ally-reported-enemy"),"radio knowledge may still reach remote teammates without forcing movement");
+});
+
 test("live shadow commander succession is refreshed on the next game frame",()=>{
  const adapter=new WorldIntelligenceGameAdapter({seed:37});
  const a1=bot(1,"ally",0,0,"entry"),a2=bot(2,"ally",0,8,"support"),a3=bot(3,"ally",0,16,"anchor");
