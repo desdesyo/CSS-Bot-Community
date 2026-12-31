@@ -8,7 +8,7 @@ const moduleScript = html.match(/<script type="module">([\s\S]*?)<\/script>/)?.[
 
 test("public sandbox page exposes the required simulation controls and panels", () => {
   assert.ok(moduleScript, "module script must exist");
-  for (const id of ["start", "pause", "step", "reset", "scenario", "speed", "map", "agentList", "inspector", "events", "noise", "soundType", "soundEvent", "spawn", "block", "unblock", "gateOpen", "gateClose", "editorTool", "deleteSelected", "exportScenario", "importScenario", "scenarioJson", "editorStatus", "learningSamples", "learningStatus"]) {
+  for (const id of ["start", "pause", "step", "reset", "speed", "map", "agentList", "inspector", "events", "noise", "soundType", "soundEvent", "spawn", "block", "unblock", "gateOpen", "gateClose", "editorTool", "deleteSelected", "exportScenario", "importScenario", "scenarioJson", "editorStatus", "learningSamples", "learningStatus"]) {
     assert.match(html, new RegExp('id="' + id + '"'), "missing #" + id);
   }
   assert.match(moduleScript, /import\s*\{\s*TacticalSandbox\s*\}\s*from\s*["']\.\/world-intelligence-sandbox-core\.mjs(?:\?[^"']*)?["']/);
@@ -20,13 +20,12 @@ test("browser module script parses as an ES module", () => {
   assert.equal(checked.status, 0, checked.stderr || checked.stdout);
 });
 
-test("sandbox UI includes deterministic scenario presets and perception rendering", () => {
-  assert.match(moduleScript, /createPoisonRiverScenario/);
-  assert.match(html, /Poison River/);
-  assert.match(moduleScript, /window\.__SOLO_CREATE_POISON_RIVER_SCENARIO__/);
-  assert.match(moduleScript, /skirmish/);
-  assert.match(moduleScript, /crossfire/);
-  assert.match(moduleScript, /warehouse/);
+test("sandbox UI uses one large unified training ground and perception rendering", () => {
+  assert.match(html, /180 × 110/);
+  assert.match(moduleScript, /width:180,height:110/);
+  assert.match(moduleScript, /large-tactical-training-ground/);
+  assert.match(moduleScript, /agents\.length/);
+  assert.doesNotMatch(moduleScript, /createPoisonRiverScenario|skirmish|crossfire|warehouse|presets\[/);
   assert.match(moduleScript, /perception\.knownEvidence/);
   assert.match(moduleScript, /sightRadius/);
   assert.match(moduleScript, /visual-contact/);
@@ -55,7 +54,9 @@ test("sandbox UI includes deterministic scenario presets and perception renderin
   assert.match(moduleScript, /РАУНД/);
   assert.match(moduleScript, /Таймер/);
   assert.match(moduleScript, /ВЫБРАНА/);
-  assert.match(moduleScript, /role==="entry"\?"smg":role==="anchor"\?"sniper":"rifle"/);
+  assert.match(moduleScript, /roles=\["entry","support","anchor","scout","rifle"\]/);
+  assert.match(moduleScript, /width:180,height:110/);
+  assert.match(moduleScript, /explorationRate:\.28/);
   assert.match(moduleScript, /sim\.step\(FIXED_STEP_SECONDS/);
   assert.match(moduleScript, /sim\.setAgentPosition/);
   assert.match(moduleScript, /sim\.removeObstacle/);
