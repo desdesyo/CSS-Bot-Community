@@ -168,6 +168,10 @@ function draw(snap=latestSnapshot,alpha=interpolationAlpha){if(!snap)return;rend
      continue;
     }
     if(o.kind==="building"){
+     // Visible building facades on the helicopter-facing edges; roofs sit above them.
+     terrain.fillStyle="#555c5b";terrain.strokeStyle="#454d4c";terrain.lineWidth=1.5;
+     terrain.beginPath();terrain.moveTo(x-1,z+hh-1);terrain.lineTo(x+ww+2,z+hh-1);terrain.lineTo(x+ww+9,z+hh+6);terrain.lineTo(x+6,z+hh+6);terrain.closePath();terrain.fill();terrain.stroke();
+     terrain.fillStyle="#646b68";terrain.beginPath();terrain.moveTo(x+ww-1,z-1);terrain.lineTo(x+ww+6,z+6);terrain.lineTo(x+ww+9,z+hh+6);terrain.lineTo(x+ww+2,z+hh-1);terrain.closePath();terrain.fill();terrain.stroke();
      rect(x-4,z-4,ww+8,hh+8,"#aaa99d","#686b65",2);
      rect(x+2,z+2,ww-4,hh-4,"#9b9b90","#5d625f",1.5);
      // Roof slabs and subtle seams create readable building shapes from above.
@@ -200,7 +204,11 @@ function draw(snap=latestSnapshot,alpha=interpolationAlpha){if(!snap)return;rend
    for(let y=0;y<h;y+=32){terrain.beginPath();terrain.moveTo(0,y);terrain.lineTo(w,y);terrain.stroke();}
    terrainSignature=terrainKey;
   }
-  ctx.clearRect(0,0,w,h);ctx.drawImage(terrainCanvas,0,0);
+  ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,w,h);
+  // Helicopter camera: elevated oblique projection of the whole battlefield.
+  // The ground plane is compressed in depth and sheared toward the horizon.
+  ctx.setTransform(1,.10,0,.70,0,56);
+  ctx.drawImage(terrainCanvas,0,0);
   if(selectedObject?.type==="obstacle"){
    const selectedObstacleState=snap.world.obstacles.find(o=>o.id===selectedObject.id);
    if(selectedObstacleState){const x=selectedObstacleState.x/sim.width*w,z=selectedObstacleState.z/sim.height*h,ww=selectedObstacleState.width/sim.width*w,hh=selectedObstacleState.depth/sim.height*h;ctx.strokeStyle="#f5d36a";ctx.lineWidth=3;ctx.strokeRect(x,z,ww,hh);}
@@ -323,7 +331,7 @@ $("gateOpen").onclick=()=>{const o=sim.obstacles.find(x=>x.kind==="gate");if(o){
 $("gateClose").onclick=()=>{const o=sim.obstacles.find(x=>x.kind==="gate");if(o){sim.trigger("close-obstacle",{obstacleId:o.id});render();}};
 function editorStatus(message){$("editorStatus").textContent=message;}
 function mapClick(e){
- const rect=canvas.getBoundingClientRect(),x=(e.clientX-rect.left)/rect.width*sim.width,z=(e.clientY-rect.top)/rect.height*sim.height,tool=$("editorTool").value;
+ const rect=canvas.getBoundingClientRect(),screenX=(e.clientX-rect.left)/rect.width*canvas.width,screenY=(e.clientY-rect.top)/rect.height*canvas.height,x=screenX/(canvas.width/sim.width),projectedY=(screenY-56-.10*screenX)/.70,z=projectedY/(canvas.height/sim.height),tool=$("editorTool").value;
  if(tool==="select"){
   const agent=sim.snapshot().agents.filter(a=>a.alive).sort((a,b)=>Math.hypot(a.position.x-x,a.position.z-z)-Math.hypot(b.position.x-x,b.position.z-z))[0];
   if(agent&&Math.hypot(agent.position.x-x,agent.position.z-z)<5){setSelection("agent",agent.id);editorStatus("Выбран боец "+agent.id+". Для перемещения выбери соответствующий инструмент.");return;}
