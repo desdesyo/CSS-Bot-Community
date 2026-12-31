@@ -97,9 +97,22 @@ export function buildTerrain(B,scene,{step=.75,margin=12}={}){
     const lin=v=>Math.pow(v*grain,1.8); // PBR ждёт линейный цвет
     colors.push(lin(c[0]),lin(c[1]),lin(c[2]),1);
   }
-  for(let j=0;j<nz-1;j++)for(let i=0;i<nx-1;i++){const a=j*nx+i;indices.push(a,a+nx,a+1,a+1,a+nx,a+nx+1);}
-  const material=new B.PBRMaterial('PR forest floor',scene);material.roughness=.93;material.metallic=0;
-  return mesh(B,scene,'PR terrain',positions,indices,colors,material);
+  const rockIndices=[];
+  for(let j=0;j<nz-1;j++)for(let i=0;i<nx-1;i++){
+    const a=j*nx+i,mx=(xs[i]+xs[i+1])*.5,mz=(zs[j]+zs[j+1])*.5,my=L.renderTerrainHeight(mx,mz);
+    const inGorge=Math.abs(mz-L.riverCentreZ(mx))<L.riverHalfWidth(mx)&&mx<L.RIVER.endX;
+    const exposedRock=L.mountainHeight(mx,mz)>1.2||(inGorge&&my<-1.2&&my>L.bedHeight(mx)+.2);
+    const target=exposedRock?rockIndices:indices;
+    target.push(a,a+nx,a+1,a+1,a+nx,a+nx+1);
+  }
+  const material=new B.PBRMaterial('PR forest floor',scene);material.roughness=.93;material.metallic=0;material.useVertexColors=true;
+  const terrain=mesh(B,scene,'PR terrain',positions,indices,colors,material);
+  const rockMaterial=new B.PBRMaterial('PR wet mountain rock',scene);
+  rockMaterial.roughness=.72;rockMaterial.metallic=0;rockMaterial.useVertexColors=true;
+  rockMaterial.albedoColor=new B.Color3(.88,.90,.92);
+  const exposedRock=mesh(B,scene,'PR wet mountain rock surface',positions,rockIndices,colors,rockMaterial);
+  exposedRock.metadata={...(exposedRock.metadata||{}),poisonRiverWetSurface:true,terrainPartition:'exposed-rock'};
+  return terrain;
 }
 
 export function buildRiver(B,scene){
