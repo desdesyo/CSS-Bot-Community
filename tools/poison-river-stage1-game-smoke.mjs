@@ -89,14 +89,8 @@ try{
  await page.evaluate(()=>{const canvas=document.getElementById('renderCanvas');if(canvas){canvas.tabIndex=0;canvas.focus();}});
  await canvas.click({position:{x:720,y:450}});
  await page.waitForFunction(()=>document.pointerLockElement===document.getElementById('renderCanvas'),null,{timeout:3000});
-
- const botStart=startAudit.bots?.[0]?.position;
- if(!botStart||!(startAudit.bots?.[0]?.waypointCount>1))throw new Error('Stage 1 T bot has no authored patrol route: '+JSON.stringify(startAudit.bots));
- await page.evaluate(()=>window.__SOLO_BOT_TEST_HOOK__.step(240,.05));
- const aiAudit=await page.evaluate(()=>window.__SOLO_RUNTIME_AUDIT__?.()||null);
- const aiBot=aiAudit?.bots?.[0],aiDisplacement=aiBot?.position?Math.hypot(aiBot.position.x-botStart.x,aiBot.position.z-botStart.z):0;
- if(!(aiDisplacement>1)||aiBot?.combatState!=='patrol'||aiBot?.pathFailures>0)throw new Error('Stage 1 live T bot patrol did not progress: '+JSON.stringify({botStart,aiBot,aiDisplacement}));
- const startPosition=startAudit.camera;
+ const startPosition=await page.evaluate(()=>window.__SOLO_RUNTIME_AUDIT__?.()?.camera||null);
+ if(!startPosition)throw new Error('Stage 1 player camera is unavailable before movement test');
  await page.keyboard.down('w');
  try{await page.waitForFunction(start=>{const p=window.__SOLO_RUNTIME_AUDIT__?.()?.camera;return !!p&&Math.hypot(p.x-start.x,p.z-start.z)>.08;},{x:startPosition.x,z:startPosition.z},{timeout:8000});}
  catch(error){const movementAudit=await page.evaluate(()=>({runtime:window.__SOLO_RUNTIME_AUDIT__?.()||null,activeElement:document.activeElement?.id||document.activeElement?.tagName||null,visibility:document.visibilityState}));throw new Error('Stage 1 player movement did not progress: '+JSON.stringify(movementAudit));}
@@ -105,6 +99,12 @@ try{
  const displacement=Math.hypot((moved?.camera?.x??startPosition.x)-startPosition.x,(moved?.camera?.z??startPosition.z)-startPosition.z);
  if(!(displacement>.08))throw new Error('Stage 1 player movement did not change the live camera position: '+JSON.stringify({startPosition,endPosition:moved?.camera,displacement}));
 
+ const botStart=startAudit.bots?.[0]?.position;
+ if(!botStart||!(startAudit.bots?.[0]?.waypointCount>1))throw new Error('Stage 1 T bot has no authored patrol route: '+JSON.stringify(startAudit.bots));
+ await page.evaluate(()=>window.__SOLO_BOT_TEST_HOOK__.step(240,.05));
+ const aiAudit=await page.evaluate(()=>window.__SOLO_RUNTIME_AUDIT__?.()||null);
+ const aiBot=aiAudit?.bots?.[0],aiDisplacement=aiBot?.position?Math.hypot(aiBot.position.x-botStart.x,aiBot.position.z-botStart.z):0;
+ if(!(aiDisplacement>1)||aiBot?.combatState!=='patrol'||aiBot?.pathFailures>0)throw new Error('Stage 1 live T bot patrol did not progress: '+JSON.stringify({botStart,aiBot,aiDisplacement}));
  await page.screenshot({path:out+'/poison-river-stage1-live.png',fullPage:false});
 
  const bridge=await page.evaluate(()=>window.__SOLO_BOT_TEST_HOOK__?.testBridgeTraversal?.()||null);
