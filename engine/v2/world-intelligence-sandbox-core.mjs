@@ -21,7 +21,7 @@ const stableHash = value => { let h=2166136261; for(const c of String(value)) h=
 const point = p => ({x:Number(p.x),z:Number(p.z)});
 const nextPoint = (p,dx,dz,step) => ({x:p.x+dx*step,z:p.z+dz*step});
 // The sandbox clock counts seconds; core duration settings are expressed in the clock's unit.
-const SECONDS_CONFIG=Object.freeze({memory:Object.freeze({maxAgeMs:120}),decision:Object.freeze({commitmentMs:3,failureMemoryMs:90}),pending:Object.freeze({ttlMs:30})});
+const SECONDS_CONFIG=Object.freeze({memory:Object.freeze({maxAgeMs:120}),decision:Object.freeze({commitmentMs:12,switchMargin:2.0,failureMemoryMs:90}),pending:Object.freeze({ttlMs:30})});
 const WEAPONS=Object.freeze({
   rifle:Object.freeze({damage:28,range:34,accuracy:.72,fireInterval:.22,magazine:30,reloadTime:2.2,suppression:.16}),
   smg:Object.freeze({damage:18,range:22,accuracy:.66,fireInterval:.12,magazine:32,reloadTime:1.8,suppression:.1}),
@@ -95,7 +95,7 @@ export class TacticalSandbox {
     const attackingTeam=canonicalSides?"T":(this.roundOptions.attackingTeam??teams[0]);
     const defendingTeam=canonicalSides?"CT":(this.roundOptions.defendingTeam??teams.find(t=>t!==attackingTeam));
     if(!attackingTeam||!defendingTeam||attackingTeam===defendingTeam)throw new Error("demolition mode requires two distinct teams");
-    this.coordinator=new TeamTacticalCoordinator({seed:this.seed,attackingTeam,defendingTeam,width:this.width,height:this.height,spacing:this.roundOptions.spacing??7,refreshSeconds:this.roundOptions.refreshSeconds??2.5});this.coordinator.roundNumber=this.roundSequence;
+    this.coordinator=new TeamTacticalCoordinator({seed:this.seed,attackingTeam,defendingTeam,width:this.width,height:this.height,spacing:this.roundOptions.spacing??7,refreshSeconds:this.roundOptions.refreshSeconds??5});this.coordinator.roundNumber=this.roundSequence;
     this.roundController=new BombRoundController({...this.roundOptions,attackingTeam,defendingTeam});
     const plan=this.coordinator.beginRound([...this.agents.values()],sites,this.time);this.roundSequence=this.coordinator.roundNumber;
     const carrier=plan.assignments.find(a=>a.team===attackingTeam&&a.task==="bomb-carrier");
