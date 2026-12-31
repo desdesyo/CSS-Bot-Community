@@ -107,7 +107,8 @@ try{
  const aiBot=aiAudit?.bots?.[0],aiDisplacement=aiBot?.position?Math.hypot(aiBot.position.x-botStart.x,aiBot.position.z-botStart.z):0;
  if(!(aiDisplacement>1)||aiBot?.combatState!=='patrol'||aiBot?.pathFailures>0)throw new Error('Stage 1 live T bot patrol did not progress: '+JSON.stringify({botStart,aiBot,aiDisplacement}));
 
- await page.screenshot({path:out+'/poison-river-stage1-live.png',fullPage:false});
+ // The software WebGL compositor can take longer than Playwright's 30s default after deterministic bot traversal; retain the required live-runtime capture with a bounded 90s allowance.
+ await page.screenshot({path:out+'/poison-river-stage1-live.png',fullPage:false,animations:'disabled',timeout:90000});
 
  const bridge=await page.evaluate(()=>window.__SOLO_BOT_TEST_HOOK__?.testBridgeTraversal?.()||null);
  if(!bridge||bridge.pathLength<2)throw new Error('Stage 1 bridge navigation did not produce a path: '+JSON.stringify(bridge));
