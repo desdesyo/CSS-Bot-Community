@@ -107,10 +107,20 @@ export function buildTerrain(B,scene,{step=.75,margin=12}={}){
   }
   const material=new B.PBRMaterial('PR forest floor',scene);material.roughness=.93;material.metallic=0;material.useVertexColors=true;
   const terrain=mesh(B,scene,'PR terrain',positions,indices,colors,material);
+  const compactRock={positions:[],indices:[],colors:[]},vertexMap=new Map();
+  for(const sourceIndex of rockIndices){
+    let targetIndex=vertexMap.get(sourceIndex);
+    if(targetIndex===undefined){
+      targetIndex=compactRock.positions.length/3;vertexMap.set(sourceIndex,targetIndex);
+      compactRock.positions.push(positions[sourceIndex*3],positions[sourceIndex*3+1],positions[sourceIndex*3+2]);
+      compactRock.colors.push(...colors.slice(sourceIndex*4,sourceIndex*4+4));
+    }
+    compactRock.indices.push(targetIndex);
+  }
   const rockMaterial=new B.PBRMaterial('PR wet mountain rock',scene);
   rockMaterial.roughness=.72;rockMaterial.metallic=0;rockMaterial.useVertexColors=true;
   rockMaterial.albedoColor=new B.Color3(.88,.90,.92);
-  const exposedRock=mesh(B,scene,'PR wet mountain rock surface',positions,rockIndices,colors,rockMaterial);
+  const exposedRock=mesh(B,scene,'PR wet mountain rock surface',compactRock.positions,compactRock.indices,compactRock.colors,rockMaterial);
   exposedRock.metadata={...(exposedRock.metadata||{}),poisonRiverWetSurface:true,terrainPartition:'exposed-rock'};
   return terrain;
 }
