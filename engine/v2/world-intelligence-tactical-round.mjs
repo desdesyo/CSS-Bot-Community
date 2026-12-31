@@ -65,10 +65,13 @@ export class TeamTacticalCoordinator {
           this.assignments.set(id(a.id),{agentId:id(a.id),team:a.team,task,target,siteId:this.siteId,updatedAt:now});
         });
       }
+      const defenderOffsets=[[0,1],[0,-1],[1,.65],[-1,-.65],[1,-.8],[-1,.8]];
       defenders.forEach((a,i)=>{
         const chosen=i%2===0?siteA:siteB;
         const task=i<2?"site-anchor":i===2?"roaming-cover":"reserve-retake";
-        this.assignments.set(id(a.id),{agentId:id(a.id),team:a.team,task,target:{...chosen.position},siteId:chosen.id,updatedAt:now});
+        const [dx,dz]=defenderOffsets[i%defenderOffsets.length];
+        const target={x:clamp(chosen.position.x+dx*this.spacing,1,this.width-1),z:clamp(chosen.position.z+dz*this.spacing,1,this.height-1)};
+        this.assignments.set(id(a.id),{agentId:id(a.id),team:a.team,task,target,siteId:chosen.id,updatedAt:now});
       });
       this.nextRefresh=now+this.refreshSeconds;
       this.history.push({time:now,type:"assignments-refreshed",siteId:this.siteId,assignments:this.snapshot().assignments});
@@ -103,7 +106,15 @@ export class TeamTacticalCoordinator {
     defenders.forEach((agent,index)=>{
       const task=index===0?"defuser":index===1?"defuse-cover":index===2?"retake-flank":"reserve-retake";
       const [dx,dz]=index===0?[0,0]:offsets[(index-1)%offsets.length];
-      this.assignments.set(id(agent.id),{agentId:id(agent.id),team:agent.team,task,target:{x:clamp(site.position.x+dx*this.spacing/7,0,this.width),z:clamp(site.position.z+dz*this.spacing/7,0,this.height)},siteId:id(site.id),updatedAt:now});
+      this.assignments.set(id(agent.id),{agentId:id(agent.id),team:agent.team,task,target:{x:clamp(site.position.x+dx*this.spacing/7,1,this.width-1),z:clamp(site.position.z+dz*this.spacing/7,1,this.height-1)},siteId:id(site.id),updatedAt:now});
+    });
+    const priorCarrierId=[...this.assignments.values()].find(a=>a.team===this.attackingTeam&&a.task==="bomb-carrier")?.agentId;
+    const attackers=agents.filter(a=>a.alive&&a.team===this.attackingTeam).sort((a,b)=>id(a.id).localeCompare(id(b.id)));
+    const guardOffsets=[[0,0],[-1,0],[1,0],[0,-1],[0,1],[-1,-1],[1,1]];
+    attackers.forEach((agent,index)=>{
+      const carrier=id(agent.id)===priorCarrierId,[dx,dz]=carrier?[0,0]:guardOffsets[(index+1)%guardOffsets.length];
+      const task=carrier?"bomb-guard":index===1?"bomb-guard-cover":index===2?"bomb-guard-flank":"bomb-guard-reserve";
+      this.assignments.set(id(agent.id),{agentId:id(agent.id),team:agent.team,task,target:{x:clamp(site.position.x+dx*this.spacing,1,this.width-1),z:clamp(site.position.z+dz*this.spacing,1,this.height-1)},siteId:id(site.id),updatedAt:now});
     });
     this.history.push({time:now,type:"post-plant-roles",siteId:id(site.id),defuserId:defuser?.id??null,assignments:this.snapshot().assignments});
     return{defuserId:defuser?.id??null,assignments:this.snapshot().assignments};
