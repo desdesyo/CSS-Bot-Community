@@ -17,7 +17,6 @@ const idOf = value => {
 const distance = (a,b) => Math.hypot(a.x-b.x,a.z-b.z);
 const distanceToSegment=(p,a,b)=>{const dx=b.x-a.x,dz=b.z-a.z,len=dx*dx+dz*dz,t=len?clamp(((p.x-a.x)*dx+(p.z-a.z)*dz)/len,0,1):0;return Math.hypot(p.x-(a.x+t*dx),p.z-(a.z+t*dz));};
 const clamp = (v,min,max) => Math.max(min,Math.min(max,v));
-const stableHash = value => { let h=2166136261; for(const c of String(value)) h=Math.imul(h^c.charCodeAt(0),16777619); return h>>>0; };
 const point = p => ({x:Number(p.x),z:Number(p.z)});
 const nextPoint = (p,dx,dz,step) => ({x:p.x+dx*step,z:p.z+dz*step});
 // The sandbox clock counts seconds; core duration settings are expressed in the clock's unit.
@@ -277,7 +276,6 @@ export class TacticalSandbox {
     },0);
     const hazardAt=p=>this.ordnance.effects.filter(e=>e.type==="incendiary"&&e.expiresAt>this.time).reduce((sum,e)=>sum+Math.max(0,1-distance(p,e.position)/e.radius),0);
     const directHazard=Array.from({length:Math.max(2,Math.ceil(distance(start,target)/2))},(_,i)=>hazardAt({x:start.x+(target.x-start.x)*i/Math.max(1,Math.ceil(distance(start,target)/2)-1),z:start.z+(target.z-start.z)*i/Math.max(1,Math.ceil(distance(start,target)/2)-1)})).reduce((a,b)=>a+b,0)/Math.max(2,Math.ceil(distance(start,target)/2));
-    if(riskAgent)for(const h of this.runtime.getAgent(riskAgent.id)?.hazards??[])if(h.map===this.mapKey()&&h.count>1&&distance(h,target)>6)threats.push({position:h,range:10,weight:Math.min(.8,.25*(h.count-1))});
     const directRisk=riskAgent?Array.from({length:Math.max(2,Math.ceil(distance(start,target)/2))},(_,i)=>riskAt({x:start.x+(target.x-start.x)*i/Math.max(1,Math.ceil(distance(start,target)/2)-1),z:start.z+(target.z-start.z)*i/Math.max(1,Math.ceil(distance(start,target)/2)-1)})).reduce((a,b)=>a+b,0)/Math.max(2,Math.ceil(distance(start,target)/2)):0;
     const inside=p=>p.x>=0&&p.z>=0&&p.x<=this.width&&p.z<=this.height;
     if(!inside(start)||!inside(target))return [];
@@ -348,9 +346,6 @@ export class TacticalSandbox {
       this.lastStatus.set(agent.id,{at:this.time,needsHelp});
       if(needsHelp&&!last?.needsHelp)this.emit("team-help-requested",{agentId:agent.id,recipientIds:recipients});
     }
-  }
-  mapKey() {
-    return "map:"+stableHash(JSON.stringify([this.width,this.height,this.objectives.map(o=>[o.id,o.position.x,o.position.z])]));
   }
   observe() {
     const visibleByAgent=new Map();
@@ -531,7 +526,7 @@ export class TacticalSandbox {
       if(!friendlyRisk)ordnanceOptions.push({type:"he",goalId:clustered[0].id,target,utility:.82,risk:0,confidence:Math.max(...clustered.map(t=>t.confidence))});
     }
     const committedObjective=Boolean(round&&this.coordinator&&((agent.id===round.carrierId&&["attack","planting"].includes(round.phase))||(round.phase==="defusing"&&round.defuserId===agent.id)||goals.some(goal=>goal.id==="bomb-response")));
-    return {committedObjective,goals,safePositions,ordnanceOptions,weapon:{canEngage:true,range:weapon.range,approachAction:"team-move",magazine:weapon.magazine,canReload:agent.ammo<weapon.magazine},learningContext:{role:agent.role,mode:this.roundMode,task:"autonomous"},maxTravelDistance:Math.hypot(this.width,this.height)*.6};
+    return {committedObjective,goals,safePositions,ordnanceOptions,weapon:{canEngage:true,range:weapon.range,approachAction:"team-move",magazine:weapon.magazine,canReload:agent.ammo<weapon.magazine},,maxTravelDistance:Math.hypot(this.width,this.height)*.6};
   }
   candidates(agent,visibleIds=[]) {
     const brain=this.runtime.getAgent(agent.id),perceptionRadius=Math.max(12,agent.sightRadius??18),cognitiveContext={self:{position:agent.position,health:agent.health,maxHealth:agent.maxHealth,ammo:agent.ammo,suppression:agent.suppression},
@@ -633,13 +628,13 @@ export class TacticalSandbox {
   verifiedReward(agent,intent,result,reward) {
     if(reward==null)return null;
     if(!result.success||intent.action==="engage")return reward;
-    if(result.actualResult?.reached===true&&agent.arrivedGoal!==intent.goalKey){agent.arrivedGoal=intent.goalKey;this.runtime.getAgent(agent.id)?.recordSafePassage(agent.position,this.mapKey());return reward;}
+    if(result.actualResult?.reached===true&&agent.arrivedGoal!==intent.goalKey){}
     return null;
   }
   applyConsequence(agentId,type) {
     const agent=this.agents.get(agentId),brain=this.runtime.getAgent(agentId);if(!agent||!brain)return;
     this.damagedAt.set(agentId,this.time);
-    const feedback=brain.recordConsequence({type,position:agent.position,now:this.time,map:this.mapKey()});
+    const feedback=;
     if(feedback)this.emit("agent-learning-updated",feedback);
   }
   resolveIntent(agent,intent,dt) {
@@ -722,7 +717,6 @@ export class TacticalSandbox {
       const cognitiveContext={
         self:{position:agent.position,health:agent.health,maxHealth:agent.maxHealth,ammo:agent.ammo,suppression:agent.suppression},
         allies:[...this.agents.values()].filter(other=>other.alive&&other.team===agent.team&&other.id!==agent.id&&distance(agent.position,other.position)<=perceptionRadius&&!blockedByGeometry(agent.position,other.position,this.obstacles,"sight")).map(other=>({id:other.id,position:other.position,role:other.role})),
-        mapKey:this.mapKey(),
         visibleThreatIds:visibleIds,
         bounds:{width:this.width,height:this.height},
         affordances:this.agentAffordances(agent,visibleIds)
