@@ -80,7 +80,7 @@ function drawObliqueGround(image){
  const cols=18,rows=11,sw=image.width/cols,sh=image.height/rows;
  for(let y=0;y<rows;y++)for(let x=0;x<cols;x++){
   const a={x:x*sw,y:y*sh},b={x:(x+1)*sw,y:y*sh},c={x:(x+1)*sw,y:(y+1)*sh},d={x:x*sw,y:(y+1)*sh};
-  const world=(u,v)=>mapPoint({x:u/sim.width*sim.width,z:v/sh*sim.height});
+  const world=(u,v)=>mapPoint({x:u/image.width*sim.width,z:v/image.height*sim.height});
   const A=world(a.x,a.y),B=world(b.x,b.y),C=world(c.x,c.y),D=world(d.x,d.y);
   drawTexturedTriangle(image,a,b,c,A,B,C);drawTexturedTriangle(image,a,c,d,A,C,D);
  }
@@ -95,7 +95,7 @@ function drawBuildingVolumes(obstacles){
   ctx.fillStyle="#424b4d";ctx.strokeStyle="#252f32";ctx.lineWidth=1.5;
   ctx.beginPath();ctx.moveTo(p2.x,p2.y);ctx.lineTo(p3.x,p3.y);ctx.lineTo(q3.x,q3.y);ctx.lineTo(q2.x,q2.y);ctx.closePath();ctx.fill();ctx.stroke();
   ctx.fillStyle="#596364";ctx.beginPath();ctx.moveTo(p4.x,p4.y);ctx.lineTo(p3.x,p3.y);ctx.lineTo(q3.x,q3.y);ctx.lineTo(q4.x,q4.y);ctx.closePath();ctx.fill();ctx.stroke();
-  ctx.fillStyle="rgba(10,16,18,.28)";ctx.beginPath();ctx.moveTo(q1.x,q1.y);ctx.lineTo(q2.x,q2.y);ctx.lineTo(q3.x,q3.y);ctx.lineTo(q4.x,q4.y);ctx.closePath();ctx.fill();
+  ctx.fillStyle="#a5a69c";ctx.strokeStyle="#626a68";ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(q1.x,q1.y);ctx.lineTo(q2.x,q2.y);ctx.lineTo(q3.x,q3.y);ctx.lineTo(q4.x,q4.y);ctx.closePath();ctx.fill();ctx.stroke();ctx.fillStyle="#b9b8ad";ctx.beginPath();ctx.moveTo(q1.x+(q3.x-q1.x)*.12,q1.y+(q3.y-q1.y)*.12);ctx.lineTo(q2.x+(q4.x-q2.x)*.12,q2.y+(q4.y-q2.y)*.12);ctx.lineTo(q3.x-(q3.x-q1.x)*.12,q3.y-(q3.y-q1.y)*.12);ctx.lineTo(q4.x-(q4.x-q2.x)*.12,q4.y-(q4.y-q2.y)*.12);ctx.closePath();ctx.fill();
  }
 }
 function createScenario(seed=roundSeed){
