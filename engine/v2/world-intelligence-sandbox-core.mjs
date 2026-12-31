@@ -634,7 +634,7 @@ export class TacticalSandbox {
   applyConsequence(agentId,type) {
     const agent=this.agents.get(agentId),brain=this.runtime.getAgent(agentId);if(!agent||!brain)return;
     this.damagedAt.set(agentId,this.time);
-    const feedback=;
+    const feedback=brain.recordConsequence({type,now:this.time});
     if(feedback)this.emit("agent-learning-updated",feedback);
   }
   resolveIntent(agent,intent,dt) {
