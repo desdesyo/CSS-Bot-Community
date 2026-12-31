@@ -532,12 +532,13 @@ test("legacy map-specific plans, commitments and episode failures are ignored wh
   plan:{id:"old-map-plan",goalKey:"old-map-site-A",steps:[{id:"old-step"}],startedAt:2,currentStep:0},
   lessons:{"move::entry::advance::demolition":{count:2,lastFailedAt:10,lastReason:"no-route"}}
  }};
- const brain=new AgentBrain({id:"map-switch",team:"CT",learningState:legacy});
+ const runtime=new GameBrainRuntime({learningState:{schema:LEARNING_SCHEMA,agents:{"map-switch":legacy}}});
+ const brain=runtime.registerAgent({id:"map-switch",team:"CT"});
  assert.equal(brain.goalCommitment,null);
  assert.equal(brain.activePlan,null);
  assert.equal(brain.failureMemory.size,0);
  assert.equal(brain.mistakeMemory.get("move::entry::advance").count,2);
- const exported=brain.exportLearningState();
+ const exported=runtime.exportLearningState().agents["map-switch"];
  assert.equal(Object.hasOwn(exported.decisionMemory,"commitment"),false);
  assert.equal(Object.hasOwn(exported.decisionMemory,"plan"),false);
  assert.equal(Object.hasOwn(exported.decisionMemory,"failures"),false);
