@@ -511,15 +511,15 @@ test("brain spreads defensive search using locally perceived ally crowding witho
 
 test("policy learning is shared across runtime modes and migrates legacy mode-specific profiles",()=>{
  const legacy={schema:LEARNING_SCHEMA,samples:4,actions:{
-  "team-move::entry::advance::demolition":{value:.8,samples:2,lastReward:.8,lastUpdatedAt:2},
-  "team-move::entry::advance::skirmish":{value:-.2,samples:2,lastReward:-.2,lastUpdatedAt:3}
+  "engage::entry::advance::demolition":{value:.8,samples:2,lastReward:.8,lastUpdatedAt:2},
+  "engage::entry::advance::skirmish":{value:-.2,samples:2,lastReward:-.2,lastUpdatedAt:3}
  }};
  const brain=new AgentBrain({id:"universal-policy",team:"blue",learningState:legacy});
- const key="team-move::entry";
+ const key="engage::entry";
  assert.equal(brain.learning.actions.get(key).samples,4);
  assert.ok(Math.abs(brain.learning.actions.get(key).value-.3)<1e-12);
- const demolition=brain.learningBias("team-move",{role:"entry",task:"advance",mode:"demolition"});
- const skirmish=brain.learningBias("team-move",{role:"entry",task:"defend",mode:"skirmish"});
+ const demolition=brain.learningBias("engage",{role:"entry",task:"advance",mode:"demolition"});
+ const skirmish=brain.learningBias("engage",{role:"entry",task:"defend",mode:"skirmish"});
  assert.equal(demolition,skirmish);
  assert.equal(Object.keys(brain.exportLearningState().decisionMemory).includes("hazards"),false);
 });
@@ -537,7 +537,7 @@ test("legacy map-specific plans, commitments and episode failures are ignored wh
  assert.equal(brain.goalCommitment,null);
  assert.equal(brain.activePlan,null);
  assert.equal(brain.failureMemory.size,0);
- assert.equal(brain.mistakeMemory.get("move::entry").count,2);
+ assert.equal(brain.mistakeMemory.size,0,"legacy navigation mistakes are not cognitive lessons");
  const exported=runtime.exportLearningState().agents["map-switch"];
  assert.equal(Object.hasOwn(exported.decisionMemory,"commitment"),false);
  assert.equal(Object.hasOwn(exported.decisionMemory,"plan"),false);
