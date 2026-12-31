@@ -57,7 +57,7 @@ import { TacticalSandbox } from "./world-intelligence-sandbox-core.mjs?v=2026123
 const $=id=>document.getElementById(id),canvas=$("map"),ctx=canvas.getContext("2d");
 let sim,selected="CT-01",lastFrame=0,spawnIndex=0,selectedObstacle="block-a",eventUnsub=null,selectedObject={type:"agent",id:"CT-01"},editorSequence=0,roundSeed=20261230,latestSnapshot=null,simulationAccumulator=0,lastUiRender=0,lastCanvasDraw=0,lastLearningPersistAt=0,pendingEvents=[],lastDecisionSummary=new Map();
 const LEARNING_STORAGE_KEY="solo.wg.tactical-learning.v1";
-const TRAINING_LEARNING_CONFIG=Object.freeze({explorationRate:.08,explorationMinSamples:240,explorationScoreWindow:.9});
+const TRAINING_LEARNING_CONFIG=Object.freeze({explorationRate:.28,explorationMinSamples:1200,explorationScoreWindow:1.25});
 let learningDirty=false,learningWriteCount=0;
 function loadLearningState(){try{const raw=localStorage.getItem(LEARNING_STORAGE_KEY);if(!raw)return null;const state=JSON.parse(raw);return state?.schema==="solo.wg.policy-learning/v1"?state:null;}catch{return null;}}
 function persistLearningState(force=false){if(!sim||(!learningDirty&&!force))return;try{const state=sim.exportLearningState();localStorage.setItem(LEARNING_STORAGE_KEY,JSON.stringify(state));learningDirty=false;lastLearningPersistAt=lastFrame;$("learningSamples").textContent=String(sim.snapshot().learning?.samples??0);}catch(error){const status=$("learningStatus");if(status)status.textContent="Не удалось сохранить опыт в этом браузере: "+error.message;}}
@@ -137,10 +137,10 @@ function draw(snap=latestSnapshot){if(!snap)return;
  const w=canvas.width,h=canvas.height;ctx.clearRect(0,0,w,h);ctx.fillStyle="#101b20";ctx.fillRect(0,0,w,h);
  // street grid and tactical lanes
  ctx.strokeStyle="#20323a";ctx.lineWidth=1;for(let x=0;x<w;x+=50){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,h);ctx.stroke()}for(let y=0;y<h;y+=50){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke()}
- ctx.fillStyle="#17262c";ctx.fillRect(0,285,w,70);ctx.fillRect(465,0,70,h);
+ ctx.fillStyle="rgba(32,57,62,.12)";ctx.fillRect(w*.08,h*.08,w*.84,h*.84);
  ctx.strokeStyle="#40535a";ctx.setLineDash([12,12]);ctx.beginPath();ctx.moveTo(0,h/2);ctx.lineTo(w,h/2);ctx.moveTo(w/2,0);ctx.lineTo(w/2,h);ctx.stroke();ctx.setLineDash([]);
  for(const o of snap.world.obstacles){const x=o.x/sim.width*w,z=o.z/sim.height*h,ww=o.width/sim.width*w,hh=o.depth/sim.height*h;ctx.fillStyle=o.kind==="water"?"rgba(40,132,155,.34)":o.kind==="elevation"?"rgba(135,116,82,.35)":o.active&&!o.open?"#35444a":"#1c2a2e";ctx.strokeStyle=selectedObject?.type==="obstacle"&&selectedObject.id===o.id?"#f5d36a":o.active&&!o.open?"#82949a":"#52666a";ctx.lineWidth=2;ctx.fillRect(x,z,ww,hh);ctx.strokeRect(x,z,ww,hh);ctx.fillStyle="#b7c5c6";ctx.font="12px system-ui";const label=o.id==="poison-river-water"?"TOXIC RIVER":o.id==="left-bridge-deck"?"LEFT BRIDGE":o.id==="mid-container-crossing"?"CONTAINER CROSSING":o.id==="right-tunnel-crossing"?"RIGHT TUNNEL":o.kind.toUpperCase()+(o.kind==="gate"?(o.open?" · OPEN":" · CLOSED"):"");ctx.fillText(label,x+6,z+17);}
- const mapScenario=window.__SOLO_POISON_RIVER_SCENARIO__?.map;if(mapScenario){for(const [team,label,color] of [["T","T SPAWN","#ff6b68"],["CT","CT SPAWN","#5aa9ff"]]){const p=mapPoint(mapScenario.spawnAnchors[team]);ctx.strokeStyle=color;ctx.fillStyle=color+"22";ctx.lineWidth=2;ctx.beginPath();ctx.arc(p.x,p.y,12,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.fillStyle=color;ctx.font="bold 11px system-ui";ctx.fillText(label,p.x+15,p.y-12);}}
+ 
  for(const obj of snap.world.objectives){const p=mapPoint(obj.position),teamColor=obj.ownerTeam==="CT"?"#5aa9ff":obj.ownerTeam==="T"?"#ff6b68":"#e4bd7d";ctx.fillStyle=teamColor+"22";ctx.beginPath();ctx.arc(p.x,p.y,obj.captureRadius/sim.width*w,0,Math.PI*2);ctx.fill();ctx.strokeStyle=selectedObject?.type==="objective"&&selectedObject.id===obj.id?"#f5d36a":obj.contested?"#f4f4f4":teamColor;ctx.lineWidth=selectedObject?.type==="objective"&&selectedObject.id===obj.id?4:obj.contested?3:2;ctx.beginPath();ctx.arc(p.x,p.y,15,0,Math.PI*2);ctx.stroke();ctx.fillStyle=teamColor;ctx.font="bold 13px system-ui";ctx.fillText(obj.id,p.x+20,p.y+5);const progress=Object.entries(obj.progress).sort((a,b)=>b[1]-a[1])[0];if(progress){ctx.fillStyle="#18242a";ctx.fillRect(p.x-18,p.y+19,36,4);ctx.fillStyle=progress[0]==="CT"?"#5aa9ff":"#ff6b68";ctx.fillRect(p.x-18,p.y+19,36*progress[1],4);}}
  const tacticalRound=snap.round;if(tacticalRound?.device?.position){const bomb=mapPoint(tacticalRound.device.position);ctx.fillStyle="#f5d36a";ctx.strokeStyle="#fff0b8";ctx.lineWidth=3;ctx.beginPath();ctx.arc(bomb.x,bomb.y,12,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.fillStyle="#fff2c7";ctx.font="bold 12px system-ui";ctx.fillText("BOMB",bomb.x+16,bomb.y-10);}
  for(const effect of snap.ordnance.effects){const p=mapPoint(effect.position),radius=effect.radius/sim.width*w;ctx.fillStyle=effect.type==="smoke"?"rgba(170,185,188,.20)":effect.type==="flash"?"rgba(255,235,150,.22)":effect.type==="incendiary"?"rgba(255,92,34,.28)":"rgba(255,105,70,.18)";ctx.strokeStyle=effect.type==="smoke"?"#aebfc2":effect.type==="flash"?"#ffe59a":effect.type==="incendiary"?"#ff5c22":"#ff8b67";ctx.lineWidth=2;ctx.beginPath();ctx.arc(p.x,p.y,radius,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.fillStyle="#eaf1f2";ctx.font="bold 11px system-ui";ctx.fillText(effect.type.toUpperCase(),p.x+radius+3,p.y);}
@@ -188,9 +188,9 @@ $("start").onclick=()=>{sim.start();render()};$("pause").onclick=()=>{sim.pause(
 
 $("speed").oninput=e=>{sim.setSpeed(Number(e.target.value));$("speedValue").textContent=Number(e.target.value).toFixed(2).replace(/0+$/,"").replace(/\.$/,"")+"×";};
 $("halos").onchange=draw;$("paths").onchange=draw;
-$("noise").onclick=()=>{sim.trigger("noise",{position:{x:50,z:32},radius:28,sourceId:"unknown-noise"});render()};
-$("soundEvent").onclick=()=>{sim.trigger("sound-event",{soundType:$("soundType").value,position:{x:50,z:32}});render()};
-$("spawn").onclick=()=>{spawnIndex++;const x=68+(spawnIndex%3)*5,z=15+(spawnIndex%4)*8;sim.trigger("enemy-spawn",{id:"T-extra-"+spawnIndex,team:"T",position:{x,z},sightRadius:18,speed:3});render()};
+$("noise").onclick=()=>{sim.trigger("noise",{position:{x:90,z:55},radius:38,sourceId:"unknown-noise"});render()};
+$("soundEvent").onclick=()=>{sim.trigger("sound-event",{soundType:$("soundType").value,position:{x:90,z:55}});render()};
+$("spawn").onclick=()=>{spawnIndex++;const x=142+(spawnIndex%3)*5,z=35+(spawnIndex%4)*8;sim.trigger("enemy-spawn",{id:"T-extra-"+spawnIndex,team:"T",position:{x,z},sightRadius:18,speed:3});render()};
 $("block").onclick=()=>{const o=sim.obstacles.find(x=>x.id===selectedObstacle)||sim.obstacles[0];if(o){sim.trigger("block-obstacle",{obstacleId:o.id});render();}};
 $("unblock").onclick=()=>{const o=sim.obstacles.find(x=>x.id===selectedObstacle)||sim.obstacles[0];if(o){sim.trigger("unblock-obstacle",{obstacleId:o.id});render();}};
 
