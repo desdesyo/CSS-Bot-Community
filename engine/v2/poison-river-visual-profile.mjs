@@ -77,10 +77,16 @@ export function applyPoisonRiverVisualProfile(B, scene, { mobile = false, camera
       const probe = new B.ReflectionProbe('PR natural wet-environment probe', reflectionResolution, scene, true);
       probe.position.set(0, -0.5, 0);
       probe.refreshRate = 1;
-      probe.renderList = (scene.meshes || []).filter(mesh =>
-        mesh !== water && !/water|stream|waterfall|spring pool/i.test(mesh.name || '') &&
-        mesh.isVisible && mesh.visibility > 0
-      );
+      let skippedInvalidReflectionMaterials = 0;
+      probe.renderList = (scene.meshes || []).filter(mesh => {
+        if (mesh === water || /water|stream|waterfall|spring pool/i.test(mesh.name || '') || !mesh.isVisible || mesh.visibility <= 0) return false;
+        const material = mesh.material;
+        if (!material || typeof material.needAlphaBlending !== 'function' || typeof material.needAlphaTesting !== 'function') {
+          if (material) skippedInvalidReflectionMaterials++;
+          return false;
+        }
+        return true;
+      });
       scene.metadata = scene.metadata || {};
       scene.metadata.poisonRiverReflectionProbe = probe;
       // Let the first bounded capture finish before materials start sampling this cube map.
@@ -125,7 +131,7 @@ export function applyPoisonRiverVisualProfile(B, scene, { mobile = false, camera
           scene.metadata.poisonRiverVisualProfile.waterReflection.ready = true;
         }
       });
-      waterReflection = { enabled: true, resolution: reflectionResolution, refresh: 'single-capture' };
+      waterReflection = { enabled: true, resolution: reflectionResolution, refresh: 'single-capture', skippedInvalidMaterials: skippedInvalidReflectionMaterials };
     } catch (error) {
       waterReflection = { enabled: false, reason: String(error?.message || error).slice(0, 160) };
     }
