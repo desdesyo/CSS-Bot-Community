@@ -125,10 +125,10 @@ function createTreeTemplates(B,scene){
   return{trunk,leaves,leavesDark};
 }
 /** Листва: вырезная текстура, нарисованная в браузере; без DOM (тесты) — сплошные пластины. */
-function leafTexture(B,scene){
+export function leafTexture(B,scene){
   if(!B.DynamicTexture||typeof document==='undefined')return null;
   const t=new B.DynamicTexture('PR autumn leaf cluster',{width:256,height:256},scene,true),g=t.getContext(),R=random(9127);
-  g.clearRect(0,0,256,256);
+  g.clearRect(0,0,256,256);g.fillStyle='rgba(185,185,185,.02)';g.fillRect(0,0,256,256); // прозрачный, но не чёрный фон: без тёмной каймы
   for(let i=0;i<260;i++){
     const a=R()*Math.PI*2,d=Math.sqrt(R())*112,l=9+R()*9,v=Math.round(150+R()*105);
     g.save();g.translate(128+Math.cos(a)*d,128+Math.sin(a)*d);g.rotate(R()*6.3);g.fillStyle=`rgb(${v},${v},${v})`;
@@ -136,14 +136,14 @@ function leafTexture(B,scene){
   }
   t.update();t.hasAlpha=true;return t;
 }
-function leafMaterial(B,scene,name,hex,texture){
+export function leafMaterial(B,scene,name,hex,texture){
   const m=material(B,scene,name,hex);
   if(texture){m.diffuseTexture=texture;m.useAlphaFromDiffuseTexture=false;m.transparencyMode=B.Material?.MATERIAL_ALPHATEST??1;}
-  m.twoSidedLighting=true;m.emissiveColor=m.diffuseColor.scale(.16);
+  m.twoSidedLighting=true;m.emissiveColor=m.diffuseColor.scale(.42);
   return m;
 }
 /** Крона: пластины с листвой по объёму эллипсоида, одна геометрия на породу. */
-function leafCloud(B,scene,name,{cards,size,cx=0,cy,rx,ry,rz=rx,seed},mat){
+export function leafCloud(B,scene,name,{cards,size,cx=0,cy,rx,ry,rz=rx,seed},mat){
   const R=random(seed),parts=[];
   for(let i=0;i<cards;i++){
     const a=R()*Math.PI*2,u=R()*2-1,r=Math.cbrt(.2+.8*R()),h=Math.sqrt(1-u*u);
