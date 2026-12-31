@@ -82,7 +82,7 @@ test('active Poison River Stage 1 uses blue-green water, mixed autumn woodland a
   const runtime=readFileSync(new URL('../engine/v2/poison-river-stage1-runtime.mjs',import.meta.url),'utf8');
   assert.match(stage1,/colors\.push\(\.012\*flow,\.105\*flow,\.11\*flow,1\)/);
   assert.match(stage1,/albedoColor=new B\.Color3\(\.36,\.62,\.66\)/);
-  assert.match(stage1,/vec3 top=vec3\(\.13,\.18,\.32\)/);
+  assert.match(stage1,/vec3 top=vec3\(0?\.13,0?\.18,0?\.32\)/);
   assert.match(forest,/TREE_SPECIES=Object\.freeze\(\['spruce','pine','birch','aspen','maple','oak','linden'\]\)/);
   assert.match(forest,/style:'mixed-autumn-forest'/);
   assert.match(environment,/PR perimeter chain-link mesh/);
