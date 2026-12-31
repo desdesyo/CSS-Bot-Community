@@ -79,7 +79,7 @@ export class TacticalSandbox {
     this.seed=seed;this.random=new DeterministicRandom(seed);this.roundSequence=0;this.width=width;this.height=height;this.roundMode=roundMode;this.roundOptions={...roundOptions};this.learningConfig={...learningConfig};this.autoRestartRounds=autoRestartRounds!==false;this.roundIntermissionSeconds=roundIntermissionSeconds;this.roundRestartAt=null;
     this.time=0;this.tick=0;this.running=false;this.speed=1;this.eventInterval=eventInterval;this.nextAutoEvent=eventInterval;this.autoEvents=autoEvents;
     this.agents=new Map();this.obstacles=[];this.objectives=[];this.events=[];this.consumedNoise=new Set();this.eventSequence=0;this.evidenceSequence=0;this.listeners=new Set();
-    this.runtime=new GameBrainRuntime({seed,learningState,config:{...SECONDS_CONFIG,learning:this.learningConfig}});this.lastStatus=new Map();this.lastGunshot=new Map();this.damagedAt=new Map();this.ordnance=new TacticalOrdnance({friendlyFire:false});this.lastShared=new Map();this.roundExperience=new Map();this.lastRoundCredit=[];this.creditedReports=new Set();
+    this.runtime=new GameBrainRuntime({seed,learningState,config:{...SECONDS_CONFIG,learning:this.learningConfig}});this.lastStatus=new Map();this.lastGunshot=new Map();this.damagedAt=new Map();this.ordnance=new TacticalOrdnance({friendlyFire:false});this.lastShared=new Map();this.roundExperience=new Map();this.lastRoundCredit=[];this.creditedReports=new Set();this.creditedSupport=new Set();
     for(const obstacle of obstacles)this.addObstacle(obstacle);
     for(const objective of objectives)this.addObjective(objective);
     for(const agent of agents)this.addAgent(agent);
@@ -117,7 +117,7 @@ export class TacticalSandbox {
     }
     for(const objective of this.objectives){objective.ownerTeam=objective.spawnOwnerTeam;objective.progress={};objective.contested=false;}
     this.ordnance=new TacticalOrdnance({friendlyFire:false});this.lastShared.clear();this.lastStatus.clear();this.lastGunshot.clear();this.damagedAt.clear();
-    this.consumedNoise.clear();this.roundExperience=new Map();this.creditedReports.clear();this.roundRestartAt=null;this.coordinator=null;this.roundController=null;
+    this.consumedNoise.clear();this.roundExperience=new Map();this.creditedReports.clear();this.creditedSupport.clear();this.roundRestartAt=null;this.coordinator=null;this.roundController=null;
     this.runtime.communication.queue=[];
     this.initializeRound();
     this.emit("round-reset",{roundNumber:this.roundSequence});
@@ -661,6 +661,15 @@ export class TacticalSandbox {
     this.damagedAt.set(agentId,this.time);
     const feedback=brain.recordConsequence({type,now:this.time});
     if(feedback)this.emit("agent-learning-updated",feedback);
+    if(type==="eliminated")for(const helper of this.agents.values())if(helper.alive&&helper.team===agent.team&&helper.id!==agentId&&helper.goal==="support:"+agentId){const helperBrain=this.runtime.getAgent(helper.id),lesson=helperBrain?.recordConsequence({type:"ally-eliminated",now:this.time,relatedAgentId:agentId});if(lesson)this.emit("agent-learning-updated",lesson);this.emit("ally-support-failed",{agentId:helper.id,allyId:agentId,reason:"ally-eliminated-before-support"});}
+  }
+  recordEffectiveSupport(helper,intent) {
+    const goalId=String(intent?.goalId??"");if(!goalId.startsWith("support:"))return null;
+    const allyId=goalId.slice(8),ally=this.agents.get(allyId);if(!ally?.alive||ally.team!==helper.team||distance(helper.position,ally.position)>6)return null;
+    const key=[helper.id,allyId,this.roundController?.roundNumber??this.roundSequence].join("|");if(this.creditedSupport.has(key))return null;
+    this.creditedSupport.add(key);const feedback=this.runtime.learnFromFeedback(helper.id,intent.action,.45,"verified-effective-help",this.time,{role:helper.role,task:"support"});
+    if(feedback?.agentId)this.emit("agent-learning-updated",feedback);
+    this.emit("team-support-effective",{agentId:helper.id,allyId,position:helper.position});return feedback;
   }
   resolveIntent(agent,intent,dt) {
     if(intent?.action==="plant") {
@@ -703,14 +712,14 @@ export class TacticalSandbox {
     }
     if(!path.length){agent.route=[];return fail("no-route");}
     const waypoint=path[0],dx=waypoint.x-agent.position.x,dz=waypoint.z-agent.position.z,len=Math.hypot(dx,dz);
-    if(len<.05){const reached=distance(agent.position,target)<.1;if(reached){agent.navStuckTime=0;agent.navFailureCount=0;agent.navStallReported=false;return {success:true,actualResult:{reached:true,waypoint}};}return fail("waypoint-no-progress",waypoint);}
+    if(len<.05){const reached=distance(agent.position,target)<.1;if(reached){agent.navStuckTime=0;agent.navFailureCount=0;agent.navStallReported=false;this.recordEffectiveSupport(agent,intent);return {success:true,actualResult:{reached:true,waypoint}};}return fail("waypoint-no-progress",waypoint);}
     const probe=nextPoint(agent.position,dx/len,dz/len,Math.min(len,agent.speed*dt));
     const waterCost=this.obstacles.filter(o=>o.active&&o.kind==="water"&&containsPoint(probe,o)).reduce((cost,o)=>Math.max(cost,o.movementCost),1);
     const effectiveSpeed=agent.speed*Math.max(.55,1-agent.suppression*.35),step=Math.min(len,effectiveSpeed*dt/waterCost),next={x:agent.position.x+dx/len*step,z:agent.position.z+dz/len*step};
     if(next.x<0||next.z<0||next.x>this.width||next.z>this.height||blockedByGeometry(agent.position,next,this.obstacles,"movement"))return fail("blocked",waypoint);
     if(distance(agent.position,next)<.05)return fail("no-progress",waypoint);
     agent.position=next;agent.navStuckTime=0;agent.navFailureCount=0;agent.navStallReported=false;agent.navLastProgressAt=this.time;
-    agent.route=this.findPath(next,target,{riskAgent:agent});return {success:true,actualResult:{position:next,reached:distance(next,target)<.1,waypoint,movementCost:waterCost,pathLength:path.length}};
+    agent.route=this.findPath(next,target,{riskAgent:agent});const reached=distance(next,target)<.1;if(reached)this.recordEffectiveSupport(agent,intent);return {success:true,actualResult:{position:next,reached,waypoint,movementCost:waterCost,pathLength:path.length}};
   }
   step(dt=0.25,{includeSnapshot=true}={}) {
     if(!finite(dt)||dt<=0||dt>2)throw new RangeError("step dt must be in (0, 2]");
