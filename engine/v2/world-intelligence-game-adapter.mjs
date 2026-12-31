@@ -106,7 +106,7 @@ export class WorldIntelligenceGameAdapter {
     return {self:{position:{x:selfPosition.x,z:selfPosition.z},health:bot.health,maxHealth:bot.maxHealth,ammo:bot.ammo,suppression:bot.suppression},
       allies:bots.filter(ally=>{const p=ally.root?.position??ally.position??{x:0,z:0};return ally.alive&&ally.team===bot.team&&ally.id!==bot.id&&Math.hypot(selfPosition.x-p.x,selfPosition.z-p.z)<=perceptionRadius;}).map(ally=>{const p=ally.root?.position??ally.position??{x:0,z:0};return{id:botAgentId(ally),position:{x:p.x,z:p.z},role:ally.role??null};}),
       visibleThreatIds,affordances:{goals,safePositions,weapon:{canEngage:true,range:weaponRange,approachAction:"approach",magazine:bot.magazine,canReload:Number.isFinite(bot.ammo)&&Number.isFinite(bot.magazine)&&bot.ammo<bot.magazine},
-        learningContext:{role:String(bot.role??"general"),mode:"live",task:"autonomous-combat"}}};
+        learningContext:{role:String(bot.role??"general"),task:"autonomous-combat"}}};
   }
   selectTacticalAction(bot,{chosen,chosenDistance,combatPlan,coverPlan=null,bots=[],now}) {
     if(!chosen||!Number.isFinite(chosenDistance)||!Number.isFinite(now))return null;

@@ -893,7 +893,7 @@ test("sandbox keeps learned agent policy through reset and exposes learning diag
  const before=sim.exportLearningState();
  sim.reset();
  // Experience survives the reset; time-bound intentions of the finished episode do not.
- const durable=state=>Object.fromEntries(Object.entries(state.agents).map(([id,p])=>[id,{samples:p.samples,actions:p.actions,lessonCounts:Object.values(p.decisionMemory.lessons).map(l=>l.count),hazards:p.decisionMemory.hazards}]));
+ const durable=state=>Object.fromEntries(Object.entries(state.agents).map(([id,p])=>[id,{samples:p.samples,actions:p.actions,lessonCounts:Object.values(p.decisionMemory.lessons).map(l=>l.count)}]));
  assert.deepEqual(durable(sim.exportLearningState()),durable(before));
  assert.equal(sim.runtime.getAgent("blue-1").goalCommitment,null);
  assert.equal(sim.runtime.getAgent("blue-1").failureMemory.size,0);
@@ -977,7 +977,7 @@ test("sandbox tags every candidate with role and tactical context for policy lea
  const agent=sim.agents.get("entry-learner"),visible=sim.observe().get(agent.id),candidates=sim.candidates(agent,visible);
  assert.ok(candidates.length>0);
  assert.ok(candidates.every(candidate=>candidate.learningContext?.role==="entry"));
- assert.ok(candidates.every(candidate=>candidate.learningContext?.mode==="none"));
+ assert.ok(candidates.every(candidate=>candidate.learningContext?.mode==null));
  assert.ok(candidates.some(candidate=>candidate.learningContext?.task==="combat"));
 });
 
@@ -1015,7 +1015,7 @@ test("completed rounds assign delayed credit to every distinct action and tactic
  assert.ok(updates.filter(event=>event.data.agentId==="T-last").every(event=>event.data.roundOutcome===-1));
  for(const id of sim.agents.keys())assert.ok(sim.runtime.getAgent(id).learning.samples>=before.get(id)+2);
  const exported=sim.exportLearningState();sim.reset();
- const learned=state=>Object.fromEntries(Object.entries(state.agents).map(([id,p])=>[id,{samples:p.samples,actions:p.actions,lessonCounts:Object.values(p.decisionMemory.lessons).map(l=>l.count),hazards:p.decisionMemory.hazards}]));
+ const learned=state=>Object.fromEntries(Object.entries(state.agents).map(([id,p])=>[id,{samples:p.samples,actions:p.actions,lessonCounts:Object.values(p.decisionMemory.lessons).map(l=>l.count)}]));
  assert.deepEqual(learned(sim.exportLearningState()),learned(exported),"per-agent learning from the completed round must survive sandbox reset");
 });
 test("agents carry tactical lessons across consecutive completed rounds and change a repeated losing choice",()=>{
@@ -1133,3 +1133,51 @@ test("an agent behind cover repositions toward a new line of sight instead of ca
 test("hot simulation steps can skip expensive snapshots without skipping agent decisions",()=>{const sim=fixture();sim.start();let snapshots=0;const original=sim.snapshot.bind(sim);sim.snapshot=()=>{snapshots++;return original();};const result=sim.step(.05,{includeSnapshot:false});assert.equal(result,null);assert.equal(snapshots,0);assert.equal(sim.tick,1);assert.ok(sim.runtime.getAgent("blue-1").lastDecision);});
 
 test("advance skips discarded per-step snapshots and returns one snapshot only when requested",()=>{const sim=fixture();sim.start();let snapshots=0;const original=sim.snapshot.bind(sim);sim.snapshot=()=>{snapshots++;return original();};const lean=sim.advance(.1,{stepSeconds:.05,includeSnapshot:false});assert.equal(lean.steps,2);assert.equal(lean.snapshot,null);assert.equal(snapshots,0);assert.equal(sim.tick,2);const full=sim.advance(.05,{stepSeconds:.05});assert.equal(full.steps,1);assert.equal(snapshots,1);assert.equal(full.snapshot.tick,3);});
+
+
+test("agent policy learning transfers across different map layouts without map identity",()=>{
+ const first=new TacticalSandbox({seed:42,width:100,height:70,autoEvents:false,roundMode:"demolition",
+  agents:[{id:"blue-1",team:"blue",role:"entry",position:{x:10,z:10}},{id:"red-1",team:"red",position:{x:25,z:10}}],
+  objectives:[{id:"A",position:{x:80,z:10}},{id:"B",position:{x:80,z:60}}]});
+ const trained=first.runtime.getAgent("blue-1");
+ trained.learnFromFeedback("team-move",.8,"verified-progress",1,{role:"entry",task:"advance",mode:"demolition"});
+ const state=first.exportLearningState();
+ const second=new TacticalSandbox({seed:99,width:160,height:90,autoEvents:false,roundMode:"none",learningState:state,
+  agents:[{id:"blue-1",team:"blue",role:"entry",position:{x:10,z:10}},{id:"red-1",team:"red",position:{x:130,z:70}}],
+  objectives:[{id:"A",position:{x:140,z:10}}]});
+ const transferred=second.runtime.getAgent("blue-1");
+ assert.equal(transferred.learningBias("team-move",{role:"entry",task:"defend",mode:"skirmish"}),trained.learningBias("team-move",{role:"entry",task:"advance",mode:"demolition"}));
+ assert.equal(Object.hasOwn(transferred.exportLearningState().decisionMemory,"hazards"),false);
+ assert.equal(second.snapshot().learning.samples,1);
+});
+
+
+test("planted-bomb intelligence interrupts stale CT site commitments through live observation and radio",()=>{
+ const sim=new TacticalSandbox({seed:915,width:100,height:64,autoEvents:false,roundMode:"demolition",roundOptions:{plantDuration:.25,bombTimer:30},
+  agents:[{id:"T-carrier",team:"T",position:{x:2,z:32},sightRadius:4,speed:0},
+   {id:"CT-nearest",team:"CT",position:{x:50,z:8},sightRadius:4,speed:3},
+   {id:"CT-support",team:"CT",position:{x:90,z:30},sightRadius:4,speed:3},
+   {id:"CT-flank",team:"CT",position:{x:10,z:50},sightRadius:4,speed:3}],
+  objectives:[{id:"A",position:{x:50,z:8}},{id:"B",position:{x:50,z:56}}]});
+ const site=sim.objectives.find(o=>o.id===sim.roundController.siteId),wrongSite=sim.objectives.find(o=>o.id!==site.id),carrier=sim.agents.get("T-carrier");
+ sim.agents.get("CT-nearest").position={...site.position};
+ sim.agents.get("CT-support").position={x:wrongSite.position.x-5,z:wrongSite.position.z+2};
+ sim.agents.get("CT-flank").position={x:wrongSite.position.x+6,z:wrongSite.position.z-3};
+ sim.start();sim.step(.25);sim.step(.25);
+ const defenders=[...sim.agents.values()].filter(a=>a.team==="CT");
+ assert.ok(defenders.every(a=>sim.runtime.getAgent(a.id).goalCommitment),"CTs must have pre-plant tactical commitments to interrupt");
+ carrier.position={...site.position};
+ const planted=sim.roundController.startPlant(carrier,site,sim.time);assert.equal(planted.success,true);
+ sim.roundController.tick(.25,sim.time+.25);sim.time+=.25;assert.equal(sim.roundController.phase,"planted");
+ sim.roundController.device.position={...site.position};carrier.position={x:2,z:32};
+ let bombReports=0;sim.subscribe(event=>{if(event.type==="team-bomb-report-sent")bombReports++;});
+ sim.step(.25);sim.step(.25);const snapshot=sim.step(.25);
+ assert.equal(bombReports,1,"the visually informed CT must broadcast the real bomb report");
+ for(const ct of defenders)assert.ok(sim.runtime.getAgent(ct.id).belief("bomb","bomb-planted-at-site"),"radio/visual evidence must reach "+ct.id);
+ assert.equal(defenders.filter(a=>sim.coordinator.get(a.id)?.task==="defuser").length,1);
+ for(const ct of defenders){
+  const intent=snapshot.agents.find(a=>a.id===ct.id).perception.intent;
+  assert.ok(intent&&(["bomb-response","bomb-cover:"+ct.id].includes(intent.goalId)),ct.id+" must interrupt the stale site goal and act on the known bomb, got "+intent?.goalId);
+ }
+ assert.equal(defenders.filter(a=>sim.coordinator.get(a.id)?.task==="defuser"&&snapshot.agents.find(x=>x.id===a.id).lastAction==="defuse").length<=1,true);
+});

@@ -231,7 +231,7 @@ test("verified repeated route failure penalizes the failed goal and permits repl
  assert.ok(next.reasonCodes.includes("strategic-goal-selected"));
 });
 
-test("multi-step tactical plan advances only after confirmed completion and survives profile restore",()=>{
+test("multi-step tactical plan advances only after confirmed completion and is not restored across sessions",()=>{
  const runtime=new GameBrainRuntime();
  runtime.registerAgent({id:"planner",team:"blue"});
  const plan={id:"reach-and-plant",steps:[{id:"reach",action:"team-move",target:{x:10,z:10}},{id:"plant",action:"plant",target:{x:10,z:10}}]};
@@ -242,19 +242,21 @@ test("multi-step tactical plan advances only after confirmed completion and surv
  assert.equal(second.plan.currentStep,1);
  const restored=new GameBrainRuntime({learningState:runtime.exportLearningState()});
  const brain=restored.registerAgent({id:"planner",team:"blue"});
- assert.equal(brain.learningSnapshot().decisionMemory.plan.currentStep,1);
+ assert.equal(brain.activePlan,null);
+ assert.equal(brain.goalCommitment,null);
+ assert.equal(brain.failureMemory.size,0);
 });
 
-test("failure memory is included in exported decision profile and expires",()=>{
+test("episode failure memory expires in-session and is never exported as durable policy",()=>{
  const a=new AgentBrain({id:"memory",team:"blue"});
  const intent=a.decide({now:1,candidates:[{action:"move",goalId:"lane-a",scores:{route:1}}]});
  a.recordOutcome(intent.intentId,{success:false,failureReason:"blocked"},2);
  const exported=a.exportLearningState();
- assert.equal(Object.keys(exported.decisionMemory.failures).length,1);
+ assert.equal(Object.hasOwn(exported.decisionMemory,"failures"),false);
  const restored=new AgentBrain({id:"memory",team:"blue",learningState:exported});
- assert.equal(restored.failureMemory.size,1);
- restored.decide({now:70000,candidates:[{action:"move",goalId:"lane-a",scores:{route:1}}]});
  assert.equal(restored.failureMemory.size,0);
+ a.decide({now:70000,candidates:[{action:"move",goalId:"lane-a",scores:{route:1}}]});
+ assert.equal(a.failureMemory.size,0);
 });
 
 
@@ -317,7 +319,7 @@ test("contextual policy learns a role-specific tactic without poisoning unrelate
  const entry={role:"entry",task:"retake",mode:"demolition"},support={role:"support",task:"defend",mode:"demolition"};
  for(let i=0;i<12;i++)a.learnFromFeedback("team-move",-1,"verified-route-failure",i,entry);
  const trained=a.learningSnapshot();
- assert.ok(trained.actions["team-move::entry::retake::demolition"].value<-.8);
+ assert.ok(trained.actions["team-move::entry"].value<-.8);
  const retake=a.decide({now:30,candidates:[{id:"a-team-move",action:"team-move",learningContext:entry,scores:{objective:.5}},{id:"z-hold",action:"hold",learningContext:entry,scores:{objective:.5}}]});
  assert.equal(retake.action,"hold");
  a.goalCommitment=null;
@@ -326,7 +328,7 @@ test("contextual policy learns a role-specific tactic without poisoning unrelate
  const restored=new GameBrainRuntime({learningState:{schema:LEARNING_SCHEMA,agents:{"context-learner":a.exportLearningState()}}});
  const loaded=restored.registerAgent({id:"context-learner",team:"blue"});
  assert.equal(loaded.learningSnapshot().samples,12);
- assert.ok(loaded.learningSnapshot().actions["team-move::entry::retake::demolition"].value<-.8);
+ assert.ok(loaded.learningSnapshot().actions["team-move::entry"].value<-.8);
 });
 
 
@@ -504,4 +506,40 @@ test("brain spreads defensive search using locally perceived ally crowding witho
  assert.equal(intent.goalId,"search-site:A");
  assert.equal(intent.teamResponse,"independent");
  assert.ok(intent.reasonCodes.includes("brain-generated-goal"));
+});
+
+
+test("policy learning is shared across runtime modes and migrates legacy mode-specific profiles",()=>{
+ const legacy={schema:LEARNING_SCHEMA,samples:4,actions:{
+  "team-move::entry::advance::demolition":{value:.8,samples:2,lastReward:.8,lastUpdatedAt:2},
+  "team-move::entry::advance::skirmish":{value:-.2,samples:2,lastReward:-.2,lastUpdatedAt:3}
+ }};
+ const brain=new AgentBrain({id:"universal-policy",team:"blue",learningState:legacy});
+ const key="team-move::entry";
+ assert.equal(brain.learning.actions.get(key).samples,4);
+ assert.ok(Math.abs(brain.learning.actions.get(key).value-.3)<1e-12);
+ const demolition=brain.learningBias("team-move",{role:"entry",task:"advance",mode:"demolition"});
+ const skirmish=brain.learningBias("team-move",{role:"entry",task:"defend",mode:"skirmish"});
+ assert.equal(demolition,skirmish);
+ assert.equal(Object.keys(brain.exportLearningState().decisionMemory).includes("hazards"),false);
+});
+
+
+test("legacy map-specific plans, commitments and episode failures are ignored when importing policy",()=>{
+ const legacy={schema:LEARNING_SCHEMA,samples:1,actions:{move:{value:.4,samples:1,lastReward:.4,lastUpdatedAt:1}},decisionMemory:{
+  failures:{"move|site-A":{count:3,lastFailedAt:10,lastReason:"blocked"}},
+  commitment:{goalKey:"old-map-site-A",since:2,until:20},
+  plan:{id:"old-map-plan",goalKey:"old-map-site-A",steps:[{id:"old-step"}],startedAt:2,currentStep:0},
+  lessons:{"move::entry::advance::demolition":{count:2,lastFailedAt:10,lastReason:"no-route"}}
+ }};
+ const runtime=new GameBrainRuntime({learningState:{schema:LEARNING_SCHEMA,agents:{"map-switch":legacy}}});
+ const brain=runtime.registerAgent({id:"map-switch",team:"CT"});
+ assert.equal(brain.goalCommitment,null);
+ assert.equal(brain.activePlan,null);
+ assert.equal(brain.failureMemory.size,0);
+ assert.equal(brain.mistakeMemory.get("move::entry").count,2);
+ const exported=runtime.exportLearningState().agents["map-switch"];
+ assert.equal(Object.hasOwn(exported.decisionMemory,"commitment"),false);
+ assert.equal(Object.hasOwn(exported.decisionMemory,"plan"),false);
+ assert.equal(Object.hasOwn(exported.decisionMemory,"failures"),false);
 });
