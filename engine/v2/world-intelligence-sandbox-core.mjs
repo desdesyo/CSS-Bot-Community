@@ -71,7 +71,7 @@ function normalizeAgent(input) {
 }
 
 export class TacticalSandbox {
-  constructor({seed=1,width=100,height=70,agents=[],obstacles=[],objectives=[],eventInterval=12,autoEvents=true,roundMode="none",roundOptions={},learningState=null,learningConfig={},autoRestartRounds=true,roundIntermissionSeconds=2.5}={}) {
+  constructor({seed=1,width=100,height=70,agents=[],obstacles=[],objectives=[],eventInterval=12,autoEvents=false,roundMode="none",roundOptions={},learningState=null,learningConfig={},autoRestartRounds=true,roundIntermissionSeconds=2.5}={}) {
     if(!finite(width)||!finite(height)||width<=0||height<=0)throw new RangeError("world dimensions must be positive");
     if(!finite(eventInterval)||eventInterval<=0)throw new RangeError("eventInterval must be positive");
     if(!finite(roundIntermissionSeconds)||roundIntermissionSeconds<0)throw new RangeError("roundIntermissionSeconds must be non-negative");
@@ -632,7 +632,7 @@ export class TacticalSandbox {
   }
   settleRoundLearning(round) {
     if(!round?.winner)return[];const updates=[];
-    for(const [agentId,actions] of this.roundExperience){const agent=this.agents.get(agentId);if(!agent)continue;
+    for(const [agentId,actions] of this.roundExperience){const agent=this.agents.get(agentId);if(!agent)continue;const roundOutcome=round.winner===agent.team?1:-1;
       for(const entry of actions.values()){if(entry.rewardSamples===0)continue;const local=entry.rewardTotal/entry.rewardSamples,contribution=clamp(entry.damage/Math.max(1,agent.maxHealth),0,1),reward=clamp(local*.8+contribution*.2,-1,1);
         const feedback=this.runtime.learnFromFeedback(agentId,entry.action,reward,"verified-round-outcome",this.time,entry.context);if(feedback?.agentId){const update={...feedback,context:{...entry.context},roundNumber:this.coordinator?.roundNumber??null,attempts:entry.attempts,successes:entry.successes,failures:entry.failures,localOutcome:Number(local.toFixed(4)),roundOutcome:outcome,contribution:Number(contribution.toFixed(4)),credit:Number(reward.toFixed(4))};updates.push(update);this.emit("agent-learning-updated",update);}
       }
@@ -649,11 +649,7 @@ export class TacticalSandbox {
     const target=intent.target&&finite(intent.target.x)&&finite(intent.target.z)?intent.target:agent.teamTarget;
     if(target&&["team-move","move","investigate","patrol","take-cover","capture"].includes(intent.action)){
       const before=distance(beforePosition,target),after=distance(agent.position,target);
-      if(actual.reached)return 0.45;
-      const progress=before-after;
-      if(Math.abs(progress)>0.01)return clamp(progress/Math.max(0.25,agent.speed*dt)*0.12,-0.2,0.2);
-    }
-    if(actual.reached)return 0.4;
+      // Navigation progress is intentionally excluded from cognitive policy rewards.
     return null;
   }
   // Per-tick progress is only a measurement for round credit. The policy itself changes on a
@@ -743,12 +739,7 @@ export class TacticalSandbox {
         if(hit.eliminated){if(this.coordinator)this.refreshTeamAssignments(true);this.emit("agent-eliminated",{agentId:hit.agentId,by:effect.ownerId,weapon:effect.type});}
       }
     }
-    if(this.autoEvents&&this.time>=this.nextAutoEvent) {
-      const live=[...this.agents.values()].filter(a=>a.alive);
-      if(live.length){const a=live[this.random.integer(live.length)],angle=this.random.next()*Math.PI*2,radius=8+this.random.next()*12;
-        this.trigger("noise",{position:{x:clamp(a.position.x+Math.cos(angle)*radius,0,this.width),z:clamp(a.position.z+Math.sin(angle)*radius,0,this.height)},radius:18,sourceId:"ambient-event"});}
-      this.nextAutoEvent+=this.eventInterval;
-    }
+    // No synthetic ambient noise: sensory events must have a traceable in-world cause.
     const visible=this.observe();
     for(const agent of this.agents.values()) {
       if(!agent.alive)continue;
