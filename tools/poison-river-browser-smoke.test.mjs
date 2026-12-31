@@ -58,13 +58,16 @@ test('Poison River preview exports and validates the actual WebGL canvas PNG',()
   assert.match(previewCapture,/30-laboratory-interior/);
 });
 
-test('Poison River UI audit validates authored geometry subchecks and ground-relative spawn height',()=>{
-  assert.match(uiSmoke,/samplePoisonRiverWalkHeight/);
+test('Poison River UI audit validates the active Claude Stage 1 inventory and its own ground height',()=>{
+  assert.match(uiSmoke,/sampleStage1WalkHeight/);
   assert.match(uiSmoke,/spawnClearance/);
-  assert.match(uiSmoke,/geometry\.ramps\?\.passed===true/);
-  assert.match(uiSmoke,/geometry\.sky\?\.passed===true/);
-  assert.doesNotMatch(uiSmoke,/live\.camera\.y<0/);
-  assert.doesNotMatch(uiSmoke,/geometry\?\.passed===true/);
+  assert.match(uiSmoke,/mapId==='poison-river-stage1'/);
+  assert.match(uiSmoke,/forest\?\.treeCount===460/);
+  assert.match(uiSmoke,/sourceStream\?\.renderAudit\?\.length===3/);
+  assert.match(uiSmoke,/live\.unpickableColliderCount!==live\.forestColliderCount/);
+  assert.doesNotMatch(uiSmoke,/samplePoisonRiverWalkHeight/);
+  assert.doesNotMatch(uiSmoke,/geometry\.ramps\?\.passed===true/);
+  assert.doesNotMatch(uiSmoke,/geometry\.sky\?\.passed===true/);
 });
 
 test('bots must finish the current jump and land before advancing to the next river waypoint',()=>{
