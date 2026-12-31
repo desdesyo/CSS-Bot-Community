@@ -132,7 +132,8 @@ export class TeamTacticalCoordinator {
 export class BombRoundController {
   constructor({bombTimer=40,plantDuration=3.2,defuseDuration=5,plantRadius=4.5,defuseRadius=3.5,attackingTeam="T",defendingTeam="CT"}={}) {
     for(const [name,value] of Object.entries({bombTimer,plantDuration,defuseDuration,plantRadius,defuseRadius}))if(!finite(value)||value<=0)throw new RangeError(name+" must be positive");
-    this.config={bombTimer,plantDuration,defuseDuration,plantRadius,defuseRadius,attackingTeam:id(attackingTeam),defendingTeam:id(defendingTeam)};this.reset();
+    const attack=id(attackingTeam),defend=id(defendingTeam);if(attack==="CT"||defend==="T")throw new RangeError("CT must defend and T must attack in demolition rounds");
+    this.config={bombTimer,plantDuration,defuseDuration,plantRadius,defuseRadius,attackingTeam:attack,defendingTeam:defend};this.reset();
   }
   reset(){this.phase="deployment";this.time=0;this.siteId=null;this.device=null;this.carrierId=null;this.plantProgress=0;this.defuserId=null;this.defuseProgress=0;this.remaining=null;this.winner=null;this.reason=null;this.history=[];}
   begin({siteId,carrierId,now=0}){if(this.phase!=="deployment"&&this.phase!=="complete")throw new Error("round already active");this.reset();this.siteId=id(siteId);this.carrierId=id(carrierId);this.time=now;this.phase="attack";this.record("round-started",{siteId:this.siteId,carrierId:this.carrierId});return this.snapshot();}
