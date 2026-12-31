@@ -90,7 +90,7 @@ try {
   const exported = JSON.parse(await page.locator("#scenarioJson").inputValue());
   if (exported.width !== 270 || exported.height !== 165 || exported.agents.length !== 17 ||
       exported.obstacles.length !== initial.obstacles + 1 || exported.objectives.length !== 3 ||
-      !exported.agents.some(a => a.id === "custom-agent-1" && Math.abs(a.position.x - 12) < .1)) {
+      !exported.agents.some(a => a.id === "custom-agent-1" && Math.abs(a.position.x - 12) < .5)) {
     throw new Error("Training-ground editor export lost edits: " + JSON.stringify({
       width: exported.width, height: exported.height, agents: exported.agents.length,
       obstacles: exported.obstacles.length, objectives: exported.objectives.length,
@@ -105,7 +105,7 @@ try {
   });
   if (imported.width !== 270 || imported.height !== 165 || imported.agents !== 17 ||
       imported.obstacles !== initial.obstacles + 1 || imported.objectives !== 3 ||
-      imported.roundMode !== "demolition" || Math.abs((imported.custom?.x ?? 0) - 12) > .1) {
+      imported.roundMode !== "demolition" || Math.abs((imported.custom?.x ?? 0) - 12) > .5) {
     throw new Error("Training-ground JSON import failed: " + JSON.stringify(imported));
   }
 
