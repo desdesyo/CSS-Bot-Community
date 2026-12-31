@@ -237,3 +237,10 @@ The shared Intelligent Core now makes individual combat decisions from evidence 
 - If a carrier is transferred during planting, the round records the interrupted plant before the replacement can retry. Whole-round acceptance counts authoritative round-history interruptions rather than treating a legitimate interrupted retry as a duplicate interaction.
 
 Validation on the public sandbox: World Intelligence Core unit/regression suites, seeded round and agent-behavior batches, and the Chromium public-sandbox acceptance all passed on the same PR head. The browser acceptance exercised cover selection, smoke execution, simulation controls, contact-driven team coordination, and autonomous rounds on both sites. This remains sandbox behavior; it does not claim that production Game runtime bots are already integrated.
+
+## Знания, радио и обучение (#335)
+
+- Агент действует только по тому, что видел, слышал или получил по радио; инспектор показывает источник, время, возраст и доверие каждого факта. Контакт живёт 30 с и опровергается, если позиция видна и пуста.
+- Раз в 1,5 с и при обстреле агент сообщает команде позицию, намерение и просьбу о помощи (задержка 0,25 с). Решение, помогать ли, принимает получатель.
+- Обучение — ограниченная policy-learning по подтверждённым исходам (выстрел, сбой, прибытие, ранение, гибель, итог раунда), а не обучение нейросетевых весов. Два ранения в одном месте меняют следующий выбор; безопасные проходы снимают этот опыт.
+- Все длительности песочницы заданы в секундах.

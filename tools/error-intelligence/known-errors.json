@@ -4372,6 +4372,27 @@
         "Do not remove the stream mesh or visibility assertions"
       ],
       "sources": []
+    },
+    {
+      "id": "SOLO-WI-SECONDS-UNITS-001",
+      "category": "runtime/world-intelligence",
+      "fingerprint": "world-intelligence:millisecond-defaults-on-seconds-clock",
+      "title": "World Intelligence durations in milliseconds applied to a seconds clock",
+      "signature": [
+        "goalCommitment.until far beyond the current simulation time"
+      ],
+      "severity": "high",
+      "status": "fix-pending-verification",
+      "rootCause": "Core defaults such as commitmentMs=3000 were used by the sandbox whose clock counts seconds; finished-episode intentions also survived reset.",
+      "diagnosis": "After reset at time 0 the agent still held commitment.until=3020.",
+      "safeNextSteps": [
+        "Pass durations in the clock's unit",
+        "Call beginEpisode when a new round starts"
+      ],
+      "doNotDo": [
+        "Do not rely on millisecond defaults with a seconds clock"
+      ],
+      "sources": []
     }
   ]
 }
