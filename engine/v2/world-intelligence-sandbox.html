@@ -38,7 +38,7 @@ canvas{display:block;width:100%;height:auto;aspect-ratio:1.55;touch-action:manip
 <main>
 <div class="toolbar">
 <button id="start" class="primary">▶ ЗАПУСК</button><button id="pause">Ⅱ ПАУЗА</button><button id="step">＋ ШАГ</button><button id="reset">↺ СБРОС</button>
-<span class="sub">ОДИН МИР · 180 × 110 · 16 АГЕНТОВ · ПРОЦЕДУРНОЕ ТАКТИЧЕСКОЕ ПОЛЕ</span><span class="sub keyboard-hint" title="Пробел — запуск/пауза · +/− — скорость · Esc — сброс">⌨ ПРОБЕЛ запуск · +/− скорость · Esc сброс</span>
+<span class="sub">БОЛЬШОЙ ГОРОД · 270 × 165 · 16 АГЕНТОВ · РЕАЛИСТИЧНЫЙ УРБАНИСТИЧЕСКИЙ РАЙОН</span><span class="sub keyboard-hint" title="Пробел — запуск/пауза · +/− — скорость · Esc — сброс">⌨ ПРОБЕЛ запуск · +/− скорость · Esc сброс</span>
 <label class="speed">СКОРОСТЬ <input id="speed" type="range" min=".25" max="8" step=".25" value="1"><b id="speedValue">1×</b></label>
 </div>
 <div class="stage"><canvas id="map" width="1000" height="640" aria-label="Тактическая карта симуляции"></canvas>
@@ -64,6 +64,7 @@ function loadLearningState(){try{const raw=localStorage.getItem(LEARNING_STORAGE
 function persistLearningState(force=false){if(!sim||(!learningDirty&&!force))return;try{const state=sim.exportLearningState();localStorage.setItem(LEARNING_STORAGE_KEY,JSON.stringify(state));learningDirty=false;lastLearningPersistAt=lastFrame;$("learningSamples").textContent=String(sim.snapshot().learning?.samples??0);}catch(error){const status=$("learningStatus");if(status)status.textContent="Не удалось сохранить опыт в этом браузере: "+error.message;}}
 // World-space oblique camera: every world coordinate is projected independently.
 const CAMERA={cx:canvas.width*.5,cy:canvas.height*.47,sx:canvas.width/180*.72,sz:canvas.width/180*-.22,tx:canvas.width/180*.08,ty:canvas.height/110*.58};
+function fitCameraToWorld(){CAMERA.cx=canvas.width*.5;CAMERA.cy=canvas.height*.47;CAMERA.sx=canvas.width/sim.width*.72;CAMERA.sz=canvas.width/sim.width*-.22;CAMERA.tx=canvas.width/sim.width*.08;CAMERA.ty=canvas.height/sim.height*.58;}
 const mapPoint=p=>({x:CAMERA.cx+(p.x-sim.width/2)*CAMERA.sx+(p.z-sim.height/2)*CAMERA.sz,y:CAMERA.cy+(p.x-sim.width/2)*CAMERA.tx+(p.z-sim.height/2)*CAMERA.ty});
 function drawTexturedTriangle(image,a,b,c,A,B,C){
  const det=(a.x*(b.y-c.y)+b.x*(c.y-a.y)+c.x*(a.y-b.y));if(Math.abs(det)<1e-6)return;
@@ -88,7 +89,7 @@ function drawObliqueGround(image){
 function drawBuildingVolumes(obstacles){
  const buildings=obstacles.filter(o=>o.kind==="building").sort((a,b)=>(a.z+a.depth)-(b.z+b.depth));
  for(const o of buildings){
-  const h=Math.max(10,Math.min(34,Math.max(o.width,o.depth)*.8));
+  const h=Math.max(9,Math.min(38,Math.max(o.width,o.depth)*.92));
   const p1=mapPoint({x:o.x,z:o.z}),p2=mapPoint({x:o.x+o.width,z:o.z}),p3=mapPoint({x:o.x+o.width,z:o.z+o.depth}),p4=mapPoint({x:o.x,z:o.z+o.depth});
   const lift=p=>({x:p.x,y:p.y-h});
   const q1=lift(p1),q2=lift(p2),q3=lift(p3),q4=lift(p4);
@@ -101,35 +102,41 @@ function drawBuildingVolumes(obstacles){
 function createScenario(seed=roundSeed){
  if(sim)persistLearningState(true);lastDecisionSummary.clear();
  const roles=["entry","support","anchor","scout","rifle"],weapons=["smg","rifle","sniper","smg","rifle"],agents=[];
+ // Two opposing deployment zones on the west/east edges of a larger 270 × 165 urban district.
  for(let i=0;i<8;i++){
-  const role=roles[i%roles.length],weapon=weapons[i%weapons.length];
-  agents.push({id:"T-"+String(i+1).padStart(2,"0"),team:"T",role,weapon,position:{x:10+(i%4)*4,z:34+Math.floor(i/4)*34},sightRadius:22,speed:3.5,ordnance:{he:1,smoke:1,flash:1}});
-  agents.push({id:"CT-"+String(i+1).padStart(2,"0"),team:"CT",role,weapon,position:{x:170-(i%4)*4,z:34+Math.floor(i/4)*34},sightRadius:22,speed:3.5,ordnance:{he:1,smoke:1,flash:1}});
+  const role=roles[i%roles.length],weapon=weapons[i%weapons.length],lane=58+Math.floor(i/2)*11,offset=(i%2)*6;
+  agents.push({id:"T-"+String(i+1).padStart(2,"0"),team:"T",role,weapon,position:{x:8+offset,z:lane},sightRadius:24,speed:3.5,ordnance:{he:1,smoke:1,flash:1}});
+  agents.push({id:"CT-"+String(i+1).padStart(2,"0"),team:"CT",role,weapon,position:{x:262-offset,z:lane},sightRadius:24,speed:3.5,ordnance:{he:1,smoke:1,flash:1}});
  }
- const obstacles=[
-  {id:"north-block-a",kind:"building",x:34,z:10,width:17,depth:12},{id:"north-cover-a",kind:"cover",x:56,z:13,width:8,depth:3},
-  {id:"north-wall-a",kind:"wall",x:73,z:7,width:2,depth:19},{id:"north-block-b",kind:"building",x:91,z:8,width:15,depth:13},
-  {id:"north-cover-b",kind:"cover",x:114,z:16,width:10,depth:3},{id:"north-ridge",kind:"elevation",x:135,z:7,width:15,depth:12,elevation:3},
-  {id:"west-warehouse",kind:"building",x:24,z:38,width:18,depth:20},{id:"west-cover-1",kind:"cover",x:47,z:43,width:3,depth:10},
-  {id:"mid-maze-a",kind:"wall",x:61,z:34,width:20,depth:2},{id:"mid-maze-b",kind:"wall",x:61,z:34,width:2,depth:17},
-  {id:"mid-cover-a",kind:"cover",x:88,z:39,width:9,depth:3},{id:"mid-building",kind:"building",x:103,z:35,width:15,depth:19},
-  {id:"mid-cover-b",kind:"cover",x:124,z:53,width:3,depth:10},{id:"east-warehouse",kind:"building",x:138,z:39,width:17,depth:19},
-  {id:"south-block-a",kind:"building",x:34,z:83,width:17,depth:14},{id:"south-cover-a",kind:"cover",x:57,z:91,width:10,depth:3},
-  {id:"south-wall-a",kind:"wall",x:77,z:86,width:2,depth:17},{id:"south-block-b",kind:"building",x:92,z:87,width:15,depth:14},
-  {id:"south-cover-b",kind:"cover",x:116,z:98,width:9,depth:3},{id:"south-ridge",kind:"elevation",x:137,z:89,width:14,depth:12,elevation:2},
-  {id:"shallow-water-west",kind:"water",x:8,z:8,width:16,depth:13,movementCost:1.8},
-  {id:"shallow-water-east",kind:"water",x:155,z:88,width:16,depth:14,movementCost:1.7},
-  {id:"central-gate",kind:"gate",x:86,z:68,width:8,depth:2,open:true},
-  {id:"south-flank-cover",kind:"cover",x:70,z:75,width:11,depth:3},{id:"north-flank-cover",kind:"cover",x:101,z:27,width:11,depth:3}
+ // Dense but readable city blocks: residential courtyards, workshops and mixed-use buildings.
+ const obstacles=[],columns=[22,52,88,112,160,194,238],widths=[15,14,18,12,17,14,12],rows=[10,48,96,138],depths=[13,14,15,14];
+ for(let r=0;r<rows.length;r++)for(let col=0;col<columns.length;col++){
+  const id="district-"+(r+1)+"-"+(col+1),w=widths[col]+((r+col)%3===0?2:0),d=depths[r]+((r*2+col)%3===1?2:0);
+  obstacles.push({id,kind:"building",x:columns[col],z:rows[r],width:w,depth:d});
+  if((r+col)%2===0)obstacles.push({id:id+"-yard-wall",kind:"wall",x:columns[col]-2,z:rows[r]+d+2,width:w+4,depth:1.6});
+  if((r+col)%3===1)obstacles.push({id:id+"-yard-cover",kind:"cover",x:columns[col]+w+2,z:rows[r]+d*.48,width:3,depth:6});
+ }
+ // Street furniture, defensive positions and controlled crossings around the main avenues.
+ const extra=[
+  {id:"west-square-cover",kind:"cover",x:34,z:39,width:9,depth:2.5},{id:"west-square-wall",kind:"wall",x:35,z:88,width:2,depth:14},
+  {id:"central-north-cover",kind:"cover",x:126,z:39,width:11,depth:2.5},{id:"central-south-cover",kind:"cover",x:129,z:123,width:12,depth:2.5},
+  {id:"east-crossing-cover",kind:"cover",x:224,z:86,width:2.5,depth:12},{id:"market-gate",kind:"gate",x:141,z:79,width:8,depth:2,open:true},
+  {id:"north-park-rise",kind:"elevation",x:126,z:8,width:34,depth:25,elevation:1.5},
+  {id:"west-pond",kind:"water",x:3,z:8,width:14,depth:13,movementCost:1.8},
+  {id:"east-pond",kind:"water",x:252,z:142,width:15,depth:17,movementCost:1.8},
+  {id:"south-depot-cover-a",kind:"cover",x:34,z:158,width:13,depth:2.5},
+  {id:"south-depot-cover-b",kind:"cover",x:76,z:151,width:3,depth:10}
  ];
- const config={seed,width:180,height:110,agents,obstacles,objectives:[
-  {id:"A",position:{x:90,z:18},captureRadius:5,captureTime:999},
-  {id:"B",position:{x:90,z:92},captureRadius:5,captureTime:999}
- ],eventInterval:12,autoEvents:false,roundMode:"demolition",roundOptions:{bombTimer:45,plantDuration:3.2,defuseDuration:5,spacing:10,refreshSeconds:3}};
- sim=new TacticalSandbox({...config,learningState:loadLearningState(),learningConfig:TRAINING_LEARNING_CONFIG});previousAgentPositions=captureAgentPositions();currentAgentPositions=new Map(previousAgentPositions);interpolationAlpha=1;simulationAccumulator=0;
- sim.scenarioId="large-tactical-training-ground";window.__SOLO_TACTICAL_SANDBOX__=sim;
+ obstacles.push(...extra);
+ const config={seed,width:270,height:165,agents,obstacles,objectives:[
+  {id:"A",position:{x:135,z:62},captureRadius:6,captureTime:999},
+  {id:"B",position:{x:135,z:111},captureRadius:6,captureTime:999}
+ ],eventInterval:12,autoEvents:false,roundMode:"demolition",roundOptions:{bombTimer:55,plantDuration:3.2,defuseDuration:5,spacing:12,refreshSeconds:3}};
+ sim=new TacticalSandbox({...config,learningState:loadLearningState(),learningConfig:TRAINING_LEARNING_CONFIG});
+ fitCameraToWorld();previousAgentPositions=captureAgentPositions();currentAgentPositions=new Map(previousAgentPositions);interpolationAlpha=1;simulationAccumulator=0;terrainCanvas=null;terrainSignature="";
+ sim.scenarioId="expanded-realistic-urban-district";window.__SOLO_TACTICAL_SANDBOX__=sim;
  selected=config.agents[0].id;selectedObject={type:"agent",id:selected};eventUnsub?.();eventUnsub=sim.subscribe(renderEvent);
- sim.emit("scenario-loaded",{scenario:sim.scenarioId,agentCount:agents.length,mapVersion:"large-training-ground/v1"});render();
+ sim.emit("scenario-loaded",{scenario:sim.scenarioId,agentCount:agents.length,mapVersion:"urban-district-270x165/v1"});render();
 }
 function renderEvent(e){
  if(e.type==="agent-learning-updated"){learningDirty=true;learningWriteCount++;}
@@ -181,18 +188,22 @@ function draw(snap=latestSnapshot,alpha=interpolationAlpha){if(!snap)return;rend
    terrain.fillStyle="#77796f";terrain.fillRect(0,0,w,h);
    const sx=w/sim.width, sz=h/sim.height;
    const rect=(x,y,ww,hh,fill,stroke=null,lw=1)=>{terrain.fillStyle=fill;terrain.fillRect(x,y,ww,hh);if(stroke){terrain.strokeStyle=stroke;terrain.lineWidth=lw;terrain.strokeRect(x,y,ww,hh);}};
-   // Grass lots and small green courtyards between city blocks.
+   // Varied asphalt, soil lots, courtyards and green pockets across the expanded district.
    rect(0,0,w,h,"#77796f");
-   for(let gy=0;gy<5;gy++)for(let gx=0;gx<7;gx++){
-    const x=(gx*27+4)*sx,y=(gy*23+4)*sz;
-    rect(x,y,Math.min(18*sx,w-x),Math.min(13*sz,h-y),((gx+gy)%2)?"#858875":"#8a8c7b");
+   const lotW=sim.width/7,lotH=sim.height/4;
+   for(let gy=0;gy<4;gy++)for(let gx=0;gx<7;gx++){
+    const x=(gx*lotW+3)*sx,y=(gy*lotH+3)*sz;
+    rect(x,y,Math.max(0,Math.min((lotW-6)*sx,w-x)),Math.max(0,Math.min((lotH-6)*sz,h-y)),((gx+gy)%3===0)?"#858875":((gx+gy)%3===1?"#898b7b":"#808474"));
    }
-   // Main asphalt streets with concrete sidewalks and lane markings.
-   const roadH=(z,width)=>{const y=z*sz,hh=width*sz;rect(0,y-3*sz,w,hh+6*sz,"#b2b0a5");rect(0,y,w,hh,"#42484a");terrain.strokeStyle="#d4cda9";terrain.lineWidth=2;terrain.setLineDash([18,16]);terrain.beginPath();terrain.moveTo(0,y+hh/2);terrain.lineTo(w,y+hh/2);terrain.stroke();terrain.setLineDash([]);};
-   const roadV=(x,width)=>{const xx=x*sx,ww=width*sx;rect(xx-3*sx,0,ww+6*sx,h,"#b2b0a5");rect(xx,0,ww,h,"#42484a");terrain.strokeStyle="#d4cda9";terrain.lineWidth=2;terrain.setLineDash([18,16]);terrain.beginPath();terrain.moveTo(xx+ww/2,0);terrain.lineTo(xx+ww/2,h);terrain.stroke();terrain.setLineDash([]);};
-   roadH(29,9);roadH(69,10);roadV(83,9);roadV(128,8);
-   // Crosswalks at major intersections.
-   for(const [cx,cy] of [[83,29],[83,69],[128,29],[128,69]]){for(let k=-3;k<=3;k++){rect((cx-5+k*1.35)*sx,(cy-5)*sz,0.65*sx,2.2*sz,"#d8d8cf");rect((cx-5+k*1.35)*sx,(cy+3)*sz,0.65*sx,2.2*sz,"#d8d8cf");}}
+   // Three broad east-west avenues and three north-south streets with sidewalks, curbs and dashed centre lines.
+   const roadH=(z,width)=>{const y=z*sz,hh=width*sz;rect(0,y-3*sz,w,hh+6*sz,"#aaa99e");rect(0,y,w,hh,"#3d4446");terrain.strokeStyle="#d2c9a5";terrain.lineWidth=2;terrain.setLineDash([20,18]);terrain.beginPath();terrain.moveTo(0,y+hh/2);terrain.lineTo(w,y+hh/2);terrain.stroke();terrain.setLineDash([]);terrain.strokeStyle="rgba(235,232,218,.42)";terrain.lineWidth=1;terrain.beginPath();terrain.moveTo(0,y+2);terrain.lineTo(w,y+2);terrain.moveTo(0,y+hh-2);terrain.lineTo(w,y+hh-2);terrain.stroke();};
+   const roadV=(x,width)=>{const xx=x*sx,ww=width*sx;rect(xx-3*sx,0,ww+6*sx,h,"#aaa99e");rect(xx,0,ww,h,"#3d4446");terrain.strokeStyle="#d2c9a5";terrain.lineWidth=2;terrain.setLineDash([20,18]);terrain.beginPath();terrain.moveTo(xx+ww/2,0);terrain.lineTo(xx+ww/2,h);terrain.stroke();terrain.setLineDash([]);terrain.strokeStyle="rgba(235,232,218,.42)";terrain.lineWidth=1;terrain.beginPath();terrain.moveTo(xx+2,0);terrain.lineTo(xx+2,h);terrain.moveTo(xx+ww-2,0);terrain.lineTo(xx+ww-2,h);terrain.stroke();};
+   [35,82,130].forEach(z=>roadH(z,9));[72,145,218].forEach(x=>roadV(x,9));
+   // Marked pedestrian crossings and junction stop lines at each major intersection.
+   for(const cx of [72,145,218])for(const cy of [35,82,130]){for(let k=-4;k<=4;k++){rect((cx-6+k*1.35)*sx,(cy-6)*sz,.72*sx,2.4*sz,"#d8d8cf");rect((cx-6+k*1.35)*sx,(cy+3.5)*sz,.72*sx,2.4*sz,"#d8d8cf");}rect((cx-7)*sx,(cy-8)*sz,14*sx,.55*sz,"#e0ddd0");}
+   // A small landscaped square breaks up the dense urban blocks.
+   rect(124*sx,8*sz,36*sx,25*sz,"#657d5d","#4e6749",2);
+   rect(128*sx,11*sz,28*sx,19*sz,"#788c68","#617b57",1);
    // Curbs, building footprints, roofs, rooftop equipment and facade-side shadows.
    for(const o of snap.world.obstacles){
     const x=o.x*sx,z=o.z*sz,ww=o.width*sx,hh=o.depth*sz;
@@ -230,9 +241,13 @@ function draw(snap=latestSnapshot,alpha=interpolationAlpha){if(!snap)return;rend
    }
    // Parked cars along the curb and green street trees; deterministic placement.
    const car=(x,y,angle=0)=>{terrain.save();terrain.translate(x*sx,y*sz);terrain.rotate(angle);rect(-5,-2.5,10,5,"#59666a","#303a3d",1);rect(-2.8,-1.8,5.6,3.6,"#9ba9aa");terrain.restore();};
-   [[17,25,0],[24,25,0],[72,64,Math.PI/2],[72,77,Math.PI/2],[116,25,0],[145,64,Math.PI/2],[151,64,Math.PI/2],[59,75,0],[19,75,0],[160,25,0]].forEach(p=>car(...p));
+   for(const z of [29,76,124])for(const x of [18,29,101,112,174,185,246,257])car(x,z,0);
+   for(const x of [66,139,212])for(const z of [18,26,56,65,103,112,148,157])car(x,z,Math.PI/2);
    const tree=(x,y,r=3)=>{terrain.fillStyle="#536e4d";terrain.beginPath();terrain.arc(x*sx,y*sz,r*Math.min(sx,sz),0,Math.PI*2);terrain.fill();terrain.fillStyle="#78906a";terrain.beginPath();terrain.arc((x-.6)*sx,(y-.6)*sz,r*.62*Math.min(sx,sz),0,Math.PI*2);terrain.fill();terrain.strokeStyle="#40573d";terrain.lineWidth=1;terrain.stroke();};
-   [[7,19],[15,19],[26,33],[51,18],[67,18],[111,20],[151,17],[169,35],[17,54],[51,57],[95,55],[119,57],[166,82],[14,96],[60,101],[113,101],[157,103],[172,14],[32,72],[147,73]].forEach(p=>tree(...p));
+   // Tree rows, courtyard clusters and the central pocket park.
+   for(const z of [24,31,42,76,89,121,138])for(const x of [8,17,42,63,82,107,119,164,188,207,229,264])tree(x,z,2.5);
+   for(const x of [129,137,145,153])for(const z of [12,19,26,31])tree(x,z,3.2);
+   for(const x of [30,39,98,106,177,185,232,260])for(const z of [15,25,54,64,103,115,145,155])tree(x,z,2.2);
    // Fine asphalt texture / subtle block grid, kept low contrast for unit readability.
    terrain.strokeStyle="rgba(235,232,218,.08)";terrain.lineWidth=1;
    for(let x=0;x<w;x+=32){terrain.beginPath();terrain.moveTo(x,0);terrain.lineTo(x,h);terrain.stroke();}
@@ -415,7 +430,7 @@ canvas.addEventListener("click",mapClick);
 $("editorTool").onchange=()=>editorStatus("Инструмент: "+$("editorTool").selectedOptions[0].textContent+". Щёлкни по карте.");
 $("deleteSelected").onclick=()=>{if(!selectedObject){editorStatus("Сначала выбери объект.");return;}try{if(selectedObject.type==="agent")sim.trigger("remove-agent",{agentId:selectedObject.id});else if(selectedObject.type==="obstacle")sim.removeObstacle(selectedObject.id);else if(selectedObject.type==="objective")sim.removeObjective(selectedObject.id);editorStatus("Объект удалён или отключён.");setSelection(null,null);}catch(error){editorStatus("Не удалось удалить объект: "+error.message);}};
 $("exportScenario").onclick=()=>{const data={seed:sim.seed,width:sim.width,height:sim.height,scenarioId:sim.scenarioId??null,roundMode:sim.roundMode,roundOptions:sim.roundOptions,agents:[...sim.agents.values()].filter(a=>a.alive).map(a=>({id:a.id,team:a.team,position:a.position,sightRadius:a.sightRadius,speed:a.speed,role:a.role,weapon:a.weapon,health:a.health,maxHealth:a.maxHealth,ammo:a.ammo})),obstacles:sim.obstacles.map(o=>({...o})),objectives:sim.objectives.map(o=>({id:o.id,position:o.position,kind:o.kind,captureRadius:o.captureRadius,captureTime:o.captureTime,ownerTeam:o.ownerTeam}))};$("scenarioJson").value=JSON.stringify(data,null,2);editorStatus("Сценарий экспортирован в JSON. Скопируй текст из поля ниже.");};
-$("importScenario").onclick=()=>{try{const data=JSON.parse($("scenarioJson").value);const next=new TacticalSandbox({seed:data.seed??20261230,width:data.width??100,height:data.height??64,agents:data.agents??[],obstacles:data.obstacles??[],objectives:data.objectives??[],roundMode:data.roundMode??"none",roundOptions:data.roundOptions??{},autoEvents:false,learningState:loadLearningState(),learningConfig:TRAINING_LEARNING_CONFIG});sim.pause();sim=next;sim.scenarioId=data.scenarioId??"custom";window.__SOLO_TACTICAL_SANDBOX__=sim;eventUnsub?.();eventUnsub=sim.subscribe(renderEvent);selected=sim.agents.keys().next().value??null;selectedObject=selected?{type:"agent",id:selected}:null;editorStatus("Сценарий импортирован. Симуляция остановлена.");render();}catch(error){editorStatus("Ошибка импорта JSON: "+error.message);}};
+$("importScenario").onclick=()=>{try{const data=JSON.parse($("scenarioJson").value);const next=new TacticalSandbox({seed:data.seed??20261230,width:data.width??100,height:data.height??64,agents:data.agents??[],obstacles:data.obstacles??[],objectives:data.objectives??[],roundMode:data.roundMode??"none",roundOptions:data.roundOptions??{},autoEvents:false,learningState:loadLearningState(),learningConfig:TRAINING_LEARNING_CONFIG});sim.pause();sim=next;sim.scenarioId=data.scenarioId??"custom";fitCameraToWorld();terrainCanvas=null;terrainSignature="";window.__SOLO_TACTICAL_SANDBOX__=sim;eventUnsub?.();eventUnsub=sim.subscribe(renderEvent);selected=sim.agents.keys().next().value??null;selectedObject=selected?{type:"agent",id:selected}:null;editorStatus("Сценарий импортирован. Симуляция остановлена.");render();}catch(error){editorStatus("Ошибка импорта JSON: "+error.message);}};
 
 window.addEventListener("pagehide",()=>persistLearningState(true));
 document.addEventListener("visibilitychange",()=>{lastFrame=0;simulationAccumulator=0;interpolationAlpha=1;});
