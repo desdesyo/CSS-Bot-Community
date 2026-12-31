@@ -21,3 +21,24 @@ test('mobile AO uses a reduced-resolution low-sample quality tier', () => {
   assert.ok(mobile.samples < desktop.samples);
   assert.ok(mobile.strength < 0.5);
 });
+
+import { readFile } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
+
+test('Poison River shader keeps the river natural, animated, reflective and subtly refractive', async () => {
+  const source = await readFile(new URL('./poison-river-stage1.mjs', import.meta.url), 'utf8');
+  assert.match(source, /prRiverWaterFragmentShader/);
+  assert.match(source, /textureCube\(reflectionSampler/);
+  assert.match(source, /refract\(-viewDir/);
+  assert.match(source, /time\*1\.15/);
+  assert.match(source, /deepWater=vec3\(0\.035,0\.20,0\.23\)/);
+  assert.doesNotMatch(source, /colors\.push\(\.34\*flow,\.27\*flow,\.012/);
+});
+
+test('Poison River sky is blue with sparse animated cloud forms, not volumetric cloud rendering', async () => {
+  const source = await readFile(new URL('./poison-river-stage1.mjs', import.meta.url), 'utf8');
+  assert.match(source, /procedural-blue-sky-sparse-moving-clouds/);
+  assert.match(source, /cloudNoise/);
+  assert.match(source, /time\*0\.012/);
+  assert.doesNotMatch(source, /VolumetricLightScatteringPostProcess|CloudProceduralTexture/);
+});
