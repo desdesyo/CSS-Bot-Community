@@ -470,6 +470,13 @@ test("demolition mode selects exactly one site and distributes team assignments"
   assert.equal(new Set(round.assignments.filter(a=>a.team==="T").map(a=>a.siteId)).size,1);
   assert.equal(new Set(round.assignments.filter(a=>a.team==="CT").map(a=>a.siteId)).size,2);
   assert.ok(new Set(round.assignments.filter(a=>a.team==="T").map(a=>a.target.x+":"+a.target.z)).size>1);
+  const attackers=[...sim.agents.values()].filter(agent=>agent.team==="T");
+  assert.equal(attackers.filter(agent=>sim.agentAffordances(agent,[]).goals.some(goal=>goal.action==="plant")).length,1,"only the elected carrier may receive a plant affordance");
+  const support=attackers.find(agent=>agent.id!==round.carrierId);
+  const supportGoals=sim.agentAffordances(support,[]).goals;
+  assert.equal(supportGoals.length,1,"non-carriers must receive one assigned formation position");
+  assert.equal(supportGoals[0].position.x,support.teamTarget.x);
+  assert.equal(supportGoals[0].position.z,support.teamTarget.z);
 });
 
 test("demolition sandbox routes the carrier to one site and exposes round state",()=>{
@@ -1123,12 +1130,14 @@ test("when bomb knowledge is already confirmed, CT roles prioritize the device a
   }
 });
 
-test("CT actively sweeps its assigned defensive sector and never receives a plant action",()=>{
-  const sim=new TacticalSandbox({seed:913,width:100,height:64,autoEvents:false,roundMode:"demolition",
+test("CT actively holds one assigned defensive sector, cannot plant, and remains the defending side",()=>{
+  const sim=new TacticalSandbox({seed:913,width:100,height:64,autoEvents:false,roundMode:"demolition",roundOptions:{attackingTeam:"CT",defendingTeam:"T"},
     agents:[
       {id:"T-carrier",team:"T",position:{x:10,z:10},sightRadius:8},
       {id:"CT-searcher",team:"CT",position:{x:90,z:10},sightRadius:8}
     ],objectives:[{id:"A",position:{x:50,z:8}},{id:"B",position:{x:50,z:56}}]});
+  assert.equal(sim.snapshot().round.attackingTeam,"T","map or scenario options must never reverse canonical CS demolition sides");
+  assert.equal(sim.snapshot().round.defendingTeam,"CT");
   const ct=sim.agents.get("CT-searcher"),candidates=sim.candidates(ct,[]);
   assert.equal(candidates.some(candidate=>candidate.action==="plant"),false);
   const search=candidates.find(candidate=>candidate.reasonCodes?.includes("goal-kind:defend"));
