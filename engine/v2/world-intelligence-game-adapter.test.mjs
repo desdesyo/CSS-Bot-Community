@@ -64,7 +64,7 @@ test("live game learning transfers across map-specific bot IDs and survives adap
   const adapter=new WorldIntelligenceGameAdapter({seed:177});
   adapter.beginFrame([bot(1,"CT",0,0,"anchor")],0);
   const first=adapter.runtime.getAgent("bot-1");
-  first.learnFromFeedback({action:"engage",reward:1,context:{role:"anchor",task:"autonomous-combat"},at:1});
+  first.learnFromFeedback("engage",1,"verified-live-game-outcome",1,{role:"anchor",task:"autonomous-combat"});
   const expected=first.learningBias("engage",{role:"anchor",task:"another-map"});
   assert.ok(expected>0,"the first bot should acquire a measurable role policy preference");
   adapter.reset();
