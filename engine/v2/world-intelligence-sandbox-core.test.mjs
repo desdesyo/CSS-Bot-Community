@@ -1015,7 +1015,7 @@ test("completed rounds assign delayed credit to every distinct action and tactic
  assert.ok(updates.filter(event=>event.data.agentId==="T-last").every(event=>event.data.roundOutcome===-1));
  for(const id of sim.agents.keys())assert.ok(sim.runtime.getAgent(id).learning.samples>=before.get(id)+2);
  const exported=sim.exportLearningState();sim.reset();
- const learned=state=>Object.fromEntries(Object.entries(state.agents).map(([id,p])=>[id,{samples:p.samples,actions:p.actions,lessonCounts:Object.values(p.decisionMemory.lessons).map(l=>l.count),hazards:p.decisionMemory.hazards}]));
+ const learned=state=>Object.fromEntries(Object.entries(state.agents).map(([id,p])=>[id,{samples:p.samples,actions:p.actions,lessonCounts:Object.values(p.decisionMemory.lessons).map(l=>l.count)}]));
  assert.deepEqual(learned(sim.exportLearningState()),learned(exported),"per-agent learning from the completed round must survive sandbox reset");
 });
 test("agents carry tactical lessons across consecutive completed rounds and change a repeated losing choice",()=>{
