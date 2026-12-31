@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import { getPoisonRiverVisualTier, POISON_RIVER_VISUAL_PROFILE } from './poison-river-visual-profile.mjs';
 
 test('Poison River visibility is bounded to approximately one quarter of the playable map length', () => {
-  assert.equal(POISON_RIVER_VISUAL_PROFILE.renderDistance, 96);
-  assert.ok(POISON_RIVER_VISUAL_PROFILE.renderDistance >= 80 && POISON_RIVER_VISUAL_PROFILE.renderDistance <= 110);
+  assert.equal(POISON_RIVER_VISUAL_PROFILE.renderDistance, 84);
+  assert.ok(POISON_RIVER_VISUAL_PROFILE.renderDistance >= 75 && POISON_RIVER_VISUAL_PROFILE.renderDistance <= 90);
 });
 
 test('anisotropic filtering respects mobile/desktop budgets and actual device capability', () => {
@@ -23,7 +23,6 @@ test('mobile AO uses a reduced-resolution low-sample quality tier', () => {
 });
 
 import { readFile } from 'node:fs/promises';
-import { fileURLToPath } from 'node:url';
 
 test('Poison River shader keeps the river natural, animated, reflective and subtly refractive', async () => {
   const source = await readFile(new URL('./poison-river-stage1.mjs', import.meta.url), 'utf8');
@@ -32,6 +31,8 @@ test('Poison River shader keeps the river natural, animated, reflective and subt
   assert.match(source, /refract\(-viewDir/);
   assert.match(source, /time\*1\.15/);
   assert.match(source, /deepWater=vec3\(0\.035,0\.20,0\.23\)/);
+  assert.match(source, /PR wet mountain rock surface/);
+  assert.match(source, /exposedRock\?rockIndices:indices/);
   assert.doesNotMatch(source, /colors\.push\(\.34\*flow,\.27\*flow,\.012/);
 });
 
