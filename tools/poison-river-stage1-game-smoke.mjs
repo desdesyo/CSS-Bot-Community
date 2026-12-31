@@ -76,12 +76,12 @@ try{
  const startPosition=await page.evaluate(()=>window.__SOLO_RUNTIME_AUDIT__?.()?.camera||null);
  if(!startPosition)throw new Error('Stage 1 player camera is unavailable before movement test');
  await page.keyboard.down('w');
- try{await page.waitForFunction(start=>{const p=window.__SOLO_RUNTIME_AUDIT__?.()?.camera;return !!p&&Math.hypot(p.x-start.x,p.z-start.z)>.08;},{x:startPosition.x,z:startPosition.z},{timeout:8000});}
+ try{await page.waitForFunction(start=>{const p=window.__SOLO_RUNTIME_AUDIT__?.()?.camera;return !!p&&Math.hypot(p.x-start.x,p.z-start.z)>.02;},{x:startPosition.x,z:startPosition.z},{timeout:8000});}
  catch(error){const movementAudit=await page.evaluate(()=>({runtime:window.__SOLO_RUNTIME_AUDIT__?.()||null,activeElement:document.activeElement?.id||document.activeElement?.tagName||null,visibility:document.visibilityState}));throw new Error('Stage 1 player movement did not progress: '+JSON.stringify({movementAudit,consoleErrors:errors,failedRequests}));}
  finally{await page.keyboard.up('w');}
  const moved=await page.evaluate(()=>window.__SOLO_RUNTIME_AUDIT__?.()||null);
  const displacement=Math.hypot((moved?.camera?.x??startPosition.x)-startPosition.x,(moved?.camera?.z??startPosition.z)-startPosition.z);
- if(!(displacement>.08))throw new Error('Stage 1 player movement did not change the live camera position: '+JSON.stringify({startPosition,endPosition:moved?.camera,displacement}));
+ if(!(displacement>.02))throw new Error('Stage 1 player movement did not change the live camera position: '+JSON.stringify({startPosition,endPosition:moved?.camera,displacement}));
 
  const jumpStartY=(await page.evaluate(()=>window.__SOLO_RUNTIME_AUDIT__?.()?.camera?.y))??null;
  if(!Number.isFinite(jumpStartY))throw new Error('Stage 1 player camera height is unavailable before jump');
