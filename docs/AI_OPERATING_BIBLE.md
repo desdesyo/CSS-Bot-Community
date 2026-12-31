@@ -1,6 +1,6 @@
 # SOLO — действующая Библия инструкций
 
-**Версия:** 1.0 · **Дата:** 2026-12-03 · **Статус:** обязательный источник правил для всех моделей ИИ и всех автоматизированных агентов, работающих с репозиторием.
+**Версия:** 1.1 · **Дата:** 2026-12-31 · **Статус:** обязательный источник правил для всех моделей ИИ и всех автоматизированных агентов, работающих с репозиторием.
 
 ## 1. Правило приоритета
 Этот документ — единый индекс и точка входа. Перед любой задачей в репозитории исполнитель обязан прочитать этот файл и связанные с задачей первоисточники ниже. Если старый документ противоречит этому файлу или более позднему прямому поручению пользователя, действует более позднее прямое поручение пользователя и настоящая Библия. Исторические документы не удалять: фиксировать их устаревание явно.
@@ -32,8 +32,8 @@
 - Архитектура модельера/картографа с актуальным пользовательским разграничением: `engine/v2/AUTHORING_TOOLS_SEPARATION.md`.
 - Журнал взаимодействия с WorldForge: `engine/v2/WORLDFORGE_INTERACTION_LOG.md`.
 - Карта/ландшафт и агентские правила WG2: `docs/WG2_BASELINE_AND_AGENT_RULES.md`.
-- Спецификация Poison River: `docs/POISON_RIVER_SPEC.md` и `docs/POISON_RIVER_GAMEPLAY_ACCEPTANCE.md`.
-- Последняя пользовательская концепция Poison River от 2026-12-07: `docs/POISON_RIVER_MASTER_SPEC.md`; она отменяет старую трактовку с горным массивом и ущельем.
+- Исполнительное задание Poison River: `docs/POISON_RIVER_CLAUDE_TASK_CURRENT.md`.
+- Единственный актуальный мастер требований Poison River: `docs/POISON_RIVER_MASTER_CURRENT_2026-12-31.md`. Старые спецификации, концепции и acceptance-файлы — исторические; не использовать их как активные требования.
 - Приёмка текущих моделей: соответствующий файл в `engine/v2/modeling-jobs/`.
 
 ## 5. Независимость от выбранной модели ИИ
@@ -50,7 +50,7 @@ GitHub является постоянным источником истины �
 \n\n## 8. Transfer accepted visual feedback into future modeling\n- A user acceptance score and explicit visual notes are training criteria for subsequent assets. Preserve accepted assets when the user says not to revise them.\n- Fit every local detail to the actual cross-section of its host surface; rings/ribs must not float or exceed the host diameter. Apply the dimensional-fit rules in `engine/v2/worldforge-modeling-standard.md`.\n
 
 ## 9. Mandatory assistant interaction with Error Intelligence and CI
-- Every repository request starts by loading this Bible, AGENTS.md, the relevant error-register cards, known-errors.json and matching incidents.jsonl entries. Conversation memory is not a substitute for current GitHub state.
+- Every repository request starts by loading this Bible, AGENTS.md and the active task/spec. Consult relevant error-register cards, known-errors.json and matching incidents.jsonl entries. For narrowly scoped tasks, retrieve only matching records/ranges instead of dumping entire large registries; never skip relevant Error Intelligence. Conversation memory is not a substitute for current GitHub state.
 - Search exact failure signatures and related tests before code changes. If new, record first; if repeated, attach the new run to the existing record and mark regression. Never skip the register.
 - Trace every failed Actions run to its failed job and first actionable step using full logs/artifacts. Separate proven cause, hypothesis and noise; never diagnose from generic exit code.
 - Maintain three linked records: append-only JSONL incident, structured known-error entry and human-readable register card. Preserve attempts and link exact fix commit and exact successful verification run.
@@ -125,7 +125,7 @@ The MFG stage sequence is now registered as real Production Agent tools, not mer
 6. **Единая 3D-среда:** пользователь работает только в синем универсальном модельере `engine/v2/worldforge-reference.html`; картограф/workbench — внутренний инструмент ассистента. Не создавать отдельные viewer для каждого объекта.
 7. **Моделирование и обучение:** стандарты WorldForge, learning system, защищённые контрольные модели, knowledge base, rework tracker; для hard-surface активировать MFG-последовательность reference → blockout → high-poly → low-poly → UV → bake → PBR → export/round-trip, не заявляя отсутствующие операции готовыми.
 8. **Изоляция версий моделей:** новая версия — отдельный candidate ID и отдельные исходники/результаты; R3 остаётся нетронутым при создании TEC-9 R4. Сравнение с оригинальными референсами и визуальная приёмка обязательны.
-9. **Карта и игровой runtime:** картографирование отдельно от играбельного Babylon.js FPS. Перед картой читать WG2 baseline/agent rules и конкретное ТЗ/acceptance. Для Poison River визуально проверять жёлтую токсичную воду, серое пасмурное небо и слоистые хвойные ветви; одних метаданных недостаточно. Намеренно выключенные во время работы над картой боты не считать регрессией.
+9. **Карта и игровой runtime:** картографирование отдельно от играбельного Babylon.js FPS. Для Poison River единственные активные источники — `docs/POISON_RIVER_CLAUDE_TASK_CURRENT.md` и `docs/POISON_RIVER_MASTER_CURRENT_2026-12-31.md`. Текущая визуальная цель: сине-зелёная вода, большая гора/водопад/сухой туннель, смешанный осенний лес, сумерки после дождя. Старые требования жёлтой воды и пасмурного серого неба отменены. Проверять реальный игровой runtime, а не только Preview/metadata. Намеренно выключенные во время работы над картой боты не считать регрессией.
 10. **Оружие, персонажи и анимация:** использовать отдельную спецификацию viewmodel/character/animation/hit physics; не смешивать first-person и third-person rigs и не подменять реальные модели примитивами.
 11. **Публикация и результат:** не объявлять готовность до прохождения нужных gate; проверить конкретный Pages deployment и актуальную версию. Для игры давать фактическую игровую Pages-ссылку; для 3D — единую модельер-среду с нужным candidate. Автоматические тесты, визуальная приёмка и физическое устройство — разные уровни доказательств.
 12. **Продолжение между сессиями:** восстановить checkpoint, run ID, SHA, candidate ID, выполненные стадии и последний артефакт; продолжать с первого незавершённого шага, не просить пользователя повторять команды и не запускать всё сначала.
