@@ -4,7 +4,7 @@
  * The sandbox owns simulation time, geometry, sensing, event injection and
  * movement outcomes; AgentBrain remains the only decision authority.
  */
-import { GameBrainRuntime, DeterministicRandom, createEvidenceRecord } from "./world-intelligence-core.mjs?v=20261231-role-learning-r1";
+import { GameBrainRuntime, DeterministicRandom, createEvidenceRecord } from "./world-intelligence-core.mjs?v=20261231-useful-learning-r1";
 import { TeamTacticalCoordinator, BombRoundController } from "./world-intelligence-tactical-round.mjs?v=20261231-local-contact-r2";
 import { TacticalOrdnance } from "./world-intelligence-ordnance.mjs";
 
