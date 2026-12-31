@@ -1024,34 +1024,23 @@ test("plant and grenade initiation alone do not create misleading positive learn
 });
 
 
-test("completed rounds assign delayed credit to every distinct action and tactical context",()=>{
+test("round settlement credits only locally verified tactical outcomes, never route progress",()=>{
  const sim=new TacticalSandbox({seed:101,width:100,height:64,autoEvents:false,roundMode:"demolition",
   agents:[{id:"T-last",team:"T",role:"entry",position:{x:10,z:10}},{id:"CT-last",team:"CT",role:"support",position:{x:90,z:10}}],
-  objectives:[{id:"A",position:{x:50,z:8}},{id:"B",position:{x:50,z:56}}]});
- sim.start();sim.step(.25);
+  objectives:[{id:"A",position:{x:50,z:8}},{id:"B",position:{x:50,z:56}]});
  const before=new Map([...sim.agents.keys()].map(id=>[id,sim.runtime.getAgent(id).learning.samples]));
- sim.recordRoundExperience(sim.agents.get("T-last"),{action:"team-move",goalId:"A",learningContext:{role:"entry",task:"approach",mode:"demolition"}},{success:true,actualResult:{reached:true}},.2);
- sim.recordRoundExperience(sim.agents.get("T-last"),{action:"engage",goalId:"CT-last",learningContext:{role:"entry",task:"combat",mode:"demolition"}},{success:true,actualResult:{fired:true,hit:true,damage:28}},.75);
- sim.recordRoundExperience(sim.agents.get("CT-last"),{action:"team-move",goalId:"A",learningContext:{role:"support",task:"retake",mode:"demolition"}},{success:false,failureReason:"no-route",actualResult:{failures:2}},-.35);
- sim.recordRoundExperience(sim.agents.get("CT-last"),{action:"defuse",goalId:"A",learningContext:{role:"support",task:"bomb-response",mode:"demolition"}},{success:true,actualResult:{started:true}},null);
- sim.roundController.tick=()=>({phase:"defused",winner:"CT",reason:"verified-test"});
- sim.step(.25);
- const updates=sim.events.filter(event=>event.type==="agent-learning-updated"&&event.data.source==="verified-round-outcome"&&event.data.roundNumber===1);
- assert.ok(updates.length>=4,"each action/context pair should receive round credit");
- assert.ok(updates.every(event=>Number.isFinite(event.data.reward)&&event.data.attempts>=1));
- assert.ok(updates.some(event=>event.data.agentId==="T-last"&&event.data.action==="engage"&&event.data.context.task==="combat"));
- assert.ok(updates.some(event=>event.data.agentId==="T-last"&&event.data.action==="team-move"&&event.data.context.task==="approach"));
- assert.ok(updates.some(event=>event.data.agentId==="CT-last"&&event.data.action==="defuse"&&event.data.context.task==="bomb-response"));
- assert.ok(updates.some(event=>event.data.agentId==="CT-last"&&event.data.action==="team-move"&&event.data.context.task==="retake"));
- const settled=sim.events.find(event=>event.type==="round-learning-settled");
- assert.equal(settled.data.agents,2);assert.ok(settled.data.creditedActions>=4);
- assert.ok(updates.filter(event=>event.data.agentId==="CT-last").every(event=>event.data.roundOutcome===1));
- assert.ok(updates.filter(event=>event.data.agentId==="T-last").every(event=>event.data.roundOutcome===-1));
- for(const id of sim.agents.keys())assert.ok(sim.runtime.getAgent(id).learning.samples>=before.get(id)+2);
- const exported=sim.exportLearningState();sim.reset();
- const learned=state=>Object.fromEntries(Object.entries(state.agents).map(([id,p])=>[id,{samples:p.samples,actions:p.actions,lessonCounts:Object.values(p.decisionMemory.lessons).map(l=>l.count)}]));
- assert.deepEqual(learned(sim.exportLearningState()),learned(exported),"per-agent learning from the completed round must survive sandbox reset");
+ sim.recordRoundExperience(sim.agents.get("T-last"),{action:"team-move",goalId:"A",learningContext:{role:"entry",task:"approach"}},{success:true,actualResult:{reached:true}},.2);
+ sim.recordRoundExperience(sim.agents.get("T-last"),{action:"engage",goalId:"CT-last",learningContext:{role:"entry",task:"combat"}},{success:true,actualResult:{fired:true,hit:true,damage:28}},.75);
+ sim.recordRoundExperience(sim.agents.get("CT-last"),{action:"team-move",goalId:"A",learningContext:{role:"support",task:"retake"}},{success:false,failureReason:"no-route"},-.35);
+ sim.recordRoundExperience(sim.agents.get("CT-last"),{action:"defuse",goalId:"A",learningContext:{role:"support",task:"bomb-response"}},{success:true,actualResult:{started:true}},null);
+ const updates=sim.settleRoundLearning({winner:"CT"});
+ assert.equal(updates.length,1,"only the action with attributable verified feedback receives credit");
+ assert.equal(updates[0].agentId,"T-last");assert.equal(updates[0].action,"engage");
+ assert.equal(updates[0].roundOutcome,-1,"team result is diagnostic, not blanket reward");
+ assert.equal(sim.runtime.getAgent("T-last").learning.samples,before.get("T-last")+1);
+ assert.equal(sim.runtime.getAgent("CT-last").learning.samples,before.get("CT-last"));
 });
+
 test("agents carry tactical lessons across consecutive completed rounds and change a repeated losing choice",()=>{
  const sim=new TacticalSandbox({seed:118,width:100,height:64,autoEvents:false,roundMode:"demolition",
   agents:[{id:"T-learner",team:"T",role:"entry",position:{x:10,z:10}},{id:"CT-opponent",team:"CT",role:"support",position:{x:90,z:10}}],
@@ -1063,7 +1052,7 @@ test("agents carry tactical lessons across consecutive completed rounds and chan
    {action:"engage",goalId:"blocked-lane-"+round,learningContext:context,scores:{objective:.8,route:.8}},
    {action:"hold",goalId:"safe-hold-"+round,learningContext:{...context,task:"wait"},scores:{objective:.75,survival:.4}}
   ]});
-  assert.equal(intent.action,"team-move","the first isolated failure should not erase a useful action");
+  assert.equal(intent.action,"engage","the first isolated failure should not erase a useful action");
   const outcome={success:false,failureReason:"repeated-no-route",actualResult:{position:agent.position}};
   brain.recordOutcome(intent.intentId,{...outcome,learningReward:-1,learningSource:"verified-failed-engagement"},.02);
   sim.recordRoundExperience(agent,intent,outcome,-.35);
@@ -1081,7 +1070,7 @@ test("agents carry tactical lessons across consecutive completed rounds and chan
  sim.reset();
  assert.equal(sim.snapshot().round.roundNumber,3);
  const learned=sim.runtime.getAgent("T-learner").decide({now:.01,candidates:[
-  {action:"team-move",goalId:"new-blocked-lane",learningContext:context,scores:{objective:.8,route:.8}},
+  {action:"engage",goalId:"new-blocked-lane",learningContext:context,scores:{objective:.8,route:.8}},
   {action:"hold",goalId:"new-safe-hold",learningContext:{...context,task:"wait"},scores:{objective:.75,survival:.4}}
  ]});
  assert.equal(learned.action,"hold","after the same tactical failure across two rounds the agent must change its choice");
