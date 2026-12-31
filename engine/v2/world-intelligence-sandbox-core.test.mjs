@@ -1147,3 +1147,30 @@ test("agent policy learning transfers across different map layouts without map i
  assert.equal(Object.hasOwn(transferred.exportLearningState().decisionMemory,"hazards"),false);
  assert.equal(second.snapshot().learning.samples,1);
 });
+
+
+test("planted-bomb intelligence reaches the whole CT team through real observation and radio before decisions",()=>{
+ const sim=new TacticalSandbox({seed:915,width:100,height:64,autoEvents:false,roundMode:"demolition",roundOptions:{plantDuration:.25,bombTimer:30},
+  agents:[{id:"T-carrier",team:"T",position:{x:10,z:10},sightRadius:4,speed:3},
+   {id:"CT-nearest",team:"CT",position:{x:50,z:8},sightRadius:4,speed:3},
+   {id:"CT-support",team:"CT",position:{x:90,z:30},sightRadius:4,speed:3},
+   {id:"CT-flank",team:"CT",position:{x:10,z:50},sightRadius:4,speed:3}],
+  objectives:[{id:"A",position:{x:50,z:8}},{id:"B",position:{x:50,z:56}}]});
+ const site=sim.objectives.find(o=>o.id===sim.roundController.siteId),carrier=sim.agents.get("T-carrier");
+ carrier.position={...site.position};sim.agents.get("CT-nearest").position={...site.position};
+ const planted=sim.roundController.startPlant(carrier,site,0);assert.equal(planted.success,true);
+ sim.roundController.tick(.25,.25);assert.equal(sim.roundController.phase,"planted");
+ sim.roundController.device.position={...site.position};carrier.position={x:2,z:2};sim.time=.25;
+ sim.observe();
+ sim.time=.5;sim.observe();
+ sim.refreshTeamAssignments(true);
+ const defenders=[...sim.agents.values()].filter(a=>a.team==="CT");
+ for(const ct of defenders)assert.ok(sim.runtime.getAgent(ct.id).belief("bomb","bomb-planted-at-site"),"radio/visual evidence must reach "+ct.id);
+ assert.equal(defenders.filter(a=>sim.coordinator.get(a.id)?.task==="defuser").length,1);
+ sim.start();const snapshot=sim.step(.25);
+ for(const ct of defenders){
+  const intent=snapshot.agents.find(a=>a.id===ct.id).perception.intent;
+  assert.ok(intent&&(["bomb-response","bomb-cover:"+ct.id].includes(intent.goalId)),ct.id+" must act on the known planted bomb, got "+intent?.goalId);
+ }
+ assert.equal(defenders.filter(a=>sim.coordinator.get(a.id)?.task==="defuser"&&snapshot.agents.find(x=>x.id===a.id).lastAction==="defuse").length<=1,true);
+});
