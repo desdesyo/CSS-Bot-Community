@@ -31,7 +31,7 @@ try{
  await page.waitForFunction(()=>{const scene=window.__SOLO_RUNTIME_AUDIT__?.()?.scene;return Array.isArray(scene?.clearColor)&&Number.isFinite(scene?.fogMode);},null,{timeout:10000});
  const atmosphere=await page.evaluate(()=>{const audit=window.__SOLO_RUNTIME_AUDIT__?.();return{clearColor:audit?.scene?.clearColor||null,fogMode:audit?.scene?.fogMode??null,visualProfile:audit?.visualProfile||null};});
  if(!Array.isArray(atmosphere.clearColor)||atmosphere.clearColor.some((v,i)=>Math.abs(v-[.706,.788,.847][i])>.015)||atmosphere.fogMode!==2)throw new Error('Stage 1 blue sky/atmospheric fade profile is not active: '+JSON.stringify(atmosphere));
- if(atmosphere.visualProfile?.renderDistance!==84||!(atmosphere.visualProfile?.anisotropy>=1)||atmosphere.visualProfile?.waterReflection?.enabled!==true)throw new Error('Poison River mobile-safe visibility/AF/water reflection profile is incomplete: '+JSON.stringify(atmosphere.visualProfile));
+ if(atmosphere.visualProfile?.renderDistance!==84||!(atmosphere.visualProfile?.anisotropy>=1)||atmosphere.visualProfile?.waterReflection?.enabled!==true||atmosphere.visualProfile?.ao?.enabled!==false||atmosphere.visualProfile?.ao?.reason!=='software-renderer-performance-fallback'||atmosphere.visualProfile?.waterReflection?.resolution!==64)throw new Error('Poison River visibility/AF/water profile or software-renderer fallback is incomplete: '+JSON.stringify(atmosphere.visualProfile));
  await page.waitForFunction(()=>{const a=window.__SOLO_RUNTIME_AUDIT__?.();return a?.visualProfile?.waterReflection?.ready===true&&(a.visualProfile.wetSurfaceMaterials||0)>0;},null,{timeout:15000});
 
  const before=await page.evaluate(()=>window.__SOLO_RUNTIME_AUDIT__?.()||null);
