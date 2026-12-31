@@ -29,8 +29,9 @@ try{
  if(boot.mapMode!=='poison-river-stage1'||boot.stats?.mapId!=='poison-river-stage1'||!(boot.stats?.meshCount>0))throw new Error('Stage 1 was not built inside the game scene: '+JSON.stringify({mapMode:boot.mapMode,stats:boot.stats}));
  if(boot.tDisabled!==true)throw new Error('T team selection must be disabled on Stage 1');
  await page.waitForFunction(()=>{const scene=window.__SOLO_RUNTIME_AUDIT__?.()?.scene;return Array.isArray(scene?.clearColor)&&Number.isFinite(scene?.fogMode);},null,{timeout:10000});
- const atmosphere=await page.evaluate(()=>{const scene=window.__SOLO_RUNTIME_AUDIT__?.()?.scene;return{clearColor:scene?.clearColor||null,fogMode:scene?.fogMode??null};});
- if(!Array.isArray(atmosphere.clearColor)||atmosphere.clearColor.some((v,i)=>Math.abs(v-[.55,.6,.62][i])>.01)||atmosphere.fogMode!==0)throw new Error('Stage 1 sky/fog must match the authored prototype atmosphere: '+JSON.stringify(atmosphere));
+ const atmosphere=await page.evaluate(()=>{const audit=window.__SOLO_RUNTIME_AUDIT__?.();return{clearColor:audit?.scene?.clearColor||null,fogMode:audit?.scene?.fogMode??null,visualProfile:audit?.visualProfile||null};});
+ if(!Array.isArray(atmosphere.clearColor)||atmosphere.clearColor.some((v,i)=>Math.abs(v-[.706,.788,.847][i])>.015)||atmosphere.fogMode!==2)throw new Error('Stage 1 blue sky/atmospheric fade profile is not active: '+JSON.stringify(atmosphere));
+ if(atmosphere.visualProfile?.renderDistance!==84||!(atmosphere.visualProfile?.anisotropy>=1)||atmosphere.visualProfile?.waterReflection?.enabled!==true)throw new Error('Poison River mobile-safe visibility/AF/water reflection profile is incomplete: '+JSON.stringify(atmosphere.visualProfile));
 
  const before=await page.evaluate(()=>window.__SOLO_RUNTIME_AUDIT__?.()||null);
  if(!before||before.gameplay?.playerTeam!=='CT'||before.gameplay?.botAIEnabled!==true||before.bots?.length!==1||before.bots[0]?.faction!=='T'||before.bots[0]?.team!=='enemy') {
