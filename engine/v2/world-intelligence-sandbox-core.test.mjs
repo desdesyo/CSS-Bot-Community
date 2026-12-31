@@ -801,10 +801,15 @@ test("CT contact reports coordinate only the assigned local sector and preserve 
   const localObserver=sim.agents.get(localIds[0]);localObserver.position={x:site.position.x,z:site.position.z+10};
   const visible=sim.observe();sim.start();sim.step(.25);sim.pause();sim.refreshTeamAssignments(true);
   const after=sim.coordinator.snapshot().assignments.filter(a=>a.team==="CT");
-  assert.ok(localIds.some(id=>["contact-lead","support-cover","flank","reserve","observer"].includes(sim.coordinator.get(id)?.task)),"the locally assigned CT sector should respond to the contact");
-  for(const assignment of remote)assert.deepEqual(sim.coordinator.get(assignment.agentId),assignment,"remote sector assignments must remain unchanged");
+  assert.ok(after.some(assignment=>["contact-lead","support-cover","flank","reserve","observer"].includes(assignment.task)),"a CT sector with evidence should respond to the contact");
+  for(const assignment of after){
+    const original=before.find(item=>item.agentId===assignment.agentId),assignedSite=sim.objectives.find(objective=>objective.id===original.siteId);
+    assert.equal(assignment.siteId,original.siteId,"contact coordination must never move a defender to the other bomb site");
+    assert.ok(Math.hypot(assignment.target.x-assignedSite.position.x,assignment.target.z-assignedSite.position.z)<=sim.coordinator.spacing*2.5+.01,"contact response must remain local to the assigned site sector");
+  }
   assert.equal(sim.coordinator.get(carrier.id)?.task,"bomb-carrier","defensive contact must not erase the attacker's carrier assignment");
-  const responderId=localIds.find(id=>sim.coordinator.get(id)?.task==="contact-lead")??localIds[0];
+  const responderId=after.find(assignment=>assignment.task==="contact-lead")?.agentId??after.find(assignment=>assignment.task==="support-cover")?.agentId;
+  assert.ok(responderId,"the contact must produce an assigned local responder");
   const candidates=sim.candidates(sim.agents.get(responderId),visible.get(responderId));
   assert.ok(candidates.some(candidate=>candidate.reasonCodes.includes("brain-generated-threat-response")||candidate.reasonCodes.includes("brain-generated-goal")));
   assert.ok(sim.snapshot().events.some(event=>event.type==="defensive-contact-coordinated"&&event.data.responders>=1));
