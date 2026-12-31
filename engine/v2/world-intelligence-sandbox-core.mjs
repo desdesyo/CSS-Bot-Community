@@ -481,7 +481,7 @@ export class TacticalSandbox {
           goals.push({id:"bomb-plant:"+site.id,kind:"objective",position:site.position,action:round.phase==="attack"?"plant":null,moveAction:"team-move",interactionRange:round.config.plantRadius,priority:1,urgent:true,criticalObjective:true});
         }else{
           const target=attacking?(assignedTarget??site.position):(assignedTarget??site.position);
-          goals.push({id:(attacking?"attack-position:":"defense-sector:")+agent.id,kind:"defend",position:target,moveAction:"team-move",priority:attacking?.84:.88,urgent:false,coordinationMode:"spread"});
+          goals.push({id:(attacking?"attack-position:":"defense-sector:")+agent.id,kind:"defend",position:target,moveAction:"team-move",priority:attacking ? .84 : .88,urgent:false,coordinationMode:"spread"});
         }
       }else if(["planted","defusing"].includes(round.phase)&&site){
         if(attacking){
