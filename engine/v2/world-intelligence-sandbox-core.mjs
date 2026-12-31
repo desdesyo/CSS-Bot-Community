@@ -6,7 +6,7 @@
  */
 import { GameBrainRuntime, DeterministicRandom, createEvidenceRecord } from "./world-intelligence-core.mjs?v=20261231-useful-learning-r1";
 import { TeamTacticalCoordinator, BombRoundController } from "./world-intelligence-tactical-round.mjs?v=20261231-local-contact-r2";
-import { TacticalOrdnance } from "./world-intelligence-ordnance.mjs";
+import { TacticalOrdnance, TACTICAL_ORDNANCE_PROFILES } from "./world-intelligence-ordnance.mjs";
 
 const finite = Number.isFinite;
 const clone = value => structuredClone(value);
@@ -571,10 +571,35 @@ export class TacticalSandbox {
       }
     }
     const weapon=WEAPONS[agent.weapon],ordnanceOptions=[];
+    const concealedThreats=known.threats.filter(threat=>threat.position&&!visibleIds.includes(threat.id)&&blockedByGeometry(agent.position,threat.position,this.obstacles,"sight"));
+    const overwatchThreat=concealedThreats.filter(threat=>distance(agent.position,threat.position)<=weapon.range)
+      .sort((a,b)=>distance(agent.position,a.position)-distance(agent.position,b.position))[0];
+    if(overwatchThreat&&!goals.some(goal=>goal.criticalObjective)&&
+      (agent.overwatchTargetId!==overwatchThreat.id||this.time<(agent.overwatchUntil??-Infinity))){
+      goals.push({id:"overwatch:"+overwatchThreat.id,kind:"overwatch",position:agent.position,moveAction:"hold",priority:.79,coordinationMode:"spread",confidence:overwatchThreat.confidence});
+    }
     const defuseGoal=goals.find(goal=>goal.id==="bomb-response");
     if(defuseGoal&&(agent.ordnance?.smoke??0)>0&&visibleThreats.some(threat=>!blockedByGeometry(agent.position,threat.position,this.obstacles,"sight"))){
       const threat=visibleThreats.sort((a,b)=>distance(agent.position,a.position)-distance(agent.position,b.position))[0];
       ordnanceOptions.push({type:"smoke",goalId:defuseGoal.id,target:{x:(agent.position.x+defuseGoal.position.x)/2,z:(agent.position.z+defuseGoal.position.z)/2},utility:.95,risk:0,confidence:threat.confidence,urgent:true,interrupt:true});
+    }
+    if(!defuseGoal&&visibleThreats.length){
+      const threat=visibleThreats.slice().sort((a,b)=>distance(agent.position,a.position)-distance(agent.position,b.position))[0];
+      const range=TACTICAL_ORDNANCE_PROFILES.flash.range;
+      if((agent.ordnance?.flash??0)>0&&distance(agent.position,threat.position)<=range){
+        ordnanceOptions.push({type:"flash",goalId:threat.id,target:{...threat.position},utility:.78,risk:0,confidence:threat.confidence});
+      }
+      const smokeRange=TACTICAL_ORDNANCE_PROFILES.smoke.range;
+      if((agent.ordnance?.smoke??0)>0&&(known.healthRatio<.68||known.suppression>.48)&&distance(agent.position,threat.position)<=smokeRange){
+        const target={x:(agent.position.x+threat.position.x)/2,z:(agent.position.z+threat.position.z)/2};
+        ordnanceOptions.push({type:"smoke",goalId:"escape-screen:"+threat.id,target,utility:.82,risk:0,confidence:threat.confidence});
+      }
+      const incendiaryRange=TACTICAL_ORDNANCE_PROFILES.incendiary.range;
+      const incendiaryTarget={...threat.position};
+      const friendlyRisk=[...this.agents.values()].some(ally=>ally.alive&&ally.team===agent.team&&ally.id!==agent.id&&distance(ally.position,incendiaryTarget)<=TACTICAL_ORDNANCE_PROFILES.incendiary.radius);
+      if((agent.ordnance?.incendiary??0)>0&&!friendlyRisk&&distance(agent.position,threat.position)<=incendiaryRange){
+        ordnanceOptions.push({type:"incendiary",goalId:threat.id,target:incendiaryTarget,utility:.76,risk:0,confidence:threat.confidence});
+      }
     }
     const clustered=visibleThreats.filter(threat=>visibleThreats.some(other=>other.id!==threat.id&&distance(threat.position,other.position)<=7));
     if(!defuseGoal&&(agent.ordnance?.he??0)>0&&clustered.length){
@@ -796,6 +821,10 @@ export class TacticalSandbox {
       if(String(intent.goalId).startsWith("support:")&&agent.goal!==intent.goalId)this.emit("team-support-committed",{agentId:agent.id,allyId:String(intent.goalId).slice(8),basis:brain.teammates.get(String(intent.goalId).slice(8))?"radio":"sight"});
       if(agent.goal!==intent.goalId&&String(intent.goalId).startsWith("cover-fire:"))this.emit("stealth-cover-selected",{agentId:agent.id,targetId:String(intent.goalId).split(":")[1],position:intent.target,reason:"covered-firing-position"});
       if(agent.goal!==intent.goalId&&String(intent.goalId).startsWith("flank:"))this.emit("flank-approach-selected",{agentId:agent.id,targetId:String(intent.goalId).split(":")[1],position:intent.target,reason:"side-route-around-contact"});
+      if(intent.action==="hold"&&String(intent.goalId).startsWith("overwatch:")&&agent.goal!==intent.goalId){
+        agent.overwatchTargetId=String(intent.goalId).slice(10);agent.overwatchUntil=this.time+2.5;
+        this.emit("overwatch-established",{agentId:agent.id,targetId:agent.overwatchTargetId,position:agent.position,duration:2.5});
+      }
       agent.lastIntentId=intent.intentId;agent.lastAction=intent.action;agent.goal=intent.goalId;
       const beforePosition={...agent.position},result=this.resolveIntent(agent,intent,scaled);
       const learningReward=this.learningReward(agent,intent,result,beforePosition,scaled);
