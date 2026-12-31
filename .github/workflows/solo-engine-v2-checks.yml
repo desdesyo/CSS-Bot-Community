@@ -6,6 +6,10 @@ on:
     paths:
       - "engine/v2/world-intelligence-core.mjs"
       - "engine/v2/world-intelligence-core.test.mjs"
+      - "engine/v2/navigation-worker-core.mjs"
+      - "engine/v2/navigation.worker.mjs"
+      - "engine/v2/navigation-worker-bridge.mjs"
+      - "engine/v2/navigation-worker.test.mjs"
       - ".github/workflows/solo-engine-v2-checks.yml"
   workflow_dispatch:
 
@@ -57,6 +61,13 @@ jobs:
 
       - name: Run engine unit tests
         run: node --test engine/v2/engine.test.mjs
+
+      - name: Run Parallel Engine navigation worker tests
+        run: |
+          node --check engine/v2/navigation-worker-core.mjs
+          node --check engine/v2/navigation.worker.mjs
+          node --check engine/v2/navigation-worker-bridge.mjs
+          node --test engine/v2/navigation-worker.test.mjs
 
       - name: Run World Intelligence core tests
         run: |
