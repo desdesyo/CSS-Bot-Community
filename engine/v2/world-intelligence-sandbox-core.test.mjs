@@ -784,7 +784,7 @@ test("CT must visually discover the device before receiving a defuser assignment
 });
 
 
-test("CT contact reports inform combat decisions without pulling the squad off assigned bomb-site sectors",()=>{
+test("CT contact reports coordinate only the assigned local sector and preserve remote site assignments",()=>{
   const sim=new TacticalSandbox({seed:91,width:100,height:70,autoEvents:false,roundMode:"demolition",
     agents:[
       {id:"T-1",team:"T",position:{x:10,z:10},sightRadius:30},
@@ -796,15 +796,18 @@ test("CT contact reports inform combat decisions without pulling the squad off a
   carrier.position={x:site.position.x,z:site.position.z};
   const second=[...sim.agents.values()].find(a=>a.team==="T"&&a.id!==carrier.id);
   second.position={x:site.position.x+3,z:site.position.z+2};
-  for(const defender of [...sim.agents.values()].filter(a=>a.team==="CT"))defender.position={x:site.position.x,z:site.position.z+10};
-  const visible=sim.observe(),before=sim.coordinator.snapshot().assignments.filter(a=>a.team==="CT");
-  sim.refreshTeamAssignments(true);
+  const before=sim.coordinator.snapshot().assignments.filter(a=>a.team==="CT"),localIds=before.filter(a=>a.siteId===site.id).map(a=>a.agentId);
+  const remote=before.filter(a=>a.siteId!==site.id);
+  const localObserver=sim.agents.get(localIds[0]);localObserver.position={x:site.position.x,z:site.position.z+10};
+  const visible=sim.observe();sim.start();sim.step(.25);sim.pause();sim.refreshTeamAssignments(true);
   const after=sim.coordinator.snapshot().assignments.filter(a=>a.team==="CT");
-  assert.deepEqual(after.map(a=>({id:a.agentId,task:a.task,siteId:a.siteId,target:a.target})),before.map(a=>({id:a.agentId,task:a.task,siteId:a.siteId,target:a.target})));
+  assert.ok(localIds.some(id=>["contact-lead","support-cover","flank","reserve","observer"].includes(sim.coordinator.get(id)?.task)),"the locally assigned CT sector should respond to the contact");
+  for(const assignment of remote)assert.deepEqual(sim.coordinator.get(assignment.agentId),assignment,"remote sector assignments must remain unchanged");
   assert.equal(sim.coordinator.get(carrier.id)?.task,"bomb-carrier","defensive contact must not erase the attacker's carrier assignment");
-  const candidates=sim.candidates(sim.agents.get("CT-1"),visible.get("CT-1"));
-  assert.ok(candidates.some(c=>c.reasonCodes.includes("brain-generated-threat-response")||c.reasonCodes.includes("brain-generated-goal")));
-  assert.equal(sim.snapshot().events.some(e=>e.type==="defensive-contact-coordinated"),false,"contact reports must not turn into squad-wide cross-map chasing");
+  const responderId=localIds.find(id=>sim.coordinator.get(id)?.task==="contact-lead")??localIds[0];
+  const candidates=sim.candidates(sim.agents.get(responderId),visible.get(responderId));
+  assert.ok(candidates.some(candidate=>candidate.reasonCodes.includes("brain-generated-threat-response")||candidate.reasonCodes.includes("brain-generated-goal")));
+  assert.ok(sim.snapshot().events.some(event=>event.type==="defensive-contact-coordinated"&&event.data.responders>=1));
 });
 
 test("visual bomb discovery is shared with the CT team before post-plant role expansion",()=>{
