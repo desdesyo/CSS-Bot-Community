@@ -1,3 +1,8 @@
+> **SUPERSEDED / HISTORICAL — 31.12.2026. НЕ ИСПОЛНЯТЬ.**  
+> Единственный текущий мастер: [POISON_RIVER_MASTER_CURRENT_2026-12-31.md](POISON_RIVER_MASTER_CURRENT_2026-12-31.md).  
+> Единственная активная задача Claude: [POISON_RIVER_CLAUDE_TASK_CURRENT.md](POISON_RIVER_CLAUDE_TASK_CURRENT.md).  
+> Старые 10 итераций, старые release gates и геометрические трактовки не действуют. Этот файл сохранён только как история.
+>
 # POISON RIVER — план полного завершения карты (10 итераций)
 
 **Рабочая ветка:** `main`.  
