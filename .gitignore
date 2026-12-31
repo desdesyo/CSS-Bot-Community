@@ -1,3 +1,7 @@
 build/
 out/
 *.log
+
+# Gemini CLI local state and Google credentials
+.gemini/
+gha-creds-*.json
