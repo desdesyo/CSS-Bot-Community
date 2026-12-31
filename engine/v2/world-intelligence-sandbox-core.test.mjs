@@ -1220,3 +1220,23 @@ test("planted-bomb response uses live plant action, visual discovery, radio, rol
  assert.equal(sim.running,false,"auto-restart is disabled only for this focused lifecycle test");
 });
 
+
+
+test("ordinary navigation does not create cognitive policy samples",()=>{
+  const sim=new TacticalSandbox({seed:77,width:100,height:70,agents:[
+    {id:"blue-walker",team:"blue",position:{x:5,z:5},sightRadius:5,speed:4},
+    {id:"red-walker",team:"red",position:{x:90,z:60},sightRadius:5,speed:4}
+  ],objectives:[{id:"A",position:{x:80,z:10}}]});
+  sim.start();
+  const snap=sim.step(.25);
+  assert.equal(snap.learning.samples,0,"route progress must not be counted as cognitive learning");
+  assert.equal(snap.agents.reduce((sum,agent)=>sum+agent.learning.samples,0),0);
+});
+
+test("ambient synthetic noise is disabled by default; sensory events need a cause",()=>{
+  const sim=fixture();
+  assert.equal(sim.autoEvents,false);
+  sim.start();
+  for(let i=0;i<60;i++)sim.step(.25);
+  assert.equal(sim.snapshot().events.some(event=>event.data?.sourceId==="ambient-event"),false);
+});
