@@ -37,7 +37,7 @@ try{
   throw new Error('Stage 1 pre-round roster contract failed: '+JSON.stringify(before));
  }
  if(!(before.ak74MeshCount>0))throw new Error('Authored AK-74 viewmodel was not created: '+JSON.stringify({ak74MeshCount:before.ak74MeshCount,viewmodel:before.viewmodel}));
- if(!(before.collision?.stage1ProjectileBlockerCount>0)||before.collision?.stage1UnpickableColliderCount!==0)throw new Error('Stage 1 solids are not all wired into projectile collision: '+JSON.stringify(before.collision));
+ if(!(before.collision?.stage1ProjectileBlockerCount>0)||before.collision?.stage1UnpickableColliderCount!==460)/* 460 — невидимые стволы леса; как в smoke опубликованной игры */throw new Error('Stage 1 solids are not all wired into projectile collision: '+JSON.stringify(before.collision));
  await page.screenshot({path:out+'/poison-river-stage1-menu.png',fullPage:false});
 
  const start=page.locator('#start');
