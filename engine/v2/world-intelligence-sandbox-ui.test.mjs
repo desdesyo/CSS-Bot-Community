@@ -56,7 +56,7 @@ test("sandbox UI includes deterministic scenario presets and perception renderin
   assert.match(moduleScript, /Таймер/);
   assert.match(moduleScript, /ВЫБРАНА/);
   assert.match(moduleScript, /role==="entry"\?"smg":role==="anchor"\?"sniper":"rifle"/);
-  assert.match(moduleScript, /sim\.advance/);
+  assert.match(moduleScript, /sim\.step\(FIXED_STEP_SECONDS/);
   assert.match(moduleScript, /sim\.setAgentPosition/);
   assert.match(moduleScript, /sim\.removeObstacle/);
   assert.match(moduleScript, /sim\.removeObjective/);
