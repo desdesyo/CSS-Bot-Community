@@ -11,7 +11,7 @@ export const LEARNING_SCHEMA = "solo.wg.policy-learning/v1";
 const ENEMY_CLAIMS=Object.freeze(["enemy-visible","ally-reported-enemy","enemy-last-known","possible-enemy"]);
 const THREAT_BELIEF_TTL=30;
 const ALLY_STATUS_TTL=4;
-const NAVIGATION_ONLY_ACTIONS=new Set(["move","team-move","approach","reposition","investigate","patrol","flank","retreat","take-cover","capture","walk","run","sprint"]);
+const NAVIGATION_ONLY_ACTIONS=new Set(["move","team-move","approach","reposition","walk","run","sprint"]);
 const isNavigationOnlyAction=action=>NAVIGATION_ONLY_ACTIONS.has(String(action??"").toLowerCase());
 const VERIFIED_TEAM_PROPOSAL = Symbol("verified-team-proposal");
 const clamp=(v,min=0,max=1)=>Math.max(min,Math.min(max,v));
