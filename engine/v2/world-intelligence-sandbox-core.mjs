@@ -593,9 +593,9 @@ export class TacticalSandbox {
   recordRoundExperience(agent,intent,result,reward) {
     if(!this.roundController||!intent?.action)return null;
     let actions=this.roundExperience.get(agent.id);if(!actions){actions=new Map();this.roundExperience.set(agent.id,actions);}
-    const context=intent.learningContext??{role:agent.role,mode:this.roundMode,task:agent.teamTask??"general"};
-    const contextKey=[intent.action,context.role??agent.role,context.task??"general",context.mode??this.roundMode,context.healthBand??"unknown",context.dangerBand??"unknown",context.ammoBand??"unknown",context.supportBand??"unknown",context.threatBand??"unknown",context.uncertaintyBand??"unknown"].join("|");
-    let entry=actions.get(contextKey);if(!entry){entry={action:intent.action,context:{role:context.role??agent.role,task:context.task??"general",mode:context.mode??this.roundMode},attempts:0,successes:0,rewardTotal:0,rewardSamples:0,damage:0,reached:0,failures:0,lastGoal:null,lastAt:this.time};actions.set(contextKey,entry);}
+    const context=intent.learningContext??{role:agent.role,task:agent.teamTask??"general"};
+    const contextKey=[intent.action,context.role??agent.role,context.task??"general",context.healthBand??"unknown",context.dangerBand??"unknown",context.ammoBand??"unknown",context.supportBand??"unknown",context.threatBand??"unknown",context.uncertaintyBand??"unknown"].join("|");
+    let entry=actions.get(contextKey);if(!entry){entry={action:intent.action,context:{role:context.role??agent.role,task:context.task??"general"},attempts:0,successes:0,rewardTotal:0,rewardSamples:0,damage:0,reached:0,failures:0,lastGoal:null,lastAt:this.time};actions.set(contextKey,entry);}
     const actual=result?.actualResult??{};entry.attempts++;if(result?.success)entry.successes++;else entry.failures++;if(finite(reward)){entry.rewardTotal+=reward;entry.rewardSamples++;}entry.damage+=Math.max(0,Number(actual.damage)||0);if(actual.reached===true)entry.reached++;entry.lastGoal=intent.goalId??entry.lastGoal;entry.lastAt=this.time;return entry;
   }
   settleRoundLearning(round) {
