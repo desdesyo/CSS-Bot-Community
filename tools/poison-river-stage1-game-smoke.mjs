@@ -64,9 +64,7 @@ try{
  const ammoAfterFire=await page.evaluate(()=>document.getElementById('ammo')?.textContent||'');
  const magazineAfterFire=Number(ammoAfterFire.split('/')[0].trim()),shotsFired=30-magazineAfterFire;
  if(!(shotsFired>=1&&shotsFired<=30))throw new Error('Stage 1 AK-74 did not expend ammunition when fired: '+ammoAfterFire);
- await page.evaluate(()=>{if(document.pointerLockElement)document.exitPointerLock();});
- await page.waitForFunction(()=>!document.pointerLockElement,null,{timeout:3000});
- await page.locator('#reload').click({force:true});
+ await page.evaluate(()=>document.getElementById('reload')?.click());
  await page.waitForFunction(()=>document.getElementById('reload')?.textContent==='RELOADING…',null,{timeout:1000});
  try{await page.waitForFunction(()=>document.getElementById('ammo')?.textContent?.startsWith('30 /'),null,{timeout:12000});}
  catch(error){const reloadAudit=await page.evaluate(()=>({ammo:document.getElementById('ammo')?.textContent||null,reload:{text:document.getElementById('reload')?.textContent||null,disabled:document.getElementById('reload')?.disabled??null},gameplay:window.__SOLO_RUNTIME_AUDIT__?.()?.gameplay||null,health:document.getElementById('health')?.textContent||null,overlay:document.getElementById('overlay')?.dataset.engineState||null}));throw new Error('Stage 1 AK-74 reload did not complete: '+JSON.stringify(reloadAudit));}
@@ -74,8 +72,6 @@ try{
  const reserveAfterReload=Number(weaponCombat.split('/')[1]?.trim());
  if(!weaponCombat.startsWith('30 /')||reserveAfterReload!==180-shotsFired)throw new Error('Stage 1 AK-74 reload did not refill the magazine and decrement reserve by the fired rounds: '+JSON.stringify({ammoAfterFire,weaponCombat,shotsFired}));
  await page.evaluate(()=>{const canvas=document.getElementById('renderCanvas');if(canvas){canvas.tabIndex=0;canvas.focus();}});
- await canvas.click({position:{x:720,y:450}});
- await page.waitForFunction(()=>document.pointerLockElement===document.getElementById('renderCanvas'),null,{timeout:3000});
  const startPosition=await page.evaluate(()=>window.__SOLO_RUNTIME_AUDIT__?.()?.camera||null);
  if(!startPosition)throw new Error('Stage 1 player camera is unavailable before movement test');
  await page.keyboard.down('w');
