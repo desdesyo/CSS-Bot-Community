@@ -545,7 +545,7 @@ export class TacticalSandbox {
           if(position.x<1||position.z<1||position.x>this.width-1||position.z>this.height-1)continue;
           if(this.obstacles.some(o=>o.active&&obstacleBlocks(o,"movement")&&containsPoint(position,o)))continue;
           if(blockedByGeometry(position,threat.position,this.obstacles,"sight"))continue;
-          if(distance(position,threat.position)<7||distance(position,threat.position)>weaponRangeForAgent(agent))continue;
+          if(distance(position,threat.position)<7||distance(position,threat.position)>WEAPONS[agent.weapon].range)continue;
           goals.push({id:"cover-fire:"+threat.id+":"+obstacle.id+":"+side,kind:"cover",position,moveAction:"team-move",priority:.86,coordinationMode:"spread",confidence:threat.confidence});
         }
       }
