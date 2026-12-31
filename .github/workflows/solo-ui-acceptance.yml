@@ -122,7 +122,7 @@ jobs:
           cat /tmp/poison-river-visual-server.log
           exit 1
 
-      - name: Capture actual Stage 1 runtime views and verify both tunnel traversals
+      - name: Capture actual Stage 1 runtime views
         run: node tools/mountain-capture.mjs
 
       - name: Upload Stage 1 runtime visual evidence
