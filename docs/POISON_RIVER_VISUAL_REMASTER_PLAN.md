@@ -41,7 +41,7 @@ A natural mountain forest immediately after rainfall: readable mountain/forest s
 
 ## Phase 5 — anisotropic filtering and ambient occlusion
 1. Set anisotropic filtering on all scene textures, using actual GPU capability and mobile/desktop caps.
-2. Add a conservative SSAO2 pass only when Babylon and the device support it; use reduced resolution and sample count on mobile.
+2. Add a conservative SSAO2 pass only when Babylon and the device support it; use reduced resolution and sample count on mobile. Disable SSAO on software renderers and use a 64px one-shot reflection capture there to avoid software-rasterizer stalls.
 3. Treat AO as a contact-depth cue, not a dark global filter. Keep radius and strength restrained.
 4. If frame time becomes unhealthy, disable AO before reducing render resolution or changing map geometry. AF remains enabled.
 
