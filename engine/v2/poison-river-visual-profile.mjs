@@ -71,7 +71,7 @@ export function applyPoisonRiverVisualProfile(B, scene, { mobile = false, camera
   const water = scene.getMeshByName?.('PR toxic river');
   if (water && typeof B.ReflectionProbe === 'function' && water.material) {
     try {
-      const probe = new B.ReflectionProbe('PR natural wet-environment probe', mobile ? 64 : 128, scene, false);
+      const probe = new B.ReflectionProbe('PR natural wet-environment probe', mobile ? 64 : 128, scene, true);
       probe.position.set(0, -0.5, 0);
       probe.refreshRate = 1;
       probe.renderList = (scene.meshes || []).filter(mesh =>
