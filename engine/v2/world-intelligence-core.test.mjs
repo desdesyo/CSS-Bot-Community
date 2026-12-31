@@ -543,3 +543,24 @@ test("legacy map-specific plans, commitments and episode failures are ignored wh
  assert.equal(Object.hasOwn(exported.decisionMemory,"plan"),false);
  assert.equal(Object.hasOwn(exported.decisionMemory,"failures"),false);
 });
+
+
+test("movement failure does not alter cognitive preferences or mistake memory",()=>{
+  const runtime=new GameBrainRuntime({seed:19});
+  const brain=runtime.registerAgent({id:"walker",team:"T"});
+  const intent=runtime.decide("walker",{now:1,candidates:[{id:"walk-to-site",action:"move",goalId:"site",target:{x:10,z:10},scores:{objective:.8,route:.8}}]});
+  const outcome=runtime.recordOutcome("walker",intent.intentId,{success:false,failureReason:"blocked",learningReward:-.9},1.5);
+  assert.equal(outcome.learning,null);
+  assert.equal(brain.learning.samples,0);
+  assert.equal(brain.mistakeMemory.size,0);
+});
+
+test("verified damage can still teach about the immediately preceding tactical movement",()=>{
+  const runtime=new GameBrainRuntime({seed:20});
+  const brain=runtime.registerAgent({id:"risky",team:"T"});
+  runtime.decide("risky",{now:1,candidates:[{id:"advance-under-fire",action:"team-move",goalId:"contact",target:{x:10,z:10},scores:{objective:.8,route:.8},learningContext:{role:"entry",task:"combat"}}]});
+  const feedback=brain.recordConsequence({type:"damaged",now:1.4});
+  assert.ok(feedback);
+  assert.equal(feedback.reward,-.45);
+  assert.equal(brain.learning.samples,1);
+});
