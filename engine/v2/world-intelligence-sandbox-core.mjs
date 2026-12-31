@@ -623,7 +623,7 @@ export class TacticalSandbox {
     return {success:true,actualResult:{fired:true,hit,targetId:target.id,damage,targetHealth:target.health,ammo:agent.ammo,accuracy,suppression:target.suppression}};
   }
   recordRoundExperience(agent,intent,result,reward) {
-    if(!this.roundController||!intent?.action||["move","team-move","approach","reposition","investigate","patrol","flank","retreat","take-cover","capture","walk","run","sprint"].includes(String(intent.action).toLowerCase()))return null;
+    if(!this.roundController||!intent?.action||["move","team-move","approach","reposition","walk","run","sprint"].includes(String(intent.action).toLowerCase()))return null;
     let actions=this.roundExperience.get(agent.id);if(!actions){actions=new Map();this.roundExperience.set(agent.id,actions);}
     const context=intent.learningContext??{role:agent.role,task:agent.teamTask??"general"};
     const contextKey=[intent.action,context.role??agent.role,context.task??"general",context.healthBand??"unknown",context.dangerBand??"unknown",context.ammoBand??"unknown",context.supportBand??"unknown",context.threatBand??"unknown",context.uncertaintyBand??"unknown"].join("|");
@@ -640,7 +640,7 @@ export class TacticalSandbox {
     this.lastRoundCredit=updates;this.roundExperience.clear();return updates;
   }
   learningReward(agent,intent,result,beforePosition,dt) {
-    const navigationOnly=["move","team-move","approach","reposition","investigate","patrol","flank","retreat","take-cover","capture","walk","run","sprint"].includes(String(intent?.action??"").toLowerCase());
+    const navigationOnly=["move","team-move","approach","reposition","walk","run","sprint"].includes(String(intent?.action??"").toLowerCase());
     if(navigationOnly)return null;
     if(!result.success)return -0.45;
     const actual=result.actualResult??{};
@@ -652,7 +652,7 @@ export class TacticalSandbox {
   // Only consequential tactical results update the cognitive policy; navigation remains separate.
   verifiedReward(agent,intent,result,reward) {
     if(reward==null)return null;
-    if(["move","team-move","approach","reposition","investigate","patrol","flank","retreat","take-cover","capture","walk","run","sprint"].includes(String(intent?.action??"").toLowerCase()))return null;
+    if(["move","team-move","approach","reposition","walk","run","sprint"].includes(String(intent?.action??"").toLowerCase()))return null;
     if(!result.success||intent.action==="engage")return reward;
     return null;
   }
