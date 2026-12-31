@@ -87,7 +87,8 @@ try{
  const reserveAfterReload=Number(weaponCombat.split('/')[1]?.trim());
  if(!weaponCombat.startsWith('30 /')||reserveAfterReload!==180-shotsFired)throw new Error('Stage 1 AK-74 reload did not refill the magazine and decrement reserve by the fired rounds: '+JSON.stringify({ammoAfterFire,weaponCombat,shotsFired}));
  await page.evaluate(()=>{const canvas=document.getElementById('renderCanvas');if(canvas){canvas.tabIndex=0;canvas.focus();}});
-
+ await canvas.click({position:{x:720,y:450}});
+ await page.waitForFunction(()=>document.pointerLockElement===document.getElementById('renderCanvas'),null,{timeout:3000});
 
  const botStart=startAudit.bots?.[0]?.position;
  if(!botStart||!(startAudit.bots?.[0]?.waypointCount>1))throw new Error('Stage 1 T bot has no authored patrol route: '+JSON.stringify(startAudit.bots));
