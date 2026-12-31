@@ -39,7 +39,7 @@ export class TeamTacticalCoordinator {
   }
   getLeader(team){return this.leaders.get(String(team))??null;}
   beginRound(agents,sites,now=0) {
-    this.roundNumber++;this.siteId=this.chooseSite(sites,this.roundNumber).id;this.assignments.clear();this.nextRefresh=now+this.refreshSeconds;
+    this.roundNumber++;this.siteId=this.chooseSite(sites,this.roundNumber).id;this.assignments.clear();this.contactId=null;this.nextRefresh=now+this.refreshSeconds;
     this.assign(agents,sites,now,true);
     return this.snapshot();
   }
