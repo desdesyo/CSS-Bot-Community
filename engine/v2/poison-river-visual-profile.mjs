@@ -1,7 +1,7 @@
 /** Poison River-only rendering profile. Keeps expensive visual features bounded on mobile GPUs. */
 export const POISON_RIVER_VISUAL_PROFILE = Object.freeze({
-  renderDistance: 96,
-  fogDensity: Object.freeze({ mobile: 0.0048, desktop: 0.0036 }),
+  renderDistance: 84,
+  fogDensity: Object.freeze({ mobile: 0.010, desktop: 0.0085 }),
   anisotropy: Object.freeze({ mobile: 8, desktop: 16 }),
   ao: Object.freeze({
     mobile: Object.freeze({ ratio: 0.25, samples: 4, radius: 1.8, strength: 0.42 }),
