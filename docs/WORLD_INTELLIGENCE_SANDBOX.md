@@ -258,3 +258,11 @@ Validation on the public sandbox: World Intelligence Core unit/regression suites
 - Synthetic ambient noise is disabled by default and removed from the automatic tick loop. Gunfire, grenade detonations, plant/defuse interactions and explicit user triggers remain causal sensory events.
 - UI event handling suppresses per-tick heartbeat spam and coalesces unchanged successful decisions; important decision changes, failures and world events remain visible. The event queue is bounded to 120 pending items.
 - This correction does not yet claim a measured percentage increase in bot win rate. Compare fresh and trained profiles on paired fixed seeds before reporting learning effectiveness.
+
+
+## Tactical behavior: first stealth layer
+
+- When a bot has a confirmed visible threat and no critical objective commitment, it evaluates covered firing positions beside cover geometry. A candidate is valid only when it is inside the map, not inside blocking geometry, within the weapon's effective range, and has a clear line of sight to the observed threat. The intended behavior is to move to cover first, then engage from that firing position when the target remains visible.
+- The same contact can generate left/right flank routes around the observed threat. Flanking is a deliberate repositioning goal, not a teleport or an omniscient route; geometry and map bounds are checked before the candidate is offered. Critical bomb/objective commitments suppress these optional stealth goals.
+- The sandbox emits one transition event when a bot newly commits to a covered firing position or flank route. Repeated ticks on the same goal do not spam the event feed.
+- The UI groups events from the same simulation tick and local map cell into one scene row. Individual event types and counts remain available in the row tooltip; the simulation event stream itself is not deleted or rewritten. This keeps causality inspectable while preventing several simultaneous markers/rows from visually flooding one location.
