@@ -60,3 +60,8 @@ test('software renderers skip SSAO and use a smaller one-shot reflection capture
   assert.match(source, /softwareRenderer \? 64 : 128/);
   assert.match(source, /!softwareRenderer && typeof B\.SSAO2RenderingPipeline/);
 });
+
+test('short Poison River view distance keeps thin-instanced forest bounds accurate', async () => {
+  const forest = await readFile(new URL('./poison-river-stage1-forest.mjs', import.meta.url), 'utf8');
+  assert.equal((forest.match(/thinInstanceRefreshBoundingInfo\?\./g) || []).length, 3);
+});
