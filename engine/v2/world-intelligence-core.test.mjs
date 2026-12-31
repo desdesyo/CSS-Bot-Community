@@ -231,7 +231,7 @@ test("verified repeated route failure penalizes the failed goal and permits repl
  assert.ok(next.reasonCodes.includes("strategic-goal-selected"));
 });
 
-test("multi-step tactical plan advances only after confirmed completion and survives profile restore",()=>{
+test("multi-step tactical plan advances only after confirmed completion and is not restored across sessions",()=>{
  const runtime=new GameBrainRuntime();
  runtime.registerAgent({id:"planner",team:"blue"});
  const plan={id:"reach-and-plant",steps:[{id:"reach",action:"team-move",target:{x:10,z:10}},{id:"plant",action:"plant",target:{x:10,z:10}}]};
@@ -242,19 +242,21 @@ test("multi-step tactical plan advances only after confirmed completion and surv
  assert.equal(second.plan.currentStep,1);
  const restored=new GameBrainRuntime({learningState:runtime.exportLearningState()});
  const brain=restored.registerAgent({id:"planner",team:"blue"});
- assert.equal(brain.learningSnapshot().decisionMemory.plan.currentStep,1);
+ assert.equal(brain.activePlan,null);
+ assert.equal(brain.goalCommitment,null);
+ assert.equal(brain.failureMemory.size,0);
 });
 
-test("failure memory is included in exported decision profile and expires",()=>{
+test("episode failure memory expires in-session and is never exported as durable policy",()=>{
  const a=new AgentBrain({id:"memory",team:"blue"});
  const intent=a.decide({now:1,candidates:[{action:"move",goalId:"lane-a",scores:{route:1}}]});
  a.recordOutcome(intent.intentId,{success:false,failureReason:"blocked"},2);
  const exported=a.exportLearningState();
- assert.equal(Object.keys(exported.decisionMemory.failures).length,1);
+ assert.equal(Object.hasOwn(exported.decisionMemory,"failures"),false);
  const restored=new AgentBrain({id:"memory",team:"blue",learningState:exported});
- assert.equal(restored.failureMemory.size,1);
- restored.decide({now:70000,candidates:[{action:"move",goalId:"lane-a",scores:{route:1}}]});
  assert.equal(restored.failureMemory.size,0);
+ a.decide({now:70000,candidates:[{action:"move",goalId:"lane-a",scores:{route:1}}]});
+ assert.equal(a.failureMemory.size,0);
 });
 
 
@@ -520,4 +522,23 @@ test("policy learning is shared across runtime modes and migrates legacy mode-sp
  const skirmish=brain.learningBias("team-move",{role:"entry",task:"advance",mode:"skirmish"});
  assert.equal(demolition,skirmish);
  assert.equal(Object.keys(brain.exportLearningState().decisionMemory).includes("hazards"),false);
+});
+
+
+test("legacy map-specific plans, commitments and episode failures are ignored when importing policy",()=>{
+ const legacy={schema:LEARNING_SCHEMA,samples:1,actions:{move:{value:.4,samples:1,lastReward:.4,lastUpdatedAt:1}},decisionMemory:{
+  failures:{"move|site-A":{count:3,lastFailedAt:10,lastReason:"blocked"}},
+  commitment:{goalKey:"old-map-site-A",since:2,until:20},
+  plan:{id:"old-map-plan",goalKey:"old-map-site-A",steps:[{id:"old-step"}],startedAt:2,currentStep:0},
+  lessons:{"move::entry::advance::demolition":{count:2,lastFailedAt:10,lastReason:"no-route"}}
+ }};
+ const brain=new AgentBrain({id:"map-switch",team:"CT",learningState:legacy});
+ assert.equal(brain.goalCommitment,null);
+ assert.equal(brain.activePlan,null);
+ assert.equal(brain.failureMemory.size,0);
+ assert.equal(brain.mistakeMemory.get("move::entry::advance").count,2);
+ const exported=brain.exportLearningState();
+ assert.equal(Object.hasOwn(exported.decisionMemory,"commitment"),false);
+ assert.equal(Object.hasOwn(exported.decisionMemory,"plan"),false);
+ assert.equal(Object.hasOwn(exported.decisionMemory,"failures"),false);
 });
