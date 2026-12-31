@@ -149,7 +149,7 @@ export class AgentBrain{
    const mistakeCount=[...this.mistakeMemory.values()].reduce((sum,item)=>sum+item.count,0);
    return immutableSnapshot({schema:LEARNING_SCHEMA,samples:this.learning.samples,actions,decisionMemory:{failures:Object.fromEntries(this.failureMemory),lessons,commitment:this.goalCommitment?{...this.goalCommitment}:null,plan:this.activePlan?{...this.activePlan}:null,diagnostics:{...diagnostics,learnedMistakes:this.mistakeMemory.size,mistakeCount}}});
  }
- exportLearningState(){const snapshot=this.learningSnapshot(),{diagnostics,failures,commitment,plan,...decisionMemory}=snapshot.decisionMemory;return immutableSnapshot({...snapshot,decisionMemory});}
+ exportLearningState(){const snapshot=this.learningSnapshot(),{diagnostics,failures,commitment,plan,...decisionMemory}=snapshot.decisionMemory;decisionMemory.lessons=Object.fromEntries(Object.entries(decisionMemory.lessons??{}).filter(([key])=>!isNavigationOnlyAction(key.split("::")[0])));return immutableSnapshot({...snapshot,decisionMemory});}
  ingestEvidence(input,now=input?.receivedAt){
   const r=createEvidenceRecord(input);
   if(r.observerId!==this.id&&r.recipientId!==this.id)return{accepted:false,reason:"outside-knowledge-boundary"};
