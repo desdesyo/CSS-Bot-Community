@@ -100,7 +100,7 @@ function learningContextKey(action,context={}){const clean=(value,fallback,max)=
 function learningFeatureKey(action,context={}){const clean=(value,fallback)=>String(value??fallback).toLowerCase().replace(/[^a-z0-9_-]/g,"").slice(0,20)||fallback;return "feature::"+String(action)+"::"+["healthBand","dangerBand","ammoBand","supportBand","threatBand","uncertaintyBand"].map(key=>clean(context?.[key],"unknown")).join("::");}
 function scoreCandidate(c,w){let score=0;for(const key of ["objective","threat","survival","information","role","resources","route","coordination","commitment"]){const n=c.scores?.[key]??0;if(!finite(n)||n<0||n>1)throw new RangeError("candidate score "+key+" must be in [0, 1]");score+=n*w[key];}return score;}
 function normalizeAgentLearningState(input){
- if(input==null)return{samples:0,actions:new Map(),failures:new Map(),lessons:new Map()};
+ if(input==null)return{samples:0,actions:new Map(),lessons:new Map()};
  if(!input||input.schema!==LEARNING_SCHEMA||!input.actions||typeof input.actions!=="object"||Array.isArray(input.actions))throw new TypeError("invalid agent learning state");
  const actions=new Map();let samples=Number.isInteger(input.samples)&&input.samples>=0?input.samples:0;
  for(const [action,item] of Object.entries(input.actions)){
