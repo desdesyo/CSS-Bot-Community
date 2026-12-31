@@ -65,6 +65,7 @@ export class WorldIntelligenceGameAdapter {
       else if(damageTaken>0){reward=-.65;reason="verified-damage-during-decision-window";}
       else if(pending.action==="reload"&&ammoGained>0){reward=.2;reason="verified-ammunition-recovery";}
       else if(pending.action==="engage"&&ammoSpent>0){reward=-.18;reason="ammunition-spent-without-hit";}
+      else if(pending.action==="engage"&&elapsed>=1.2){reward=-.3;reason="verified-unproductive-engagement-window";}
       // Distance travelled and ordinary route progress are navigation telemetry, not intelligence feedback.
       // Damage received remains a valid negative tactical signal, including when caused by a risky move.
       if(reward==null&&elapsed<1.2)continue;
