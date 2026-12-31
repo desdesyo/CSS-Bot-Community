@@ -248,7 +248,7 @@ function draw(snap=latestSnapshot,alpha=interpolationAlpha){if(!snap)return;rend
  ctx.beginPath();ctx.arc(8,0,3.5,Math.PI*.9,Math.PI*2.1);ctx.fill();ctx.stroke();
  // Arms swing when moving; rifle snaps back on a real weapon-fired event.
  const armSwing=moving?stride*1.25:Math.sin(gait)*.22;
- ctx.strokeStyle="#c5a181";ctx.lineWidth:2.5;
+ ctx.strokeStyle="#c5a181";ctx.lineWidth=2.5;
  ctx.beginPath();ctx.moveTo(1,-3);ctx.lineTo(7,-2+armSwing);ctx.moveTo(1,3);ctx.lineTo(7,2-armSwing);ctx.stroke();
  ctx.strokeStyle="#171d20";ctx.lineWidth=2.8;ctx.beginPath();ctx.moveTo(5-recoil,0);ctx.lineTo(19-recoil,0);ctx.stroke();
  ctx.strokeStyle="#aeb6b0";ctx.lineWidth=1.35;ctx.beginPath();ctx.moveTo(9-recoil,0);ctx.lineTo(20-recoil,0);ctx.stroke();
