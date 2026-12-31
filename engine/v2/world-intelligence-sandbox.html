@@ -204,7 +204,7 @@ function draw(snap=latestSnapshot,alpha=interpolationAlpha){if(!snap)return;rend
    for(let y=0;y<h;y+=32){terrain.beginPath();terrain.moveTo(0,y);terrain.lineTo(w,y);terrain.stroke();}
    terrainSignature=terrainKey;
   }
-  ctx.clearRect(0,0,w,h);
+  ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,w,h);
   // Helicopter camera: elevated oblique projection of the whole battlefield.
   // The ground plane is compressed in depth and sheared toward the horizon.
   ctx.setTransform(1,.10,0,.70,0,56);
