@@ -7,7 +7,7 @@ const browser=await chromium.launch({headless:true,args:['--no-sandbox','--use-g
 const errors=[];
 const failedRequests=[];
 try{
- const page=await browser.newPage({viewport:{width:1440,height:900},deviceScaleFactor:1});
+ const page=await browser.newPage({viewport:{width:854,height:480},deviceScaleFactor:1});
  page.on('pageerror',error=>errors.push(String(error?.stack||error)));
  page.on('console',message=>{if(message.type()==='error')errors.push(message.text());});
  page.on('requestfailed',request=>failedRequests.push({url:request.url(),error:request.failure()?.errorText||null}));
