@@ -134,7 +134,7 @@ try{
  const mobileUrl=new URL(url.href);
  await mobilePage.goto(mobileUrl.href,{waitUntil:'domcontentloaded',timeout:60000});
  await mobilePage.waitForFunction(()=>{const e=document.getElementById('overlay');return e&&['ready','error'].includes(e.dataset.engineState);},null,{timeout:180000});
- await mobilePage.waitForFunction(()=>{const a=window.__SOLO_RUNTIME_AUDIT__?.();return !!a?.gameplay;},null,{timeout:10000});
+ await mobilePage.waitForFunction(()=>typeof window.__SOLO_RUNTIME_AUDIT__==='function'&&window.__SOLO_MAP_STATS__?.mapId==='poison-river-stage1',null,{timeout:30000});
  await mobilePage.locator('#start').click();
  await mobilePage.waitForFunction(()=>window.__SOLO_RUNTIME_AUDIT__?.()?.gameplay?.started===true,null,{timeout:5000});
  const mobile=await mobilePage.evaluate(()=>{const a=window.__SOLO_RUNTIME_AUDIT__?.();const touch=document.getElementById('touch'),stick=document.getElementById('stick'),fire=document.getElementById('fire');return{state:document.getElementById('overlay')?.dataset.engineState||null,mapMode:window.__SOLO_MAP_MODE__||null,meshCount:window.__SOLO_MAP_STATS__?.meshCount||0,playerTeam:a?.gameplay?.playerTeam||null,enemyCount:a?.bots?.length||0,enemyFaction:a?.bots?.[0]?.faction||null,ak74MeshCount:a?.ak74MeshCount||0,tDisabled:document.getElementById('selectT')?.disabled??null,coarsePointer:matchMedia('(pointer:coarse)').matches,touchDisplay:touch?getComputedStyle(touch).display:'missing',stickDisplay:stick?getComputedStyle(stick).display:'missing',fireDisplay:fire?getComputedStyle(fire).display:'missing',viewport:{width:innerWidth,height:innerHeight},renderFps:a?.scene?.renderFps??null};});
