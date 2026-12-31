@@ -922,7 +922,7 @@ test("sandbox commander succession updates after the elected leader is eliminate
 
 test("sandbox keeps learned agent policy through reset and exposes learning diagnostics",()=>{
  const sim=fixture();
- const intent=sim.runtime.decide("helper",{now:1,candidates:[{action:"engage",scores:{threat:1}}]});
+ const intent=sim.runtime.decide("blue-1",{now:1,candidates:[{action:"engage",scores:{threat:1}}]});
  sim.runtime.recordOutcome("blue-1",intent.intentId,{success:false,learningReward:-.7,learningSource:"sandbox-test"},2);
  const before=sim.exportLearningState();
  sim.reset();
