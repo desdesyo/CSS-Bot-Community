@@ -37,7 +37,7 @@ canvas{display:block;width:100%;height:auto;aspect-ratio:1.55;touch-action:manip
 <main>
 <div class="toolbar">
 <button id="start" class="primary">▶ ЗАПУСК</button><button id="pause">Ⅱ ПАУЗА</button><button id="step">＋ ШАГ</button><button id="reset">↺ СБРОС</button>
-<select id="scenario" aria-label="Сценарий"><option value="poison-river">Poison River · Демонтаж 5×5</option><option value="skirmish">Контакт на улице</option><option value="crossfire">Перекрёстный огонь</option><option value="warehouse">Склад и проходы</option></select>
+<span class="sub">ОДИН МИР · 180 × 110 · 16 АГЕНТОВ · ПРОЦЕДУРНОЕ ТАКТИЧЕСКОЕ ПОЛЕ</span>
 <label class="speed">СКОРОСТЬ <input id="speed" type="range" min=".25" max="8" step=".25" value="1"><b id="speedValue">1×</b></label>
 </div>
 <div class="stage"><canvas id="map" width="1000" height="640" aria-label="Тактическая карта симуляции"></canvas>
@@ -54,34 +54,46 @@ canvas{display:block;width:100%;height:auto;aspect-ratio:1.55;touch-action:manip
 </div>
 <script type="module">
 import { TacticalSandbox } from "./world-intelligence-sandbox-core.mjs?v=20261231-useful-learning-r1";
-import { createPoisonRiverScenario } from "./world-intelligence-poison-river-scenario.mjs";
 const $=id=>document.getElementById(id),canvas=$("map"),ctx=canvas.getContext("2d");
-const presets={
- skirmish:{agents:[["CT-01","CT",120,150],["CT-02","CT",155,230],["CT-03","CT",220,180],["T-01","T",790,150],["T-02","T",835,245],["T-03","T",740,300]],obstacles:[["block-a",350,80,95,170],["block-b",540,310,110,190],["wall-c",390,430,210,35],["gate-east",465,300,70,12],["water-zone",710,420,130,70],["ridge",70,500,130,70]]},
- crossfire:{agents:[["CT-01","CT",120,100],["CT-02","CT",120,500],["CT-03","CT",230,300],["T-01","T",850,100],["T-02","T",850,500],["T-03","T",740,300]],obstacles:[["cover-a",330,70,65,160],["cover-b",330,410,65,160],["building",500,210,100,220],["cover-c",650,70,65,160],["cover-d",650,410,65,160],["gate-east",465,300,70,12]]},
- warehouse:{agents:[["CT-01","CT",130,300],["CT-02","CT",190,390],["CT-03","CT",210,210],["T-01","T",850,300],["T-02","T",800,410],["T-03","T",800,190]],obstacles:[["warehouse-a",330,70,110,210],["warehouse-b",330,360,110,210],["warehouse-c",560,70,110,210],["warehouse-d",560,360,110,210],["partition",470,280,60,80],["gate-east",465,300,70,12]]}
-};
 let sim,selected="CT-01",lastFrame=0,spawnIndex=0,selectedObstacle="block-a",eventUnsub=null,selectedObject={type:"agent",id:"CT-01"},editorSequence=0,roundSeed=20261230,latestSnapshot=null,simulationAccumulator=0,lastUiRender=0,lastCanvasDraw=0,lastLearningPersistAt=0,pendingEvents=[],lastDecisionSummary=new Map();
 const LEARNING_STORAGE_KEY="solo.wg.tactical-learning.v1";
 const TRAINING_LEARNING_CONFIG=Object.freeze({explorationRate:.08,explorationMinSamples:240,explorationScoreWindow:.9});
 let learningDirty=false,learningWriteCount=0;
 function loadLearningState(){try{const raw=localStorage.getItem(LEARNING_STORAGE_KEY);if(!raw)return null;const state=JSON.parse(raw);return state?.schema==="solo.wg.policy-learning/v1"?state:null;}catch{return null;}}
 function persistLearningState(force=false){if(!sim||(!learningDirty&&!force))return;try{const state=sim.exportLearningState();localStorage.setItem(LEARNING_STORAGE_KEY,JSON.stringify(state));learningDirty=false;lastLearningPersistAt=lastFrame;$("learningSamples").textContent=String(sim.snapshot().learning?.samples??0);}catch(error){const status=$("learningStatus");if(status)status.textContent="Не удалось сохранить опыт в этом браузере: "+error.message;}}
-const mapPoint=p=>({x:p.x/100*canvas.width,y:p.z/64*canvas.height});
-function createScenario(name,seed=roundSeed){
+const mapPoint=p=>({x:p.x/sim.width*canvas.width,y:p.z/sim.height*canvas.height});
+function createScenario(seed=roundSeed){
  if(sim)persistLearningState(true);lastDecisionSummary.clear();
- let config;
- if(name==="poison-river")config=createPoisonRiverScenario(seed);
- else {
-  const p=presets[name],agents=p.agents.map(([id,team,x,z],index)=>{const role=["entry","support","anchor"][index%3];return{id,team,position:{x:x/10,z:z/10},sightRadius:18,speed:3.2,role,weapon:role==="entry"?"smg":role==="anchor"?"sniper":"rifle"};});
-  const obstacles=p.obstacles.map(([id,x,y,w,h])=>({id,x:x/10,z:y/10,width:w/10,depth:h/10,kind:id.includes("cover")?"cover":id.includes("wall")||id.includes("partition")?"wall":id.includes("gate")?"gate":id.includes("water")?"water":id.includes("ridge")?"elevation":"building",elevation:id==="ridge"?3:0}));
-  config={seed,width:100,height:64,agents,obstacles,objectives:[{id:"A",position:{x:50,z:8}},{id:"B",position:{x:50,z:56}}],eventInterval:9,autoEvents:false,roundMode:"demolition",roundOptions:{bombTimer:40,plantDuration:3.2,defuseDuration:5,spacing:7}};
+ const roles=["entry","support","anchor","scout","rifle"],weapons=["smg","rifle","sniper","smg","rifle"],agents=[];
+ for(let i=0;i<8;i++){
+  const role=roles[i%roles.length],weapon=weapons[i%weapons.length];
+  agents.push({id:"T-"+String(i+1).padStart(2,"0"),team:"T",role,weapon,position:{x:10+(i%4)*4,z:34+Math.floor(i/4)*34},sightRadius:22,speed:3.5,ordnance:{he:1,smoke:1,flash:1}});
+  agents.push({id:"CT-"+String(i+1).padStart(2,"0"),team:"CT",role,weapon,position:{x:170-(i%4)*4,z:34+Math.floor(i/4)*34},sightRadius:22,speed:3.5,ordnance:{he:1,smoke:1,flash:1}});
  }
- sim=new TacticalSandbox({...config,learningState:loadLearningState(),learningConfig:TRAINING_LEARNING_CONFIG});sim.scenarioId=config.id??name;
- window.__SOLO_TACTICAL_SANDBOX__=sim;
- window.__SOLO_CREATE_POISON_RIVER_SCENARIO__=createPoisonRiverScenario;
- window.__SOLO_POISON_RIVER_SCENARIO__=name==="poison-river"?config:null;
- selected=config.agents[0].id;selectedObject={type:"agent",id:selected};eventUnsub?.();eventUnsub=sim.subscribe(renderEvent);sim.emit("scenario-loaded",{scenario:name,agentCount:config.agents.length,mapVersion:config.map?.version??null});render();
+ const obstacles=[
+  {id:"north-block-a",kind:"building",x:34,z:10,width:17,depth:12},{id:"north-cover-a",kind:"cover",x:56,z:13,width:8,depth:3},
+  {id:"north-wall-a",kind:"wall",x:73,z:7,width:2,depth:19},{id:"north-block-b",kind:"building",x:91,z:8,width:15,depth:13},
+  {id:"north-cover-b",kind:"cover",x:114,z:16,width:10,depth:3},{id:"north-ridge",kind:"elevation",x:135,z:7,width:15,depth:12,elevation:3},
+  {id:"west-warehouse",kind:"building",x:24,z:38,width:18,depth:20},{id:"west-cover-1",kind:"cover",x:47,z:43,width:3,depth:10},
+  {id:"mid-maze-a",kind:"wall",x:61,z:34,width:20,depth:2},{id:"mid-maze-b",kind:"wall",x:61,z:34,width:2,depth:17},
+  {id:"mid-cover-a",kind:"cover",x:88,z:39,width:9,depth:3},{id:"mid-building",kind:"building",x:103,z:35,width:15,depth:19},
+  {id:"mid-cover-b",kind:"cover",x:124,z:53,width:3,depth:10},{id:"east-warehouse",kind:"building",x:138,z:39,width:17,depth:19},
+  {id:"south-block-a",kind:"building",x:34,z:83,width:17,depth:14},{id:"south-cover-a",kind:"cover",x:57,z:91,width:10,depth:3},
+  {id:"south-wall-a",kind:"wall",x:77,z:86,width:2,depth:17},{id:"south-block-b",kind:"building",x:92,z:87,width:15,depth:14},
+  {id:"south-cover-b",kind:"cover",x:116,z:98,width:9,depth:3},{id:"south-ridge",kind:"elevation",x:137,z:89,width:14,depth:12,elevation:2},
+  {id:"shallow-water-west",kind:"water",x:8,z:8,width:16,depth:13,movementCost:1.8},
+  {id:"shallow-water-east",kind:"water",x:155,z:88,width:16,depth:14,movementCost:1.7},
+  {id:"central-gate",kind:"gate",x:86,z:68,width:8,depth:2,open:true},
+  {id:"south-flank-cover",kind:"cover",x:70,z:75,width:11,depth:3},{id:"north-flank-cover",kind:"cover",x:101,z:27,width:11,depth:3}
+ ];
+ const config={seed,width:180,height:110,agents,obstacles,objectives:[
+  {id:"A",position:{x:90,z:18},captureRadius:5,captureTime:999},
+  {id:"B",position:{x:90,z:92},captureRadius:5,captureTime:999}
+ ],eventInterval:12,autoEvents:false,roundMode:"demolition",roundOptions:{bombTimer:45,plantDuration:3.2,defuseDuration:5,spacing:10,refreshSeconds:3}};
+ sim=new TacticalSandbox({...config,learningState:loadLearningState(),learningConfig:TRAINING_LEARNING_CONFIG});
+ sim.scenarioId="large-tactical-training-ground";window.__SOLO_TACTICAL_SANDBOX__=sim;
+ selected=config.agents[0].id;selectedObject={type:"agent",id:selected};eventUnsub?.();eventUnsub=sim.subscribe(renderEvent);
+ sim.emit("scenario-loaded",{scenario:sim.scenarioId,agentCount:agents.length,mapVersion:"large-training-ground/v1"});render();
 }
 function renderEvent(e){
  if(e.type==="agent-learning-updated"){learningDirty=true;learningWriteCount++;}
@@ -126,16 +138,16 @@ function draw(snap=latestSnapshot){if(!snap)return;
  // street grid and tactical lanes
  ctx.strokeStyle="#20323a";ctx.lineWidth=1;for(let x=0;x<w;x+=50){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,h);ctx.stroke()}for(let y=0;y<h;y+=50){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke()}
  ctx.fillStyle="#17262c";ctx.fillRect(0,285,w,70);ctx.fillRect(465,0,70,h);
- ctx.strokeStyle="#40535a";ctx.setLineDash([12,12]);ctx.beginPath();ctx.moveTo(0,320);ctx.lineTo(w,320);ctx.moveTo(500,0);ctx.lineTo(500,h);ctx.stroke();ctx.setLineDash([]);
- for(const o of snap.world.obstacles){const x=o.x/100*w,z=o.z/64*h,ww=o.width/100*w,hh=o.depth/64*h;ctx.fillStyle=o.kind==="water"?"rgba(40,132,155,.34)":o.kind==="elevation"?"rgba(135,116,82,.35)":o.active&&!o.open?"#35444a":"#1c2a2e";ctx.strokeStyle=selectedObject?.type==="obstacle"&&selectedObject.id===o.id?"#f5d36a":o.active&&!o.open?"#82949a":"#52666a";ctx.lineWidth=2;ctx.fillRect(x,z,ww,hh);ctx.strokeRect(x,z,ww,hh);ctx.fillStyle="#b7c5c6";ctx.font="12px system-ui";const label=o.id==="poison-river-water"?"TOXIC RIVER":o.id==="left-bridge-deck"?"LEFT BRIDGE":o.id==="mid-container-crossing"?"CONTAINER CROSSING":o.id==="right-tunnel-crossing"?"RIGHT TUNNEL":o.kind.toUpperCase()+(o.kind==="gate"?(o.open?" · OPEN":" · CLOSED"):"");ctx.fillText(label,x+6,z+17);}
+ ctx.strokeStyle="#40535a";ctx.setLineDash([12,12]);ctx.beginPath();ctx.moveTo(0,h/2);ctx.lineTo(w,h/2);ctx.moveTo(w/2,0);ctx.lineTo(w/2,h);ctx.stroke();ctx.setLineDash([]);
+ for(const o of snap.world.obstacles){const x=o.x/sim.width*w,z=o.z/sim.height*h,ww=o.width/sim.width*w,hh=o.depth/sim.height*h;ctx.fillStyle=o.kind==="water"?"rgba(40,132,155,.34)":o.kind==="elevation"?"rgba(135,116,82,.35)":o.active&&!o.open?"#35444a":"#1c2a2e";ctx.strokeStyle=selectedObject?.type==="obstacle"&&selectedObject.id===o.id?"#f5d36a":o.active&&!o.open?"#82949a":"#52666a";ctx.lineWidth=2;ctx.fillRect(x,z,ww,hh);ctx.strokeRect(x,z,ww,hh);ctx.fillStyle="#b7c5c6";ctx.font="12px system-ui";const label=o.id==="poison-river-water"?"TOXIC RIVER":o.id==="left-bridge-deck"?"LEFT BRIDGE":o.id==="mid-container-crossing"?"CONTAINER CROSSING":o.id==="right-tunnel-crossing"?"RIGHT TUNNEL":o.kind.toUpperCase()+(o.kind==="gate"?(o.open?" · OPEN":" · CLOSED"):"");ctx.fillText(label,x+6,z+17);}
  const mapScenario=window.__SOLO_POISON_RIVER_SCENARIO__?.map;if(mapScenario){for(const [team,label,color] of [["T","T SPAWN","#ff6b68"],["CT","CT SPAWN","#5aa9ff"]]){const p=mapPoint(mapScenario.spawnAnchors[team]);ctx.strokeStyle=color;ctx.fillStyle=color+"22";ctx.lineWidth=2;ctx.beginPath();ctx.arc(p.x,p.y,12,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.fillStyle=color;ctx.font="bold 11px system-ui";ctx.fillText(label,p.x+15,p.y-12);}}
- for(const obj of snap.world.objectives){const p=mapPoint(obj.position),teamColor=obj.ownerTeam==="CT"?"#5aa9ff":obj.ownerTeam==="T"?"#ff6b68":"#e4bd7d";ctx.fillStyle=teamColor+"22";ctx.beginPath();ctx.arc(p.x,p.y,obj.captureRadius/100*w,0,Math.PI*2);ctx.fill();ctx.strokeStyle=selectedObject?.type==="objective"&&selectedObject.id===obj.id?"#f5d36a":obj.contested?"#f4f4f4":teamColor;ctx.lineWidth=selectedObject?.type==="objective"&&selectedObject.id===obj.id?4:obj.contested?3:2;ctx.beginPath();ctx.arc(p.x,p.y,15,0,Math.PI*2);ctx.stroke();ctx.fillStyle=teamColor;ctx.font="bold 13px system-ui";ctx.fillText(obj.id,p.x+20,p.y+5);const progress=Object.entries(obj.progress).sort((a,b)=>b[1]-a[1])[0];if(progress){ctx.fillStyle="#18242a";ctx.fillRect(p.x-18,p.y+19,36,4);ctx.fillStyle=progress[0]==="CT"?"#5aa9ff":"#ff6b68";ctx.fillRect(p.x-18,p.y+19,36*progress[1],4);}}
+ for(const obj of snap.world.objectives){const p=mapPoint(obj.position),teamColor=obj.ownerTeam==="CT"?"#5aa9ff":obj.ownerTeam==="T"?"#ff6b68":"#e4bd7d";ctx.fillStyle=teamColor+"22";ctx.beginPath();ctx.arc(p.x,p.y,obj.captureRadius/sim.width*w,0,Math.PI*2);ctx.fill();ctx.strokeStyle=selectedObject?.type==="objective"&&selectedObject.id===obj.id?"#f5d36a":obj.contested?"#f4f4f4":teamColor;ctx.lineWidth=selectedObject?.type==="objective"&&selectedObject.id===obj.id?4:obj.contested?3:2;ctx.beginPath();ctx.arc(p.x,p.y,15,0,Math.PI*2);ctx.stroke();ctx.fillStyle=teamColor;ctx.font="bold 13px system-ui";ctx.fillText(obj.id,p.x+20,p.y+5);const progress=Object.entries(obj.progress).sort((a,b)=>b[1]-a[1])[0];if(progress){ctx.fillStyle="#18242a";ctx.fillRect(p.x-18,p.y+19,36,4);ctx.fillStyle=progress[0]==="CT"?"#5aa9ff":"#ff6b68";ctx.fillRect(p.x-18,p.y+19,36*progress[1],4);}}
  const tacticalRound=snap.round;if(tacticalRound?.device?.position){const bomb=mapPoint(tacticalRound.device.position);ctx.fillStyle="#f5d36a";ctx.strokeStyle="#fff0b8";ctx.lineWidth=3;ctx.beginPath();ctx.arc(bomb.x,bomb.y,12,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.fillStyle="#fff2c7";ctx.font="bold 12px system-ui";ctx.fillText("BOMB",bomb.x+16,bomb.y-10);}
- for(const effect of snap.ordnance.effects){const p=mapPoint(effect.position),radius=effect.radius/100*w;ctx.fillStyle=effect.type==="smoke"?"rgba(170,185,188,.20)":effect.type==="flash"?"rgba(255,235,150,.22)":effect.type==="incendiary"?"rgba(255,92,34,.28)":"rgba(255,105,70,.18)";ctx.strokeStyle=effect.type==="smoke"?"#aebfc2":effect.type==="flash"?"#ffe59a":effect.type==="incendiary"?"#ff5c22":"#ff8b67";ctx.lineWidth=2;ctx.beginPath();ctx.arc(p.x,p.y,radius,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.fillStyle="#eaf1f2";ctx.font="bold 11px system-ui";ctx.fillText(effect.type.toUpperCase(),p.x+radius+3,p.y);}
+ for(const effect of snap.ordnance.effects){const p=mapPoint(effect.position),radius=effect.radius/sim.width*w;ctx.fillStyle=effect.type==="smoke"?"rgba(170,185,188,.20)":effect.type==="flash"?"rgba(255,235,150,.22)":effect.type==="incendiary"?"rgba(255,92,34,.28)":"rgba(255,105,70,.18)";ctx.strokeStyle=effect.type==="smoke"?"#aebfc2":effect.type==="flash"?"#ffe59a":effect.type==="incendiary"?"#ff5c22":"#ff8b67";ctx.lineWidth=2;ctx.beginPath();ctx.arc(p.x,p.y,radius,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.fillStyle="#eaf1f2";ctx.font="bold 11px system-ui";ctx.fillText(effect.type.toUpperCase(),p.x+radius+3,p.y);}
  for(const grenade of snap.ordnance.active){const origin=mapPoint(grenade.origin),target=mapPoint(grenade.target),p=mapPoint(grenade.position??grenade.target);p.y-=grenade.height*1.6;ctx.strokeStyle="rgba(245,211,106,.55)";ctx.setLineDash([4,4]);ctx.beginPath();ctx.moveTo(origin.x,origin.y);ctx.lineTo(target.x,target.y);ctx.stroke();ctx.setLineDash([]);ctx.fillStyle="#f5d36a";ctx.beginPath();ctx.arc(p.x,p.y,5,0,Math.PI*2);ctx.fill();ctx.strokeStyle="#fff";ctx.stroke();}
  const agents=snap.agents;
  for(const a of agents){if(!a.alive)continue;const p=mapPoint(a.position),col=a.team==="CT"?"#5aa9ff":"#ff6b68";
- if($("halos").checked){ctx.fillStyle=a.team==="CT"?"rgba(65,145,235,.10)":"rgba(235,75,75,.09)";ctx.strokeStyle=col+"88";ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(p.x,p.y,a.sightRadius/100*w,0,Math.PI*2);ctx.fill();ctx.stroke();}
+ if($("halos").checked){ctx.fillStyle=a.team==="CT"?"rgba(65,145,235,.10)":"rgba(235,75,75,.09)";ctx.strokeStyle=col+"88";ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(p.x,p.y,a.sightRadius/sim.width*w,0,Math.PI*2);ctx.fill();ctx.stroke();}
  if($("paths").checked&&a.perception.intent?.target){const route=a.route||[];ctx.strokeStyle=col+"99";ctx.setLineDash([7,6]);ctx.beginPath();ctx.moveTo(p.x,p.y);for(const waypoint of route){const t=mapPoint(waypoint);ctx.lineTo(t.x,t.y);}ctx.stroke();ctx.setLineDash([]);}
  if($("paths").checked&&a.teamTarget){const target=mapPoint(a.teamTarget);ctx.strokeStyle=col+"55";ctx.setLineDash([2,5]);ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(target.x,target.y);ctx.stroke();ctx.setLineDash([]);ctx.strokeStyle=col+"aa";ctx.beginPath();ctx.arc(target.x,target.y,5,0,Math.PI*2);ctx.stroke();}
  ctx.fillStyle=col;ctx.beginPath();ctx.arc(p.x,p.y,selected===a.id?11:8,0,Math.PI*2);ctx.fill();ctx.strokeStyle=selected===a.id?"#fff":"#101820";ctx.lineWidth=selected===a.id?3:2;ctx.stroke();ctx.fillStyle="#eaf1f2";ctx.font="bold 13px system-ui";ctx.fillText(a.id,p.x+13,p.y-10);ctx.fillStyle="#18242a";ctx.fillRect(p.x-10,p.y+13,20,3);ctx.fillStyle=col;ctx.fillRect(p.x-10,p.y+13,20*Math.max(0,a.health/a.maxHealth),3);
@@ -172,8 +184,8 @@ function frame(now){
  }
  requestAnimationFrame(frame);
 }
-$("start").onclick=()=>{sim.start();render()};$("pause").onclick=()=>{sim.pause();persistLearningState(true);render()};$("step").onclick=()=>{if(!sim.running)sim.start();sim.step(.25);sim.pause();persistLearningState(true);render()};$("reset").onclick=()=>{persistLearningState(true);roundSeed++;$("events").replaceChildren();createScenario($("scenario").value,roundSeed);};
-$("scenario").onchange=e=>{persistLearningState(true);createScenario(e.target.value);$("events").replaceChildren();};
+$("start").onclick=()=>{sim.start();render()};$("pause").onclick=()=>{sim.pause();persistLearningState(true);render()};$("step").onclick=()=>{if(!sim.running)sim.start();sim.step(.25);sim.pause();persistLearningState(true);render()};$("reset").onclick=()=>{persistLearningState(true);roundSeed++;$("events").replaceChildren();createScenario(roundSeed);};
+
 $("speed").oninput=e=>{sim.setSpeed(Number(e.target.value));$("speedValue").textContent=Number(e.target.value).toFixed(2).replace(/0+$/,"").replace(/\.$/,"")+"×";};
 $("halos").onchange=draw;$("paths").onchange=draw;
 $("noise").onclick=()=>{sim.trigger("noise",{position:{x:50,z:32},radius:28,sourceId:"unknown-noise"});render()};
@@ -186,7 +198,7 @@ $("gateOpen").onclick=()=>{const o=sim.obstacles.find(x=>x.kind==="gate");if(o){
 $("gateClose").onclick=()=>{const o=sim.obstacles.find(x=>x.kind==="gate");if(o){sim.trigger("close-obstacle",{obstacleId:o.id});render();}};
 function editorStatus(message){$("editorStatus").textContent=message;}
 function mapClick(e){
- const rect=canvas.getBoundingClientRect(),x=(e.clientX-rect.left)/rect.width*100,z=(e.clientY-rect.top)/rect.height*64,tool=$("editorTool").value;
+ const rect=canvas.getBoundingClientRect(),x=(e.clientX-rect.left)/rect.width*sim.width,z=(e.clientY-rect.top)/rect.height*sim.height,tool=$("editorTool").value;
  if(tool==="select"){
   const agent=sim.snapshot().agents.filter(a=>a.alive).sort((a,b)=>Math.hypot(a.position.x-x,a.position.z-z)-Math.hypot(b.position.x-x,b.position.z-z))[0];
   if(agent&&Math.hypot(agent.position.x-x,agent.position.z-z)<5){setSelection("agent",agent.id);editorStatus("Выбран боец "+agent.id+". Для перемещения выбери соответствующий инструмент.");return;}
@@ -221,6 +233,6 @@ $("exportScenario").onclick=()=>{const data={seed:sim.seed,width:sim.width,heigh
 $("importScenario").onclick=()=>{try{const data=JSON.parse($("scenarioJson").value);const next=new TacticalSandbox({seed:data.seed??20261230,width:data.width??100,height:data.height??64,agents:data.agents??[],obstacles:data.obstacles??[],objectives:data.objectives??[],roundMode:data.roundMode??"none",roundOptions:data.roundOptions??{},autoEvents:false,learningState:loadLearningState(),learningConfig:TRAINING_LEARNING_CONFIG});sim.pause();sim=next;sim.scenarioId=data.scenarioId??"custom";window.__SOLO_TACTICAL_SANDBOX__=sim;eventUnsub?.();eventUnsub=sim.subscribe(renderEvent);selected=sim.agents.keys().next().value??null;selectedObject=selected?{type:"agent",id:selected}:null;editorStatus("Сценарий импортирован. Симуляция остановлена.");render();}catch(error){editorStatus("Ошибка импорта JSON: "+error.message);}};
 
 window.addEventListener("pagehide",()=>persistLearningState(true));
- createScenario("poison-river");requestAnimationFrame(frame);
+ createScenario(roundSeed);requestAnimationFrame(frame);
 </script>
 </body></html>
