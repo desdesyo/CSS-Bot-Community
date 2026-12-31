@@ -5,7 +5,7 @@ export const POISON_RIVER_VISUAL_PROFILE = Object.freeze({
   anisotropy: Object.freeze({ mobile: 8, desktop: 16 }),
   ao: Object.freeze({
     mobile: Object.freeze({ ratio: 0.25, samples: 4, radius: 1.8, strength: 0.42 }),
-    desktop: Object.freeze({ ratio: 0.35, samples: 4, radius: 2.0, strength: 0.48 })
+    desktop: Object.freeze({ ratio: 0.35, samples: 6, radius: 2.0, strength: 0.48 })
   }),
   fogColor: '#82969b'
 });
