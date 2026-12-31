@@ -566,3 +566,32 @@ test("verified damage can still teach about the immediately preceding tactical m
   assert.equal(feedback.reward,-.45);
   assert.equal(brain.learning.samples,1);
 });
+
+
+test("strategic goal commitment survives small score fluctuations until the goal is completed",()=>{
+ const a=new AgentBrain({id:"committed-planner",team:"CT",config:{decision:{commitmentMs:12,switchMargin:2}}});
+ const first=a.decide({now:1,candidates:[
+  {id:"reach-site-a",action:"move",goalId:"site-A",target:{x:80,z:20},scores:{objective:.9,route:.8,commitment:.8}},
+  {id:"reach-site-b",action:"move",goalId:"site-B",target:{x:20,z:80},scores:{objective:.7,route:.8,commitment:.8}}
+ ]});
+ assert.equal(first.goalId,"site-A");
+ const next=a.decide({now:2,candidates:[
+  {id:"reach-site-a",action:"move",goalId:"site-A",target:{x:80,z:20},scores:{objective:.7,route:.7,commitment:.8}},
+  {id:"reach-site-b",action:"move",goalId:"site-B",target:{x:20,z:80},scores:{objective:.9,route:.8,commitment:.8}}
+ ]});
+ assert.equal(next.goalId,"site-A","a modest score fluctuation must not redirect the agent");
+ assert.ok(next.reasonCodes.includes("goal-commitment-held"));
+});
+
+test("visible enemy contact interrupts a committed critical objective instead of being ignored",()=>{
+ const a=new AgentBrain({id:"ct-interceptor",team:"CT"});
+ a.ingestEvidence({evidenceId:"enemy-in-range",kind:"visual-contact",observerId:"ct-interceptor",sourceId:"ct-interceptor",observedAt:1,receivedAt:1,confidence:1,subjectId:"t-carrier",claim:"enemy-visible",position:{x:18,z:10}},1);
+ const intent=a.decide({now:1.1,candidates:[],cognitiveContext:{
+  self:{position:{x:10,z:10},health:100,maxHealth:100,ammo:30},
+  visibleThreatIds:["t-carrier"],bounds:{width:100,height:100},
+  affordances:{goals:[{id:"defend-site-A",kind:"objective",position:{x:80,z:80},moveAction:"team-move",priority:1,criticalObjective:true}],weapon:{canEngage:true,range:34,approachAction:"team-move"}}
+ }});
+ assert.equal(intent.action,"engage");
+ assert.equal(intent.goalId,"t-carrier");
+ assert.ok(intent.reasonCodes.includes("urgent-tactical-interrupt"));
+});
