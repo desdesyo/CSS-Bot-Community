@@ -178,6 +178,7 @@ export function buildRiver(B,scene){
     {attributes:['position','normal','uv'],uniforms:['world','worldViewProjection','cameraPosition','time'],samplers:['reflectionSampler']});
   material.backFaceCulling=false;material.needAlphaBlending=false;material.disableDepthWrite=false;
   material.setFloat('time',0);
+  if(scene.environmentTexture)material.setTexture('reflectionSampler',scene.environmentTexture);
   water.material=material;water.isPickable=false;water.checkCollisions=false;
   scene.onBeforeRenderObservable.add(()=>{
     material.setFloat('time',(typeof performance!=='undefined'?performance.now():Date.now())*.001);
