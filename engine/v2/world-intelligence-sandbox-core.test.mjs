@@ -977,7 +977,7 @@ test("sandbox tags every candidate with role and tactical context for policy lea
  const agent=sim.agents.get("entry-learner"),visible=sim.observe().get(agent.id),candidates=sim.candidates(agent,visible);
  assert.ok(candidates.length>0);
  assert.ok(candidates.every(candidate=>candidate.learningContext?.role==="entry"));
- assert.ok(candidates.every(candidate=>candidate.learningContext?.mode==="none"));
+ assert.ok(candidates.every(candidate=>candidate.learningContext?.mode==null));
  assert.ok(candidates.some(candidate=>candidate.learningContext?.task==="combat"));
 });
 
@@ -1136,14 +1136,14 @@ test("advance skips discarded per-step snapshots and returns one snapshot only w
 
 
 test("agent policy learning transfers across different map layouts without map identity",()=>{
- const first=fixture({roundMode:"demolition"}),brain=first.runtime.getAgent("blue-1");
- brain.learnFromFeedback("team-move",.8,"verified-progress",1,{role:"entry",task:"advance",mode:"demolition"});
+ const first=new TacticalSandbox({seed:42,width:100,height:70,autoEvents:false,roundMode:"demolition",\n  agents:[{id:"blue-1",team:"blue",role:"entry",position:{x:10,z:10}},{id:"red-1",team:"red",position:{x:25,z:10}}],\n  objectives:[{id:"A",position:{x:80,z:10}},{id:"B",position:{x:80,z:60}}]}),brain=null;\n const trained=first.runtime.getAgent("blue-1");
+ trained.learnFromFeedback("team-move",.8,"verified-progress",1,{role:"entry",task:"advance",mode:"demolition"});
  const state=first.exportLearningState();
  const second=new TacticalSandbox({seed:99,width:160,height:90,autoEvents:false,roundMode:"none",learningState:state,
   agents:[{id:"blue-1",team:"blue",role:"entry",position:{x:10,z:10}},{id:"red-1",team:"red",position:{x:130,z:70}}],
   objectives:[{id:"A",position:{x:140,z:10}}]});
  const transferred=second.runtime.getAgent("blue-1");
- assert.equal(transferred.learningBias("team-move",{role:"entry",task:"advance",mode:"skirmish"}),brain.learningBias("team-move",{role:"entry",task:"advance",mode:"demolition"}));
+ assert.equal(transferred.learningBias("team-move",{role:"entry",task:"advance",mode:"skirmish"}),trained.learningBias("team-move",{role:"entry",task:"advance",mode:"demolition"}));
  assert.equal(Object.hasOwn(transferred.exportLearningState().decisionMemory,"hazards"),false);
  assert.equal(second.snapshot().learning.samples,1);
 });
