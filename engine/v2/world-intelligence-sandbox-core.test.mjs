@@ -1236,7 +1236,7 @@ test("a helper learns when the supported ally dies before help arrives",()=>{
  const intent=sim.runtime.decide("helper",{now:1,candidates:[{action:"team-move",goalId:"support:"+ally.id,learningContext:{role:"support",task:"help"},scores:{objective:1}}]});
  helper.goal=intent.goalId;sim.time=1.25;sim.applyConsequence(ally.id,"eliminated");
  assert.equal(brain.learning.samples,1);
- assert.equal(brain.learning.actions["team-move"].lastReward,-.75);
+ assert.equal(brain.learning.actions.get("team-move").lastReward,-.75);
  assert.ok(sim.events.some(event=>event.type==="ally-support-failed"&&event.data.allyId===ally.id));
 });
 
