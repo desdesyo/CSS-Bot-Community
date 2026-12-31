@@ -1073,7 +1073,7 @@ test("every informed CT keeps the planted bomb as its strategic objective and on
       {id:"CT-nearest",team:"CT",position:{x:50,z:8},sightRadius:4,speed:3},
       {id:"CT-support",team:"CT",position:{x:88,z:60},sightRadius:4,speed:3},
       {id:"CT-flank",team:"CT",position:{x:88,z:8},sightRadius:4,speed:3}
-    ],objectives:[{id:"A",position:{x:50,z:8}},{id:"B",position:{x:50,z:56}]});
+    ],objectives:[{id:"A",position:{x:50,z:8}},{id:"B",position:{x:50,z:56}}]});
   const site=sim.objectives.find(o=>o.id===sim.roundController.siteId),empty=sim.objectives.find(o=>o.id!==site.id),carrier=sim.agents.get("T-carrier");
   carrier.position={...site.position};
   assert.equal(sim.roundController.startPlant(carrier,site,0).success,true);
