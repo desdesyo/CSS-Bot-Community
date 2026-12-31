@@ -1,5 +1,5 @@
 import { GameBrainRuntime, createEvidenceRecord } from "./world-intelligence-core.mjs?v=20261231-role-learning-r1";
-import { TeamTacticalCoordinator } from "./world-intelligence-tactical-round.mjs?v=20261231-local-contact-r1";
+import { TeamTacticalCoordinator } from "./world-intelligence-tactical-round.mjs?v=20261231-local-contact-r2";
 
 const clamp=(value,min=0,max=1)=>Math.max(min,Math.min(max,value));
 const botAgentId=bot=>"bot-"+String(bot.id);
