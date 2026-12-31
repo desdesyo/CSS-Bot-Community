@@ -16,7 +16,7 @@ header{grid-column:1/-1;display:flex;align-items:center;justify-content:space-be
 .toolbar,.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px}
 .toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:7px;padding:9px;margin-bottom:10px}
 button,select,input{font:inherit}button,select{border:1px solid #3c5965;border-radius:7px;background:#1a2b35;color:var(--text);padding:8px 11px}button{cursor:pointer;font-weight:700}button:hover{border-color:#7bbbc7;background:#213b47}button.primary{background:#155b62;border-color:#49a9aa}button:disabled{opacity:.45;cursor:not-allowed}
-.speed{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:12px;margin-left:auto}.speed input{width:110px;accent-color:#66c5c6}
+.speed{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:12px;margin-left:auto}.speed input{width:110px;accent-color:#66c5c6}.keyboard-hint{white-space:nowrap;color:#8fb7bc}@media(max-width:900px){.keyboard-hint{width:100%;order:5}}
 .stage{position:relative;overflow:hidden;border:1px solid #304650;border-radius:10px;background:#0d171c;min-height:440px}
 canvas{display:block;width:100%;height:auto;aspect-ratio:1.55;touch-action:manipulation}
 .legend{display:flex;gap:14px;flex-wrap:wrap;padding:9px 12px;color:var(--muted);font-size:11px;border-top:1px solid var(--line)}
@@ -38,7 +38,7 @@ canvas{display:block;width:100%;height:auto;aspect-ratio:1.55;touch-action:manip
 <main>
 <div class="toolbar">
 <button id="start" class="primary">▶ ЗАПУСК</button><button id="pause">Ⅱ ПАУЗА</button><button id="step">＋ ШАГ</button><button id="reset">↺ СБРОС</button>
-<span class="sub">ОДИН МИР · 180 × 110 · 16 АГЕНТОВ · ПРОЦЕДУРНОЕ ТАКТИЧЕСКОЕ ПОЛЕ</span>
+<span class="sub">ОДИН МИР · 180 × 110 · 16 АГЕНТОВ · ПРОЦЕДУРНОЕ ТАКТИЧЕСКОЕ ПОЛЕ</span><span class="sub keyboard-hint" title="Пробел — запуск/пауза · +/− — скорость · Esc — сброс">⌨ ПРОБЕЛ запуск · +/− скорость · Esc сброс</span>
 <label class="speed">СКОРОСТЬ <input id="speed" type="range" min=".25" max="8" step=".25" value="1"><b id="speedValue">1×</b></label>
 </div>
 <div class="stage"><canvas id="map" width="1000" height="640" aria-label="Тактическая карта симуляции"></canvas>
@@ -352,9 +352,26 @@ function frame(now){
  }
  requestAnimationFrame(frame);
 }
-$("start").onclick=()=>{sim.start();render()};$("pause").onclick=()=>{sim.pause();persistLearningState(true);render()};$("step").onclick=()=>{if(!sim.running)sim.start();previousAgentPositions=currentAgentPositions;sim.step(.25);currentAgentPositions=captureAgentPositions();interpolationAlpha=1;sim.pause();persistLearningState(true);render()};$("reset").onclick=()=>{persistLearningState(true);roundSeed++;$("events").replaceChildren();createScenario(roundSeed);};
-
-$("speed").oninput=e=>{sim.setSpeed(Number(e.target.value));$("speedValue").textContent=Number(e.target.value).toFixed(2).replace(/0+$/,"").replace(/\.$/,"")+"×";};
+function startSimulation(){if(!sim.running){sim.start();render();}}
+function pauseSimulation(){if(sim.running){sim.pause();persistLearningState(true);render();}}
+function resetSimulation(){persistLearningState(true);if(sim.running)sim.pause();roundSeed++;$("events").replaceChildren();createScenario(roundSeed);simulationAccumulator=0;interpolationAlpha=1;render();}
+function setSimulationSpeed(value){const speed=Math.max(.25,Math.min(8,Math.round(value*4)/4));sim.setSpeed(speed);$("speed").value=String(speed);$("speedValue").textContent=speed.toFixed(2).replace(/0+$/,"").replace(/\.$/,"")+"×";}
+$("start").onclick=startSimulation;$("pause").onclick=pauseSimulation;
+$("step").onclick=()=>{if(!sim.running)sim.start();previousAgentPositions=currentAgentPositions;sim.step(.25);currentAgentPositions=captureAgentPositions();interpolationAlpha=1;sim.pause();persistLearningState(true);render();};
+$("reset").onclick=resetSimulation;
+$("speed").oninput=e=>setSimulationSpeed(Number(e.target.value));
+window.addEventListener("keydown",e=>{
+ const target=e.target,tag=target?.tagName?.toLowerCase();
+ if(target?.isContentEditable||tag==="textarea"||tag==="select"||(tag==="input"&&target.id!=="speed"))return;
+ if(e.code==="Space"){e.preventDefault();if(sim.running)pauseSimulation();else startSimulation();return;}
+ if(e.key==="Escape"){e.preventDefault();resetSimulation();return;}
+ if(["+","=","Add","NumpadAdd"].includes(e.key)||e.code==="NumpadAdd"){
+  e.preventDefault();setSimulationSpeed(Number($("speed").value)+.25);return;
+ }
+ if(["-","_","Subtract","NumpadSubtract"].includes(e.key)||e.code==="NumpadSubtract"){
+  e.preventDefault();setSimulationSpeed(Number($("speed").value)-.25);
+ }
+});
 $("halos").onchange=()=>draw(latestSnapshot,interpolationAlpha);$("paths").onchange=()=>draw(latestSnapshot,interpolationAlpha);
 $("noise").onclick=()=>{sim.trigger("noise",{position:{x:90,z:55},radius:38,sourceId:"unknown-noise"});render()};
 $("soundEvent").onclick=()=>{sim.trigger("sound-event",{soundType:$("soundType").value,position:{x:90,z:55}});render()};
