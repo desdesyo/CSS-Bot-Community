@@ -71,7 +71,7 @@ test("verified damage teaches a map-independent action preference, with a higher
  const context={role:"entry",task:"advance"};
  const candidates=[
   {id:"short",action:"team-move",goalId:"short",target:{x:20,z:0},learningContext:context,scores:{objective:.8,route:.8}},
-  {id:"long",action:"take-cover",goalId:"long",target:{x:0,z:30},learningContext:context,scores:{objective:.8,route:.67}}];
+  {id:"long",action:"take-cover",goalId:"long",target:{x:0,z:30},learningContext:context,scores:{objective:.8,route:.73}}];
  const choose=(hits,state=null,mapId="m")=>{
   const runtime=new GameBrainRuntime({config:SECONDS,learningState:state}),brain=runtime.registerAgent({id:"a",team:"t"});
   brain.beginEpisode();
