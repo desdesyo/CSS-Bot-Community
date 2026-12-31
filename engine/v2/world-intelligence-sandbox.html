@@ -115,7 +115,7 @@ function flushEvents(){
   meta.style.color="#60757e";
   const body=document.createElement("span");body.textContent=(actor?" · "+actor:"")+" · "+detail;body.style.color="#718a92";
   line.append(time,document.createTextNode(" · "),heading,meta,body);
-  const intent=first.data.intent,reasons=intent?.reasonCodes??[];line.title=events.map(e=>e.type+" · "+JSON.stringify(e.data||{})).join("\n")+(reasons.length?"\nПричины: "+reasons.map(explainReason).join(" / "):"");
+  const intent=first.data.intent,reasons=intent&&intent.reasonCodes||[];line.title=events.map(e=>e.type+" · "+JSON.stringify(e.data||{})).join("\n")+(reasons.length?"\nПричины: "+reasons.map(explainReason).join(" / "):"");
   $("events").prepend(line);
  }
  while($("events").children.length>80)$("events").lastChild.remove();
