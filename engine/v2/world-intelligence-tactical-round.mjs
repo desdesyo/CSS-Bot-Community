@@ -78,23 +78,27 @@ export class TeamTacticalCoordinator {
     }
     return this.snapshot();
   }
-  assignContact(agents,contact,now=0,force=false) {
+  assignContact(agents,contact,now=0,force=false,allowedAgentIds=null) {
     if(!contact?.id||!contact.position||!finite(contact.position.x)||!finite(contact.position.z)||!finite(now))throw new TypeError("contact assignment requires id, position and finite time");
-    const team=String(contact.team??agents.find(a=>a.alive)?.team??"");
+    const team=String(contact.team??agents.find(a=>a.alive)?.team??""),allowed=allowedAgentIds===null?null:new Set(allowedAgentIds.map(id));
     this.electLeaders(agents,now);
-    const members=agents.filter(a=>a.alive&&a.team===team).sort((a,b)=>id(a.id).localeCompare(id(b.id)));
+    const members=agents.filter(a=>a.alive&&a.team===team&&(!allowed||allowed.has(id(a.id)))).sort((a,b)=>id(a.id).localeCompare(id(b.id)));
     if(!members.length)return this.snapshot();
     if(!force&&this.contactId&&this.contactId!==id(contact.id)&&now<this.nextRefresh)return this.snapshot();
     if(force||this.contactId!==id(contact.id)||now>=this.nextRefresh) {
       this.contactId=id(contact.id);for(const member of members)this.assignments.delete(id(member.id));
-      const offsets=[[0,0],[1.1,-.35],[-1.2,.9],[1.45,1.05],[-1.5,-1.1]];
+      const offsets=[[0,0],[1.1,-.35],[-1.2,.9],[1.45,1.05],[-1.5,-1.1]],tasks=["contact-lead","support-cover","flank","reserve","observer"];
       members.forEach((agent,index)=>{
-        const tasks=["contact-lead","support-cover","flank","reserve","observer"];
-        const [dx,dz]=offsets[index%offsets.length];
-        this.assignments.set(id(agent.id),{agentId:id(agent.id),team,task:tasks[index]??"reserve",target:{x:contact.position.x+dx*this.spacing,z:contact.position.z+dz*this.spacing},siteId:this.contactId,updatedAt:now});
+        const [dx,dz]=offsets[index%offsets.length];let target={x:contact.position.x+dx*this.spacing,z:contact.position.z+dz*this.spacing};
+        if(contact.sitePosition&&finite(contact.sitePosition.x)&&finite(contact.sitePosition.z)){
+          const sx=target.x-contact.sitePosition.x,sz=target.z-contact.sitePosition.z,length=Math.hypot(sx,sz),radius=this.spacing*2.5;
+          if(length>radius){target={x:contact.sitePosition.x+sx/length*radius,z:contact.sitePosition.z+sz/length*radius};}
+        }
+        target={x:clamp(target.x,1,this.width-1),z:clamp(target.z,1,this.height-1)};
+        this.assignments.set(id(agent.id),{agentId:id(agent.id),team,task:tasks[index]??"reserve",target,siteId:contact.siteId??this.contactId,contactId:this.contactId,updatedAt:now});
       });
       this.nextRefresh=now+this.refreshSeconds;
-      this.history.push({time:now,type:"contact-team-assigned",contactId:this.contactId,team,assignments:this.snapshot().assignments});
+      this.history.push({time:now,type:"contact-team-assigned",contactId:this.contactId,team,assignments:members.map(agent=>this.get(agent.id))});
     }
     return this.snapshot();
   }
