@@ -111,9 +111,8 @@ try {
   await page.locator("#pause").click();
   const moved = await page.evaluate(() => {
     const s = window.__SOLO_TACTICAL_SANDBOX__.snapshot();
-    return { time: s.time, tick: s.tick, running: s.running,
-      changedAgents: s.agents.filter((a, i) => Math.hypot(a.position.x - window.__SOLO_BEFORE__[i].position.x, a.position.z - window.__SOLO_BEFORE__[i].position.z) > .05).length };
-  }).catch(async () => ({ time: await page.locator("#clock").textContent(), running: true }));
+    return { time: s.time, tick: s.tick, running: s.running, agents: s.agents.length };
+  });
   if (moved.running || Number.parseFloat(String(moved.time)) < .5 || moved.tick < 5) {
     throw new Error("Simulation controls did not advance and pause the live world: " + JSON.stringify(moved));
   }
