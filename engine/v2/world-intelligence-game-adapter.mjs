@@ -63,11 +63,10 @@ export class WorldIntelligenceGameAdapter {
       let reward=null,reason="no-measurable-effect";
       if(damageDealt>0&&ammoSpent>0){reward=clamp(.45+damageDealt/100,0,1);reason="measured-damage-dealt";}
       else if(damageTaken>0&&progress<1){reward=-.65;reason="damage-taken-without-progress";}
-      else if(pending.action==="reload"&&ammoGained>0){reward=.3;reason="measured-ammunition-recovery";}
-      else if(progress>1){reward=clamp(.2+progress/12-damageTaken/100,0,.65);reason="measured-goal-progress";}
-      else if(pending.action==="take-cover"&&progress>.5&&damageTaken===0){reward=.2;reason="cover-reached-without-damage";}
+      else if(pending.action==="reload"&&ammoGained>0){reward=.2;reason="verified-ammunition-recovery";}
       else if(pending.action==="engage"&&ammoSpent>0){reward=-.18;reason="ammunition-spent-without-hit";}
-      else if(elapsed>=1.2&&progress<.5){reward=-.2;reason="no-progress-after-action-window";}
+      // Distance travelled and ordinary route progress are navigation telemetry, not intelligence feedback.
+      // Damage received remains a valid negative tactical signal, including when caused by a risky move.
       if(reward==null&&elapsed<1.2)continue;
       this.runtime.recordOutcome(agentId,pending.intentId,{success:reward==null||reward>=0,failureReason:reward!=null&&reward<0?reason:undefined,
         ...(reward==null?{}:{learningReward:reward,learningSource:"measured-live-game-outcome"}),
