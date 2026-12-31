@@ -1296,3 +1296,17 @@ test("visible threats unlock flash, incendiary and emergency smoke; occluded con
  const concealed=sim.agentAffordances(agent,[]);
  assert.ok(concealed.goals.some(goal=>goal.kind==="overwatch"&&goal.moveAction==="hold"),"a recently observed enemy hidden behind cover should create a timed overwatch option");
 });
+
+test("real observation-to-decision-to-fire pipeline produces a firefight without spawn deaths",()=>{
+ const sim=fixture({agents:[
+  {id:"blue-1",team:"blue",position:{x:10,z:10},sightRadius:30,speed:4,weapon:"rifle"},
+  {id:"red-1",team:"red",position:{x:25,z:10},sightRadius:30,speed:4,weapon:"rifle"}
+ ],objectives:[]});
+ sim.start();
+ for(let i=0;i<4;i++)sim.step(.05);
+ assert.equal([...sim.agents.values()].filter(agent=>agent.alive).length,2,"both agents must survive the initial observation and first exchange");
+ assert.ok(sim.events.some(event=>event.type==="weapon-fired"),"visible contact should result in real weapon actions");
+ for(let i=0;i<36;i++)sim.step(.05);
+ assert.ok(sim.events.some(event=>event.type==="weapon-hit"),"combat must resolve through hit, damage and consequence adapters");
+ assert.ok(sim.events.some(event=>event.type==="agent-decision"&&event.data.intent?.action==="engage"),"engagement must come from the agent brain decision pipeline");
+});
