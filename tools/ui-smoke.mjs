@@ -410,7 +410,9 @@ async function auditPoisonRiverRuntime(){
     !live.sky?.exists||!live.sky?.enabled||!live.sky?.texture) {
     throw new Error('Poison River active Stage 1 runtime/ground-relative spawn contract failed: '+JSON.stringify(live));
   }
-  try{const imageData=await page.locator('#renderCanvas').evaluate(el=>el.toDataURL('image/jpeg',.82));await fs.writeFile(path.join(out,'poison-river-live-player.jpg'),Buffer.from(imageData.split(',')[1],'base64'));}catch(error){report.screenshotWarnings.push({context:'poison-river-live-player',file:'poison-river-live-player.jpg',message:String(error?.message||error)});}
+  await page.waitForTimeout(500);
+  await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+  await captureScreenshot(page,path.join(out,'poison-river-live-player.jpg'),'poison-river-live-player');
   const workbenchUrl=new URL('poison-river-workbench.html',url).href;
   await page.goto(workbenchUrl,{waitUntil:'domcontentloaded',timeout:60000});
   await page.waitForFunction(()=>!!window.__POISON_RIVER_PREVIEW__||!!document.getElementById('error')?.textContent,null,{timeout:30000});
