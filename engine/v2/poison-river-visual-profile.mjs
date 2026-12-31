@@ -87,10 +87,10 @@ export function applyPoisonRiverVisualProfile(B, scene, { mobile = false, camera
         water.metadata = { ...(water.metadata || {}), reflectionReady: true };
         let wetMaterials = 0;
         const clones = new Map();
-        const wetSurface = /rock|stone|tree|forest|conifer|spruce|bough|trunk|shrub|understory|foliage|leaf|bark|wood|timber|bridge|tunnel|building|concrete|metal|crate|barrel|van|boulder|cliff|mountain|cover/i;
-        const excluded = /ground|terrain|trail|path|grass|river|water|stream|waterfall|sky|floor/i;
+        const wetSurface = /^PR /i;
+        const excluded = /ground|terrain|trail|path|grass|river|water|stream|waterfall|sky|floor|overlay|debug|collider|trigger|marker|indicator|hud|tactic/i;
         for (const mesh of scene.meshes || []) {
-          if (!mesh?.material || excluded.test(mesh.name || '') || !wetSurface.test(mesh.name || '')) continue;
+          if (!mesh?.isVisible || mesh.visibility <= 0 || !mesh.material || excluded.test(mesh.name || '') || !wetSurface.test(mesh.name || '')) continue;
           const source = mesh.material;
           const materialType = source.getClassName?.() || '';
           if (!materialType.includes('PBR') && !materialType.includes('Standard')) continue;
