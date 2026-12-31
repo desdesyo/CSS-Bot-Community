@@ -182,7 +182,7 @@ try{
   }
   const report={schema:'poison-river-runtime-v4',createdAt:new Date().toISOString(),url,mapMode:before.runtime.mapMode,botCount:before.runtime.bots.length,initial:before.runtime,sourceStreamView,shadowCoordination,playerMovementAcceptance,noclipAcceptance,jumpTest,simulatedSteps:jumpRun.steps,jumpTraversal,bridgeTest,bridgeSteps:bridgeRun.steps,bridgeTraversal,after,hazardStart,damageSequence,errors:pageErrors};
   await writeFile(join(out,'poison-river-runtime-report.json'),JSON.stringify(report,null,2)+'\\n');
-  console.log(JSON.stringify({ok:true,botCount:report.botCount,shadowCoordination,playerMovementAcceptance,noclipAcceptance,simulatedSteps:jumpRun.steps,jumpTraversal,bridgeSteps:bridgeRun.steps,bridgeTraversal,tunnelSteps:tunnelRun.steps,tunnelTraversal,damageSequence,report:join(out,'poison-river-runtime-report.json')},null,2));
+  console.log(JSON.stringify({ok:true,botCount:report.botCount,shadowCoordination,playerMovementAcceptance,noclipAcceptance,simulatedSteps:jumpRun.steps,jumpTraversal,bridgeSteps:bridgeRun.steps,bridgeTraversal,damageSequence,report:join(out,'poison-river-runtime-report.json')},null,2));
 }catch(error){
   const diagnostic=await page.evaluate(()=>({title:document.title,body:(document.body?.innerText||'').slice(0,1800),loadState:document.querySelector('#loadState')?.textContent||null,mapMode:window.__SOLO_MAP_MODE__||null,runtime:window.__SOLO_RUNTIME_AUDIT__?.()||null})).catch(()=>null);
   await page.screenshot({path:join(out,'poison-river-runtime-failure.png'),fullPage:false}).catch(()=>{});
