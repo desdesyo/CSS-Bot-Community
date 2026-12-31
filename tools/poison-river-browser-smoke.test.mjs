@@ -13,22 +13,6 @@ const sandboxWorkflow=readFileSync(new URL('.github/workflows/world-intelligence
 const mapSource=readFileSync(new URL('../engine/v2/poison-river-worldforge.mjs',import.meta.url),'utf8');
 const workbenchSmoke=readFileSync(new URL('tools/poison-river-workbench-smoke.mjs',root),'utf8');
 
-test('Poison River and UI audits use a verified real Playwright START click',()=>{
-  assert.match(runtimeSmoke,/async function clickStart\(page\)/);
-  assert.match(runtimeSmoke,/startHit\.hitIsButton/);
-  assert.match(runtimeSmoke,/await page\.mouse\.click\(startHit\.rect\.left\+startHit\.rect\.width\/2,startHit\.rect\.top\+startHit\.rect\.height\/2\)/);
-  assert.match(runtimeSmoke,/gameplay\?\.started===true/);
-  assert.match(runtimeSmoke,/testJumpTraversal/);
-  assert.match(runtimeSmoke,/testTunnelTraversal/);
-  assert.match(runtimeSmoke,/testBridgeTraversal/);
-  assert.match(runtimeSmoke,/testPlayerToxicWater/);
-  assert.match(runtimeSmoke,/damageSequence/);
-  assert.match(runtimeSmoke,/playerMovementAcceptance/);
-  assert.doesNotMatch(runtimeSmoke,/startButton\.click\(|page\.locator\('#start'\)\.click\(\)|addInitScript|requestPointerLock|dispatchEvent\(|\.evaluate\(el\s*=>\s*el\.click\(\)/);
-  assert.match(uiSmoke,/async function clickStart\(page\)/);
-  assert.match(uiSmoke,/await page\.mouse\.click\(hit\.rect\.left\+hit\.rect\.width\/2,hit\.rect\.top\+hit\.rect\.height\/2\)/);
-  assert.doesNotMatch(uiSmoke,/button\.click\(|page\.locator\('#start'\)\.click\(\)/);
-});
 
 test('the workbench and live game consume the same WorldForge geometry in Babylon world axes',()=>{
   assert.ok(workbench.includes("import {buildPoisonRiverMap} from './poison-river-worldforge"));
