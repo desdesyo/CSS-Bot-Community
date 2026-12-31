@@ -128,6 +128,7 @@ export function applyPoisonRiverVisualProfile(B, scene, { mobile = false, camera
         if (scene.metadata.poisonRiverVisualProfile) {
           scene.metadata.poisonRiverVisualProfile.wetSurfaceMaterials = wetMaterials;
           scene.metadata.poisonRiverVisualProfile.invalidWetMaterialClones = invalidWetMaterialClones;
+          scene.metadata.poisonRiverVisualProfile.invalidSceneMaterials = (scene.meshes || []).filter(mesh => mesh?.isVisible && mesh.visibility > 0 && mesh.material && typeof mesh.material.needAlphaBlending !== 'function').map(mesh => ({ mesh: mesh.name, material: mesh.material?.name || null, className: mesh.material?.getClassName?.() || null })).slice(0, 20);
           scene.metadata.poisonRiverVisualProfile.waterReflection.ready = true;
         }
       });
@@ -146,7 +147,8 @@ export function applyPoisonRiverVisualProfile(B, scene, { mobile = false, camera
     ao,
     waterReflection,
     wetSurfaceMaterials: 0,
-    invalidWetMaterialClones: 0
+    invalidWetMaterialClones: 0,
+    invalidSceneMaterials: []
   };
   return scene.metadata.poisonRiverVisualProfile;
 }
