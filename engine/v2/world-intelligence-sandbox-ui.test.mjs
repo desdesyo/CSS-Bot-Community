@@ -44,8 +44,8 @@ test("sandbox UI includes deterministic scenario presets and perception renderin
   assert.match(moduleScript, /a\.weapon/);
   assert.match(moduleScript, /Гранаты HE \/ дым \/ flash \/ зажигательная/);
   assert.match(moduleScript, /a\.ordnance/);
-  assert.match(moduleScript, /sim\.ordnance\.snapshot\(\)\.effects/);
-  assert.match(moduleScript, /sim\.ordnance\.snapshot\(\)\.active/);
+  assert.match(moduleScript, /snap\.ordnance\.effects/);
+  assert.match(moduleScript, /snap\.ordnance\.active/);
   assert.match(moduleScript, /grenade\.position/);
   assert.match(moduleScript, /grenade\.height/);
   assert.match(moduleScript, /a\.suppression/);
@@ -131,3 +131,6 @@ test("agent roster displays the brain's own strategic goal instead of coordinato
   assert.match(moduleScript,/a\.perception\.intent\?\.goalKey/);
   assert.match(moduleScript,/Цель координатора \(диагностика\)/);
 });
+
+
+test("sandbox render path reuses one snapshot and separates simulation, canvas and DOM cadence",()=>{assert.match(moduleScript,/FIXED_STEP_SECONDS=\.05/);assert.match(moduleScript,/UI_REFRESH_MS=160/);assert.match(moduleScript,/CANVAS_REFRESH_MS=1000\/24/);assert.match(moduleScript,/sim\.step\(FIXED_STEP_SECONDS,\{includeSnapshot:false\}\)/);assert.match(moduleScript,/render\(sim\.snapshot\(\)\)/);const draw=moduleScript.match(/function draw\(snap=latestSnapshot\)\{([\s\S]*?)\n\}/)?.[1];assert.ok(draw,"draw must accept the cached frame snapshot");assert.doesNotMatch(draw,/sim\.snapshot\(|ordnance\.snapshot\(/);assert.match(draw,/snap\.agents/);assert.match(draw,/snap\.world\.obstacles/);assert.match(draw,/snap\.ordnance\.effects/);});
