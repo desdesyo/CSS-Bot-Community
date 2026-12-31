@@ -132,9 +132,9 @@ export class AgentBrain{
   if(typeof source!=="string"||!source)throw new TypeError("learning source must be a non-empty string");
   if(!finite(now)||now<0)throw new TypeError("learning time must be finite and non-negative");
   const prior=this.learning.actions.get(action)??{value:0,samples:0,lastReward:0,lastUpdatedAt:null};
-  const value=clamp(prior.value*.8+reward*.2,-1,1),entry={value,samples:prior.samples+1,lastReward:reward,lastUpdatedAt:now};
+  const value=clamp(prior.value*.65+reward*.35,-1,1),entry={value,samples:prior.samples+1,lastReward:reward,lastUpdatedAt:now};
   this.learning.actions.set(action,entry);const contextKey=learningContextKey(action,context),priorContext=this.learning.actions.get(contextKey)??{value:0,samples:0,lastReward:0,lastUpdatedAt:null},contextValue=clamp(priorContext.value*.8+reward*.2,-1,1);this.learning.actions.set(contextKey,{value:contextValue,samples:priorContext.samples+1,lastReward:reward,lastUpdatedAt:now});
-  const featureKey=learningFeatureKey(action,context);let featureValue=null;if(["healthBand","dangerBand","ammoBand","supportBand","threatBand","uncertaintyBand"].every(key=>context?.[key]!=null)){const priorFeature=this.learning.actions.get(featureKey)??{value:0,samples:0,lastReward:0,lastUpdatedAt:null};featureValue=clamp(priorFeature.value*.8+reward*.2,-1,1);this.learning.actions.set(featureKey,{value:featureValue,samples:priorFeature.samples+1,lastReward:reward,lastUpdatedAt:now});}
+  const featureKey=learningFeatureKey(action,context);let featureValue=null;if(["healthBand","dangerBand","ammoBand","supportBand","threatBand","uncertaintyBand"].every(key=>context?.[key]!=null)){const priorFeature=this.learning.actions.get(featureKey)??{value:0,samples:0,lastReward:0,lastUpdatedAt:null};featureValue=clamp(priorFeature.value*.65+reward*.35,-1,1);this.learning.actions.set(featureKey,{value:featureValue,samples:priorFeature.samples+1,lastReward:reward,lastUpdatedAt:now});}
   this.learning.samples++;
   return Object.freeze({agentId:this.id,action,contextKey,featureKey:featureValue==null?null:featureKey,reward,value:contextValue,featureValue,globalValue:value,samples:entry.samples,totalSamples:this.learning.samples,source,at:now});
  }
@@ -192,7 +192,7 @@ export class AgentBrain{
   if(!["damaged","eliminated"].includes(type))throw new RangeError("unsupported consequence: "+type);
   if(!finite(now))throw new TypeError("consequence requires finite time");
   const last=this.decisionHistory.at(-1);
-  if(!last?.action||isNavigationOnlyAction(last.action))return null;
+  if(!last?.action)return null;
   return this.learnFromFeedback(last.action,type==="eliminated"?-.9:-.45,"verified-"+type,now,last.learningContext??{});
  }
  belief(subjectId,claim){return this.beliefs.get(String(subjectId)+"|"+String(claim))??null;}
