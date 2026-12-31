@@ -13,7 +13,7 @@ A natural mountain forest immediately after rainfall: readable mountain/forest s
 4. Keep visual features isolated behind a Poison River-only profile; no global renderer changes for other maps.
 
 ## Phase 1 — visibility and draw workload
-1. Set the player camera's Poison River far plane to approximately one quarter of the playable map's long dimension (about 90–100 world units in the current Stage 1 coordinate space).
+1. Set the player camera's Poison River far plane to approximately one quarter of the playable map's long dimension (about 84 world units in the current Stage 1 coordinate space).
 2. Keep the near plane small and preserve the sky as infinite-distance content.
 3. Use exponential-squared atmospheric fade so the cut-off is not a hard wall; distant detail should dissolve into the mountain atmosphere.
 4. Ensure the sky/backdrop remains visible and the map's gameplay/collision meshes are not deleted or moved.
