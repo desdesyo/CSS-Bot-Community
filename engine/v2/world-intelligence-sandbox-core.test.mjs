@@ -1264,3 +1264,16 @@ test("visible contact creates covered firing positions and two flank routes",()=
   assert.equal(sim.obstacles.some(o=>o.active&&o.blocksMovement&&o.x<=goal.position.x&&goal.position.x<=o.x+o.width&&o.z<=goal.position.z&&goal.position.z<=o.z+o.depth),false);
  }
 });
+
+test("movement reuses cached tactical routes and invalidates them when geometry changes",()=>{
+ const sim=fixture({agents:[
+  {id:"blue-1",team:"blue",position:{x:10,z:10},sightRadius:8,speed:4},
+  {id:"red-1",team:"red",position:{x:90,z:60},sightRadius:8,speed:3}
+ ],objectives:[]});
+ const agent=sim.agents.get("blue-1"),intent={action:"move",goalId:"test-route",target:{x:80,z:60}};
+ let calls=0;const findPath=sim.findPath.bind(sim);sim.findPath=(...args)=>{calls++;return findPath(...args);};
+ sim.moveAgent(agent,intent,.05);const initialCalls=calls;assert.ok(initialCalls>0,"first movement must build a route");
+ sim.time=.1;sim.moveAgent(agent,intent,.05);assert.equal(calls,initialCalls,"unchanged route should be reused between tactical refreshes");
+ sim.addObstacle({id:"route-cache-invalidator",kind:"wall",x:48,z:30,width:2,depth:2});
+ sim.time=.15;sim.moveAgent(agent,intent,.05);assert.ok(calls>initialCalls,"geometry changes must invalidate cached routes");
+});
