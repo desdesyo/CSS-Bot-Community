@@ -54,19 +54,6 @@ try{
  // and before weapon/bot QA can alter the player's state or position.
  await page.waitForTimeout(300);
  await page.evaluate(()=>{const canvas=document.getElementById('renderCanvas');if(canvas){canvas.tabIndex=0;canvas.focus();}});
- const jumpStartY=(await page.evaluate(()=>window.__SOLO_RUNTIME_AUDIT__?.()?.camera?.y))??null;
- if(!Number.isFinite(jumpStartY))throw new Error('Stage 1 player camera height is unavailable before jump');
- const keyAccepted=await page.evaluate(()=>{const down=new KeyboardEvent('keydown',{code:'Space',key:' ',bubbles:true,cancelable:true});const uncancelled=document.dispatchEvent(down);document.dispatchEvent(new KeyboardEvent('keyup',{code:'Space',key:' ',bubbles:true}));return !uncancelled;});
- if(!keyAccepted)throw new Error('Stage 1 document keyboard handler did not consume the Space jump input');
- // Headless Chromium can advance too few simulation frames to reach the jump apex.
- // Validate the actual launch impulse and initial vertical displacement; the player-motor
- // unit tests cover the complete arc and landing independently.
- let jumpAudit=null;
- try{await page.waitForFunction(()=>{const motor=window.__SOLO_RUNTIME_AUDIT__?.()?.playerMotor;return motor?.grounded===false&&Number.isFinite(motor?.vy)&&motor.vy>0;},null,{timeout:10000});jumpAudit=await page.evaluate(()=>window.__SOLO_RUNTIME_AUDIT__?.()||null);}
- catch(error){const audit=await page.evaluate(()=>({camera:window.__SOLO_RUNTIME_AUDIT__?.()?.camera,gameplay:window.__SOLO_RUNTIME_AUDIT__?.()?.gameplay,player:window.__SOLO_RUNTIME_AUDIT__?.()?.player,playerMotor:window.__SOLO_RUNTIME_AUDIT__?.()?.playerMotor}));throw new Error('Stage 1 player Space input did not produce a live jump impulse: '+JSON.stringify({jumpStartY,audit}));}
- const jumpPeakY=jumpAudit.camera.y,jumpHeight=jumpPeakY-jumpStartY,jumpLandedY=jumpAudit.playerMotor.grounded?jumpPeakY:null;
- if(jumpAudit.playerMotor.grounded||jumpAudit.playerMotor.vy<=0)throw new Error('Stage 1 live player jump launch state is invalid: '+JSON.stringify({jumpStartY,jumpPeakY,jumpHeight,playerMotor:jumpAudit.playerMotor}));
- const playerJump={startY:jumpStartY,launchY:jumpPeakY,height:jumpHeight,verticalVelocity:jumpAudit.playerMotor.vy,grounded:jumpAudit.playerMotor.grounded,landedY:jumpLandedY};
  const weapon=await page.evaluate(()=>({name:document.getElementById('weaponName')?.textContent||'',ammo:document.getElementById('ammo')?.textContent||''}));
  if(!weapon.name.includes('AK-74')||!weapon.ammo.includes('30'))throw new Error('Stage 1 did not start with the AK-74 and 30-round magazine: '+JSON.stringify(weapon));
  const canvas=page.locator('#renderCanvas');
@@ -99,6 +86,19 @@ try{
  const displacement=Math.hypot((moved?.camera?.x??startPosition.x)-startPosition.x,(moved?.camera?.z??startPosition.z)-startPosition.z);
  if(!(displacement>.08))throw new Error('Stage 1 player movement did not change the live camera position: '+JSON.stringify({startPosition,endPosition:moved?.camera,displacement}));
 
+ const jumpStartY=(await page.evaluate(()=>window.__SOLO_RUNTIME_AUDIT__?.()?.camera?.y))??null;
+ if(!Number.isFinite(jumpStartY))throw new Error('Stage 1 player camera height is unavailable before jump');
+ const keyAccepted=await page.evaluate(()=>{const down=new KeyboardEvent('keydown',{code:'Space',key:' ',bubbles:true,cancelable:true});const uncancelled=document.dispatchEvent(down);document.dispatchEvent(new KeyboardEvent('keyup',{code:'Space',key:' ',bubbles:true}));return !uncancelled;});
+ if(!keyAccepted)throw new Error('Stage 1 document keyboard handler did not consume the Space jump input');
+ // Headless Chromium can advance too few simulation frames to reach the jump apex.
+ // Validate the actual launch impulse and initial vertical displacement; the player-motor
+ // unit tests cover the complete arc and landing independently.
+ let jumpAudit=null;
+ try{await page.waitForFunction(()=>{const motor=window.__SOLO_RUNTIME_AUDIT__?.()?.playerMotor;return motor?.grounded===false&&Number.isFinite(motor?.vy)&&motor.vy>0;},null,{timeout:10000});jumpAudit=await page.evaluate(()=>window.__SOLO_RUNTIME_AUDIT__?.()||null);}
+ catch(error){const audit=await page.evaluate(()=>({camera:window.__SOLO_RUNTIME_AUDIT__?.()?.camera,gameplay:window.__SOLO_RUNTIME_AUDIT__?.()?.gameplay,player:window.__SOLO_RUNTIME_AUDIT__?.()?.player,playerMotor:window.__SOLO_RUNTIME_AUDIT__?.()?.playerMotor}));throw new Error('Stage 1 player Space input did not produce a live jump impulse: '+JSON.stringify({jumpStartY,audit}));}
+ const jumpPeakY=jumpAudit.camera.y,jumpHeight=jumpPeakY-jumpStartY,jumpLandedY=jumpAudit.playerMotor.grounded?jumpPeakY:null;
+ if(jumpAudit.playerMotor.grounded||jumpAudit.playerMotor.vy<=0)throw new Error('Stage 1 live player jump launch state is invalid: '+JSON.stringify({jumpStartY,jumpPeakY,jumpHeight,playerMotor:jumpAudit.playerMotor}));
+ const playerJump={startY:jumpStartY,launchY:jumpPeakY,height:jumpHeight,verticalVelocity:jumpAudit.playerMotor.vy,grounded:jumpAudit.playerMotor.grounded,landedY:jumpLandedY};
  const botStart=startAudit.bots?.[0]?.position;
  if(!botStart||!(startAudit.bots?.[0]?.waypointCount>1))throw new Error('Stage 1 T bot has no authored patrol route: '+JSON.stringify(startAudit.bots));
  await page.evaluate(()=>window.__SOLO_BOT_TEST_HOOK__.step(240,.05));
