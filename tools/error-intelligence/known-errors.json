@@ -4405,7 +4405,7 @@
         "advance() discards per-step snapshots and creates another full snapshot"
       ],
       "severity": "high",
-      "status": "fix-pending-verification",
+      "status": "verified-fixed",
       "rootCause": "The animation loop calls render on every requestAnimationFrame. render() creates a full snapshot and rebuilds the agent list/inspector; draw() then calls sim.snapshot() twice more and separately snapshots ordnance. TacticalSandbox.advance() calls step(), whose full snapshot return is discarded for every simulation step, then creates another full snapshot. Each snapshot clones world state and every agent, including learning and personal knowledge.",
       "diagnosis": "Static source inspection confirms repeated full snapshot construction and DOM replacement in the hot render loop. This is avoidable CPU work and allocation pressure; physical-device frame-time impact has not yet been measured.",
       "safeNextSteps": [
@@ -4420,7 +4420,30 @@
         "Do not remove inspector features or reduce the agent count without evidence",
         "Do not claim Redmi 12 FPS is fixed without real-device measurements"
       ],
-      "sources": []
+      "sources": [],
+      "successfulResolutions": 1,
+      "updatedAt": "2026-12-31T04:39:35Z",
+      "verifiedSolutions": [
+        {
+          "runId": 52902666749,
+          "runUrl": "https://github.com/desdesyo/CSS-Bot-Community/actions/runs/52902666749",
+          "commit": "7c2d54da3e215531197a03f9f26bbcff65ba0c52",
+          "workflow": "SOLO World Intelligence Core",
+          "verifiedAt": "2026-12-31T04:39:35Z",
+          "successfulTestSteps": [
+            {
+              "job": "core",
+              "step": "Run World Intelligence and sandbox tests",
+              "conclusion": "success"
+            },
+            {
+              "job": "core",
+              "step": "Exercise public sandbox in Chromium",
+              "conclusion": "success"
+            }
+          ]
+        }
+      ]
     }
   ]
 }

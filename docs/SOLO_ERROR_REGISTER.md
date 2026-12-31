@@ -1339,4 +1339,6 @@
 - **Граница диагноза:** источник подтверждает лишнюю работу и аллокации в горячем цикле, но FPS/время кадра на Redmi 12 пока не измерены.
 - **План исправления:** один переиспользуемый snapshot на обновление интерфейса; отдельные частоты симуляции, canvas и DOM; возможность выполнять шаг без snapshot; регрессии на число snapshot и сохранение решений/обучения ИИ.
 - **Запрещено:** отключать мозг, восприятие, радиообмен или обучение ради FPS; заявлять проверку Redmi 12 без реального замера.
-- **Статус:** fix pending verification. Record: `SOLO-WI-SANDBOX-SNAPSHOT-FANOUT-001`; incident: `INC-SOLO-WI-SANDBOX-SNAPSHOT-FANOUT-20261231`.
+- **Проверка исходного исправления:** PR #337, commit `7c2d54da3e215531197a03f9f26bbcff65ba0c52`; World Intelligence tests, deterministic behavior/round batches и Chromium sandbox acceptance прошли в run [52902666749](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/52902666749).
+- **Ограничение:** реальный FPS на Redmi 12 не измерен; live Pages публикация ожидает merge PR #337.
+- **Статус:** source fix verified; merge/publish and physical-device performance measurement pending. Record: `SOLO-WI-SANDBOX-SNAPSHOT-FANOUT-001`; incident: `INC-SOLO-WI-SANDBOX-SNAPSHOT-FANOUT-20261231`.
