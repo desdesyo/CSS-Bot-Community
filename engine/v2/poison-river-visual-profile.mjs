@@ -92,16 +92,22 @@ export function applyPoisonRiverVisualProfile(B, scene, { mobile = false, camera
         for (const mesh of scene.meshes || []) {
           if (!mesh?.material || excluded.test(mesh.name || '') || !wetSurface.test(mesh.name || '')) continue;
           const source = mesh.material;
-          if (!source.getClassName?.().includes('PBR')) continue;
+          const materialType = source.getClassName?.() || '';
+          if (!materialType.includes('PBR') && !materialType.includes('Standard')) continue;
           let wet = clones.get(source);
           if (!wet) {
             wet = source.clone(source.name + ' · post-rain');
             if (!wet) continue;
-            const roughness = Number.isFinite(source.roughness) ? source.roughness : 0.82;
-            wet.roughness = Math.max(0.32, Math.min(0.88, roughness * 0.82));
             wet.reflectionTexture = probe.cubeTexture;
-            wet.environmentIntensity = mobile ? 0.28 : 0.42;
-            wet.reflectivityColor = new B.Color3(0.38, 0.45, 0.49);
+            if (materialType.includes('PBR')) {
+              const roughness = Number.isFinite(source.roughness) ? source.roughness : 0.82;
+              wet.roughness = Math.max(0.32, Math.min(0.88, roughness * 0.82));
+              wet.environmentIntensity = mobile ? 0.28 : 0.42;
+              wet.reflectivityColor = new B.Color3(0.38, 0.45, 0.49);
+            } else {
+              wet.specularColor = new B.Color3(0.28, 0.34, 0.38);
+              wet.specularPower = 64;
+            }
             clones.set(source, wet);
           }
           mesh.material = wet;
