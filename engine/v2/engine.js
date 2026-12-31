@@ -2526,6 +2526,19 @@ async function boot() {
     if(QA_MODE){
       // Камера для снимков: свободная (по умолчанию) или постановка игрока в точку (walk).
       window.__SOLO_SET_QA_CAMERA__=view=>{state.cameraMode=!!view&&!view.walk;if(view){if(view.x!==undefined)camera.position.set(view.x,view.y,view.z);camera.rotation.set(view.pitch||0,view.yaw||0,0);}weaponViewmodel?.root?.setEnabled?.(!view||!!view.walk);};
+      // Deterministic QA stepping still executes the real Stage 1 player motor and world collision contract.
+      window.__SOLO_ADVANCE_QA_PLAYER__=(direction,seconds=10)=>{
+        if(!POISON_RIVER_STAGE1_MODE||!state.started||state.cameraMode)throw new Error('Start Stage 1 in player camera mode before deterministic movement QA');
+        const key=direction==='north'?'KeyW':direction==='south'?'KeyS':null;
+        if(!key)throw new TypeError('QA movement direction must be north or south');
+        const duration=Math.max(.1,Math.min(30,Number(seconds)||10)),frames=Math.max(1,Math.ceil(duration*60)),dt=duration/frames;
+        const start={x:camera.position.x,y:camera.position.y,z:camera.position.z};
+        state.keys.clear();state.keys.add(key);
+        try{for(let i=0;i<frames;i++)updateStage1Player(dt);}
+        finally{state.keys.clear();}
+        const end={x:camera.position.x,y:camera.position.y,z:camera.position.z};
+        return{direction,seconds:duration,frames,start,end,distance:Math.hypot(end.x-start.x,end.z-start.z),lastMove:state.lastMove,playerMotor:{...motor.state}};
+      };
       const isolateTraversalTestBot=bot=>{if(bot.jumpTestSavedOthers)return;bot.jumpTestSavedOthers=state.bots.filter(other=>other!==bot).map(other=>({bot:other,alive:other.alive,enabled:other.root.isEnabled()}));for(const saved of bot.jumpTestSavedOthers){saved.bot.alive=false;saved.bot.root.setEnabled(false);}};
       const restoreTraversalTestBot=bot=>{for(const saved of bot.jumpTestSavedOthers||[]){saved.bot.alive=saved.alive;saved.bot.root.setEnabled(saved.enabled);}if(Number.isFinite(bot.jumpTestOriginalSpeed)){bot.speed=bot.jumpTestOriginalSpeed;bot.jumpTestOriginalSpeed=null;}bot.jumpTestSavedOthers=null;};
       window.__SOLO_BOT_TEST_HOOK__={
