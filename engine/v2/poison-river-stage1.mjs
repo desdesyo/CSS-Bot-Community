@@ -100,7 +100,7 @@ export function buildRiver(B,scene){
   }
   for(let i=0;i<n;i++)for(let k=0;k<6;k++){const a=i*7+k;indices.push(a,a+1,a+7,a+1,a+8,a+7);}
   const water=new B.PBRMaterial('PR toxic water',scene);
-  water.roughness=.16;water.metallic=0;water.emissiveColor=new B.Color3(.006,.038,.046);
+  water.roughness=.27;water.metallic=0;water.emissiveColor=new B.Color3(.006,.038,.046);
   return mesh(B,scene,'PR toxic river',positions,indices,colors,water);
 }
 
