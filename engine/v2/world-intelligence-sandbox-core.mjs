@@ -526,7 +526,7 @@ export class TacticalSandbox {
       if(!friendlyRisk)ordnanceOptions.push({type:"he",goalId:clustered[0].id,target,utility:.82,risk:0,confidence:Math.max(...clustered.map(t=>t.confidence))});
     }
     const committedObjective=Boolean(round&&this.coordinator&&((agent.id===round.carrierId&&["attack","planting"].includes(round.phase))||(round.phase==="defusing"&&round.defuserId===agent.id)||goals.some(goal=>goal.id==="bomb-response")));
-    return {committedObjective,goals,safePositions,ordnanceOptions,weapon:{canEngage:true,range:weapon.range,approachAction:"team-move",magazine:weapon.magazine,canReload:agent.ammo<weapon.magazine},,maxTravelDistance:Math.hypot(this.width,this.height)*.6};
+    return {committedObjective,goals,safePositions,ordnanceOptions,weapon:{canEngage:true,range:weapon.range,approachAction:"team-move",magazine:weapon.magazine,canReload:agent.ammo<weapon.magazine},maxTravelDistance:Math.hypot(this.width,this.height)*.6};
   }
   candidates(agent,visibleIds=[]) {
     const brain=this.runtime.getAgent(agent.id),perceptionRadius=Math.max(12,agent.sightRadius??18),cognitiveContext={self:{position:agent.position,health:agent.health,maxHealth:agent.maxHealth,ammo:agent.ammo,suppression:agent.suppression},
