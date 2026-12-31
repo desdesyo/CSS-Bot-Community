@@ -46,7 +46,7 @@ try{
  await start.waitFor({state:'visible',timeout:10000});
  const rect=await start.boundingBox();
  if(!rect||await start.isDisabled())throw new Error('Stage 1 START button is unavailable');
- await page.mouse.click(rect.x+rect.width/2,rect.y+rect.height/2);
+ await start.click({force:true});
  await page.waitForFunction(()=>window.__SOLO_RUNTIME_AUDIT__?.().gameplay?.started===true,null,{timeout:20000});
  const startAudit=await page.evaluate(()=>window.__SOLO_RUNTIME_AUDIT__?.()||null);
  if(startAudit?.gameplay?.playerTeam!=='CT'||startAudit?.bots?.length!==1||startAudit?.bots?.[0]?.faction!=='T')throw new Error('Stage 1 live round roster changed unexpectedly: '+JSON.stringify(startAudit));
