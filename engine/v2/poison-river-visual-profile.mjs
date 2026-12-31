@@ -10,6 +10,12 @@ export const POISON_RIVER_VISUAL_PROFILE = Object.freeze({
   fogColor: '#82969b'
 });
 
+function hasValidMaterialDispatch(material, depth = 0) {
+  if (!material || depth > 4 || typeof material.needAlphaBlending !== 'function' || typeof material.needAlphaTesting !== 'function') return false;
+  if (Array.isArray(material.subMaterials)) return material.subMaterials.every(sub => !sub || hasValidMaterialDispatch(sub, depth + 1));
+  return true;
+}
+
 export function getPoisonRiverVisualTier({ mobile = false, maxAnisotropy = 16 } = {}) {
   const requested = mobile ? POISON_RIVER_VISUAL_PROFILE.anisotropy.mobile : POISON_RIVER_VISUAL_PROFILE.anisotropy.desktop;
   return Object.freeze({
@@ -81,7 +87,7 @@ export function applyPoisonRiverVisualProfile(B, scene, { mobile = false, camera
       probe.renderList = (scene.meshes || []).filter(mesh => {
         if (mesh === water || /water|stream|waterfall|spring pool/i.test(mesh.name || '') || !mesh.isVisible || mesh.visibility <= 0) return false;
         const material = mesh.material;
-        if (!material || typeof material.needAlphaBlending !== 'function' || typeof material.needAlphaTesting !== 'function') {
+        if (!hasValidMaterialDispatch(material)) {
           if (material) skippedInvalidReflectionMaterials++;
           return false;
         }
@@ -108,7 +114,7 @@ export function applyPoisonRiverVisualProfile(B, scene, { mobile = false, camera
           if (!wet) {
             wet = source.clone(source.name + ' · post-rain');
             if (!wet) continue;
-            if (typeof wet.needAlphaBlending !== 'function' || typeof wet.needAlphaTesting !== 'function') { invalidWetMaterialClones++; continue; }
+            if (!hasValidMaterialDispatch(wet)) { invalidWetMaterialClones++; continue; }
             wet.reflectionTexture = probe.cubeTexture;
             if (materialType.includes('PBR')) {
               const roughness = Number.isFinite(source.roughness) ? source.roughness : 0.82;
@@ -128,7 +134,7 @@ export function applyPoisonRiverVisualProfile(B, scene, { mobile = false, camera
         if (scene.metadata.poisonRiverVisualProfile) {
           scene.metadata.poisonRiverVisualProfile.wetSurfaceMaterials = wetMaterials;
           scene.metadata.poisonRiverVisualProfile.invalidWetMaterialClones = invalidWetMaterialClones;
-          scene.metadata.poisonRiverVisualProfile.invalidSceneMaterials = (scene.meshes || []).filter(mesh => mesh?.isVisible && mesh.visibility > 0 && mesh.material && typeof mesh.material.needAlphaBlending !== 'function').map(mesh => ({ mesh: mesh.name, material: mesh.material?.name || null, className: mesh.material?.getClassName?.() || null })).slice(0, 20);
+          scene.metadata.poisonRiverVisualProfile.invalidSceneMaterials = (scene.meshes || []).filter(mesh => mesh?.isVisible && mesh.visibility > 0 && mesh.material && !hasValidMaterialDispatch(mesh.material)).map(mesh => ({ mesh: mesh.name, material: mesh.material?.name || null, className: mesh.material?.getClassName?.() || null, subMaterials: mesh.material?.subMaterials?.map(sub => ({ name: sub?.name || null, className: sub?.getClassName?.() || null, needAlphaBlending: typeof sub?.needAlphaBlending, needAlphaTesting: typeof sub?.needAlphaTesting })) || [] })).slice(0, 20);
           scene.metadata.poisonRiverVisualProfile.waterReflection.ready = true;
         }
       });
