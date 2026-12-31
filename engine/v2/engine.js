@@ -21,7 +21,7 @@ import { reportDateFolder, datedReportPath } from './report-storage.mjs';
 import { buildMapSnapshotGrid, validateMapSnapshotPoints, uploadReportFile } from './map-report-pipeline.mjs?v=20261128-reportfix1';
 import { buildWG2Map } from './wg2-map.mjs?v=wg2-city-backdrop-3d-20261129';
 import { buildWG2CityV3 } from './wg2-city-v3.mjs?v=wg2-city-v3-authored-blocks-r7';
-import { buildPoisonRiverStage1Map, getStage1Spawn, getStage1Objective, sampleStage1WalkHeight, isStage1Walkable, isStage1WaterAt, isStage1ChannelAt, isStage1TunnelAt, findStage1Route, getStage1JumpRoute, findStage1JumpPadAt, getStage1WaterProbe, getStage1BridgeRoute, getStage1TunnelRoute } from './poison-river-stage1-runtime.mjs?v=stage1-mountain-r5';
+import { buildPoisonRiverStage1Map, getStage1Spawn, getStage1Objective, sampleStage1WalkHeight, isStage1Walkable, isStage1WaterAt, isStage1ChannelAt, isStage1TunnelAt, findStage1Route, getStage1JumpRoute, findStage1JumpPadAt, getStage1WaterProbe, getStage1BridgeRoute, getStage1TunnelRoute } from './poison-river-stage1-runtime.mjs?v=stage1-autumn-r6';
 import { createAK74Viewmodel } from './ak74-viewmodel.mjs?v=weapon-feel-r1';
 import { RELOAD_SECONDS } from './ak74-animation.mjs';
 import { createPlayerMotor } from './player-physics.mjs?v=weight-r1';
@@ -2403,7 +2403,7 @@ async function boot() {
     engine=new B.Engine(canvas,false,{preserveDrawingBuffer:false,stencil:false,antialias:false,powerPreference:'high-performance',audioEngine:false},false);
     state.scale=1;refreshViewportAfterRotation();applyRenderScale();
     setLoadProgress(10,'Графическое ядро готово. Подготовка города…');
-    scene=new B.Scene(engine);scene.skipPointerMovePicking=true;scene.clearColor=POISON_RIVER_STAGE1_MODE?new B.Color4(.55,.6,.62,1):new B.Color4(.055,.055,.105,1);scene.ambientColor=new B.Color3(.18,.16,.20);scene.fogMode=POISON_RIVER_STAGE1_MODE?B.Scene.FOGMODE_NONE:B.Scene.FOGMODE_EXP2;scene.fogDensity=mobile?.0025:.0020;scene.fogColor=new B.Color3(.24,.16,.21);
+    scene=new B.Scene(engine);scene.skipPointerMovePicking=true;scene.clearColor=POISON_RIVER_STAGE1_MODE?new B.Color4(.49,.435,.5,1):new B.Color4(.055,.055,.105,1);scene.ambientColor=new B.Color3(.18,.16,.20);scene.fogMode=POISON_RIVER_STAGE1_MODE?B.Scene.FOGMODE_NONE:B.Scene.FOGMODE_EXP2;scene.fogDensity=mobile?.0025:.0020;scene.fogColor=new B.Color3(.24,.16,.21);
     scene.imageProcessingConfiguration.toneMappingEnabled=true;
     scene.imageProcessingConfiguration.toneMappingType=B.ImageProcessingConfiguration.TONEMAPPING_ACES;
     scene.imageProcessingConfiguration.exposure=POISON_RIVER_MODE?1.08:(mobile?1.02:.94);scene.imageProcessingConfiguration.contrast=POISON_RIVER_MODE?1.04:1.16;
@@ -2459,9 +2459,15 @@ async function boot() {
 
     // The map owns the textured skybox. A second giant solid sphere caused the
     // false black-ceiling look and competed with the horizon gradient.
-    const hemi=new B.HemisphericLight(POISON_RIVER_MODE?'summer forest ambient':'warm dusk sky fill',new B.Vector3(0,1,0),scene);hemi.intensity=POISON_RIVER_MODE?1.02:.78;hemi.diffuse=POISON_RIVER_MODE?new B.Color3(.78,.86,.75):new B.Color3(.55,.43,.46);hemi.groundColor=POISON_RIVER_MODE?new B.Color3(.22,.30,.18):new B.Color3(.12,.12,.19);
+    const hemi=new B.HemisphericLight(POISON_RIVER_MODE?'summer forest ambient':'warm dusk sky fill',new B.Vector3(0,1,0),scene);hemi.intensity=POISON_RIVER_STAGE1_MODE?.92:POISON_RIVER_MODE?1.02:.78;hemi.diffuse=POISON_RIVER_MODE?new B.Color3(.78,.86,.75):new B.Color3(.55,.43,.46);hemi.groundColor=POISON_RIVER_MODE?new B.Color3(.22,.30,.18):new B.Color3(.12,.12,.19);
     const sun=new B.DirectionalLight(POISON_RIVER_MODE?'summer sunlight':'low orange setting sun',new B.Vector3(-.35,-.82,.3),scene);sun.position=new B.Vector3(-32,68,-24);sun.diffuse=POISON_RIVER_MODE?new B.Color3(1,.94,.78):new B.Color3(1,.43,.19);sun.intensity=POISON_RIVER_MODE?.92:1.12;
     const cityFill=new B.DirectionalLight(POISON_RIVER_MODE?'summer blue-sky bounce':'distant city sky bounce — cool blue dusk',new B.Vector3(.55,-.22,-.3),scene);cityFill.diffuse=POISON_RIVER_MODE?new B.Color3(.40,.56,.68):new B.Color3(.24,.32,.49);cityFill.intensity=POISON_RIVER_MODE?.30:.22;
+    if(POISON_RIVER_STAGE1_MODE){
+      // сумерки после дождя: низкое тёплое солнце с запада и холодный отсвет неба
+      sun.direction.set(.75,-.42,-.42);sun.direction.normalize();sun.position=new B.Vector3(-70,48,40);sun.diffuse=new B.Color3(1,.6,.34);sun.intensity=1.45;
+      hemi.diffuse=new B.Color3(.6,.66,.86);hemi.groundColor=new B.Color3(.26,.2,.18);
+      cityFill.diffuse=new B.Color3(.36,.43,.72);cityFill.intensity=.34;
+    }
     shadowGen=new B.ShadowGenerator(mobile?512:2048,sun);shadowGen.useBlurExponentialShadowMap=!mobile;shadowGen.usePercentageCloserFiltering=!mobile;shadowGen.blurKernel=22;shadowGen.bias=.0003;shadowGen.normalBias=mobile?.02:.014;shadowGen.darkness=.22;
     enemyMaterial=mat('enemy uniform','#596c64',.88);allyMaterial=mat('friendly uniform','#526a83',.88);
     setLoadProgress(16,POISON_RIVER_MODE?'Построение Poison River…':'Построение города и улиц WG 2.0…');

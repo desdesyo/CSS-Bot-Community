@@ -31,9 +31,12 @@ export function buildOvercastSky(B,scene,mobile=false){
       float horizon=exp(-pow((d.y-0.035)/0.47,2.0));
       float cloudWave=0.5+0.5*sin(d.x*7.1+d.z*4.3+d.y*3.2)*sin(d.z*9.7-d.x*4.8+d.y*5.1);
       float cloud=smoothstep(0.28,0.96,cloudWave)*horizon;
-      vec3 top=vec3(0.25,0.33,0.39);
-      vec3 horizonLight=vec3(0.69,0.75,0.75);
-      vec3 colour=mix(top,horizonLight,horizon)+(cloud-0.35)*0.055;
+      float west=max(0.0,dot(normalize(d.xz+vec2(1e-4)),normalize(vec2(-0.87,0.49))));
+      float glow=pow(west,3.0)*exp(-pow((d.y-0.06)/0.2,2.0));
+      vec3 top=vec3(0.13,0.18,0.32);
+      vec3 horizonLight=mix(vec3(0.46,0.42,0.52),vec3(0.98,0.55,0.29),pow(west,1.5));
+      vec3 colour=mix(top,horizonLight,horizon)+vec3(0.35,0.17,0.04)*glow;
+      colour=mix(colour,colour*vec3(0.62,0.58,0.72)+vec3(0.16,0.07,0.06)*west,cloud*0.75);
       gl_FragColor=vec4(colour,1.0);
     }
   `;
@@ -45,8 +48,8 @@ export function buildOvercastSky(B,scene,mobile=false){
   sky.checkCollisions=false;sky.applyFog=false;sky.alwaysSelectAsActiveMesh=true;
   const follow=()=>{const camera=scene.activeCamera;if(camera)sky.position.copyFrom(camera.position);};
   scene.onBeforeRenderObservable.add(follow);follow();
-  scene.clearColor=B.Color4.FromHexString('#aeb9bdff');scene.fogMode=B.Scene.FOGMODE_EXP2;
-  scene.fogDensity=mobile?.00034:.00024;scene.fogColor=B.Color3.FromHexString('#87969b');scene.fogEnabled=true;
+  scene.clearColor=B.Color4.FromHexString('#7d6f80ff');scene.fogMode=B.Scene.FOGMODE_EXP2;
+  scene.fogDensity=mobile?.0022:.0018;scene.fogColor=B.Color3.FromHexString('#6d6577');scene.fogEnabled=true;
   return {mesh:sky,style:'procedural-overcast-shader'};
 }
 /** Цвет склона горы и ущелья: выходы скалы, осыпи, земля с мхом. */
@@ -71,12 +74,12 @@ export function buildTerrain(B,scene,{step=.75,margin=12}={}){
     let c=[.17,.25,.11];                                   // лесная подстилка
     if(L.trailDistance(x,z)<2.4)c=[.40,.30,.18];           // грунтовая тропа
     if(Object.keys(L.ZONES).some(n=>L.zoneDistance(n,x,z)<.5))c=[.38,.36,.31]; // площадка объекта
-    if(y<-.25&&Math.abs(z-L.riverCentreZ(x))<L.riverHalfWidth(x)+1)c=[.24,.21,.12];                             // мокрое русло
+    if(y<-.25&&Math.abs(z-L.riverCentreZ(x))<L.riverHalfWidth(x)+1)c=[.13,.19,.17];                             // мокрое русло
     const inGorge=Math.abs(z-L.riverCentreZ(x))<L.riverHalfWidth(x)&&x<L.RIVER.endX;
     if(L.mountainHeight(x,z)>1.2||(inGorge&&y<-1.2&&y>L.bedHeight(x)+.2)){
       c=slopeColour(x,y,z);
     }
-    if(x>=L.SOURCE_STREAM.endX-1&&L.sourceStreamDistance(x,z)<2.8)c=L.sourceStreamDistance(x,z)<.85?[.16,.22,.13]:[.25,.25,.19];
+    if(x>=L.SOURCE_STREAM.endX-1&&L.sourceStreamDistance(x,z)<2.8)c=L.sourceStreamDistance(x,z)<.85?[.11,.2,.19]:[.23,.25,.22];
     const lin=v=>Math.pow(v*grain,1.8); // PBR ждёт линейный цвет
     colors.push(lin(c[0]),lin(c[1]),lin(c[2]),1);
   }
@@ -92,19 +95,19 @@ export function buildRiver(B,scene){
     for(let k=0;k<=6;k++){
       const z=zc-half+2*half*k/6,flow=.85+.3*noise(Math.floor(x/3),k);
       positions.push(x,L.waterHeight(x)+.025*Math.sin(x*1.3+z*2),z);
-      colors.push(.34*flow,.27*flow,.012,1);
+      colors.push(.012*flow,.105*flow,.11*flow,1);
     }
   }
   for(let i=0;i<n;i++)for(let k=0;k<6;k++){const a=i*7+k;indices.push(a,a+1,a+7,a+1,a+8,a+7);}
   const water=new B.PBRMaterial('PR toxic water',scene);
-  water.roughness=.3;water.metallic=0;water.emissiveColor=new B.Color3(.07,.055,0);
+  water.roughness=.16;water.metallic=0;water.emissiveColor=new B.Color3(.006,.038,.046);
   return mesh(B,scene,'PR toxic river',positions,indices,colors,water);
 }
 
 /** Исток на поверхности горы: узкое русло по склону и водопад в существующую реку. */
 export function buildSourceStream(B,scene){
   const material=new B.PBRMaterial('PR mountain source stream water',scene);
-  material.albedoColor=new B.Color3(.58,.58,.28);material.emissiveColor=new B.Color3(.018,.02,.004);
+  material.albedoColor=new B.Color3(.36,.62,.66);material.emissiveColor=new B.Color3(.006,.03,.038);
   material.roughness=.34;material.metallic=0;material.alpha=.82;
   material.transparencyMode=B.PBRMaterial.PBRMATERIAL_ALPHABLEND;material.backFaceCulling=false;material.useVertexColors=true;
   const positions=[],indices=[],colors=[],segments=112,across=6;
@@ -117,7 +120,7 @@ export function buildSourceStream(B,scene){
       const ripple=.018*Math.sin(t*82+k*1.7)+.012*Math.sin(t*31-k*2.1);
       positions.push(x,L.sourceStreamWaterHeightAt(x,z)+ripple,z);
       const foam=Math.max(0,1-Math.abs(side))*.12,flow=.9+.1*Math.sin(t*45+k);
-      colors.push(...linearColourAlpha([.43+foam*.45,.45+foam*.4,.16+foam*.3],flow,.66+foam*.22));
+      colors.push(...linearColourAlpha([.16+foam*.7,.43+foam*.42,.47+foam*.4],flow,.66+foam*.22));
     }
   }
   for(let i=0;i<segments;i++)for(let k=0;k<across;k++){
@@ -129,10 +132,10 @@ export function buildSourceStream(B,scene){
   for(let i=0;i<poolSegments;i++){
     const a=i*Math.PI*2/poolSegments,x=start.x+Math.cos(a)*poolRadiusX,z=start.z+Math.sin(a)*poolRadiusZ;
     poolPositions.push(x,L.sourceStreamWaterHeightAt(x,z)+.025,z);
-    poolColors.push(...linearColourAlpha([.54,.57,.22],.92,.68));
+    poolColors.push(...linearColourAlpha([.18,.47,.5],.92,.68));
     poolIndices.push(0,1+i,1+(i+1)%poolSegments);
   }
-  poolColors.unshift(...linearColourAlpha([.58,.6,.25],.95,.72));
+  poolColors.unshift(...linearColourAlpha([.2,.5,.53],.95,.72));
   const springPool=mesh(B,scene,'PR mountain source spring pool',poolPositions,poolIndices,poolColors,material);
   const end=L.sourceStreamPointAt(1),joinX=L.RIVER.endX-1.25,joinZ=L.riverCentreZ(joinX);
   const topY=L.sourceStreamWaterHeightAt(end.x,end.z),bottomY=L.waterHeight(joinX)+.055;
@@ -151,7 +154,7 @@ export function buildSourceStream(B,scene){
       const foam=Math.max(0,1-Math.abs(side))*.2,fade=.78+.22*Math.sin(v*Math.PI);
       const streak=Math.max(Math.exp(-Math.pow((side+.58)/.13,2)),Math.exp(-Math.pow(side/.17,2)),Math.exp(-Math.pow((side-.58)/.13,2)));
       const alpha=.13+.43*streak+.08*foam;
-      fallColors.push(...linearColourAlpha([.43+foam*.4,.46+foam*.4,.17+foam*.3],fade,alpha));
+      fallColors.push(...linearColourAlpha([.3+foam*.6,.55+foam*.35,.6+foam*.32],fade,alpha));
     }
   }
   for(let j=0;j<rows;j++)for(let k=0;k<cols;k++){

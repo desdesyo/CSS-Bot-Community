@@ -14,6 +14,10 @@ on:
       - "engine/v2/poison-river-stage1.mjs"
       - "engine/v2/poison-river-stage1-runtime.mjs"
       - "engine/v2/poison-river-stage1-forest.mjs"
+      - "engine/v2/poison-river-stage1-environment.mjs"
+      - "engine/v2/poison-river-stage1-audio.mjs"
+      - "engine/v2/poison-river-stage1-environment.test.mjs"
+      - "engine/v2/poison-river-buildings.mjs"
       - "engine/v2/poison-river-stage1-forest.test.mjs"
       - "engine/v2/poison-river-stage1-story-props.mjs"
       - "engine/v2/poison-river-stage1-story-props.test.mjs"
@@ -66,7 +70,7 @@ jobs:
         with:
           node-version: 22
       - name: Poison River game geometry, runtime handoff and AI regressions
-        run: node --test engine/v2/engine.test.mjs engine/v2/poison-river-layout.test.mjs engine/v2/poison-river-source-stream.test.mjs engine/v2/poison-river-stage1-forest.test.mjs engine/v2/poison-river-stage1-story-props.test.mjs engine/v2/poison-river-blueprint-contract.test.mjs engine/v2/worldforge-runtime-handoff.test.mjs engine/v2/world-intelligence-core.test.mjs engine/v2/world-intelligence-game-adapter.test.mjs engine/v2/world-intelligence-tactical-round.test.mjs
+        run: node --test engine/v2/engine.test.mjs engine/v2/poison-river-layout.test.mjs engine/v2/poison-river-source-stream.test.mjs engine/v2/poison-river-stage1-forest.test.mjs engine/v2/poison-river-stage1-environment.test.mjs engine/v2/poison-river-stage1-story-props.test.mjs engine/v2/poison-river-blueprint-contract.test.mjs engine/v2/worldforge-runtime-handoff.test.mjs engine/v2/world-intelligence-core.test.mjs engine/v2/world-intelligence-game-adapter.test.mjs engine/v2/world-intelligence-tactical-round.test.mjs
       - name: Prepare static Pages release
         run: |
           rm -rf dist

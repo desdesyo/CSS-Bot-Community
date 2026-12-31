@@ -1,4 +1,4 @@
-/** Instanced conifer woodland for the active Poison River Stage 1 runtime. */
+/** Instanced mixed autumn woodland for the active Poison River Stage 1 runtime. */
 import * as L from './poison-river-layout.mjs';
 
 
@@ -31,6 +31,13 @@ function treeSiteAllowed(x,z){
   if(L.mountainHeight(x,z)>12)return false;
   return true;
 }
+export const TREE_SPECIES=Object.freeze(['spruce','pine','birch','aspen','maple','oak','linden']);
+/** Породы растут куртинами: выбор по участку 14 м с редкими примесями; генератор расстановки не сдвигается. */
+export function speciesAt(x,z,index){
+  if(index%3===0)return'spruce';
+  const n=Math.sin(Math.floor(x/14)*91.7+Math.floor(z/14)*47.3)*43758.5453,patch=n-Math.floor(n);
+  return TREE_SPECIES[(Math.floor(patch*TREE_SPECIES.length)+(index%7===0?1:0))%TREE_SPECIES.length];
+}
 function woodlandBand(x,z,r){
   const edge=Math.min(84-Math.abs(x),158-Math.abs(z));
   const edgeWood=edge<28;
@@ -49,7 +56,7 @@ export function planStage1Forest({mobile=false,seed=0x51f15e}={}){
     const x=-84+rng()*168,z=-158+rng()*316;
     if(!woodlandBand(x,z,rng)||!treeSiteAllowed(x,z))continue;
     if(trees.some(p=>Math.hypot(p.x-x,p.z-z)<5.0))continue;
-    trees.push({x,z,y:L.renderTerrainHeight(x,z),scale:.68+rng()*.48,yaw:rng()*Math.PI*2});
+    trees.push({x,z,y:L.renderTerrainHeight(x,z),scale:.68+rng()*.48,yaw:rng()*Math.PI*2,species:speciesAt(x,z,trees.length)});
   }
   if(trees.length!==treeCount)throw new Error('Poison River forest placement failed: '+trees.length+'/'+treeCount+' conifers');
   const shrubs=[];
@@ -69,7 +76,7 @@ export function planStage1Forest({mobile=false,seed=0x51f15e}={}){
     rocks.push({x,z,y:L.renderTerrainHeight(x,z),scale:.55+rng()*1.05,yaw:rng()*Math.PI*2,pitch:(rng()-.5)*.32,roll:(rng()-.5)*.32,material:rocks.length%3});
   }
   if(rocks.length!==rockCount)throw new Error('Poison River rock placement failed: '+rocks.length+'/'+rockCount+' rocks');
-  return{seed,trees,shrubs,rocks,treeCount,shrubCount,rockCount,style:'dense-layered-spruce',instanced:true};
+  return{seed,trees,shrubs,rocks,treeCount,shrubCount,rockCount,style:'mixed-autumn-forest',instanced:true};
 }
 
 function material(B,scene,name,hex){
@@ -117,6 +124,54 @@ function createTreeTemplates(B,scene){
   const leavesDark=merge(dark,'PR forest instanced dark layered boughs',foliageDark);
   return{trunk,leaves,leavesDark};
 }
+/** Листва: вырезная текстура, нарисованная в браузере; без DOM (тесты) — сплошные пластины. */
+function leafTexture(B,scene){
+  if(!B.DynamicTexture||typeof document==='undefined')return null;
+  const t=new B.DynamicTexture('PR autumn leaf cluster',{width:256,height:256},scene,true),g=t.getContext(),R=random(9127);
+  g.clearRect(0,0,256,256);
+  for(let i=0;i<260;i++){
+    const a=R()*Math.PI*2,d=Math.sqrt(R())*112,l=9+R()*9,v=Math.round(150+R()*105);
+    g.save();g.translate(128+Math.cos(a)*d,128+Math.sin(a)*d);g.rotate(R()*6.3);g.fillStyle=`rgb(${v},${v},${v})`;
+    g.beginPath();g.ellipse(0,0,l,l*.55,0,0,7);g.fill();g.restore();
+  }
+  t.update();t.hasAlpha=true;return t;
+}
+function leafMaterial(B,scene,name,hex,texture){
+  const m=material(B,scene,name,hex);
+  if(texture){m.diffuseTexture=texture;m.useAlphaFromDiffuseTexture=false;m.transparencyMode=B.Material?.MATERIAL_ALPHATEST??1;}
+  m.twoSidedLighting=true;m.emissiveColor=m.diffuseColor.scale(.16);
+  return m;
+}
+/** Крона: пластины с листвой по объёму эллипсоида, одна геометрия на породу. */
+function leafCloud(B,scene,name,{cards,size,cx=0,cy,rx,ry,rz=rx,seed},mat){
+  const R=random(seed),parts=[];
+  for(let i=0;i<cards;i++){
+    const a=R()*Math.PI*2,u=R()*2-1,r=Math.cbrt(.2+.8*R()),h=Math.sqrt(1-u*u);
+    const card=B.MeshBuilder.CreatePlane(name+' card '+i,{size:size*(.75+R()*.5)},scene);
+    card.position.set(cx+Math.cos(a)*h*r*rx,cy+u*r*ry,Math.sin(a)*h*r*rz);
+    card.rotation.set((R()-.5)*1.9,R()*Math.PI*2,(R()-.5)*1.2);
+    card.bakeCurrentTransformIntoVertices();parts.push(card);
+  }
+  const mesh=B.Mesh.MergeMeshes(parts,true,true,undefined,false,false);
+  if(!mesh)throw new Error('Could not merge '+name);
+  mesh.name=name;mesh.material=mat;mesh.checkCollisions=false;mesh.isPickable=false;return mesh;
+}
+const BROADLEAF={
+  pine:{trunk:'#7a4a30',height:8.2,girth:.42,leaf:'#2f5136',cards:46,size:1.5,cy:8.1,rx:1.7,ry:1.25},
+  birch:{trunk:'#d8d6cc',height:6.4,girth:.3,leaf:'#e0b22c',cards:60,size:1.45,cy:5.8,rx:1.75,ry:2.6},
+  aspen:{trunk:'#8d9481',height:6.6,girth:.34,leaf:'#d98a24',cards:56,size:1.45,cy:6.1,rx:1.65,ry:2.3},
+  maple:{trunk:'#4a3629',height:4.8,girth:.46,leaf:'#b8381c',cards:74,size:1.7,cy:5.1,rx:2.6,ry:2.2},
+  oak:{trunk:'#43342a',height:4.4,girth:.62,leaf:'#a5661f',cards:76,size:1.8,cy:4.9,rx:2.9,ry:2.1},
+  linden:{trunk:'#4d3d30',height:4.9,girth:.48,leaf:'#c99a1e',cards:68,size:1.7,cy:5.3,rx:2.3,ry:2.4},
+};
+function createBroadleafTemplates(B,scene,texture){
+  return Object.fromEntries(Object.entries(BROADLEAF).map(([name,s],i)=>{
+    const trunk=B.MeshBuilder.CreateCylinder('PR forest instanced '+name+' trunk',{height:s.height,diameterTop:s.girth*.42,diameterBottom:s.girth,tessellation:8},scene);
+    trunk.position.y=s.height/2;trunk.bakeCurrentTransformIntoVertices();trunk.material=material(B,scene,'PR forest '+name+' bark',s.trunk);
+    const crown=leafCloud(B,scene,'PR forest instanced '+name+' canopy',{...s,seed:311+i*53},leafMaterial(B,scene,'PR forest '+name+' autumn leaves',s.leaf,texture));
+    return[name,[trunk,crown]];
+  }));
+}
 function matrices(B,points){
   const out=[];
   for(const p of points){
@@ -133,15 +188,17 @@ function createRockTemplates(B,scene){
     mesh.isPickable=false;mesh.checkCollisions=false;return mesh;
   });
 }
-function createShrubTemplates(B,scene){
-  const mats=[material(B,scene,'PR understory green','#3a5135'),material(B,scene,'PR understory shadow','#263c2d'),material(B,scene,'PR understory moss','#536344')];
-  return mats.map((m,i)=>{const mesh=B.MeshBuilder.CreateSphere('PR forest understory shrub '+i,{segments:8,diameter:2},scene);mesh.material=m;mesh.checkCollisions=false;mesh.isPickable=false;return mesh;});
+function createShrubTemplates(B,scene,texture){
+  return['#5d6b30','#a8481f','#b48a24'].map((hex,i)=>leafCloud(B,scene,'PR forest understory shrub '+i,{cards:16,size:1.05,cy:.25,rx:.85,ry:.55,seed:71+i},leafMaterial(B,scene,'PR understory autumn '+i,hex,texture)));
 }
 
 export function buildStage1Forest(B,scene,mobile=false){
-  const plan=planStage1Forest({mobile}),templates=createTreeTemplates(B,scene),treeBuffer=matrices(B,plan.trees);
-  for(const mesh of Object.values(templates)){mesh.thinInstanceSetBuffer('matrix',treeBuffer,16,true);mesh.isVisible=true;mesh.isPickable=false;mesh.checkCollisions=false;mesh.metadata={soloStage1Forest:{kind:'layered-conifer-instance',count:plan.treeCount,seed:plan.seed}};}
-  const shrubs=createShrubTemplates(B,scene),lobes=[[],[],[]],offsets=[[0,.34,0],[.58,.26,.2],[-.48,.22,-.32]];
+  const plan=planStage1Forest({mobile}),texture=leafTexture(B,scene),species={spruce:Object.values(createTreeTemplates(B,scene)),...createBroadleafTemplates(B,scene,texture)},speciesCounts={};
+  for(const [name,meshes] of Object.entries(species)){
+    const points=plan.trees.filter(p=>p.species===name),buffer=matrices(B,points);speciesCounts[name]=points.length;
+    for(const mesh of meshes){mesh.thinInstanceSetBuffer('matrix',buffer,16,true);mesh.thinInstanceRefreshBoundingInfo?.(false);mesh.isVisible=points.length>0;mesh.isPickable=false;mesh.checkCollisions=false;mesh.metadata={soloStage1Forest:{kind:'autumn-tree-instance',species:name,count:points.length,seed:plan.seed}};}
+  }
+  const shrubs=createShrubTemplates(B,scene,texture),lobes=[[],[],[]],offsets=[[0,.34,0],[.58,.26,.2],[-.48,.22,-.32]];
   for(const p of plan.shrubs){
     const q=B.Quaternion.RotationYawPitchRoll(p.yaw,0,0);
     for(let k=0;k<3;k++){
@@ -166,6 +223,6 @@ export function buildStage1Forest(B,scene,mobile=false){
   const treeColliders=[];
   plan.trees.forEach((p,i)=>{const collider=B.MeshBuilder.CreateCylinder('PR forest tree collider '+i,{height:p.scale*6.2,diameter:p.scale*.62,tessellation:6},scene);collider.position.set(p.x,p.y+p.scale*3.1,p.z);collider.visibility=0;collider.isVisible=false;collider.checkCollisions=true;collider.isPickable=false;collider.metadata={soloStage1ForestCollider:true,treeIndex:i};treeColliders.push(collider);});
   scene.metadata=scene.metadata||{};
-  scene.metadata.poisonRiverStage1Forest={treeCount:plan.treeCount,shrubCount:plan.shrubCount,rockCount:plan.rockCount,style:'dense-layered-spruce',instanced:true,rocksInstanced:true,seed:plan.seed,clearOfAuthoredRoutes:true,colliders:true,colliderCount:treeColliders.length,rockColliderCount:rockColliders.length,sampleTrees:plan.trees.slice(0,8).map(({x,y,z,scale})=>({x,y,z,scale})),sampleRocks:plan.rocks.slice(0,8).map(({x,y,z,scale})=>({x,y,z,scale}))};
+  scene.metadata.poisonRiverStage1Forest={treeCount:plan.treeCount,shrubCount:plan.shrubCount,rockCount:plan.rockCount,style:'mixed-autumn-forest',speciesCounts,instanced:true,rocksInstanced:true,seed:plan.seed,clearOfAuthoredRoutes:true,colliders:true,colliderCount:treeColliders.length,rockColliderCount:rockColliders.length,sampleTrees:plan.trees.slice(0,8).map(({x,y,z,scale})=>({x,y,z,scale})),sampleRocks:plan.rocks.slice(0,8).map(({x,y,z,scale})=>({x,y,z,scale}))};
   return scene.metadata.poisonRiverStage1Forest;
 }
