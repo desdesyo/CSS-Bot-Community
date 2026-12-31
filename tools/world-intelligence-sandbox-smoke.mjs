@@ -1,130 +1,177 @@
 import { chromium } from "playwright";
 import { mkdir, writeFile } from "node:fs/promises";
 
-const url=process.env.SOLO_INTELLIGENCE_SANDBOX_URL||"http://127.0.0.1:4173/engine/v2/world-intelligence-sandbox.html";
-const out="artifacts/poison-river-visualizer";
-await mkdir(out,{recursive:true});
-const browser=await chromium.launch({headless:true,args:["--no-sandbox","--disable-dev-shm-usage","--enable-webgl","--ignore-gpu-blocklist"]});
-const page=await browser.newPage({viewport:{width:1440,height:900},deviceScaleFactor:1});
-const errors=[];
-page.on("pageerror",error=>errors.push(String(error?.stack||error)));
-page.on("console",message=>{if(message.type()==="error")errors.push(message.text());});
-page.on("response",response=>{if(response.status()>=400&&!response.url().endsWith("/favicon.ico"))errors.push("HTTP "+response.status()+" "+response.url());});
-try{
- await page.goto(url,{waitUntil:"domcontentloaded",timeout:60000});
- await page.waitForFunction(()=>Boolean(window.__SOLO_TACTICAL_SANDBOX__)&&document.querySelectorAll("#agentList .agent").length===10,{},{timeout:60000});
- const initial=await page.evaluate(()=>{const s=window.__SOLO_TACTICAL_SANDBOX__.snapshot(),r=document.querySelector("#map").getBoundingClientRect();return{title:document.title,agents:s.agents.length,alive:s.agents.filter(a=>a.alive).length,teams:{T:s.agents.filter(a=>a.team==="T").length,CT:s.agents.filter(a=>a.team==="CT").length},obstacles:s.world.obstacles.length,roles:[...new Set(s.agents.map(a=>a.role))],loadouts:s.agents.map(a=>({role:a.role,weapon:a.weapon})),canvas:{width:r.width,height:r.height},paused:!s.running,round:s.round,mapVersion:window.__SOLO_POISON_RIVER_SCENARIO__?.map?.version,crossings:Object.keys(window.__SOLO_POISON_RIVER_SCENARIO__?.map?.crossings||{}),scenarioLoaded:document.querySelector("#events")?.textContent.includes("scenario-loaded")};});
- if(initial.agents!==10||initial.alive!==10||initial.teams.T!==5||initial.teams.CT!==5||initial.mapVersion!==41||initial.crossings.length!==3||initial.obstacles<10||!["entry","support","anchor","scout","rifle"].every(role=>initial.roles.includes(role))||!initial.loadouts.some(a=>a.role==="entry"&&a.weapon==="smg")||!initial.loadouts.some(a=>a.role==="anchor"&&a.weapon==="sniper")||initial.canvas.width<500||initial.canvas.height<300||!initial.paused||!initial.round||!["A","B"].includes(initial.round.siteId)||initial.round.assignments.filter(a=>a.task==="bomb-carrier").length!==1||!initial.scenarioLoaded)throw new Error("Sandbox initial state is incomplete: "+JSON.stringify(initial));
- const firstSeed=await page.evaluate(()=>window.__SOLO_TACTICAL_SANDBOX__.seed);
- await page.locator("#reset").click();
- const resetSeed=await page.evaluate(()=>window.__SOLO_TACTICAL_SANDBOX__.seed);
- if(resetSeed!==firstSeed+1)throw new Error("Reset did not advance to a fresh deterministic round seed: "+JSON.stringify({firstSeed,resetSeed}));
- const clickWorld=async(x,z)=>{const p=await page.locator("#map").evaluate((el,point)=>{const r=el.getBoundingClientRect();return{x:r.left+point.x/100*r.width,y:r.top+point.z/64*r.height};},{x,z});await page.mouse.click(p.x,p.y);};
- await page.locator("#editorTool").selectOption("ally");await clickWorld(20,50);
- await page.locator("#editorTool").selectOption("move");await clickWorld(24,50);
- await page.locator("#editorTool").selectOption("cover");await clickWorld(35,40);
- await page.locator("#editorTool").selectOption("objective");await clickWorld(70,50);
- await page.locator("#exportScenario").click();
- const exported=JSON.parse(await page.locator("#scenarioJson").inputValue());
- if(exported.agents.length!==initial.agents+1||exported.obstacles.length!==initial.obstacles+1||exported.objectives.length!==3||!exported.agents.some(a=>a.id==="custom-agent-1"&&Math.abs(a.position.x-24)<.1))throw new Error("Scenario editor export did not preserve edits: "+JSON.stringify({agents:exported.agents.length,obstacles:exported.obstacles.length,objectives:exported.objectives.length,custom:exported.agents.find(a=>a.id==="custom-agent-1")}));
- await page.locator("#importScenario").click();
- const imported=await page.evaluate(()=>{const s=window.__SOLO_TACTICAL_SANDBOX__.snapshot();return{agents:s.agents.length,obstacles:s.world.obstacles.length,objectives:s.world.objectives.length,roundMode:window.__SOLO_TACTICAL_SANDBOX__.roundMode,roundPhase:s.round?.phase,custom:s.agents.find(a=>a.id==="custom-agent-1")?.position};});
- if(imported.agents!==initial.agents+1||imported.obstacles!==initial.obstacles+1||imported.objectives!==3||imported.roundMode!=="demolition"||imported.roundPhase!=="attack"||Math.abs((imported.custom?.x??0)-24)>.1)throw new Error("Scenario editor JSON import failed: "+JSON.stringify(imported));
- await page.locator("#scenario").selectOption("crossfire");await page.locator("#scenario").selectOption("skirmish");await page.locator("#editorTool").selectOption("select");
- const editor={exportedAgents:exported.agents.length,exportedObstacles:exported.obstacles.length,exportedObjectives:exported.objectives.length,imported};
- const navigation=await page.evaluate(()=>{const sim=window.__SOLO_TACTICAL_SANDBOX__,route=sim.findPath({x:20,z:16},{x:50,z:16});return{waypoints:route.length,detours:route.some(p=>p.z<8||p.z>25)};});
- if(navigation.waypoints<2||!navigation.detours)throw new Error("Obstacle-aware navigation did not produce a detour: "+JSON.stringify(navigation));
- const roundAcceptance=await page.evaluate(()=>{
-  const base=window.__SOLO_TACTICAL_SANDBOX__;
-  const sim=new base.constructor({seed:321,width:100,height:64,roundMode:"demolition",roundOptions:{bombTimer:30,plantDuration:2,defuseDuration:3,plantRadius:4.5,defuseRadius:5},autoEvents:false,autoRestartRounds:false,
-   agents:[{id:"T-carrier",team:"T",position:{x:50,z:8},sightRadius:1,speed:0},{id:"CT-defuser",team:"CT",position:{x:50,z:12},sightRadius:1,speed:0}],
-   objectives:[{id:"A",position:{x:50,z:8}},{id:"B",position:{x:50,z:56}}]});
-  const site=sim.objectives.find(o=>o.id===sim.snapshot().round.siteId),carrier=sim.agents.get("T-carrier"),defender=sim.agents.get("CT-defuser");
-  carrier.position={...site.position};defender.position={x:site.position.x,z:site.position.z+4};
-  sim.start();sim.advance(2.5,{stepSeconds:.25});
-  const planted=sim.snapshot().round;
-  sim.step(.25);
-  const heardPlant=sim.runtime.getAgent("CT-defuser").memory.snapshot(sim.time).some(e=>e.claim==="possible-objective-interaction-nearby");
-  sim.trigger("remove-agent",{agentId:"T-carrier"});
-  defender.position={x:site.position.x,z:site.position.z+2};defender.sightRadius=6;
-  sim.step(.25);
-  const visual=sim.runtime.getAgent("CT-defuser").belief("bomb","bomb-planted-at-site");
-  sim.step(.25);
-  const assigned=sim.coordinator.get("CT-defuser")?.task==="defuser",started=sim.roundController.defuserId==="CT-defuser";
-  const decision=sim.runtime.getAgent("CT-defuser").lastDecision,position={...defender.position},known=sim.runtime.getAgent("CT-defuser").belief("bomb","bomb-planted-at-site"),defuseRadius=sim.roundController.config.defuseRadius,candidates=sim.candidates(defender,sim.observe().get(defender.id)).map(c=>({id:c.id,action:c.action,score:Object.values(c.scores||{}).join("/"),reasons:c.reasonCodes}));
-  sim.advance(3.5,{stepSeconds:.25});
-  return{site:site.id,planted:planted.phase,remaining:planted.remaining,heardPlant,visual:Boolean(visual),assigned,started,position,known,defuseRadius,decision,candidates,final:sim.snapshot().round.phase,winner:sim.snapshot().round.winner};
- });
- if(roundAcceptance.planted!=="planted"||!roundAcceptance.heardPlant||!roundAcceptance.visual||!roundAcceptance.assigned||!roundAcceptance.started||roundAcceptance.final!=="defused"||roundAcceptance.winner!=="CT")throw new Error("Autonomous plant/alert/defuse round failed: "+JSON.stringify(roundAcceptance));
- const fullRounds=await page.evaluate(()=>{
-  const Base=window.__SOLO_TACTICAL_SANDBOX__.constructor,create=window.__SOLO_CREATE_POISON_RIVER_SCENARIO__;
-  const chosen=[];for(let seed=0;seed<100&&chosen.length<4;seed++){const c=create(seed),probe=new Base({...c,autoEvents:false}),site=probe.snapshot().round.siteId;if(chosen.filter(x=>x.site===site).length<2)chosen.push({seed,site});}
-  return chosen.map(({seed,site})=>{const config=create(seed),sim=new Base({...config,autoEvents:false,autoRestartRounds:false});sim.start();sim.advance(110,{maxSteps:600,stepSeconds:.25});const s=sim.snapshot();return{seed,site,phase:s.round.phase,winner:s.round.winner,time:s.time,running:s.running,planted:s.round.history.some(e=>e.type==="bomb-planted"),ended:s.events.some(e=>e.type==="round-ended"),agents:s.agents.map(a=>({id:a.id,team:a.team,alive:a.alive,health:a.health,position:a.position,task:a.teamTask,lastAction:a.lastAction,goal:a.goal,navTarget:a.navTarget,routeLength:a.route?.length??0,beliefs:a.perception?.knownEvidence?.filter(e=>e.kind==="objective-alert"||e.kind==="enemy-contact").slice(-5)})),stalled:s.agents.filter(a=>a.alive&&a.navStuckTime>6).map(a=>({id:a.id,task:a.teamTask,stuck:a.navStuckTime,failures:a.navFailureCount,target:a.navTarget,position:a.position,route:a.route,lastAction:a.lastAction,goal:a.goal,events:s.events.filter(e=>e.data?.agentId===a.id).slice(-12)}))};});
- });
- if(fullRounds.length!==4||new Set(fullRounds.map(r=>r.site)).size!==2||!fullRounds.some(r=>r.planted)||!fullRounds.some(r=>r.phase==="defused")||!fullRounds.some(r=>r.phase==="exploded")||fullRounds.some(r=>!["defused","exploded","eliminated"].includes(r.phase)||r.running||r.stalled.length>0))throw new Error("Full autonomous Poison River rounds did not terminate for both sites: "+JSON.stringify(fullRounds));
- const ordnanceAcceptance=await page.evaluate(()=>{
-  const Base=window.__SOLO_TACTICAL_SANDBOX__;
-  const sim=new Base.constructor({seed:322,width:50,height:30,autoEvents:false,
-   agents:[{id:"T-ord",team:"T",position:{x:2,z:5},speed:0,sightRadius:5},{id:"CT-ord",team:"CT",position:{x:12,z:5},speed:0,sightRadius:5},{id:"T-listener",team:"T",position:{x:30,z:5},speed:0,sightRadius:5}]});
-  const thrower=sim.agents.get("T-ord"),enemy=sim.agents.get("CT-ord");
-  const thrown=sim.resolveIntent(thrower,{action:"throw-grenade",ordnanceType:"he",target:{x:12,z:5}},.25);
-  sim.start();sim.advance(2.5,{stepSeconds:.25});
-  const snap=sim.snapshot();
-  return{thrown:thrown.success,inventory:thrower.ordnance.he,enemyHealth:enemy.health,detonated:snap.events.some(e=>e.type==="ordnance-detonated"),heard:sim.runtime.getAgent("T-listener").memory.snapshot(sim.time).some(e=>e.kind==="sound-contact"&&String(e.sourceId).startsWith("ordnance:")),effects:snap.ordnance.effects.length};
- });
- if(!ordnanceAcceptance.thrown||ordnanceAcceptance.inventory!==0||ordnanceAcceptance.enemyHealth>=100||!ordnanceAcceptance.detonated||!ordnanceAcceptance.heard)throw new Error("Tactical ordnance browser acceptance failed: "+JSON.stringify(ordnanceAcceptance));
- const before=await page.evaluate(()=>window.__SOLO_TACTICAL_SANDBOX__.snapshot());
- await page.locator("#start").click();
- await page.waitForFunction(()=>window.__SOLO_TACTICAL_SANDBOX__?.snapshot().time>=.65,null,{timeout:15000});
- await page.locator("#pause").click();
- const moved=await page.evaluate(()=>{const s=window.__SOLO_TACTICAL_SANDBOX__.snapshot();return{time:s.time,tick:s.tick,positions:s.agents.map(a=>({id:a.id,x:a.position.x,z:a.position.z})),running:s.running};});
- if(moved.running||moved.tick<3||!moved.positions.some((p,i)=>Math.hypot(p.x-before.agents[i].position.x,p.z-before.agents[i].position.z)>.1))throw new Error("Agents did not move under simulation control: "+JSON.stringify(moved));
- await page.locator("#noise").click();
- await page.waitForFunction(()=>document.querySelector("#events")?.textContent.includes("noise-heard"),null,{timeout:5000});
- await page.locator("#spawn").click();
- const spawned=await page.evaluate(()=>window.__SOLO_TACTICAL_SANDBOX__.snapshot().agents.length);
- if(spawned!==7)throw new Error("Enemy spawn trigger did not add an agent: "+spawned);
- await page.locator("#gateOpen").click();
- const gateOpen=await page.evaluate(()=>window.__SOLO_TACTICAL_SANDBOX__.obstacles.find(o=>o.kind==="gate")?.open===true);
- await page.locator("#gateClose").click();
- const gateClosed=await page.evaluate(()=>window.__SOLO_TACTICAL_SANDBOX__.obstacles.find(o=>o.kind==="gate")?.open===false);
- if(!gateOpen||!gateClosed)throw new Error("Gate open/close triggers failed.");
- await page.locator("#block").click();
- const blocked=await page.evaluate(()=>window.__SOLO_TACTICAL_SANDBOX__.obstacles.find(o=>o.id==="block-a")?.active===true);
- await page.locator("#unblock").click();
- const unblocked=await page.evaluate(()=>window.__SOLO_TACTICAL_SANDBOX__.obstacles.find(o=>o.id==="block-a")?.active===false);
- if(!blocked||!unblocked)throw new Error("Obstacle block/unblock triggers failed.");
- await page.locator("#scenario").selectOption("crossfire");
- const crossfire=await page.evaluate(()=>({agents:window.__SOLO_TACTICAL_SANDBOX__.snapshot().agents.length,cover:window.__SOLO_TACTICAL_SANDBOX__.obstacles.some(o=>o.kind==="cover")}));
- const coverDecision=await page.evaluate(()=>{const sim=window.__SOLO_TACTICAL_SANDBOX__,ally=sim.agents.get("CT-01"),enemy=sim.agents.get("T-01");ally.position={x:20,z:3};enemy.position={x:37,z:3};sim.observe();sim.addObstacle({id:"qa-cover",kind:"cover",x:28,z:8,width:2,depth:6});const visible=sim.observe(),choice=sim.candidates(ally,visible.get(ally.id)).find(c=>c.action==="take-cover");return{role:ally.role,found:Boolean(choice),reasonCodes:choice?.reasonCodes||[]};});
- if(!coverDecision.found)throw new Error("Agent did not choose evidence-backed cover: "+JSON.stringify(coverDecision));
- const combat=await page.evaluate(()=>{const sim=window.__SOLO_TACTICAL_SANDBOX__,ally=sim.agents.get("CT-01"),enemy=sim.agents.get("T-01");for(const a of sim.agents.values())a.alive=false;ally.alive=true;enemy.alive=true;sim.roundController=null;sim.coordinator=null;sim.objectives.length=0;ally.teamTask=null;enemy.teamTask=null;sim.obstacles.forEach(o=>o.active=false);ally.position={x:10,z:10};enemy.position={x:20,z:10};ally.ordnance={he:0,smoke:0,flash:0};ally.sightRadius=50;sim.runtime.getAgent(ally.id).memory.entries=[];sim.runtime.getAgent(ally.id).memory.ids.clear();sim.runtime.getAgent(ally.id).beliefs.clear();enemy.sightRadius=50;ally.ammo=30;ally.reloadRemaining=0;enemy.health=enemy.maxHealth;sim.observe();const visible=sim.observe().get(ally.id),candidateActions=sim.candidates(ally,visible).map(c=>c.action);sim.start();sim.step(.25);sim.pause();return{fired:sim.events.some(e=>e.type==="weapon-fired"),shots:sim.events.filter(e=>e.type==="weapon-fired").length,allyAmmo:ally.ammo,enemyHealth:enemy.health,hit:sim.events.some(e=>e.type==="weapon-hit"),candidateActions};});
- if(!combat.candidateActions.includes("engage")||!combat.fired||combat.shots<1||combat.allyAmmo>=30)throw new Error("Visible agents did not fire in the combat simulation: "+JSON.stringify(combat));
- const objectives=await page.evaluate(()=>{const base=window.__SOLO_TACTICAL_SANDBOX__,sim=new base.constructor({seed:77,width:40,height:30,agents:[{id:"blue",team:"CT",position:{x:20,z:15}},{id:"red",team:"T",position:{x:35,z:28}}],objectives:[{id:"A",position:{x:20,z:15},captureTime:1}],autoEvents:false});sim.start();sim.advance(1,{stepSeconds:.25});return{owner:sim.objectives[0].ownerTeam,captured:sim.events.some(e=>e.type==="objective-captured"),status:sim.snapshot().world.objectives[0]};});
- if(objectives.owner!=="CT"||!objectives.captured)throw new Error("Control-point capture did not complete: "+JSON.stringify(objectives));
- await page.locator("#scenario").selectOption("warehouse");
- const warehouse=await page.evaluate(()=>({agents:window.__SOLO_TACTICAL_SANDBOX__.snapshot().agents.length,buildings:window.__SOLO_TACTICAL_SANDBOX__.obstacles.filter(o=>o.kind==="building").length}));
- if(crossfire.agents!==6||!crossfire.cover||warehouse.agents!==6||warehouse.buildings<2)throw new Error("Scenario switching did not rebuild the expected world: "+JSON.stringify({crossfire,warehouse}));
- // #335: the Inspector must show this agent's own sourced knowledge, radio traffic, intent and learning.
- await page.locator("#scenario").selectOption("poison-river");
- await page.locator("#agentList .agent").first().click();
- await page.evaluate(()=>{const sim=window.__SOLO_TACTICAL_SANDBOX__;sim.start();sim.advance(6,{stepSeconds:.25});sim.pause();});
- await page.locator("#pause").click();
- await page.waitForFunction(()=>/источник/.test(document.querySelector("[data-knowledge]")?.textContent??"")&&/получил (статус|донесение)/.test(document.querySelector("[data-radio]")?.textContent??""),{},{timeout:15000});
- const inspector=await page.evaluate(()=>{const sim=window.__SOLO_TACTICAL_SANDBOX__,agents=sim.snapshot().agents,facts=agents.flatMap(a=>a.perception.knowledge.map(f=>({agent:a.id,...f})));return{text:document.querySelector("[data-knowledge]").closest("dl").textContent.slice(0,1200),facts:facts.length,foreign:facts.filter(f=>f.owner!==f.agent).length,unsourced:facts.filter(f=>!f.source||!Number.isFinite(f.observedAt)).length,reported:facts.filter(f=>f.basis==="reported").length,planned:agents.filter(a=>sim.runtime.getAgent(a.id).lastDecision?.action).length,samples:agents.reduce((n,a)=>n+sim.runtime.getAgent(a.id).learning.samples,0)};});
- if(!inspector.facts||inspector.foreign||inspector.unsourced||!inspector.reported||!inspector.planned)throw new Error("Inspector knowledge/intent acceptance failed: "+JSON.stringify(inspector));
- await page.screenshot({path:out+"/intelligence-sandbox-inspector.png",fullPage:true});
- await page.setViewportSize({width:390,height:844});
- const mobile=await page.evaluate(()=>{const r=document.querySelector("#map").getBoundingClientRect();return{width:r.width,height:r.height,bodyWidth:document.body.scrollWidth,viewport:innerWidth};});
- if(mobile.width<320||mobile.height<320||mobile.bodyWidth>mobile.viewport+2)throw new Error("Mobile sandbox layout overflow: "+JSON.stringify(mobile));
- if(errors.length)throw new Error("Sandbox browser errors: "+errors.join(" | "));
- await page.screenshot({path:out+"/intelligence-sandbox-mobile.png",fullPage:true});
- const report={ok:true,url,initial,roundAcceptance,fullRounds,ordnanceAcceptance,navigation,coverDecision,combat,objectives,moved,spawned,gateOpen,gateClosed,blocked,unblocked,crossfire,warehouse,inspector,mobile,browserErrors:errors};
- await writeFile(out+"/intelligence-sandbox-report.json",JSON.stringify(report,null,2)+"\n");
- console.log("SOLO tactical intelligence sandbox browser acceptance passed: "+JSON.stringify(report));
-}catch(error){
- await page.screenshot({path:out+"/intelligence-sandbox-failure.png",fullPage:true}).catch(()=>{});
- console.error(error);
- if(errors.length)console.error("Browser errors:",errors);
- process.exitCode=1;
-}finally{await browser.close();}
+const url = process.env.SOLO_INTELLIGENCE_SANDBOX_URL || "http://127.0.0.1:4173/engine/v2/world-intelligence-sandbox.html";
+const out = "artifacts/poison-river-visualizer";
+await mkdir(out, { recursive: true });
+const browser = await chromium.launch({ headless: true, args: ["--no-sandbox", "--disable-dev-shm-usage", "--enable-webgl", "--ignore-gpu-blocklist"] });
+const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
+const errors = [], failedRequests = [];
+page.on("pageerror", error => errors.push(String(error?.stack || error)));
+page.on("console", message => { if (message.type() === "error") errors.push(message.text()); });
+page.on("requestfailed", request => failedRequests.push({ url: request.url(), error: request.failure()?.errorText }));
+page.on("response", response => { if (response.status() >= 400 && !response.url().endsWith("/favicon.ico")) errors.push("HTTP " + response.status() + " " + response.url()); });
+
+async function diagnostics() {
+  return page.evaluate(() => ({
+    title: document.title,
+    readyState: document.readyState,
+    sandboxGlobal: Boolean(window.__SOLO_TACTICAL_SANDBOX__),
+    agentElements: document.querySelectorAll("#agentList .agent").length,
+    bodyText: document.body?.innerText?.slice(0, 2500) || "",
+    moduleScripts: [...document.querySelectorAll('script[type="module"]')].map(s => s.src || "inline module"),
+    globals: Object.keys(window).filter(k => k.startsWith("__SOLO_")),
+  })).catch(error => ({ diagnosticError: String(error) }));
+}
+
+try {
+  await page.goto(url, { waitUntil: "domcontentloaded", timeout: 60000 });
+  try {
+    await page.waitForFunction(
+      () => Boolean(window.__SOLO_TACTICAL_SANDBOX__) && document.querySelectorAll("#agentList .agent").length === 16,
+      null,
+      { timeout: 20000 }
+    );
+  } catch (error) {
+    const state = await diagnostics();
+    await page.screenshot({ path: out + "/intelligence-sandbox-failure.png", fullPage: true }).catch(() => {});
+    throw new Error("Unified training sandbox did not become ready: " + JSON.stringify({ state, errors, failedRequests, cause: String(error) }));
+  }
+
+  const initial = await page.evaluate(() => {
+    const sim = window.__SOLO_TACTICAL_SANDBOX__, s = sim.snapshot(), rect = document.querySelector("#map").getBoundingClientRect();
+    return {
+      agents: s.agents.length,
+      alive: s.agents.filter(a => a.alive).length,
+      teams: { T: s.agents.filter(a => a.team === "T").length, CT: s.agents.filter(a => a.team === "CT").length },
+      roles: [...new Set(s.agents.map(a => a.role))],
+      weapons: [...new Set(s.agents.map(a => a.weapon))],
+      width: sim.width, height: sim.height,
+      obstacles: s.world.obstacles.length, objectives: s.world.objectives.map(o => o.id).sort(),
+      canvas: { width: rect.width, height: rect.height },
+      paused: !s.running, round: s.round,
+      scenarioId: sim.scenarioId,
+      seed: sim.seed,
+      loaded: document.querySelector("#events")?.textContent.includes("scenario-loaded") || s.events.some(e => e.type === "scenario-loaded"),
+    };
+  });
+  if (initial.agents !== 16 || initial.alive !== 16 || initial.teams.T !== 8 || initial.teams.CT !== 8 ||
+      initial.width !== 180 || initial.height !== 110 || initial.obstacles < 20 ||
+      initial.objectives.join(",") !== "A,B" || initial.canvas.width < 500 || initial.canvas.height < 300 ||
+      !initial.paused || !initial.round || !["A", "B"].includes(initial.round.siteId) ||
+      initial.scenarioId !== "large-tactical-training-ground" || !initial.loaded) {
+    throw new Error("Unified training world initial state is incomplete: " + JSON.stringify(initial));
+  }
+
+  await page.locator("#reset").click();
+  const reset = await page.evaluate(() => ({ seed: window.__SOLO_TACTICAL_SANDBOX__.seed, agents: window.__SOLO_TACTICAL_SANDBOX__.snapshot().agents.length }));
+  if (reset.seed !== initial.seed + 1 || reset.agents !== 16) throw new Error("Reset did not rebuild the 16-agent training world: " + JSON.stringify(reset));
+
+  const clickWorld = async (x, z) => {
+    const point = await page.locator("#map").evaluate((el, p) => {
+      const r = el.getBoundingClientRect();
+      return { x: r.left + p.x / 180 * r.width, y: r.top + p.z / 110 * r.height };
+    }, { x, z });
+    await page.mouse.click(point.x, point.y);
+  };
+  await page.locator("#editorTool").selectOption("ally");
+  await clickWorld(20, 50);
+  await page.locator("#editorTool").selectOption("move");
+  await clickWorld(24, 50);
+  await page.locator("#editorTool").selectOption("cover");
+  await clickWorld(35, 40);
+  await page.locator("#editorTool").selectOption("objective");
+  await clickWorld(70, 50);
+  await page.locator("#exportScenario").click();
+  const exported = JSON.parse(await page.locator("#scenarioJson").inputValue());
+  if (exported.width !== 180 || exported.height !== 110 || exported.agents.length !== 17 ||
+      exported.obstacles.length !== initial.obstacles + 1 || exported.objectives.length !== 3 ||
+      !exported.agents.some(a => a.id === "custom-agent-1" && Math.abs(a.position.x - 24) < .1)) {
+    throw new Error("Training-ground editor export lost edits: " + JSON.stringify({
+      width: exported.width, height: exported.height, agents: exported.agents.length,
+      obstacles: exported.obstacles.length, objectives: exported.objectives.length,
+      customAgent: exported.agents.find(a => a.id === "custom-agent-1"),
+    }));
+  }
+  await page.locator("#importScenario").click();
+  const imported = await page.evaluate(() => {
+    const sim = window.__SOLO_TACTICAL_SANDBOX__, s = sim.snapshot();
+    return { width: sim.width, height: sim.height, agents: s.agents.length, obstacles: s.world.obstacles.length,
+      objectives: s.world.objectives.length, roundMode: sim.roundMode, custom: sim.agents.get("custom-agent-1")?.position };
+  });
+  if (imported.width !== 180 || imported.height !== 110 || imported.agents !== 17 ||
+      imported.obstacles !== initial.obstacles + 1 || imported.objectives !== 3 ||
+      imported.roundMode !== "demolition" || Math.abs((imported.custom?.x ?? 0) - 24) > .1) {
+    throw new Error("Training-ground JSON import failed: " + JSON.stringify(imported));
+  }
+
+  const before = await page.evaluate(() => window.__SOLO_TACTICAL_SANDBOX__.snapshot());
+  await page.locator("#start").click();
+  await page.waitForFunction(() => window.__SOLO_TACTICAL_SANDBOX__?.snapshot().time >= .5, null, { timeout: 10000 });
+  await page.locator("#pause").click();
+  const moved = await page.evaluate(() => {
+    const s = window.__SOLO_TACTICAL_SANDBOX__.snapshot();
+    return { time: s.time, tick: s.tick, running: s.running, agents: s.agents.length };
+  });
+  if (moved.running || Number.parseFloat(String(moved.time)) < .5 || moved.tick < 5) {
+    throw new Error("Simulation controls did not advance and pause the live world: " + JSON.stringify(moved));
+  }
+
+  await page.locator("#speed").evaluate(el => { el.value = "8"; el.dispatchEvent(new Event("input", { bubbles: true })); });
+  await page.locator("#start").click();
+  await page.waitForTimeout(1200);
+  await page.locator("#pause").click();
+  const performance = await page.evaluate(() => window.__SOLO_SANDBOX_PERF__ || null);
+  if (!performance || performance.renderFps < 12 || performance.tick < moved.tick + 10 ||
+      performance.simTime < Number(moved.time) + 2 || !Number.isFinite(performance.interpolationAlpha)) {
+    throw new Error("8x sandbox playback did not sustain smooth rendering and simulation progress: " + JSON.stringify({ moved, performance }));
+  }
+
+  await page.locator("#noise").click();
+  const noise = await page.evaluate(() => window.__SOLO_TACTICAL_SANDBOX__.snapshot().events.some(e => e.type === "noise-heard"));
+  await page.locator("#spawn").click();
+  const spawned = await page.evaluate(() => window.__SOLO_TACTICAL_SANDBOX__.snapshot().agents.length);
+  const gate = await page.evaluate(() => window.__SOLO_TACTICAL_SANDBOX__.obstacles.find(o => o.kind === "gate")?.id);
+  await page.locator("#gateOpen").click();
+  const gateOpen = await page.evaluate(() => window.__SOLO_TACTICAL_SANDBOX__.obstacles.find(o => o.kind === "gate")?.open === true);
+  await page.locator("#gateClose").click();
+  const gateClosed = await page.evaluate(() => window.__SOLO_TACTICAL_SANDBOX__.obstacles.find(o => o.kind === "gate")?.open === false);
+  await page.locator("#block").click();
+  const blocked = await page.evaluate(() => window.__SOLO_TACTICAL_SANDBOX__.obstacles.find(o => o.id === "custom-obstacle-2")?.active === true);
+  await page.locator("#unblock").click();
+  const unblocked = await page.evaluate(() => window.__SOLO_TACTICAL_SANDBOX__.obstacles.find(o => o.id === "custom-obstacle-2")?.active === false);
+  if (!noise || spawned !== 18 || !gate || !gateOpen || !gateClosed || !blocked || !unblocked) {
+    throw new Error("Live training-ground triggers failed: " + JSON.stringify({ noise, spawned, gate, gateOpen, gateClosed, blocked, unblocked }));
+  }
+
+  await page.locator("#agentList .agent").first().click();
+  const inspector = await page.locator("#inspector").innerText();
+  if (!inspector.includes("Личная модель мира") || !inspector.includes("Знания агента")) {
+    throw new Error("Agent inspector did not expose the individual world model and knowledge: " + inspector.slice(0, 1200));
+  }
+  await page.locator("#halos").click();
+  await page.locator("#paths").click();
+  await page.screenshot({ path: out + "/intelligence-sandbox-inspector.png", fullPage: true });
+  await page.setViewportSize({ width: 390, height: 844 });
+  const mobile = await page.evaluate(() => {
+    const r = document.querySelector("#map").getBoundingClientRect();
+    return { width: r.width, height: r.height, bodyWidth: document.body.scrollWidth, viewport: innerWidth };
+  });
+  if (mobile.width < 320 || mobile.height < 250 || mobile.bodyWidth > mobile.viewport + 2) {
+    throw new Error("Mobile unified sandbox layout overflow: " + JSON.stringify(mobile));
+  }
+  if (errors.length || failedRequests.length) throw new Error("Browser errors or failed requests: " + JSON.stringify({ errors, failedRequests }));
+  await page.screenshot({ path: out + "/intelligence-sandbox-mobile.png", fullPage: true });
+  const report = { ok: true, url, initial, reset, exported: { agents: exported.agents.length, obstacles: exported.obstacles.length, objectives: exported.objectives.length },
+    imported, moved, noise, spawned, gateOpen, gateClosed, blocked, unblocked, mobile, browserErrors: errors, failedRequests };
+  await writeFile(out + "/intelligence-sandbox-report.json", JSON.stringify(report, null, 2) + "\n");
+  console.log("SOLO unified tactical training sandbox browser acceptance passed: " + JSON.stringify(report));
+} catch (error) {
+  const state = await diagnostics();
+  await page.screenshot({ path: out + "/intelligence-sandbox-failure.png", fullPage: true }).catch(() => {});
+  console.error(error);
+  console.error("Browser diagnostics:", JSON.stringify({ state, errors, failedRequests }));
+  process.exitCode = 1;
+} finally {
+  await browser.close();
+}

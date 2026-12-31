@@ -244,3 +244,25 @@ Validation on the public sandbox: World Intelligence Core unit/regression suites
 - Раз в 1,5 с и при обстреле агент сообщает команде позицию, намерение и просьбу о помощи (задержка 0,25 с). Решение, помогать ли, принимает получатель.
 - Обучение — ограниченная policy-learning по подтверждённым исходам (выстрел, сбой, прибытие, ранение, гибель, итог раунда), а не обучение нейросетевых весов. Подтверждённый урон снижает оценку того же приёма в сопоставимом контексте на любой карте; память о конкретных местах между картами не переносится.
 - Все длительности песочницы заданы в секундах.
+
+
+## Verified learning and event-quality correction — 2026-12-31
+
+- Plain navigation (`move`, `team-move`, `approach`, `reposition`, `walk`, `run`, `sprint`) is excluded from cognitive policy samples and round-win credit. Distance progress and waypoint arrival are navigation telemetry only; local route failures remain short-lived navigation memory and are not exported as portable cross-map intelligence. A verified damage/elimination consequence can still teach the affected agent about the immediately preceding risky movement decision. Tactical investigation, patrol, flank, retreat, cover and objective decisions are eligible only when a consequential outcome is verified; mere travel is never rewarded.
+- If a teammate dies while an agent has an active support decision targeting that teammate, the helper receives a negative sample tied to that support intent. Reaching the requested ally while they remain alive is credited once as verified effective help. Ordinary movement toward a teammate earns nothing.
+- Radio reports are trained only on attributable consequences: a report that leads to a confirmed hit earns the original reporter one positive sample. Message volume alone earns nothing.
+- Round settlement no longer gives every action a positive/negative reward merely because the team won/lost. Only actions with an attributable local verified reward are eligible; team result is diagnostic context, not causal credit.
+- Live adapter no longer rewards routine distance progress or penalizes a bot for simply failing to make route progress. Measured damage dealt, damage received during the decision window, and verified ammunition recovery remain eligible signals.
+- Policy EMA uses a 0.35 update weight for new verified evidence in global, role/context and feature preferences (previously 0.20), improving adaptation speed while retaining 0.65 historical weight.
+- When a teammate's radio-reported contact leads to a confirmed hit, the original reporter receives one positive `radio-report` learning sample per contact/round. Unverified reports and ordinary message volume do not earn rewards.
+- Synthetic ambient noise is disabled by default and removed from the automatic tick loop. Gunfire, grenade detonations, plant/defuse interactions and explicit user triggers remain causal sensory events.
+- UI event handling suppresses per-tick heartbeat spam and coalesces unchanged successful decisions; important decision changes, failures and world events remain visible. The event queue is bounded to 120 pending items.
+- This correction does not yet claim a measured percentage increase in bot win rate. Compare fresh and trained profiles on paired fixed seeds before reporting learning effectiveness.
+
+
+## Tactical behavior: first stealth layer
+
+- When a bot has a confirmed visible threat and no critical objective commitment, it evaluates covered firing positions beside cover geometry. A candidate is valid only when it is inside the map, not inside blocking geometry, within the weapon's effective range, and has a clear line of sight to the observed threat. The intended behavior is to move to cover first, then engage from that firing position when the target remains visible.
+- The same contact can generate left/right flank routes around the observed threat. Flanking is a deliberate repositioning goal, not a teleport or an omniscient route; geometry and map bounds are checked before the candidate is offered. Critical bomb/objective commitments suppress these optional stealth goals.
+- The sandbox emits one transition event when a bot newly commits to a covered firing position or flank route. Repeated ticks on the same goal do not spam the event feed.
+- The UI groups events from the same simulation tick and local map cell into one scene row. Individual event types and counts remain available in the row tooltip; the simulation event stream itself is not deleted or rewritten. This keeps causality inspectable while preventing several simultaneous markers/rows from visually flooding one location.
