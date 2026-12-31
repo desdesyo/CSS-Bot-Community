@@ -52,7 +52,7 @@ if(Math.abs(metrics.siteA-metrics.siteB)>10)throw new Error("site selection dist
 console.log(JSON.stringify({ok:true,metrics},null,2));
 
 // Cooperation, knowledge-boundary and learning evidence over repeated rounds with a carried profile (#335).
-const evidence={seeds:[],rounds:12,helpRequests:0,supportCommitments:0,contactsDisproved:0,consequenceLessons:0,ownershipViolations:0,unsourcedFacts:0,radio:{on:{searchSplitRounds:0},off:{searchSplitRounds:0}},hazardsRemembered:0};
+const evidence={seeds:[],rounds:12,helpRequests:0,supportCommitments:0,contactsDisproved:0,consequenceLessons:0,ownershipViolations:0,unsourcedFacts:0,radio:{on:{searchSplitRounds:0},off:{searchSplitRounds:0}}};
 const play=(seed,radio,learningState=null)=>{
   const sim=new TacticalSandbox({seed,width:100,height:64,autoEvents:false,roundMode:"demolition",roundOptions:{plantDuration:2,bombTimer:40,defuseDuration:3},agents:roster(),objectives:sites,learningState});
   if(!radio)sim.runtime.communication.send=()=>({accepted:false});
@@ -77,8 +77,10 @@ for(let i=0;i<evidence.rounds;i++){
     for(const fact of brain.knowledge(sim.time))if(!fact.owner||!fact.source||!Number.isFinite(fact.observedAt)||!Number.isFinite(fact.confidence))evidence.unsourcedFacts++;
   }
 }
-evidence.hazardsRemembered=Object.values(profile.agents).reduce((sum,item)=>sum+(item.decisionMemory.hazards?.length??0),0);
+evidence.policyProfilesPersisted=Object.values(profile.agents).filter(item=>Object.keys(item.actions??{}).length>0).length;
+evidence.mapScopedMemoryPersisted=Object.values(profile.agents).reduce((sum,item)=>sum+["hazards","failures","commitment","plan"].filter(key=>Object.hasOwn(item.decisionMemory??{},key)).length,0);
 if(evidence.ownershipViolations||evidence.unsourcedFacts)throw new Error("knowledge boundary violated: "+JSON.stringify(evidence));
 if(!evidence.helpRequests||!evidence.supportCommitments||evidence.radio.on.searchSplitRounds<=evidence.radio.off.searchSplitRounds)throw new Error("radio did not causally change team behavior: "+JSON.stringify(evidence));
-if(!evidence.consequenceLessons||!evidence.hazardsRemembered)throw new Error("no verified consequence entered the carried profile: "+JSON.stringify(evidence));
+if(!evidence.consequenceLessons||!evidence.policyProfilesPersisted)throw new Error("no verified consequence entered the carried policy profile: "+JSON.stringify(evidence));
+if(evidence.mapScopedMemoryPersisted)throw new Error("map-specific episode state leaked into carried policy profiles: "+JSON.stringify(evidence));
 console.log(JSON.stringify({ok:true,evidence}));
