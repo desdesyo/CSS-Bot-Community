@@ -132,7 +132,7 @@ export class AgentBrain{
   if(typeof action!=="string"||!action)throw new TypeError("learned action must be a non-empty string");
   if(!finite(reward)||reward< -1||reward>1)throw new RangeError("learning reward must be in [-1, 1]");
   if(typeof source!=="string"||!source)throw new TypeError("learning source must be a non-empty string");
-  if(isNavigationOnlyAction(action)&&!source.startsWith("verified-damaged")&&!source.startsWith("verified-eliminated"))return null;
+  if(isNavigationOnlyAction(action)&&!source.startsWith("verified-damaged")&&!source.startsWith("verified-eliminated")&&!source.startsWith("verified-ally-eliminated")&&!source.startsWith("verified-effective-help"))return null;
   if(!finite(now)||now<0)throw new TypeError("learning time must be finite and non-negative");
   const prior=this.learning.actions.get(action)??{value:0,samples:0,lastReward:0,lastUpdatedAt:null};
   const value=clamp(prior.value*.65+reward*.35,-1,1),entry={value,samples:prior.samples+1,lastReward:reward,lastUpdatedAt:now};
@@ -197,7 +197,8 @@ export class AgentBrain{
   const last=this.decisionHistory.at(-1);
   if(!last?.action||now-last.at>1.5||this.lastConsequenceIntentId===last.intentId)return null;
   this.lastConsequenceIntentId=last.intentId;
-  return this.learnFromFeedback(last.action,type==="eliminated"?-.9:-.45,"verified-"+type,now,last.learningContext??{});
+  const reward=type==="eliminated"?-.9:type==="ally-eliminated"?-.75:-.45;
+  return this.learnFromFeedback(last.action,reward,"verified-"+type,now,last.learningContext??{});
  }
  belief(subjectId,claim){return this.beliefs.get(String(subjectId)+"|"+String(claim))??null;}
  updateState(patch={}){if(!patch||typeof patch!=="object"||Array.isArray(patch))throw new TypeError("state patch must be an object");const next={...this.dynamicState};for(const k of ["stress","confidence","morale","pressure"])if(own(patch,k)){if(!finite(patch[k]))throw new TypeError(k+" must be finite");next[k]=clamp(patch[k]);}this.dynamicState=next;return Object.freeze({...next});}
