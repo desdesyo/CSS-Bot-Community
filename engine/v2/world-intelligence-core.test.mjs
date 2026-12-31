@@ -540,10 +540,10 @@ test("legacy map-specific plans, commitments and episode failures are ignored wh
  assert.equal(brain.activePlan,null);
  assert.equal(brain.failureMemory.size,0);
  assert.equal(brain.mistakeMemory.size,0,"legacy navigation mistakes are not cognitive lessons");
- const exported=runtime.exportLearningState().agents["map-switch"]??{decisionMemory:{}};
- assert.equal(Object.hasOwn(exported.decisionMemory,"commitment"),false);
- assert.equal(Object.hasOwn(exported.decisionMemory,"plan"),false);
- assert.equal(Object.hasOwn(exported.decisionMemory,"failures"),false);
+ const exported=runtime.exportLearningState().agents["map-switch"]??{};const decisionMemory=exported.decisionMemory??{};
+ assert.equal(Object.hasOwn(decisionMemory,"commitment"),false);
+ assert.equal(Object.hasOwn(decisionMemory,"plan"),false);
+ assert.equal(Object.hasOwn(decisionMemory,"failures"),false);
 });
 
 
