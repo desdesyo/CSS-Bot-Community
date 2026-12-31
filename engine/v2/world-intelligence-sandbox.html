@@ -53,7 +53,7 @@ canvas{display:block;width:100%;height:auto;aspect-ratio:1.55;touch-action:manip
 </aside>
 </div>
 <script type="module">
-import { TacticalSandbox } from "./world-intelligence-sandbox-core.mjs?v=20261231-map-independent-r5";
+import { TacticalSandbox } from "./world-intelligence-sandbox-core.mjs?v=20261231-useful-learning-r1";
 import { createPoisonRiverScenario } from "./world-intelligence-poison-river-scenario.mjs";
 const $=id=>document.getElementById(id),canvas=$("map"),ctx=canvas.getContext("2d");
 const presets={
@@ -69,7 +69,7 @@ function loadLearningState(){try{const raw=localStorage.getItem(LEARNING_STORAGE
 function persistLearningState(force=false){if(!sim||(!learningDirty&&!force))return;try{const state=sim.exportLearningState();localStorage.setItem(LEARNING_STORAGE_KEY,JSON.stringify(state));learningDirty=false;lastLearningPersistAt=lastFrame;$("learningSamples").textContent=String(sim.snapshot().learning?.samples??0);}catch(error){const status=$("learningStatus");if(status)status.textContent="Не удалось сохранить опыт в этом браузере: "+error.message;}}
 const mapPoint=p=>({x:p.x/100*canvas.width,y:p.z/64*canvas.height});
 function createScenario(name,seed=roundSeed){
- if(sim)persistLearningState(true);
+ if(sim)persistLearningState(true);lastDecisionSummary.clear();
  let config;
  if(name==="poison-river")config=createPoisonRiverScenario(seed);
  else {
