@@ -497,7 +497,7 @@ export class TacticalSandbox {
         }else{
           const target=attacking?(assignedTarget??site.position):(assignedTarget??site.position);
           const contactRole=!attacking&&["contact-lead","support-cover","flank","reserve","observer"].includes(assignment?.task);
-          goals.push({id:attacking?"attack-position:"+agent.id:(contactRole?"contact-response:":"defense-sector:")+agent.id,kind:"defend",position:target,moveAction:"team-move",priority:attacking ? .84 : contactRole ? .94 : .88,urgent:false,criticalObjective:true,coordinationMode:"spread"});
+          goals.push({id:attacking?"attack-position:"+agent.id:(contactRole?"contact-response:":"defense-sector:")+agent.id,kind:"defend",position:target,moveAction:"team-move",priority:attacking ? .84 : contactRole ? .94 : .88,urgent:false,criticalObjective:visibleIds.length===0,coordinationMode:"spread"});
         }
       }else if(["planted","defusing"].includes(round.phase)&&site){
         if(attacking){
