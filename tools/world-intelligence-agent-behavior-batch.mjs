@@ -50,3 +50,35 @@ if(metrics.agentsMoved<metrics.seeds*3)throw new Error("agents failed to dispers
 if(metrics.brainGeneratedDecisions<metrics.seeds*6||metrics.independentDecisions<metrics.seeds*6||metrics.plannedDecisions<metrics.seeds*6)throw new Error("agents are not independently generating tactical plans from their own brains: "+JSON.stringify(metrics));
 if(Math.abs(metrics.siteA-metrics.siteB)>10)throw new Error("site selection distribution is biased: "+JSON.stringify(metrics));
 console.log(JSON.stringify({ok:true,metrics},null,2));
+
+// Cooperation, knowledge-boundary and learning evidence over repeated rounds with a carried profile (#335).
+const evidence={seeds:[],rounds:12,helpRequests:0,supportCommitments:0,contactsDisproved:0,consequenceLessons:0,ownershipViolations:0,unsourcedFacts:0,radio:{on:{searchSplitRounds:0},off:{searchSplitRounds:0}},hazardsRemembered:0};
+const play=(seed,radio,learningState=null)=>{
+  const sim=new TacticalSandbox({seed,width:100,height:64,autoEvents:false,roundMode:"demolition",roundOptions:{plantDuration:2,bombTimer:40,defuseDuration:3},agents:roster(),objectives:sites,learningState});
+  if(!radio)sim.runtime.communication.send=()=>({accepted:false});
+  const searched=new Set(),count={};
+  sim.subscribe(event=>{count[event.type]=(count[event.type]??0)+1;
+    if(event.type==="agent-learning-updated"&&/^verified-(damaged|eliminated)$/.test(event.data.source))count.lessons=(count.lessons??0)+1;
+    if(event.type==="agent-decision"&&String(event.data.intent.goalId).startsWith("search-site:"))searched.add(event.data.intent.goalId);});
+  sim.start();sim.advance(100,{stepSeconds:.25});
+  return{sim,count,split:searched.size>1};
+};
+let profile=null;
+for(let i=0;i<evidence.rounds;i++){
+  const seed=900+i;evidence.seeds.push(seed);
+  const {sim,count,split}=play(seed,true,profile);profile=sim.exportLearningState();
+  evidence.helpRequests+=count["team-help-requested"]??0;evidence.supportCommitments+=count["team-support-committed"]??0;
+  evidence.contactsDisproved+=count["contact-disproved"]??0;evidence.consequenceLessons+=count.lessons??0;
+  if(split)evidence.radio.on.searchSplitRounds++;
+  if(play(seed,false).split)evidence.radio.off.searchSplitRounds++;
+  for(const agent of sim.agents.values()){
+    const brain=sim.runtime.getAgent(agent.id);
+    for(const record of brain.memory.entries)if(record.observerId!==agent.id&&record.recipientId!==agent.id)evidence.ownershipViolations++;
+    for(const fact of brain.knowledge(sim.time))if(!fact.owner||!fact.source||!Number.isFinite(fact.observedAt)||!Number.isFinite(fact.confidence))evidence.unsourcedFacts++;
+  }
+}
+evidence.hazardsRemembered=Object.values(profile.agents).reduce((sum,item)=>sum+(item.decisionMemory.hazards?.length??0),0);
+if(evidence.ownershipViolations||evidence.unsourcedFacts)throw new Error("knowledge boundary violated: "+JSON.stringify(evidence));
+if(!evidence.helpRequests||!evidence.supportCommitments||evidence.radio.on.searchSplitRounds<=evidence.radio.off.searchSplitRounds)throw new Error("radio did not causally change team behavior: "+JSON.stringify(evidence));
+if(!evidence.consequenceLessons||!evidence.hazardsRemembered)throw new Error("no verified consequence entered the carried profile: "+JSON.stringify(evidence));
+console.log(JSON.stringify({ok:true,evidence}));

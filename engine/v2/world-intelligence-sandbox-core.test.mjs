@@ -892,7 +892,11 @@ test("sandbox keeps learned agent policy through reset and exposes learning diag
  sim.runtime.recordOutcome("blue-1",intent.intentId,{success:false,learningReward:-.7,learningSource:"sandbox-test"},2);
  const before=sim.exportLearningState();
  sim.reset();
- assert.deepEqual(sim.exportLearningState(),before);
+ // Experience survives the reset; time-bound intentions of the finished episode do not.
+ const durable=state=>Object.fromEntries(Object.entries(state.agents).map(([id,p])=>[id,{samples:p.samples,actions:p.actions,lessonCounts:Object.values(p.decisionMemory.lessons).map(l=>l.count),hazards:p.decisionMemory.hazards}]));
+ assert.deepEqual(durable(sim.exportLearningState()),durable(before));
+ assert.equal(sim.runtime.getAgent("blue-1").goalCommitment,null);
+ assert.equal(sim.runtime.getAgent("blue-1").failureMemory.size,0);
  assert.equal(sim.snapshot().learning.samples,1);
  assert.equal(sim.getAgent("blue-1").learning.actions["team-move"].samples,1);
 });
@@ -1011,7 +1015,8 @@ test("completed rounds assign delayed credit to every distinct action and tactic
  assert.ok(updates.filter(event=>event.data.agentId==="T-last").every(event=>event.data.roundOutcome===-1));
  for(const id of sim.agents.keys())assert.ok(sim.runtime.getAgent(id).learning.samples>=before.get(id)+2);
  const exported=sim.exportLearningState();sim.reset();
- assert.deepEqual(sim.exportLearningState(),exported,"per-agent learning from the completed round must survive sandbox reset");
+ const learned=state=>Object.fromEntries(Object.entries(state.agents).map(([id,p])=>[id,{samples:p.samples,actions:p.actions,lessonCounts:Object.values(p.decisionMemory.lessons).map(l=>l.count),hazards:p.decisionMemory.hazards}]));
+ assert.deepEqual(learned(sim.exportLearningState()),learned(exported),"per-agent learning from the completed round must survive sandbox reset");
 });
 test("agents carry tactical lessons across consecutive completed rounds and change a repeated losing choice",()=>{
  const sim=new TacticalSandbox({seed:118,width:100,height:64,autoEvents:false,roundMode:"demolition",
