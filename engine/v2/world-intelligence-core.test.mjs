@@ -584,7 +584,7 @@ test("strategic goal commitment survives small score fluctuations until the goal
 });
 
 test("visible enemy contact interrupts a committed critical objective instead of being ignored",()=>{
- const a=new AgentBrain({id:"ct-interceptor",team:"CT"});
+ const a=new AgentBrain({id:"ct-interceptor",team:"CT",config:{decision:{switchMargin:2}}});
  a.ingestEvidence({evidenceId:"enemy-in-range",kind:"visual-contact",observerId:"ct-interceptor",sourceId:"ct-interceptor",observedAt:1,receivedAt:1,confidence:1,subjectId:"t-carrier",claim:"enemy-visible",position:{x:18,z:10}},1);
  const intent=a.decide({now:1.1,candidates:[],cognitiveContext:{
   self:{position:{x:10,z:10},health:100,maxHealth:100,ammo:30},
