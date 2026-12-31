@@ -51,6 +51,9 @@ try{
  await page.waitForFunction(()=>window.__SOLO_RUNTIME_AUDIT__?.().gameplay?.started===true,null,{timeout:20000});
  const startAudit=await page.evaluate(()=>window.__SOLO_RUNTIME_AUDIT__?.()||null);
  if(startAudit?.gameplay?.playerTeam!=='CT'||startAudit?.bots?.length!==1||startAudit?.bots?.[0]?.faction!=='T')throw new Error('Stage 1 live round roster changed unexpectedly: '+JSON.stringify(startAudit));
+ // Let the round's input loop settle and focus the real game canvas before testing grounded movement.
+ await page.waitForTimeout(350);
+ await page.evaluate(()=>{const canvas=document.getElementById('renderCanvas');if(canvas){canvas.tabIndex=0;canvas.focus();}});
  // Validate ordinary grounded movement before the jump test changes the player's motor state.
  const movementStart=await page.evaluate(()=>window.__SOLO_RUNTIME_AUDIT__?.()?.camera||null);
  if(!movementStart)throw new Error('Stage 1 player camera is unavailable before movement');
