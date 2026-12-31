@@ -63,7 +63,7 @@ let learningDirty=false,learningWriteCount=0;
 function loadLearningState(){try{const raw=localStorage.getItem(LEARNING_STORAGE_KEY);if(!raw)return null;const state=JSON.parse(raw);return state?.schema==="solo.wg.policy-learning/v1"?state:null;}catch{return null;}}
 function persistLearningState(force=false){if(!sim||(!learningDirty&&!force))return;try{const state=sim.exportLearningState();localStorage.setItem(LEARNING_STORAGE_KEY,JSON.stringify(state));learningDirty=false;lastLearningPersistAt=lastFrame;$("learningSamples").textContent=String(sim.snapshot().learning?.samples??0);}catch(error){const status=$("learningStatus");if(status)status.textContent="Не удалось сохранить опыт в этом браузере: "+error.message;}}
 // World-space oblique camera: every world coordinate is projected independently.
-const CAMERA={cx:canvas.width*.5,cy:canvas.height*.47,sx:canvas.width/sim.width*.72,sz:canvas.width/sim.width*-.22,tx:canvas.width/sim.width*.08,ty:canvas.height/sim.height*.58};
+const CAMERA={cx:canvas.width*.5,cy:canvas.height*.47,sx:canvas.width/180*.72,sz:canvas.width/180*-.22,tx:canvas.width/180*.08,ty:canvas.height/110*.58};
 const mapPoint=p=>({x:CAMERA.cx+(p.x-sim.width/2)*CAMERA.sx+(p.z-sim.height/2)*CAMERA.sz,y:CAMERA.cy+(p.x-sim.width/2)*CAMERA.tx+(p.z-sim.height/2)*CAMERA.ty});
 function drawTexturedTriangle(image,a,b,c,A,B,C){
  const det=(a.x*(b.y-c.y)+b.x*(c.y-a.y)+c.x*(a.y-b.y));if(Math.abs(det)<1e-6)return;
@@ -246,7 +246,7 @@ function draw(snap=latestSnapshot,alpha=interpolationAlpha){if(!snap)return;rend
   drawBuildingVolumes(snap.world.obstacles);
   if(selectedObject?.type==="obstacle"){
    const selectedObstacleState=snap.world.obstacles.find(o=>o.id===selectedObject.id);
-   if(selectedObstacleState){const x=selectedObstacleState.x/sim.width*w,z=selectedObstacleState.z/sim.height*h,ww=selectedObstacleState.width/sim.width*w,hh=selectedObstacleState.depth/sim.height*h;ctx.strokeStyle="#f5d36a";ctx.lineWidth=3;ctx.strokeRect(x,z,ww,hh);}
+   if(selectedObstacleState){const o=selectedObstacleState,a=mapPoint({x:o.x,z:o.z}),b=mapPoint({x:o.x+o.width,z:o.z}),c=mapPoint({x:o.x+o.width,z:o.z+o.depth}),d=mapPoint({x:o.x,z:o.z+o.depth});ctx.strokeStyle="#f5d36a";ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.lineTo(c.x,c.y);ctx.lineTo(d.x,d.y);ctx.closePath();ctx.stroke();}
   }
   
   for(const obj of snap.world.objectives){const p=mapPoint(obj.position),teamColor=obj.ownerTeam==="CT"?"#5aa9ff":obj.ownerTeam==="T"?"#ff6b68":"#e4bd7d";ctx.fillStyle=teamColor+"22";ctx.beginPath();ctx.arc(p.x,p.y,obj.captureRadius/sim.width*w,0,Math.PI*2);ctx.fill();ctx.strokeStyle=selectedObject?.type==="objective"&&selectedObject.id===obj.id?"#f5d36a":obj.contested?"#f4f4f4":teamColor;ctx.lineWidth=selectedObject?.type==="objective"&&selectedObject.id===obj.id?4:obj.contested?3:2;ctx.beginPath();ctx.arc(p.x,p.y,15,0,Math.PI*2);ctx.stroke();ctx.fillStyle=teamColor;ctx.font="bold 13px system-ui";ctx.fillText(obj.id,p.x+20,p.y+5);const progress=Object.entries(obj.progress).sort((a,b)=>b[1]-a[1])[0];if(progress){ctx.fillStyle="#18242a";ctx.fillRect(p.x-18,p.y+19,36,4);ctx.fillStyle=progress[0]==="CT"?"#5aa9ff":"#ff6b68";ctx.fillRect(p.x-18,p.y+19,36*progress[1],4);}}
