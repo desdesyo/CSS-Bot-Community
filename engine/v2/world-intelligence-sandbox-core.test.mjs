@@ -1176,7 +1176,7 @@ test("planted-bomb response uses live plant action, visual discovery, radio, rol
  const sim=new TacticalSandbox({seed:915,width:100,height:64,autoEvents:false,roundMode:"demolition",autoRestartRounds:false,
   roundOptions:{plantDuration:.25,bombTimer:10,defuseDuration:.5},
   agents:[
-   {id:"T-carrier",team:"T",position:{x:10,z:10},sightRadius:4,speed:3},
+   {id:"T-carrier",team:"T",position:{x:10,z:10},sightRadius:4,speed:3,ammo:0},
    {id:"CT-nearest",team:"CT",position:{x:90,z:8},sightRadius:10,speed:3,ammo:0},
    {id:"CT-support",team:"CT",position:{x:90,z:56},sightRadius:4,speed:3,ammo:0},
    {id:"CT-flank",team:"CT",position:{x:10,z:56},sightRadius:4,speed:3,ammo:0}
