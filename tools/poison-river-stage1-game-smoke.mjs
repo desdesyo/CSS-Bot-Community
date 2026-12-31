@@ -81,12 +81,19 @@ try{
  if(!(shotsFired>=1&&shotsFired<=30))throw new Error('Stage 1 AK-74 did not expend ammunition when fired: '+ammoAfterFire);
  await page.evaluate(()=>{if(document.pointerLockElement)document.exitPointerLock();});
  await page.waitForFunction(()=>!document.pointerLockElement,null,{timeout:3000});
- await page.locator('#reload').click({force:true});
  const expectedReserveAfterReload=180-shotsFired;
- await page.waitForFunction(expectedReserve=>{
-  const parts=(document.getElementById('ammo')?.textContent||'').split('/');
-  return Number(parts[0]?.trim())===30&&Number(parts[1]?.trim())===expectedReserve;
- },expectedReserveAfterReload,{timeout:12000});
+ const reloadBefore=await page.evaluate(()=>({ammo:document.getElementById('ammo')?.textContent||null,text:document.getElementById('reload')?.textContent||null,disabled:document.getElementById('reload')?.disabled??null}));
+ if(reloadBefore.disabled)throw new Error('Stage 1 reload control was disabled before click: '+JSON.stringify(reloadBefore));
+ await page.locator('#reload').click({force:true});
+ try{
+  await page.waitForFunction(expectedReserve=>{
+   const parts=(document.getElementById('ammo')?.textContent||'').split('/');
+   return Number(parts[0]?.trim())===30&&Number(parts[1]?.trim())===expectedReserve;
+  },expectedReserveAfterReload,{timeout:12000});
+ }catch(error){
+  const reloadAudit=await page.evaluate(()=>({ammo:document.getElementById('ammo')?.textContent||null,reload:{text:document.getElementById('reload')?.textContent||null,disabled:document.getElementById('reload')?.disabled??null},runtime:window.__SOLO_RUNTIME_AUDIT__?.()||null,activeElement:document.activeElement?.id||document.activeElement?.tagName||null,visibility:document.visibilityState}));
+  throw new Error('Stage 1 AK-74 reload did not complete after clicking the live reload control: '+JSON.stringify({reloadBefore,reloadAudit,expectedReserveAfterReload,shotsFired}));
+ }
  const weaponCombat=await page.evaluate(()=>document.getElementById('ammo')?.textContent||'');
  const [magazineAfterReload,reserveAfterReload]=weaponCombat.split('/').map(value=>Number(value.trim()));
  if(magazineAfterReload!==30||reserveAfterReload!==expectedReserveAfterReload)throw new Error('Stage 1 AK-74 reload did not refill the magazine and decrement reserve by the fired rounds: '+JSON.stringify({ammoAfterFire,weaponCombat,shotsFired,expectedReserveAfterReload}));
