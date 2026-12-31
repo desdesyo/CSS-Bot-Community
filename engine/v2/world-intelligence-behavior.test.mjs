@@ -67,22 +67,27 @@ test("commitment is measured in seconds and does not survive into the next round
  assert.equal(fresh.goalCommitment,null);assert.equal(fresh.failureMemory.size,0);
 });
 
-test("being hurt twice on an approach changes the next comparable choice, once does not",()=>{
+test("verified damage teaches a map-independent action preference, with a higher evidence threshold",()=>{
+ const context={role:"entry",task:"advance"};
  const candidates=[
-  {id:"short",action:"team-move",goalId:"short",target:{x:20,z:0},scores:{objective:.8,route:.8}},
-  {id:"long",action:"team-move",goalId:"long",target:{x:0,z:30},scores:{objective:.8,route:.55}}];
- const choose=(hits,state=null)=>{
+  {id:"short",action:"team-move",goalId:"short",target:{x:20,z:0},learningContext:context,scores:{objective:.8,route:.8}},
+  {id:"long",action:"take-cover",goalId:"long",target:{x:0,z:30},learningContext:context,scores:{objective:.8,route:.67}}];
+ const choose=(hits,state=null,mapId="m")=>{
   const runtime=new GameBrainRuntime({config:SECONDS,learningState:state}),brain=runtime.registerAgent({id:"a",team:"t"});
   brain.beginEpisode();
-  for(let i=0;i<hits;i++)brain.recordConsequence({type:"damaged",position:{x:20,z:0},now:1,map:"m"});
-  return{choice:brain.decide({now:2,candidates,cognitiveContext:{mapKey:"m",self:{position:{x:0,z:0}}}}).goalId,state:runtime.exportLearningState(),brain};
+  let intent=null;
+  for(let i=0;i<hits;i++){
+   intent=brain.decide({now:i*2+1,candidates,cognitiveContext:{mapKey:mapId,self:{position:{x:0,z:0}}}});
+   brain.recordConsequence({type:"damaged",now:i*2+2});
+  }
+  intent=brain.decide({now:hits*2+1,candidates,cognitiveContext:{mapKey:mapId,self:{position:{x:0,z:0}}}});
+  return{choice:intent.goalId,state:runtime.exportLearningState(),brain};
  };
  assert.equal(choose(0).choice,"short");
  assert.equal(choose(1).choice,"short","one bad moment is not generalised");
  const learned=choose(2);assert.equal(learned.choice,"long");
- assert.equal(choose(0,learned.state).choice,"long","the lesson survives save and restore");
- const brain=learned.brain;brain.recordSafePassage({x:20,z:0},"m");brain.recordSafePassage({x:20,z:0},"m");
- assert.equal(brain.hazards.length,0,"safe passages retire the hazard");
+ assert.equal(choose(0,learned.state,"different-map").choice,"long","the policy lesson transfers to another map");
+ assert.equal(Object.hasOwn(learned.state.agents.a.decisionMemory,"hazards"),false);
 });
 
 test("walking alone does not inflate the learned policy; arrival is credited once",()=>{
