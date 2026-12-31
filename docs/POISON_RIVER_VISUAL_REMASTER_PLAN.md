@@ -21,7 +21,7 @@ A natural mountain forest immediately after rainfall: readable mountain/forest s
 
 ## Phase 2 — sky and atmosphere
 1. Replace the flat grey overcast look with a natural blue upper sky and a softly lit horizon.
-2. Render sparse, soft-edged white cloud forms procedurally in the existing sky shader; animate slowly with a time uniform.
+2. Generate sparse, soft-edged white cloud forms once into a compact 256×128 texture; sample it in the sky shader and scroll slowly with a time uniform.
 3. Avoid volumetric clouds, extra particles, external assets and additional full-screen passes.
 4. Retain the current infinite sky-follow behavior and fog-safe horizon.
 
