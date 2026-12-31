@@ -99,7 +99,7 @@ function flushEvents(){
   const actor=e.data.shooterId?e.data.shooterId+" → "+e.data.targetId:(e.data.agentId||e.data.obstacleId||e.data.objectiveId||(e.data.senderId&&e.data.recipientId?e.data.senderId+" → "+e.data.recipientId:e.data.senderId)||"");
   const outcome=e.data.hit==null?"":(e.data.hit?" · ПОПАДАНИЕ":" · ПРОМАХ"),intent=e.data.intent;
   const detail=intent?" · "+intent.action+" → "+(intent.goalId||"—")+" · "+(intent.reasonCodes||[]).slice(-3).map(explainReason).join(" / "):e.data.reason?" · "+e.data.reason:e.data.phase?" · "+e.data.phase:"";
-  line.innerHTML='<time>'+e.time.toFixed(2)+'s</time> · '+String(EVENT_LABELS[e.type]||e.type).replaceAll("<","&lt;")+' <span style="color:#718a92">'+String(actor).replaceAll("<","&lt;")+outcome+String(detail).replaceAll("<","&lt;")+'</span>';
+  line.innerHTML='<time>'+e.time.toFixed(2)+'s</time> · '+String(EVENT_LABELS[e.type]||e.type).replaceAll("<","&lt;")+' <small style="color:#60757e">['+String(e.type).replaceAll("<","&lt;")+' ]</small><span style="color:#718a92">'+String(actor).replaceAll("<","&lt;")+outcome+String(detail).replaceAll("<","&lt;")+'</span>';
   $("events").prepend(line);
  }
  while($("events").children.length>80)$("events").lastChild.remove();
