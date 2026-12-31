@@ -137,7 +137,7 @@ function captureAgentPositions(){const positions=new Map();for(const agent of si
 function interpolatedAgentPosition(id,fallback,alpha=interpolationAlpha){if(!sim.running||alpha>=1)return fallback;const from=previousAgentPositions.get(id),to=currentAgentPositions.get(id);if(!from||!to)return fallback;return{x:from.x+(to.x-from.x)*alpha,z:from.z+(to.z-from.z)*alpha};}
 function draw(snap=latestSnapshot,alpha=interpolationAlpha){if(!snap)return;renderFrameCount++;if(!renderFpsWindowStart)renderFpsWindowStart=performance.now();renderFpsWindowFrames++;const perfNow=performance.now();if(perfNow-renderFpsWindowStart>=1000){renderFps=renderFpsWindowFrames*1000/(perfNow-renderFpsWindowStart);renderFpsWindowFrames=0;renderFpsWindowStart=perfNow;}window.__SOLO_SANDBOX_PERF__={renderFps,renderFrameCount,tick:sim.tick,simTime:sim.time,agents:sim.agents.size,interpolationAlpha:alpha};
  const w=canvas.width,h=canvas.height;
-  const terrainKey=JSON.stringify(snap.world.obstacles.map(o=>[o.id,o.x,o.z,o.width,o.depth,o.kind,o.active,o.open]));
+  const terrainKey=JSON.stringify([sim.width,sim.height,snap.world.obstacles.map(o=>[o.id,o.x,o.z,o.width,o.depth,o.kind,o.active,o.open])]);
   if(!terrainCanvas||terrainKey!==terrainSignature){
    if(!terrainCanvas)terrainCanvas=document.createElement("canvas");
    terrainCanvas.width=w;terrainCanvas.height=h;const terrain=terrainCanvas.getContext("2d");
@@ -209,7 +209,7 @@ function frame(now){
 $("start").onclick=()=>{sim.start();render()};$("pause").onclick=()=>{sim.pause();persistLearningState(true);render()};$("step").onclick=()=>{if(!sim.running)sim.start();previousAgentPositions=currentAgentPositions;sim.step(.25);currentAgentPositions=captureAgentPositions();interpolationAlpha=1;sim.pause();persistLearningState(true);render()};$("reset").onclick=()=>{persistLearningState(true);roundSeed++;$("events").replaceChildren();createScenario(roundSeed);};
 
 $("speed").oninput=e=>{sim.setSpeed(Number(e.target.value));$("speedValue").textContent=Number(e.target.value).toFixed(2).replace(/0+$/,"").replace(/\.$/,"")+"×";};
-$("halos").onchange=draw;$("paths").onchange=draw;
+$("halos").onchange=()=>draw(latestSnapshot,interpolationAlpha);$("paths").onchange=()=>draw(latestSnapshot,interpolationAlpha);
 $("noise").onclick=()=>{sim.trigger("noise",{position:{x:90,z:55},radius:38,sourceId:"unknown-noise"});render()};
 $("soundEvent").onclick=()=>{sim.trigger("sound-event",{soundType:$("soundType").value,position:{x:90,z:55}});render()};
 $("spawn").onclick=()=>{spawnIndex++;const x=142+(spawnIndex%3)*5,z=35+(spawnIndex%4)*8;sim.trigger("enemy-spawn",{id:"T-extra-"+spawnIndex,team:"T",position:{x,z},sightRadius:18,speed:3});render()};
