@@ -138,7 +138,7 @@ function buildSurroundings(B,scene,mobile){
     if(kind===0){
       crown=B.MeshBuilder.CreateCylinder('PR outer spruce',{height:8,diameterTop:0,diameterBottom:3.6,tessellation:7},scene);
       crown.position.y=4.6;crown.bakeCurrentTransformIntoVertices();crown.material=flat(B,scene,'PR outer spruce needles',[.08,.17,.11],.12);
-    }else crown=leafCloud(B,scene,'PR outer broadleaf '+kind,{cards:30,size:2.6,cy:4.4,rx:2.3,ry:2.8,seed:501+kind},leafMaterial(B,scene,'PR outer foliage '+kind,hex,texture));
+    }else crown=leafCloud(B,scene,'PR outer broadleaf '+kind,{cards:52,size:1.8,cy:4.4,rx:2.3,ry:2.8,seed:501+kind},leafMaterial(B,scene,'PR outer foliage '+kind,hex,texture));
     const list=plan.filter(p=>p.kind===kind),matrices=new Float32Array(list.length*16);
     list.forEach((p,i)=>matrices.set([Math.cos(p.a)*p.s,0,-Math.sin(p.a)*p.s,0,0,p.s,0,0,Math.sin(p.a)*p.s,0,Math.cos(p.a)*p.s,0,p.x,p.y-.5,p.z,1],i*16));
     crown.thinInstanceSetBuffer('matrix',matrices,16,true);crown.thinInstanceRefreshBoundingInfo(false);crown.isPickable=false;
@@ -175,8 +175,8 @@ export function setupTunnelAndFlashlight(B,scene){
   const inner=new Set(['PR tunnel aged concrete','PR tunnel worn floor']);
   const dark=scene.meshes.filter(m=>inner.has(m.material?.name)&&m.visibility>0);
   for(const m of new Set(dark.map(mesh=>mesh.material))){m.directIntensity=.07;m.emissiveColor=new B.Color3(.002,.0025,.004);}
-  const beam=new B.SpotLight('PR flashlight',B.Vector3.Zero(),new B.Vector3(0,0,1),.95,9,scene);
-  beam.diffuse=new B.Color3(1,.95,.84);beam.specular=new B.Color3(.5,.47,.4);beam.intensity=0;beam.range=34;
+  const beam=new B.SpotLight('PR flashlight',B.Vector3.Zero(),new B.Vector3(0,0,1),.72,18,scene);
+  beam.diffuse=new B.Color3(.92,.96,1);beam.specular=new B.Color3(.5,.47,.4);beam.intensity=0;beam.range=34;
   let manual=null;
   const button=typeof document==='undefined'?null:document.body.appendChild(document.createElement('button'));
   if(button){

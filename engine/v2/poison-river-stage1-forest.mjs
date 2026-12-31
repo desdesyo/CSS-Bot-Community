@@ -139,7 +139,7 @@ export function leafTexture(B,scene){
 export function leafMaterial(B,scene,name,hex,texture){
   const m=material(B,scene,name,hex);
   if(texture){m.diffuseTexture=texture;m.useAlphaFromDiffuseTexture=false;m.transparencyMode=B.Material?.MATERIAL_ALPHATEST??1;}
-  m.twoSidedLighting=true;m.emissiveColor=m.diffuseColor.scale(.42);
+  m.twoSidedLighting=true;m.emissiveColor=m.diffuseColor.scale(.24);
   return m;
 }
 /** Крона: пластины с листвой по объёму эллипсоида, одна геометрия на породу. */
