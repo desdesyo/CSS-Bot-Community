@@ -58,6 +58,9 @@ test("sandbox UI uses one large unified training ground and perception rendering
   assert.match(moduleScript, /width:180,height:110/);
   assert.match(moduleScript, /explorationRate:\.28/);
   assert.match(moduleScript, /sim\.step\(FIXED_STEP_SECONDS/);
+  assert.match(moduleScript, /interpolatedAgentPosition/);
+  assert.match(moduleScript, /MAX_CATCH_UP_STEPS=8/);
+  assert.match(moduleScript, /draw\(latestSnapshot,interpolationAlpha\)/);
   assert.match(moduleScript, /sim\.setAgentPosition/);
   assert.match(moduleScript, /sim\.removeObstacle/);
   assert.match(moduleScript, /sim\.removeObjective/);
