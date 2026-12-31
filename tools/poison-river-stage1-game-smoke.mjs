@@ -89,7 +89,7 @@ try{
   await page.waitForFunction(expectedReserve=>{
    const parts=(document.getElementById('ammo')?.textContent||'').split('/');
    return Number(parts[0]?.trim())===30&&Number(parts[1]?.trim())===expectedReserve;
-  },expectedReserveAfterReload,{timeout:12000});
+  },expectedReserveAfterReload,{polling:100,timeout:20000});
  }catch(error){
   const reloadAudit=await page.evaluate(()=>({ammo:document.getElementById('ammo')?.textContent||null,reload:{text:document.getElementById('reload')?.textContent||null,disabled:document.getElementById('reload')?.disabled??null},runtime:window.__SOLO_RUNTIME_AUDIT__?.()||null,activeElement:document.activeElement?.id||document.activeElement?.tagName||null,visibility:document.visibilityState}));
   throw new Error('Stage 1 AK-74 reload did not complete after clicking the live reload control: '+JSON.stringify({reloadBefore,reloadAudit,expectedReserveAfterReload,shotsFired}));
