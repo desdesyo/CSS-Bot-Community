@@ -118,7 +118,7 @@ export class TacticalSandbox {
     this.coordinator.electLeaders([...this.agents.values()],this.time);
     const sites=this.objectives.filter(o=>o.id==="A"||o.id==="B"),round=this.roundController;
     if(round&&["planted","defusing"].includes(round.phase)) {
-      const informed=[...this.agents.values()].filter(a=>a.alive&&a.team===this.coordinator.defendingTeam&&this.runtime.getAgent(a.id).memory.recent(this.time,{kind:"objective-alert",minConfidence:.5}).some(e=>e.claim==="bomb-planted-at-site")).map(a=>a.id);
+      const informed=[...this.agents.values()].filter(a=>{if(!a.alive||a.team!==this.coordinator.defendingTeam)return false;const belief=this.runtime.getAgent(a.id).belief("bomb","bomb-planted-at-site");return Boolean(belief?.position&&belief.confidence>=.5&&this.time-belief.observedAt<=Math.max(30,round.remaining??40));}).map(a=>a.id);
       const currentDefuser=[...this.agents.values()].find(a=>a.alive&&informed.includes(a.id)&&this.coordinator.get(a.id)?.task==="defuser");
       const needsAssignment=informed.some(agentId=>!["defuser","defuse-cover","retake-flank","reserve-retake"].includes(this.coordinator.get(agentId)?.task));
       if(informed.length&&(force||!currentDefuser||needsAssignment))this.coordinator.assignPostPlant([...this.agents.values()],this.objectives.find(o=>o.id===round.siteId),this.time,informed);
@@ -481,10 +481,17 @@ export class TacticalSandbox {
           }
         }
         else{
-          const bomb=confirmedBomb;
+          const bomb=confirmedBomb,assignment=this.coordinator.get(agent.id);
           if(bomb?.position){
-            const canDefuseNow=round.phase==="planted"&&distance(agent.position,bomb.position)<=round.config.defuseRadius;
-            goals.push({id:"bomb-response",kind:"objective",position:bomb.position,action:canDefuseNow?"defuse":null,moveAction:"team-move",interactionRange:round.config.defuseRadius,priority:.99,urgent:true});
+            const isDefuser=assignment?.task==="defuser";
+            if(isDefuser){
+              const canDefuseNow=round.phase==="planted"&&distance(agent.position,bomb.position)<=round.config.defuseRadius;
+              goals.push({id:"bomb-response",kind:"objective",position:bomb.position,action:canDefuseNow?"defuse":null,moveAction:"team-move",interactionRange:round.config.defuseRadius,priority:1,urgent:true,criticalObjective:true});
+            }else if(["defuse-cover","retake-flank","reserve-retake"].includes(assignment?.task)){
+              goals.push({id:"bomb-cover:"+agent.id,kind:"defend",position:assignment.target,moveAction:"team-move",priority:.98,urgent:true,criticalObjective:true,coordinationMode:"spread"});
+            }else{
+              goals.push({id:"bomb-response",kind:"objective",position:bomb.position,moveAction:"team-move",interactionRange:round.config.defuseRadius,priority:1,urgent:true,criticalObjective:true});
+            }
           }else for(const option of sites)goals.push({id:"search-site:"+option.id,kind:"investigate",position:option.position,moveAction:"team-move",priority:.62,coordinationMode:"spread",urgent:true});
         }
       }
@@ -515,7 +522,7 @@ export class TacticalSandbox {
     const defuseGoal=goals.find(goal=>goal.id==="bomb-response");
     if(defuseGoal&&(agent.ordnance?.smoke??0)>0&&visibleThreats.some(threat=>!blockedByGeometry(agent.position,threat.position,this.obstacles,"sight"))){
       const threat=visibleThreats.sort((a,b)=>distance(agent.position,a.position)-distance(agent.position,b.position))[0];
-      ordnanceOptions.push({type:"smoke",goalId:defuseGoal.id,target:{x:(agent.position.x+defuseGoal.position.x)/2,z:(agent.position.z+defuseGoal.position.z)/2},utility:.95,risk:0,confidence:threat.confidence,urgent:true});
+      ordnanceOptions.push({type:"smoke",goalId:defuseGoal.id,target:{x:(agent.position.x+defuseGoal.position.x)/2,z:(agent.position.z+defuseGoal.position.z)/2},utility:.95,risk:0,confidence:threat.confidence,urgent:true,interrupt:true});
     }
     const clustered=visibleThreats.filter(threat=>visibleThreats.some(other=>other.id!==threat.id&&distance(threat.position,other.position)<=7));
     if(!defuseGoal&&(agent.ordnance?.he??0)>0&&clustered.length){

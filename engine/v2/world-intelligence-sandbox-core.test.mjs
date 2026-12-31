@@ -1065,6 +1065,45 @@ test("seeded path randomization produces varied but repeatable obstacle routes",
   assert.notDeepEqual(first,other,"different seeds should explore different equal-cost lanes");
 });
 
+test("every informed CT keeps the planted bomb as its strategic objective and only the assigned defuser interacts",()=>{
+  const sim=new TacticalSandbox({seed:914,width:100,height:64,autoEvents:false,roundMode:"demolition",
+    roundOptions:{plantDuration:.25,bombTimer:30,defuseDuration:2},
+    agents:[
+      {id:"T-carrier",team:"T",position:{x:10,z:10},sightRadius:4,speed:3},
+      {id:"CT-nearest",team:"CT",position:{x:50,z:8},sightRadius:4,speed:3},
+      {id:"CT-support",team:"CT",position:{x:88,z:60},sightRadius:4,speed:3},
+      {id:"CT-flank",team:"CT",position:{x:88,z:8},sightRadius:4,speed:3}
+    ],objectives:[{id:"A",position:{x:50,z:8}},{id:"B",position:{x:50,z:56}}]});
+  const site=sim.objectives.find(o=>o.id===sim.roundController.siteId),empty=sim.objectives.find(o=>o.id!==site.id),carrier=sim.agents.get("T-carrier");
+  carrier.position={...site.position};
+  assert.equal(sim.roundController.startPlant(carrier,site,0).success,true);
+  sim.roundController.tick(.25,.25);
+  sim.roundController.device.position={...site.position};
+  for(const ct of [...sim.agents.values()].filter(a=>a.team==="CT")){
+    sim.runtime.getAgent(ct.id).ingestEvidence({evidenceId:"known-device:"+ct.id,kind:"objective-alert",observerId:ct.id,sourceId:"verified-team-report",
+      observedAt:.25,receivedAt:.25,confidence:1,claim:"bomb-planted-at-site",subjectId:"bomb",position:site.position},.25);
+  }
+  sim.refreshTeamAssignments(true);sim.applyTeamAssignments();
+  const defenders=[...sim.agents.values()].filter(a=>a.team==="CT");
+  assert.equal(defenders.filter(a=>sim.coordinator.get(a.id)?.task==="defuser").length,1);
+  for(const ct of defenders){
+    const candidates=sim.candidates(ct,[]);
+    const wrongSite={id:"wrong-site-choice",action:"team-move",goalId:"empty-site:"+empty.id,target:empty.position,
+      scores:{objective:1,threat:1,survival:1,information:1,route:1,role:1,coordination:1,commitment:1}};
+    const intent=sim.runtime.decide(ct.id,{now:.5,candidates:[...candidates,wrongSite]});
+    assert.notEqual(intent.goalId,wrongSite.goalId,"known bomb must outrank the empty site for "+ct.id);
+    assert.ok(intent.reasonCodes.includes("brain-generated-goal"));
+    if(sim.coordinator.get(ct.id)?.task==="defuser"){
+      assert.equal(candidates.some(c=>c.action==="defuse"),true);
+      assert.equal(intent.goalId,"bomb-response");
+    }else{
+      assert.ok(["bomb-cover:"+ct.id,"bomb-response"].includes(intent.goalId),"support must take a bomb perimeter role: "+ct.id+" got "+intent.goalId);
+      assert.ok(Math.hypot(intent.target.x-site.position.x,intent.target.z-site.position.z)<=18,"support target must remain around the planted site");
+      assert.equal(candidates.some(c=>c.action==="defuse"),false,"only the assigned defuser should initiate the interaction");
+    }
+  }
+});
+
 test("CT actively sweeps its assigned defensive sector and never receives a plant action",()=>{
   const sim=new TacticalSandbox({seed:913,width:100,height:64,autoEvents:false,roundMode:"demolition",
     agents:[
