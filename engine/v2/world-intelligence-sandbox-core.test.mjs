@@ -1164,13 +1164,12 @@ test("planted-bomb intelligence reaches the whole CT team through real observati
  const planted=sim.roundController.startPlant(carrier,site,0);assert.equal(planted.success,true);
  sim.roundController.tick(.25,.25);assert.equal(sim.roundController.phase,"planted");
  sim.roundController.device.position={...site.position};carrier.position={x:2,z:2};sim.time=.25;
- sim.observe();
- sim.time=.5;sim.observe();
- sim.refreshTeamAssignments(true);
+ let bombReports=0;sim.subscribe(event=>{if(event.type==="team-bomb-report-sent")bombReports++;});
+ sim.start();sim.step(.25);sim.step(.25);const snapshot=sim.step(.25);
  const defenders=[...sim.agents.values()].filter(a=>a.team==="CT");
+ assert.equal(bombReports,1,"the visually informed CT must broadcast the real bomb report");
  for(const ct of defenders)assert.ok(sim.runtime.getAgent(ct.id).belief("bomb","bomb-planted-at-site"),"radio/visual evidence must reach "+ct.id);
  assert.equal(defenders.filter(a=>sim.coordinator.get(a.id)?.task==="defuser").length,1);
- sim.start();const snapshot=sim.step(.25);
  for(const ct of defenders){
   const intent=snapshot.agents.find(a=>a.id===ct.id).perception.intent;
   assert.ok(intent&&(["bomb-response","bomb-cover:"+ct.id].includes(intent.goalId)),ct.id+" must act on the known planted bomb, got "+intent?.goalId);
