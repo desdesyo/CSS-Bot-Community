@@ -4393,6 +4393,34 @@
         "Do not rely on millisecond defaults with a seconds clock"
       ],
       "sources": []
+    },
+    {
+      "id": "SOLO-WI-SANDBOX-SNAPSHOT-FANOUT-001",
+      "category": "runtime/tactical-sandbox",
+      "fingerprint": "tactical-sandbox:per-frame-deep-snapshot-fanout",
+      "title": "Tactical Sandbox rebuilds deep agent snapshots multiple times per animation frame",
+      "signature": [
+        "draw() calls sim.snapshot() more than once",
+        "render() rebuilds the full agent list and inspector every animation frame",
+        "advance() discards per-step snapshots and creates another full snapshot"
+      ],
+      "severity": "high",
+      "status": "fix-pending-verification",
+      "rootCause": "The animation loop calls render on every requestAnimationFrame. render() creates a full snapshot and rebuilds the agent list/inspector; draw() then calls sim.snapshot() twice more and separately snapshots ordnance. TacticalSandbox.advance() calls step(), whose full snapshot return is discarded for every simulation step, then creates another full snapshot. Each snapshot clones world state and every agent, including learning and personal knowledge.",
+      "diagnosis": "Static source inspection confirms repeated full snapshot construction and DOM replacement in the hot render loop. This is avoidable CPU work and allocation pressure; physical-device frame-time impact has not yet been measured.",
+      "safeNextSteps": [
+        "Make simulation steps optionally skip snapshot creation when the caller does not consume it",
+        "Reuse one immutable snapshot for canvas, round state, agents and ordnance",
+        "Separate simulation stepping, canvas redraw and slower DOM/inspector refresh cadences",
+        "Use bounded fixed simulation ticks and preserve accumulated time instead of running an AI decision every display frame",
+        "Add regression tests for snapshot call counts, bounded render cadence and unchanged agent decision/learning behavior"
+      ],
+      "doNotDo": [
+        "Do not disable AgentBrain, learning, perception, communication or world-model updates to hide lag",
+        "Do not remove inspector features or reduce the agent count without evidence",
+        "Do not claim Redmi 12 FPS is fixed without real-device measurements"
+      ],
+      "sources": []
     }
   ]
 }
