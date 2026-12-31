@@ -1027,7 +1027,7 @@ test("plant and grenade initiation alone do not create misleading positive learn
 test("round settlement credits only locally verified tactical outcomes, never route progress",()=>{
  const sim=new TacticalSandbox({seed:101,width:100,height:64,autoEvents:false,roundMode:"demolition",
   agents:[{id:"T-last",team:"T",role:"entry",position:{x:10,z:10}},{id:"CT-last",team:"CT",role:"support",position:{x:90,z:10}}],
-  objectives:[{id:"A",position:{x:50,z:8}},{id:"B",position:{x:50,z:56}]});
+  objectives:[{id:"A",position:{x:50,z:8}},{id:"B",position:{x:50,z:56}}]});
  const before=new Map([...sim.agents.keys()].map(id=>[id,sim.runtime.getAgent(id).learning.samples]));
  sim.recordRoundExperience(sim.agents.get("T-last"),{action:"team-move",goalId:"A",learningContext:{role:"entry",task:"approach"}},{success:true,actualResult:{reached:true}},.2);
  sim.recordRoundExperience(sim.agents.get("T-last"),{action:"engage",goalId:"CT-last",learningContext:{role:"entry",task:"combat"}},{success:true,actualResult:{fired:true,hit:true,damage:28}},.75);
@@ -1054,8 +1054,8 @@ test("agents carry tactical lessons across consecutive completed rounds and chan
   ]});
   assert.equal(intent.action,"engage","the first isolated failure should not erase a useful action");
   const outcome={success:false,failureReason:"repeated-no-route",actualResult:{position:agent.position}};
-  brain.recordOutcome(intent.intentId,{...outcome,learningReward:-1,learningSource:"verified-failed-engagement"},.02);
-  sim.recordRoundExperience(agent,intent,outcome,-.35);
+  brain.recordOutcome(intent.intentId,{...outcome,learningReward:-.25,learningSource:"verified-failed-engagement"},.02);
+  sim.recordRoundExperience(agent,intent,outcome,-.25);
   agent.alive=false;
   sim.roundController.tick=()=>({phase:"defused",winner:"T",reason:"verified-round-"+round});
   sim.start();sim.step(.25);
