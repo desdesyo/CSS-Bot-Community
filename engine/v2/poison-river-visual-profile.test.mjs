@@ -44,3 +44,12 @@ test('Poison River sky is blue with sparse animated cloud forms, not volumetric 
   assert.match(source, /time\*0\.012/);
   assert.doesNotMatch(source, /VolumetricLightScatteringPostProcess|CloudProceduralTexture/);
 });
+
+test('mobile performance sheds Poison River AO before shadows and dynamic resolution', async () => {
+  const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
+  const start = engine.indexOf('const aoShedThisSample=');
+  const shadows = engine.indexOf("const fallbackAction=mobile&&!aoShedThisSample", start);
+  const resolution = engine.indexOf('!aoShedThisSample){const scale=nextRenderScale', shadows);
+  assert.ok(start >= 0 && shadows > start && resolution > shadows);
+  assert.match(engine.slice(start, resolution), /adaptive-ao-fallback/);
+});
