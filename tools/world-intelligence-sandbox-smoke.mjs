@@ -105,12 +105,21 @@ try{
  await page.locator("#scenario").selectOption("warehouse");
  const warehouse=await page.evaluate(()=>({agents:window.__SOLO_TACTICAL_SANDBOX__.snapshot().agents.length,buildings:window.__SOLO_TACTICAL_SANDBOX__.obstacles.filter(o=>o.kind==="building").length}));
  if(crossfire.agents!==6||!crossfire.cover||warehouse.agents!==6||warehouse.buildings<2)throw new Error("Scenario switching did not rebuild the expected world: "+JSON.stringify({crossfire,warehouse}));
+ // #335: the Inspector must show this agent's own sourced knowledge, radio traffic, intent and learning.
+ await page.locator("#scenario").selectOption("poison-river");
+ await page.locator("#agentList .agent").first().click();
+ await page.evaluate(()=>{const sim=window.__SOLO_TACTICAL_SANDBOX__;sim.start();sim.advance(6,{stepSeconds:.25});sim.pause();});
+ await page.locator("#pause").click();
+ await page.waitForFunction(()=>/источник/.test(document.querySelector("[data-knowledge]")?.textContent??"")&&/получил (статус|донесение)/.test(document.querySelector("[data-radio]")?.textContent??""),{},{timeout:15000});
+ const inspector=await page.evaluate(()=>{const sim=window.__SOLO_TACTICAL_SANDBOX__,agents=sim.snapshot().agents,facts=agents.flatMap(a=>a.perception.knowledge.map(f=>({agent:a.id,...f})));return{text:document.querySelector("[data-knowledge]").closest("dl").textContent.slice(0,1200),facts:facts.length,foreign:facts.filter(f=>f.owner!==f.agent).length,unsourced:facts.filter(f=>!f.source||!Number.isFinite(f.observedAt)).length,reported:facts.filter(f=>f.basis==="reported").length,planned:agents.filter(a=>sim.runtime.getAgent(a.id).lastDecision?.action).length,samples:agents.reduce((n,a)=>n+sim.runtime.getAgent(a.id).learning.samples,0)};});
+ if(!inspector.facts||inspector.foreign||inspector.unsourced||!inspector.reported||!inspector.planned)throw new Error("Inspector knowledge/intent acceptance failed: "+JSON.stringify(inspector));
+ await page.screenshot({path:out+"/intelligence-sandbox-inspector.png",fullPage:true});
  await page.setViewportSize({width:390,height:844});
  const mobile=await page.evaluate(()=>{const r=document.querySelector("#map").getBoundingClientRect();return{width:r.width,height:r.height,bodyWidth:document.body.scrollWidth,viewport:innerWidth};});
  if(mobile.width<320||mobile.height<320||mobile.bodyWidth>mobile.viewport+2)throw new Error("Mobile sandbox layout overflow: "+JSON.stringify(mobile));
  if(errors.length)throw new Error("Sandbox browser errors: "+errors.join(" | "));
  await page.screenshot({path:out+"/intelligence-sandbox-mobile.png",fullPage:true});
- const report={ok:true,url,initial,roundAcceptance,fullRounds,ordnanceAcceptance,navigation,coverDecision,combat,objectives,moved,spawned,gateOpen,gateClosed,blocked,unblocked,crossfire,warehouse,mobile,browserErrors:errors};
+ const report={ok:true,url,initial,roundAcceptance,fullRounds,ordnanceAcceptance,navigation,coverDecision,combat,objectives,moved,spawned,gateOpen,gateClosed,blocked,unblocked,crossfire,warehouse,inspector,mobile,browserErrors:errors};
  await writeFile(out+"/intelligence-sandbox-report.json",JSON.stringify(report,null,2)+"\n");
  console.log("SOLO tactical intelligence sandbox browser acceptance passed: "+JSON.stringify(report));
 }catch(error){
