@@ -69,11 +69,12 @@ export function applyPoisonRiverVisualProfile(B, scene, { mobile = false, camera
     }
   }
 
+  const reflectionResolution = mobile || softwareRenderer ? 64 : 128;
   let waterReflection = { enabled: false, reason: 'water-or-reflection-probe-unavailable' };
   const water = scene.getMeshByName?.('PR toxic river');
   if (water && typeof B.ReflectionProbe === 'function' && water.material) {
     try {
-      const probe = new B.ReflectionProbe('PR natural wet-environment probe', mobile ? 64 : 128, scene, true);
+      const probe = new B.ReflectionProbe('PR natural wet-environment probe', reflectionResolution, scene, true);
       probe.position.set(0, -0.5, 0);
       probe.refreshRate = 1;
       probe.renderList = (scene.meshes || []).filter(mesh =>
@@ -121,7 +122,7 @@ export function applyPoisonRiverVisualProfile(B, scene, { mobile = false, camera
           scene.metadata.poisonRiverVisualProfile.waterReflection.ready = true;
         }
       });
-      waterReflection = { enabled: true, resolution: mobile ? 64 : 128, refresh: 'single-capture' };
+      waterReflection = { enabled: true, resolution: reflectionResolution, refresh: 'single-capture' };
     } catch (error) {
       waterReflection = { enabled: false, reason: String(error?.message || error).slice(0, 160) };
     }
