@@ -1318,7 +1318,7 @@ test("CT intercepts a visible T bomb carrier through the real sandbox perception
    {id:"T-carrier",team:"T",position:{x:15,z:30},sightRadius:30,speed:3,ammo:30},
    {id:"CT-interceptor",team:"CT",position:{x:20,z:30},sightRadius:30,speed:3,ammo:30}
   ],
-  objectives:[{id:"A",position:{x:75,z:10}},{id:"B",position:{x:75,z:54}]}
+  objectives:[{id:"A",position:{x:75,z:10}},{id:"B",position:{x:75,z:54}}]}
  });
  sim.start();sim.step(.25);
  const decisions=sim.events.filter(event=>event.type==="agent-decision"&&event.data.agentId==="CT-interceptor");
