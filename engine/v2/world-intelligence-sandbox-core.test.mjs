@@ -1249,3 +1249,18 @@ test("only verified arrival to a living ally earns effective-help learning, once
  assert.equal(sim.recordEffectiveSupport(helper,intent),null,"one support arrival can only be credited once");
  assert.ok(sim.events.some(event=>event.type==="team-support-effective"&&event.data.allyId===ally.id));
 });
+
+
+test("visible contact creates covered firing positions and two flank routes",()=>{
+ const sim=fixture({obstacles:[{id:"low-cover",kind:"cover",x:10,z:14,width:8,depth:2,cover:.8}]});
+ sim.observe();
+ const agent=sim.agents.get("blue-1"),affordances=sim.agentAffordances(agent,["red-1"]);
+ const cover=affordances.goals.filter(goal=>goal.kind==="cover"&&goal.id.startsWith("cover-fire:red-1:"));
+ const flank=affordances.goals.filter(goal=>goal.kind==="flank"&&goal.id.startsWith("flank:red-1:"));
+ assert.ok(cover.length>0,"agent should identify a firing position beside cover with line of sight");
+ assert.equal(flank.length,2,"agent should consider both sides of the visible threat");
+ for(const goal of cover){
+  assert.ok(goal.position.x>=0&&goal.position.x<=sim.width&&goal.position.z>=0&&goal.position.z<=sim.height);
+  assert.equal(sim.obstacles.some(o=>o.active&&o.blocksMovement&&o.x<=goal.position.x&&goal.position.x<=o.x+o.width&&o.z<=goal.position.z&&goal.position.z<=o.z+o.depth),false);
+ }
+});

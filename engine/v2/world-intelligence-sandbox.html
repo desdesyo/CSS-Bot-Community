@@ -90,16 +90,32 @@ function renderEvent(e){
  if(e.type==="agent-decision"){const intent=e.data.intent,key=String(e.data.agentId)+"|"+String(intent?.action)+"|"+String(intent?.goalKey);const prior=lastDecisionSummary.get(e.data.agentId);if(prior===key&&e.data.success)return;lastDecisionSummary.set(e.data.agentId,key);}
  pendingEvents.push(e);if(pendingEvents.length>120)pendingEvents.shift();
 }
-const EVENT_LABELS=Object.freeze({"agent-decision":"РЕШЕНИЕ БОТА","agent-learning-updated":"ОБУЧЕНИЕ","weapon-hit":"ПОПАДАНИЕ","weapon-fired":"ВЫСТРЕЛ","agent-eliminated":"БОТ ПОГИБ","navigation-stalled":"МАРШРУТ ЗАБЛОКИРОВАН","navigation-replanned":"МАРШРУТ ПЕРЕСТРОЕН","team-report-received":"ПОЛУЧЕНО РАДИОСООБЩЕНИЕ","team-sound-report-received":"ПОЛУЧЕНО СООБЩЕНИЕ О ЗВУКЕ","team-support-committed":"СОЮЗНИК ИДЁТ НА ПОМОЩЬ","team-support-effective":"ПОМОЩЬ ДОСТИГЛА ЦЕЛИ","ally-support-failed":"СОЮЗНИК ПОГИБ ДО ПОДДЕРЖКИ","bomb-planted":"БОМБА УСТАНОВЛЕНА","bomb-defused":"БОМБА ОБЕЗВРЕЖЕНА","bomb-exploded":"БОМБА ВЗОРВАЛАСЬ","round-ended":"РАУНД ЗАВЕРШЁН","ordnance-detonated":"ГРАНАТА ВЗОРВАЛАСЬ","noise-heard":"УСЛЫШАН ЗВУК"});
-const REASON_LABELS=Object.freeze({"brain-generated-goal":"цель выбрана по обстановке","brain-generated-plan":"составлен план действий","direct-evidence-engagement":"цель подтверждена наблюдением","verify-last-known-contact":"проверка последнего контакта","answering-ally-radio-call":"ответ на запрос союзника","predicted-outcome-evaluated":"оценены последствия","world-model-threat-exposure":"учтена опасность","self-preservation-priority":"приоритет выживания","learned-from-repeated-failure":"учтена повторная ошибка","team-proposal-accepted":"принято предложение командира","team-proposal-adapted":"план командира адаптирован","teammate-already-covering":"позиция уже прикрыта"});
+const EVENT_LABELS=Object.freeze({"agent-decision":"РЕШЕНИЕ БОТА","agent-learning-updated":"ОБУЧЕНИЕ","weapon-hit":"ПОПАДАНИЕ","weapon-fired":"ВЫСТРЕЛ","agent-eliminated":"БОТ ПОГИБ","navigation-stalled":"МАРШРУТ ЗАБЛОКИРОВАН","navigation-replanned":"МАРШРУТ ПЕРЕСТРОЕН","team-report-received":"ПОЛУЧЕНО РАДИОСООБЩЕНИЕ","team-sound-report-received":"ПОЛУЧЕНО СООБЩЕНИЕ О ЗВУКЕ","team-support-committed":"СОЮЗНИК ИДЁТ НА ПОМОЩЬ","stealth-cover-selected":"ЗАНЯТИЕ ОГНЕВОГО УКРЫТИЯ","flank-approach-selected":"НАЧАТ ОБХОД ПРОТИВНИКА","team-support-effective":"ПОМОЩЬ ДОСТИГЛА ЦЕЛИ","ally-support-failed":"СОЮЗНИК ПОГИБ ДО ПОДДЕРЖКИ","bomb-planted":"БОМБА УСТАНОВЛЕНА","bomb-defused":"БОМБА ОБЕЗВРЕЖЕНА","bomb-exploded":"БОМБА ВЗОРВАЛАСЬ","round-ended":"РАУНД ЗАВЕРШЁН","ordnance-detonated":"ГРАНАТА ВЗОРВАЛАСЬ","noise-heard":"УСЛЫШАН ЗВУК"});
+const REASON_LABELS=Object.freeze({"brain-generated-goal":"цель выбрана по обстановке","brain-generated-plan":"составлен план действий","direct-evidence-engagement":"цель подтверждена наблюдением","verify-last-known-contact":"проверка последнего контакта","answering-ally-radio-call":"ответ на запрос союзника","predicted-outcome-evaluated":"оценены последствия","world-model-threat-exposure":"учтена опасность","self-preservation-priority":"приоритет выживания","learned-from-repeated-failure":"учтена повторная ошибка","team-proposal-accepted":"принято предложение командира","team-proposal-adapted":"план командира адаптирован","teammate-already-covering":"позиция уже прикрыта","goal-kind:cover":"поиск укрытой огневой позиции","goal-kind:flank":"обход противника с фланга"});
 function explainReason(code){return REASON_LABELS[code]??(String(code).startsWith("goal-kind:")?"тип цели: "+String(code).slice(10):String(code));}
 function flushEvents(){
- for(const e of pendingEvents.splice(0)){
-  const line=document.createElement("div");line.className="event";
-  const actor=e.data.shooterId?e.data.shooterId+" → "+e.data.targetId:(e.data.agentId||e.data.obstacleId||e.data.objectiveId||(e.data.senderId&&e.data.recipientId?e.data.senderId+" → "+e.data.recipientId:e.data.senderId)||"");
-  const outcome=e.data.hit==null?"":(e.data.hit?" · ПОПАДАНИЕ":" · ПРОМАХ"),intent=e.data.intent;
-  const detail=intent?" · "+intent.action+" → "+(intent.goalId||"—")+" · "+(intent.reasonCodes||[]).slice(-3).map(explainReason).join(" / "):e.data.reason?" · "+e.data.reason:e.data.phase?" · "+e.data.phase:"";
-  line.innerHTML='<time>'+e.time.toFixed(2)+'s</time> · '+String(EVENT_LABELS[e.type]||e.type).replaceAll("<","&lt;")+' <small style="color:#60757e">['+String(e.type).replaceAll("<","&lt;")+' ]</small><span style="color:#718a92">'+String(actor).replaceAll("<","&lt;")+outcome+String(detail).replaceAll("<","&lt;")+'</span>';
+ const incoming=pendingEvents.splice(0),groups=new Map();
+ for(const e of incoming){
+  const d=e.data||{},p=d.position||d.targetPosition||d.actualResult?.position;
+  const place=p&&Number.isFinite(p.x)&&Number.isFinite(p.z)?Math.round(p.x/8)+":"+Math.round(p.z/8):String(d.agentId||d.shooterId||d.senderId||d.obstacleId||d.objectiveId||"world");
+  const key=String(e.tick)+":"+place;
+  if(!groups.has(key))groups.set(key,[]);
+  groups.get(key).push(e);
+ }
+ for(const events of groups.values()){
+  const first=events[0],line=document.createElement("div");line.className="event";
+  const labels=new Map();
+  for(const e of events){const label=String(EVENT_LABELS[e.type]||e.type);labels.set(label,(labels.get(label)||0)+1);}
+  const actor=first.data.shooterId?first.data.shooterId+" → "+first.data.targetId:(first.data.agentId||first.data.obstacleId||first.data.objectiveId||(first.data.senderId&&first.data.recipientId?first.data.senderId+" → "+first.data.recipientId:first.data.senderId)||"");
+  const summary=events.length>1?"СЦЕНА · "+events.length+" события":String(EVENT_LABELS[first.type]||first.type);
+  const detail=[...labels].map(([label,count])=>label+(count>1?" ×"+count:"")).join(" · ");
+  const time=document.createElement("time");time.textContent=first.time.toFixed(2)+"s";
+  const heading=document.createElement("b");heading.textContent=summary;
+  const meta=document.createElement("small");meta.textContent=" ["+events.map(e=>e.type).filter((v,i,a)=>a.indexOf(v)===i).join(", ")+"]";
+  meta.style.color="#60757e";
+  const body=document.createElement("span");body.textContent=(actor?" · "+actor:"")+" · "+detail;body.style.color="#718a92";
+  line.append(time,document.createTextNode(" · "),heading,meta,body);
+  const intent=first.data.intent,reasons=intent&&intent.reasonCodes||[];line.title=events.map(e=>e.type+" · "+JSON.stringify(e.data||{})).join("\n")+(reasons.length?"\nПричины: "+reasons.map(explainReason).join(" / "):"");
   $("events").prepend(line);
  }
  while($("events").children.length>80)$("events").lastChild.remove();

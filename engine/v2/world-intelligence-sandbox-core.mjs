@@ -533,6 +533,31 @@ export class TacticalSandbox {
     }
     const known=brain.buildWorldModel(this.time,{self:{position:agent.position,health:agent.health,maxHealth:agent.maxHealth,ammo:agent.ammo,suppression:agent.suppression},visibleThreatIds:visibleIds});
     const safePositions=[],alreadyProtected=known.threats.length>0&&known.threats.every(threat=>blockedByGeometry(threat.position,agent.position,this.obstacles,"sight"));
+    const visibleThreats=known.threats.filter(threat=>visibleIds.includes(threat.id)&&threat.position);
+    if(visibleThreats.length&&!goals.some(goal=>goal.criticalObjective)&&known.healthRatio>.38){
+      const threat=visibleThreats.slice().sort((a,b)=>distance(agent.position,a.position)-distance(agent.position,b.position))[0];
+      const coverObstacles=this.obstacles.filter(o=>o.active&&o.cover>=.35).slice(0,12);
+      for(const obstacle of coverObstacles){
+        const cx=obstacle.x+obstacle.width/2,cz=obstacle.z+obstacle.depth/2,offset=1.6;
+        const positions=[{x:obstacle.x-offset,z:cz},{x:obstacle.x+obstacle.width+offset,z:cz},{x:cx,z:obstacle.z-offset},{x:cx,z:obstacle.z+obstacle.depth+offset}];
+        for(let side=0;side<positions.length;side++){
+          const position=positions[side];
+          if(position.x<1||position.z<1||position.x>this.width-1||position.z>this.height-1)continue;
+          if(this.obstacles.some(o=>o.active&&obstacleBlocks(o,"movement")&&containsPoint(position,o)))continue;
+          if(blockedByGeometry(position,threat.position,this.obstacles,"sight"))continue;
+          if(distance(position,threat.position)<7||distance(position,threat.position)>WEAPONS[agent.weapon].range)continue;
+          goals.push({id:"cover-fire:"+threat.id+":"+obstacle.id+":"+side,kind:"cover",position,moveAction:"team-move",priority:.86,coordinationMode:"spread",confidence:threat.confidence});
+        }
+      }
+      const dx=threat.position.x-agent.position.x,dz=threat.position.z-agent.position.z,length=Math.hypot(dx,dz)||1;
+      for(const side of [-1,1]){
+        const position={x:threat.position.x+dx/length*9-dz/length*7*side,z:threat.position.z+dz/length*9+dx/length*7*side};
+        if(position.x<2||position.z<2||position.x>this.width-2||position.z>this.height-2)continue;
+        if(this.obstacles.some(o=>o.active&&obstacleBlocks(o,"movement")&&containsPoint(position,o)))continue;
+        if(blockedByGeometry(agent.position,position,this.obstacles,"movement"))continue;
+        goals.push({id:"flank:"+threat.id+":"+side,kind:"flank",position,moveAction:"team-move",priority:.72,coordinationMode:"spread",confidence:threat.confidence});
+      }
+    }
     if(!alreadyProtected&&known.threats.length&&(known.healthRatio<.8||known.suppression>.2||known.threats.some(threat=>visibleIds.includes(threat.id)))){
       const obstacles=this.obstacles.filter(o=>o.active&&o.cover>0).sort((a,b)=>distance(agent.position,{x:a.x+a.width/2,z:a.z+a.depth/2})-distance(agent.position,{x:b.x+b.width/2,z:b.z+b.depth/2})).slice(0,3);
       for(const obstacle of obstacles){
@@ -545,7 +570,7 @@ export class TacticalSandbox {
         }
       }
     }
-    const weapon=WEAPONS[agent.weapon],ordnanceOptions=[],visibleThreats=known.threats.filter(threat=>visibleIds.includes(threat.id));
+    const weapon=WEAPONS[agent.weapon],ordnanceOptions=[];
     const defuseGoal=goals.find(goal=>goal.id==="bomb-response");
     if(defuseGoal&&(agent.ordnance?.smoke??0)>0&&visibleThreats.some(threat=>!blockedByGeometry(agent.position,threat.position,this.obstacles,"sight"))){
       const threat=visibleThreats.sort((a,b)=>distance(agent.position,a.position)-distance(agent.position,b.position))[0];
@@ -758,6 +783,8 @@ export class TacticalSandbox {
       const intent=this.runtime.decide(agent.id,{now:this.time,candidates,cognitiveContext});
       if(!intent?.intentId)continue;
       if(String(intent.goalId).startsWith("support:")&&agent.goal!==intent.goalId)this.emit("team-support-committed",{agentId:agent.id,allyId:String(intent.goalId).slice(8),basis:brain.teammates.get(String(intent.goalId).slice(8))?"radio":"sight"});
+      if(agent.goal!==intent.goalId&&String(intent.goalId).startsWith("cover-fire:"))this.emit("stealth-cover-selected",{agentId:agent.id,targetId:String(intent.goalId).split(":")[1],position:intent.target,reason:"covered-firing-position"});
+      if(agent.goal!==intent.goalId&&String(intent.goalId).startsWith("flank:"))this.emit("flank-approach-selected",{agentId:agent.id,targetId:String(intent.goalId).split(":")[1],position:intent.target,reason:"side-route-around-contact"});
       agent.lastIntentId=intent.intentId;agent.lastAction=intent.action;agent.goal=intent.goalId;
       const beforePosition={...agent.position},result=this.resolveIntent(agent,intent,scaled);
       const learningReward=this.learningReward(agent,intent,result,beforePosition,scaled);
