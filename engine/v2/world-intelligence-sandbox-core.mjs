@@ -661,7 +661,7 @@ export class TacticalSandbox {
     this.damagedAt.set(agentId,this.time);
     const feedback=brain.recordConsequence({type,now:this.time});
     if(feedback)this.emit("agent-learning-updated",feedback);
-    if(type==="eliminated")for(const helper of this.agents.values())if(helper.alive&&helper.team===agent.team&&helper.id!==agentId&&helper.goal==="support:"+agentId){const helperBrain=this.runtime.getAgent(helper.id),lesson=helperBrain?.recordConsequence({type:"ally-eliminated",now:this.time});if(lesson)this.emit("agent-learning-updated",lesson);this.emit("ally-support-failed",{agentId:helper.id,allyId:agentId,reason:"ally-eliminated-before-support"});}
+    if(type==="eliminated")for(const helper of this.agents.values())if(helper.alive&&helper.team===agent.team&&helper.id!==agentId&&helper.goal==="support:"+agentId){const helperBrain=this.runtime.getAgent(helper.id),lesson=helperBrain?.recordConsequence({type:"ally-eliminated",now:this.time,relatedAgentId:agentId});if(lesson)this.emit("agent-learning-updated",lesson);this.emit("ally-support-failed",{agentId:helper.id,allyId:agentId,reason:"ally-eliminated-before-support"});}
   }
   recordEffectiveSupport(helper,intent) {
     const goalId=String(intent?.goalId??"");if(!goalId.startsWith("support:"))return null;
