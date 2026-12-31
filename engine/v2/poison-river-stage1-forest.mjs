@@ -140,7 +140,7 @@ function createShrubTemplates(B,scene){
 
 export function buildStage1Forest(B,scene,mobile=false){
   const plan=planStage1Forest({mobile}),templates=createTreeTemplates(B,scene),treeBuffer=matrices(B,plan.trees);
-  for(const mesh of Object.values(templates)){mesh.thinInstanceSetBuffer('matrix',treeBuffer,16,true);mesh.isVisible=true;mesh.isPickable=false;mesh.checkCollisions=false;mesh.metadata={soloStage1Forest:{kind:'layered-conifer-instance',count:plan.treeCount,seed:plan.seed}};}
+  for(const mesh of Object.values(templates)){mesh.thinInstanceSetBuffer('matrix',treeBuffer,16,true);mesh.thinInstanceRefreshBoundingInfo?.();mesh.isVisible=true;mesh.isPickable=false;mesh.checkCollisions=false;mesh.metadata={soloStage1Forest:{kind:'layered-conifer-instance',count:plan.treeCount,seed:plan.seed}};}
   const shrubs=createShrubTemplates(B,scene),lobes=[[],[],[]],offsets=[[0,.34,0],[.58,.26,.2],[-.48,.22,-.32]];
   for(const p of plan.shrubs){
     const q=B.Quaternion.RotationYawPitchRoll(p.yaw,0,0);
@@ -150,14 +150,14 @@ export function buildStage1Forest(B,scene,mobile=false){
       lobes[k].push(...B.Matrix.Compose(sc,q,pos).m);
     }
   }
-  shrubs.forEach((mesh,k)=>{mesh.thinInstanceSetBuffer('matrix',new Float32Array(lobes[k]),16,true);mesh.isVisible=true;mesh.metadata={soloStage1Forest:{kind:'understory-shrub-lobes',clusters:plan.shrubCount}};});
+  shrubs.forEach((mesh,k)=>{mesh.thinInstanceSetBuffer('matrix',new Float32Array(lobes[k]),16,true);mesh.thinInstanceRefreshBoundingInfo?.();mesh.isVisible=true;mesh.metadata={soloStage1Forest:{kind:'understory-shrub-lobes',clusters:plan.shrubCount}};});
   const rockTemplates=createRockTemplates(B,scene),rockMatrices=[[],[],[]];
   for(const p of plan.rocks){
     const q=B.Quaternion.RotationYawPitchRoll(p.yaw,p.pitch,p.roll);
     const scale=new B.Vector3(p.scale*1.35,p.scale*.78,p.scale*1.08),position=new B.Vector3(p.x,p.y+p.scale*.48,p.z);
     rockMatrices[p.material].push(...B.Matrix.Compose(scale,q,position).m);
   }
-  rockTemplates.forEach((mesh,k)=>{mesh.thinInstanceSetBuffer('matrix',new Float32Array(rockMatrices[k]),16,true);mesh.isVisible=true;mesh.metadata={soloStage1Forest:{kind:'low-poly-rock-instances',count:rockMatrices[k].length/16}};});
+  rockTemplates.forEach((mesh,k)=>{mesh.thinInstanceSetBuffer('matrix',new Float32Array(rockMatrices[k]),16,true);mesh.thinInstanceRefreshBoundingInfo?.();mesh.isVisible=true;mesh.metadata={soloStage1Forest:{kind:'low-poly-rock-instances',count:rockMatrices[k].length/16}};});
   const rockColliders=[];
   plan.rocks.forEach((p,i)=>{
     const collider=B.MeshBuilder.CreateBox('PR forest rock collider '+i,{width:p.scale*2.15,height:p.scale*1.05,depth:p.scale*1.75},scene);
