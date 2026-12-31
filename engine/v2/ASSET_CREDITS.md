@@ -1,6 +1,6 @@
 # 3D character asset credits
 
-SOLO Engine V2 uses the following third-party assets, bundled into the GitHub Pages build:
+SOLO Engine V2 loads the following third-party assets at runtime from CodeLove's public model host:
 
 - Male Soldier 01, 02, 03 and 04
 - Female Soldier 01 and 02
@@ -8,7 +8,7 @@ SOLO Engine V2 uses the following third-party assets, bundled into the GitHub Pa
 
 Source: [CodeLove — Rigged Professions](https://models.codelove.in/models/collection/rigged-professions/) and [CodeLove — Character Animations](https://models.codelove.in/animations/).
 
-License: MIT. The source pages state that each GLB includes its license metadata and that the complete packs include the license file. The assets are downloaded by the Pages workflow into the deployment artifact; they are not hand-built primitive meshes.
+License: MIT. The source pages state that each GLB includes its license metadata and that the complete packs include the license file. The game downloads the GLBs directly from the source host at runtime; they are not bundled into the GitHub Pages artifact or replaced by hand-built primitive meshes when the downloads succeed.
 
 Character models are rigged humanoid GLB assets with 80-bone Biped skeletons, PBR materials and embedded textures. The six selected soldiers are approximately 1.78–1.85 m tall and range from about 12,957 to 15,517 triangles each.
 

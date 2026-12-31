@@ -70,3 +70,10 @@ The environment uses CC0 scanned PBR material sets from Poly Haven, loaded at 1K
 
 All four materials are released under the Poly Haven CC0 license.
 - Night environment panorama: [Cobblestone Street Night](https://polyhaven.com/a/cobblestone_street_night), Poly Haven, CC0; used for lighting/reflections, not as a flat scene background.
+
+
+## Poison River playable map
+
+Poison River is available in the same Babylon.js runtime as Wet Ground. Open `index.html?map=poison-river` or use the launch link in the menu. The map has its own 176×132 world bounds, terrain-following player and bot movement, six-slot faction spawn formations, a terrain-aware navigation grid, river hazard masking, and map-specific minimap. The bridge, underwater tunnel and central four-cube crossing have dedicated navigation. Player jump physics and bot jump arcs are implemented, with a mobile jump control and a raised east-bank landing pad. The Playwright runtime smoke drives one live bot across the four cubes; same-run full-match evidence is still required before calling the map release-ready.
+
+CI keeps the isolated geometry visual audit and the playable runtime smoke test separate. The runtime smoke test loads the actual game page, requires all 11 AI bots, checks each bot's route to its authored objective, verifies bridge/tunnel/jump-link routes, and runs a live bot across all four jump platforms. The stricter same-match gameplay evidence contract remains pending until a complete match report contains the required logs, screenshots, performance measurements and all crossing results.
