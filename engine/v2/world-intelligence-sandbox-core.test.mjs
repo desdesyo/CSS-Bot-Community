@@ -1277,3 +1277,20 @@ test("movement reuses cached tactical routes and invalidates them when geometry 
  sim.addObstacle({id:"route-cache-invalidator",kind:"wall",x:48,z:30,width:2,depth:2});
  sim.time=.15;sim.moveAgent(agent,intent,.05);assert.ok(calls>initialCalls,"geometry changes must invalidate cached routes");
 });
+
+test("visible threats unlock flash, incendiary and emergency smoke; occluded contacts unlock overwatch",()=>{
+ const sim=fixture({agents:[
+  {id:"blue-1",team:"blue",position:{x:10,z:10},sightRadius:30,speed:4,health:55},
+  {id:"red-1",team:"red",position:{x:25,z:10},sightRadius:30,speed:3}
+ ],objectives:[]});
+ const agent=sim.agents.get("blue-1");
+ sim.observe();
+ const visible=sim.agentAffordances(agent,["red-1"]);
+ assert.ok(visible.ordnanceOptions.some(option=>option.type==="flash"),"visible contact should enable flash use");
+ assert.ok(visible.ordnanceOptions.some(option=>option.type==="incendiary"),"clear friendly-safe contact should enable incendiary use");
+ assert.ok(visible.ordnanceOptions.some(option=>option.type==="smoke"),"low health under fire should enable smoke escape screening");
+ sim.addObstacle({id:"contact-wall",kind:"wall",x:17,z:5,width:2,depth:10});
+ sim.observe();
+ const concealed=sim.agentAffordances(agent,[]);
+ assert.ok(concealed.goals.some(goal=>goal.kind==="overwatch"&&goal.moveAction==="hold"),"a recently observed enemy hidden behind cover should create a timed overwatch option");
+});
