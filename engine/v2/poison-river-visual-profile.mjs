@@ -89,6 +89,7 @@ export function applyPoisonRiverVisualProfile(B, scene, { mobile = false, camera
         water.material.setTexture?.('reflectionSampler', probe.cubeTexture);
         water.metadata = { ...(water.metadata || {}), reflectionReady: true };
         let wetMaterials = 0;
+        let invalidWetMaterialClones = 0;
         const clones = new Map();
         const wetSurface = /^PR /i;
         const excluded = /ground|terrain|trail|path|grass|river|water|stream|waterfall|sky|floor|overlay|debug|collider|trigger|marker|indicator|hud|tactic/i;
@@ -101,6 +102,7 @@ export function applyPoisonRiverVisualProfile(B, scene, { mobile = false, camera
           if (!wet) {
             wet = source.clone(source.name + ' · post-rain');
             if (!wet) continue;
+            if (typeof wet.needAlphaBlending !== 'function' || typeof wet.needAlphaTesting !== 'function') { invalidWetMaterialClones++; continue; }
             wet.reflectionTexture = probe.cubeTexture;
             if (materialType.includes('PBR')) {
               const roughness = Number.isFinite(source.roughness) ? source.roughness : 0.82;
@@ -119,6 +121,7 @@ export function applyPoisonRiverVisualProfile(B, scene, { mobile = false, camera
         }
         if (scene.metadata.poisonRiverVisualProfile) {
           scene.metadata.poisonRiverVisualProfile.wetSurfaceMaterials = wetMaterials;
+          scene.metadata.poisonRiverVisualProfile.invalidWetMaterialClones = invalidWetMaterialClones;
           scene.metadata.poisonRiverVisualProfile.waterReflection.ready = true;
         }
       });
@@ -136,7 +139,8 @@ export function applyPoisonRiverVisualProfile(B, scene, { mobile = false, camera
     fogDensity: tier.fogDensity,
     ao,
     waterReflection,
-    wetSurfaceMaterials: 0
+    wetSurfaceMaterials: 0,
+    invalidWetMaterialClones: 0
   };
   return scene.metadata.poisonRiverVisualProfile;
 }
