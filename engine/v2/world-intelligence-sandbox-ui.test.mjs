@@ -21,9 +21,9 @@ test("browser module script parses as an ES module", () => {
 });
 
 test("sandbox UI uses one large unified training ground and perception rendering", () => {
-  assert.match(html, /180 × 110/);
-  assert.match(moduleScript, /width:180,height:110/);
-  assert.match(moduleScript, /large-tactical-training-ground/);
+  assert.match(html, /270 × 165/);
+  assert.match(moduleScript, /width:270,height:165/);
+  assert.match(moduleScript, /expanded-realistic-urban-district/);
   assert.match(moduleScript, /agents\.length/);
   assert.doesNotMatch(moduleScript, /createPoisonRiverScenario|skirmish|crossfire|presets\[/);
   assert.match(moduleScript, /perception\.knownEvidence/);
@@ -55,7 +55,9 @@ test("sandbox UI uses one large unified training ground and perception rendering
   assert.match(moduleScript, /Таймер/);
   assert.match(moduleScript, /ВЫБРАНА/);
   assert.match(moduleScript, /roles=\["entry","support","anchor","scout","rifle"\]/);
-  assert.match(moduleScript, /width:180,height:110/);
+  assert.match(moduleScript, /width:270,height:165/);
+  assert.match(moduleScript, /columns=\[22,52,88,112,160,194,238\]/);
+  assert.match(moduleScript, /fitCameraToWorld\(\)/);
   assert.match(moduleScript, /explorationRate:\.28/);
   assert.match(moduleScript, /sim\.step\(FIXED_STEP_SECONDS/);
   assert.match(moduleScript, /interpolatedAgentPosition/);
