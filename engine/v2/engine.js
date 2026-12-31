@@ -11,7 +11,7 @@ import { moveToward, createTeamRoster, cameraRelativeMovement, minimapArrowCanva
 import { createSiteHoldRoute, getBotTacticalRole, getBotCombatPlan } from './bot-tactics.mjs?v=20261201-role-hold-r2';
 import { chooseBotCoverPosition } from './bot-cover.mjs?v=20261201-cover-r1';
 import { selectSquadSuppressionTarget } from './bot-suppression.mjs?v=20261201-suppression-r1';
-import { WorldIntelligenceGameAdapter } from './world-intelligence-game-adapter.mjs?v=20261230-team-shadow-r2';
+import { WorldIntelligenceGameAdapter } from './world-intelligence-game-adapter.mjs?v=20261231-map-independent-learning-r3';
 import { loadHumanBotAssets, createHumanBot, animateHumanBot, stopHumanBot, classifyBotHitZone } from './human-bots.mjs?v=20261204-head-hitbox-r3';
 import { createWeaponViewmodel } from './weapon-viewmodel.mjs?v=20261229-muzzle-flash-r1';
 import { createAudioEngine } from './audio/audio-engine.mjs?v=20261130-audio-echo-r3';
@@ -60,7 +60,19 @@ async function initializeGameAudio(){
 
 const RIFLE_MAG_SIZE=POISON_RIVER_STAGE1_MODE?30:24,RIFLE_START_RESERVE=POISON_RIVER_STAGE1_MODE?180:168;
 const state = { started:false, paused:false, playerTeam:'CT', hp:100, ammo:RIFLE_MAG_SIZE, reserve:RIFLE_START_RESERVE, fps:0, scale:mobile?1:1, frameSamples:[], lastP95:null, sampleAt:performance.now(), browserStalls:0, aiAccumulator:0, simTime:0, bots:[], keys:new Set(), joy:{x:0,y:0}, look:{x:0,y:0}, lastShot:0, lastHud:0, firing:false, reloading:false, playerDead:false, kills:0, roundTime:180, projectiles:[], weaponSlot:'rifle', weaponAmmo:{rifle:RIFLE_MAG_SIZE,pistol:12}, weaponReserve:{rifle:RIFLE_START_RESERVE,pistol:48}, lastMove:null, lastMoveWasBlocked:false, lastRenderMs:0, lastUpdateMs:0, aimTargetId:null, fireStick:{x:0,y:0}, gamepadMove:{x:0,y:0}, gamepadLook:{x:0,y:0}, gamepadButtons:[], gamepadIndex:null, gamepadId:null, gamepadFire:false, playerHitbox:null, spawnProtectedUntil:0, minimapAt:0, lookSensitivity:1, roundNumber:1, roundEnding:false, roundEndAt:0, spectatorBotId:null, poisonExposureSeconds:0, cameraMode:false, cameraFlyVertical:0 };
-const worldIntelligenceGameAdapter=new WorldIntelligenceGameAdapter({seed:20261230});
+// Durable policy is shared across maps and browser sessions; the storage key intentionally has no map ID.
+const WORLD_INTELLIGENCE_LEARNING_KEY='solo_world_intelligence_learning_v1';
+let savedWorldIntelligenceLearning=null;
+try{const raw=localStorage.getItem(WORLD_INTELLIGENCE_LEARNING_KEY);if(raw)savedWorldIntelligenceLearning=JSON.parse(raw);}catch{}
+const worldIntelligenceGameAdapter=new WorldIntelligenceGameAdapter({seed:20261230,learningState:savedWorldIntelligenceLearning});
+let worldIntelligenceLearningPersistAt=0,worldIntelligenceLearningStorageWarned=false;
+function persistWorldIntelligenceLearning(force=false,now=performance.now()){
+  if(!force&&now-worldIntelligenceLearningPersistAt<5000)return false;
+  try{localStorage.setItem(WORLD_INTELLIGENCE_LEARNING_KEY,JSON.stringify(worldIntelligenceGameAdapter.exportLearningState()));worldIntelligenceLearningPersistAt=now;return true;}
+  catch(error){if(!worldIntelligenceLearningStorageWarned){worldIntelligenceLearningStorageWarned=true;console.warn('World Intelligence learning persistence unavailable',error);}return false;}
+}
+window.addEventListener('beforeunload',()=>persistWorldIntelligenceLearning(true));
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')persistWorldIntelligenceLearning(true);});
 const status = $('loadState'), startButton = $('start'), overlay = $('overlay');
 function mat(name, color, roughness=0.8, metallic=0) {
   const tint=BABYLON.Color3.FromHexString(color);
@@ -694,6 +706,7 @@ function updateBotAI() {
       const goal={x:wp[0],z:wp[1]};if(!bot.navGoal||Math.hypot(bot.navGoal.x-goal.x,bot.navGoal.z-goal.z)>.1||now>bot.repathAt){bot.navPath=findPathAStar(bot.root.position,goal,navigationGrid,.38,1.5);bot.navIndex=0;bot.navGoal=goal;bot.repathAt=now+2500;}
     }
   }
+  persistWorldIntelligenceLearning(false,now);
 }
 function updateBotMotion(dt) {
   for(const bot of state.bots) {
