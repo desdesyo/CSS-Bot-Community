@@ -73,3 +73,9 @@ test('reflection capture excludes malformed material objects before Babylon rend
   assert.match(source, /typeof material\.needAlphaBlending !== 'function'/);
   assert.match(source, /typeof material\.needAlphaTesting !== 'function'/);
 });
+
+test('river ShaderMaterial keeps Babylon alpha-blending method intact', async () => {
+  const stage1 = await readFile(new URL('./poison-river-stage1.mjs', import.meta.url), 'utf8');
+  assert.match(stage1, /material\.alpha=1/);
+  assert.doesNotMatch(stage1, /needAlphaBlending\s*=/);
+});
