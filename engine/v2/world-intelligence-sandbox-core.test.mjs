@@ -893,7 +893,7 @@ test("sandbox keeps learned agent policy through reset and exposes learning diag
  const before=sim.exportLearningState();
  sim.reset();
  // Experience survives the reset; time-bound intentions of the finished episode do not.
- const durable=state=>Object.fromEntries(Object.entries(state.agents).map(([id,p])=>[id,{samples:p.samples,actions:p.actions,lessonCounts:Object.values(p.decisionMemory.lessons).map(l=>l.count),hazards:p.decisionMemory.hazards}]));
+ const durable=state=>Object.fromEntries(Object.entries(state.agents).map(([id,p])=>[id,{samples:p.samples,actions:p.actions,lessonCounts:Object.values(p.decisionMemory.lessons).map(l=>l.count)}]));
  assert.deepEqual(durable(sim.exportLearningState()),durable(before));
  assert.equal(sim.runtime.getAgent("blue-1").goalCommitment,null);
  assert.equal(sim.runtime.getAgent("blue-1").failureMemory.size,0);
@@ -1133,3 +1133,17 @@ test("an agent behind cover repositions toward a new line of sight instead of ca
 test("hot simulation steps can skip expensive snapshots without skipping agent decisions",()=>{const sim=fixture();sim.start();let snapshots=0;const original=sim.snapshot.bind(sim);sim.snapshot=()=>{snapshots++;return original();};const result=sim.step(.05,{includeSnapshot:false});assert.equal(result,null);assert.equal(snapshots,0);assert.equal(sim.tick,1);assert.ok(sim.runtime.getAgent("blue-1").lastDecision);});
 
 test("advance skips discarded per-step snapshots and returns one snapshot only when requested",()=>{const sim=fixture();sim.start();let snapshots=0;const original=sim.snapshot.bind(sim);sim.snapshot=()=>{snapshots++;return original();};const lean=sim.advance(.1,{stepSeconds:.05,includeSnapshot:false});assert.equal(lean.steps,2);assert.equal(lean.snapshot,null);assert.equal(snapshots,0);assert.equal(sim.tick,2);const full=sim.advance(.05,{stepSeconds:.05});assert.equal(full.steps,1);assert.equal(snapshots,1);assert.equal(full.snapshot.tick,3);});
+
+
+test("agent policy learning transfers across different map layouts without map identity",()=>{
+ const first=fixture({roundMode:"demolition"}),brain=first.runtime.getAgent("blue-1");
+ brain.learnFromFeedback("team-move",.8,"verified-progress",1,{role:"entry",task:"advance",mode:"demolition"});
+ const state=first.exportLearningState();
+ const second=new TacticalSandbox({seed:99,width:160,height:90,autoEvents:false,roundMode:"none",learningState:state,
+  agents:[{id:"blue-1",team:"blue",role:"entry",position:{x:10,z:10}},{id:"red-1",team:"red",position:{x:130,z:70}}],
+  objectives:[{id:"A",position:{x:140,z:10}}]});
+ const transferred=second.runtime.getAgent("blue-1");
+ assert.equal(transferred.learningBias("team-move",{role:"entry",task:"advance",mode:"skirmish"}),brain.learningBias("team-move",{role:"entry",task:"advance",mode:"demolition"}));
+ assert.equal(Object.hasOwn(transferred.exportLearningState().decisionMemory,"hazards"),false);
+ assert.equal(second.snapshot().learning.samples,1);
+});
