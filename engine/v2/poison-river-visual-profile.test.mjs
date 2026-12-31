@@ -43,7 +43,7 @@ test('Poison River sky is blue with sparse animated cloud forms, not volumetric 
   assert.match(source, /texture2D\(cloudTexture/);
   assert.doesNotMatch(source, /cloudNoise/);
   assert.match(source, /diameter:160/);
-  assert.match(source, /time\*0\.012/);
+  assert.match(source, /time\*0\.0018/);
   assert.doesNotMatch(source, /VolumetricLightScatteringPostProcess|CloudProceduralTexture/);
 });
 
