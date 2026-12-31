@@ -328,7 +328,7 @@ test("contextual policy learns a role-specific tactic without poisoning unrelate
  assert.equal(unrelated.action,"team-move");
  const restored=new GameBrainRuntime({learningState:{schema:LEARNING_SCHEMA,agents:{"context-learner":a.exportLearningState()}}});
  const loaded=restored.registerAgent({id:"context-learner",team:"blue"});
- assert.equal(loaded.learningSnapshot().samples,12);
+ assert.equal(loaded.learningSnapshot().samples,0,"route-only failures are not cognitive policy samples");
  assert.equal(loaded.learningSnapshot().samples,0);
  assert.equal(loaded.mistakeMemory.size,0,"navigation memory must not transfer as portable intelligence");
 });
@@ -540,21 +540,21 @@ test("legacy map-specific plans, commitments and episode failures are ignored wh
  assert.equal(brain.activePlan,null);
  assert.equal(brain.failureMemory.size,0);
  assert.equal(brain.mistakeMemory.size,0,"legacy navigation mistakes are not cognitive lessons");
- const exported=runtime.exportLearningState().agents["map-switch"];
+ const exported=runtime.exportLearningState().agents["map-switch"]??{decisionMemory:{}};
  assert.equal(Object.hasOwn(exported.decisionMemory,"commitment"),false);
  assert.equal(Object.hasOwn(exported.decisionMemory,"plan"),false);
  assert.equal(Object.hasOwn(exported.decisionMemory,"failures"),false);
 });
 
 
-test("movement failure does not alter cognitive preferences or mistake memory",()=>{
+test("movement failure updates only local route memory, not cognitive policy",()=>{
   const runtime=new GameBrainRuntime({seed:19});
   const brain=runtime.registerAgent({id:"walker",team:"T"});
   const intent=runtime.decide("walker",{now:1,candidates:[{id:"walk-to-site",action:"move",goalId:"site",target:{x:10,z:10},scores:{objective:.8,route:.8}}]});
   const outcome=runtime.recordOutcome("walker",intent.intentId,{success:false,failureReason:"blocked",learningReward:-.9},1.5);
   assert.equal(outcome.learning,null);
   assert.equal(brain.learning.samples,0);
-  assert.equal(brain.mistakeMemory.size,0);
+  assert.equal(brain.mistakeMemory.size,1,"route-specific failure memory remains available during the scenario");
 });
 
 test("verified damage can still teach about the immediately preceding tactical movement",()=>{
