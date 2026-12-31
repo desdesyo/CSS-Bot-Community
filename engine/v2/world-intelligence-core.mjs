@@ -341,7 +341,7 @@ export class AgentBrain{
   const urgent=x=>Boolean(x?.candidate.interrupt||x?.candidate.urgent);
   const criticalObjective=feasible.filter(x=>x.candidate.criticalObjective===true).sort((a,b)=>b.score-a.score)[0]??null;
   const urgentChoice=feasible.filter(urgent).filter(x=>!criticalObjective||x.candidate.interrupt===true).sort((a,b)=>b.score-a.score)[0];
-  const interrupt=urgentChoice&&urgentChoice.score>=best.score-this.config.decision.switchMargin?urgentChoice:null;
+  const interrupt=urgentChoice&&(urgentChoice.candidate.interrupt===true||urgentChoice.score>=best.score-this.config.decision.switchMargin)?urgentChoice:null;
   const held=committed&&committed.failurePenalty<this.config.decision.failurePenalty*.95&&!interrupt&&!criticalObjective&&best.score<committed.score+this.config.decision.switchMargin?committed:null;
   const hasActiveCommitment=Boolean(this.goalCommitment&&this.goalCommitment.until>now),explorationPool=feasible.filter(x=>!urgent(x)&&(hasActiveCommitment?x.goalKey!==this.goalCommitment.goalKey:x!==best)&&best.score-x.score<=this.config.learning.explorationScoreWindow);
   const exploration=!criticalObjective&&!interrupt&&this.learning.samples<this.config.learning.explorationMinSamples&&now-this.lastExplorationAt>=2.5&&explorationPool.length>0&&this.random.next()<this.config.learning.explorationRate?explorationPool[this.random.integer(explorationPool.length)]:null;
