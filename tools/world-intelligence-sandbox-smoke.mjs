@@ -149,6 +149,8 @@ try {
   if (!inspector.includes("Личная модель мира") || !inspector.includes("Знания агента")) {
     throw new Error("Agent inspector did not expose the individual world model and knowledge: " + inspector.slice(0, 1200));
   }
+  await page.locator("#halos").click();
+  await page.locator("#paths").click();
   await page.screenshot({ path: out + "/intelligence-sandbox-inspector.png", fullPage: true });
   await page.setViewportSize({ width: 390, height: 844 });
   const mobile = await page.evaluate(() => {
