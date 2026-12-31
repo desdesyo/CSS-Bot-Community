@@ -352,21 +352,27 @@ async function auditPoisonRiverRuntime(){
   const sourceStream=mapStats?.sourceStream;
   const forest=mapStats?.forest;
   const storyProps=mapStats?.storyProps;
-  if(runtime.mode!=='poison-river'||!runtime.choices.includes('poison-river')||
-    mapStats?.mapId!=='poison-river-stage1'||mapStats.ready!==true||
-    !(mapStats.meshCount>0)||mapStats.terrain!=='PR terrain'||mapStats.water!=='PR toxic river'||
-    !mapStats.spawnAnchors?.T||!mapStats.spawnAnchors?.CT||
-    !mapStats.objectives?.A||!mapStats.objectives?.B||!Array.isArray(mapStats.routes)||mapStats.routes.length<3||
-    !(sourceStream?.source?.y>22)||!(sourceStream?.outlet?.y>sourceStream?.riverJoin?.y+9)||
-    !(sourceStream?.drop>9)||sourceStream?.renderAudit?.length!==3||
-    !sourceStream.renderAudit.every(m=>m.visible&&m.visibility>0&&m.vertices>0&&m.max.y>m.min.y)||
-    forest?.treeCount!==460||forest?.shrubCount!==160||forest?.rockCount!==80||
-    forest?.colliderCount!==forest?.treeCount||forest?.rockColliderCount!==forest?.rockCount||
-    forest?.style!=='dense-layered-spruce'||
-    !storyProps?.anchoredToSpawnZones||storyProps.T?.vehicleCount!==1||
-    !storyProps.T?.barrier||!storyProps.T?.evidenceTable||
-    storyProps.CT?.vehicleCount!==1||!storyProps.CT?.operationBoard) {
-    throw new Error('Poison River active Stage 1 feature inventory is incomplete: '+JSON.stringify({mode:runtime.mode,mapId:mapStats?.mapId,meshCount:mapStats?.meshCount,sourceStream,forest,storyProps}));
+  const inventoryChecks={
+   mapMode:runtime.mode==='poison-river',
+   mapChoice:runtime.choices.includes('poison-river'),
+   mapId:mapStats?.mapId==='poison-river-stage1',
+   ready:mapStats?.ready===true,
+   meshCount:mapStats?.meshCount>0,
+   terrain:mapStats?.terrain==='PR terrain',
+   water:mapStats?.water==='PR toxic river',
+   spawnAnchors:!!mapStats?.spawnAnchors?.T&&!!mapStats?.spawnAnchors?.CT,
+   objectives:!!mapStats?.objectives?.A&&!!mapStats?.objectives?.B,
+   routes:Array.isArray(mapStats?.routes)&&mapStats.routes.length>=3,
+   sourceStream:sourceStream?.source?.y>22&&sourceStream?.outlet?.y>sourceStream?.riverJoin?.y+9&&sourceStream?.drop>9&&sourceStream?.renderAudit?.length===3&&sourceStream.renderAudit.every(m=>m.visible&&m.visibility>0&&m.vertices>0&&m.max.y>m.min.y),
+   forest:forest?.treeCount===460&&forest?.shrubCount===160&&forest?.rockCount===80&&forest?.colliderCount===forest?.treeCount&&forest?.rockColliderCount===forest?.rockCount&&forest?.style==='mixed-autumn-forest',
+   storyProps:!!storyProps?.anchoredToSpawnZones&&storyProps.T?.vehicleCount===1&&!!storyProps.T?.barrier&&!!storyProps.T?.evidenceTable&&storyProps.CT?.vehicleCount===1&&!!storyProps.CT?.operationBoard
+  };
+  if(Object.values(inventoryChecks).some(passed=>!passed)){
+    throw new Error('Poison River active Stage 1 feature inventory is incomplete: '+JSON.stringify({
+      checks:inventoryChecks,ready:mapStats?.ready,terrain:mapStats?.terrain,water:mapStats?.water,
+      spawnAnchors:mapStats?.spawnAnchors,objectives:mapStats?.objectives,routes:mapStats?.routes,
+      sourceStream,forest,storyProps
+    }));
   }
   await captureScreenshot(page,path.join(out,'poison-river-runtime-menu.jpg'),'poison-river-runtime');
   await clickStart(page);
