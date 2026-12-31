@@ -142,8 +142,12 @@ export class WorldIntelligenceGameAdapter {
       bot.lastThreatPosition={x:selected.position.x,y:0,z:selected.position.z};bot.lastThreatAt=now*1000;bot.lastThreatId=targetId(selected);
       if(!this.teamCoordinators.has(bot.team))this.teamCoordinators.set(bot.team,new TeamTacticalCoordinator({seed:String(this.seed)+":"+bot.team,spacing:4,refreshSeconds:2.5}));
       const coordinator=this.teamCoordinators.get(bot.team);
+      const responseRadius=Math.max(12,Math.min(28,Number(bot.communicationRange??bot.sightRadius??24)));
+      const localResponders=bots.filter(ally=>ally.alive&&ally.team===bot.team&&(
+        ally.id===bot.id||(()=>{const p=ally.root?.position??ally.position??{x:0,z:0};return Math.hypot(p.x-selected.position.x,p.z-selected.position.z)<=responseRadius;})()
+      )).map(botAgentId);
       coordinator.assignContact(bots.filter(ally=>ally.alive&&ally.team===bot.team).map(ally=>({id:botAgentId(ally),team:ally.team,role:ally.role,alive:ally.alive})),
-        {id:targetId(selected),team:bot.team,position:{x:selected.position.x,z:selected.position.z}},now);
+        {id:targetId(selected),team:bot.team,position:{x:selected.position.x,z:selected.position.z}},now,false,localResponders);
       teamAssignment=coordinator.get(observerId);
       bot.worldTacticalTask=teamAssignment?.task??null;bot.worldTacticalTarget=teamAssignment?.target??null;
     }
