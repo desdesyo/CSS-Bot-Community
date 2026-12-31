@@ -62,7 +62,7 @@ export class WorldIntelligenceGameAdapter {
       const ammoSpent=Number.isFinite(pending.startAmmo)&&Number.isFinite(bot.ammo)?Math.max(0,pending.startAmmo-bot.ammo):0,ammoGained=Number.isFinite(pending.startAmmo)&&Number.isFinite(bot.ammo)?Math.max(0,bot.ammo-pending.startAmmo):0;
       let reward=null,reason="no-measurable-effect";
       if(damageDealt>0&&ammoSpent>0){reward=clamp(.45+damageDealt/100,0,1);reason="measured-damage-dealt";}
-      else if(damageTaken>0&&progress<1){reward=-.65;reason="damage-taken-without-progress";}
+      else if(damageTaken>0){reward=-.65;reason="verified-damage-during-decision-window";}
       else if(pending.action==="reload"&&ammoGained>0){reward=.2;reason="verified-ammunition-recovery";}
       else if(pending.action==="engage"&&ammoSpent>0){reward=-.18;reason="ammunition-spent-without-hit";}
       // Distance travelled and ordinary route progress are navigation telemetry, not intelligence feedback.
