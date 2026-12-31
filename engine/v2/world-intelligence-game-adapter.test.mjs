@@ -142,11 +142,12 @@ test("live adapter exposes team-separated shadow contact tasks without crossing 
 
 test("live game contact assignments do not pull remote teammates across the map",()=>{
   const adapter=new WorldIntelligenceGameAdapter({seed:32});
-  const observer=bot(1,"CT",0,0,"entry"),local=bot(2,"CT",8,0,"support"),remote=bot(3,"CT",82,58,"anchor"),enemy=bot(4,"T",10,0);
+  const observer=bot(1,"CT",-61,-133,"entry"),local=bot(2,"CT",-53,-133,"support"),remote=bot(3,"CT",82,58,"anchor"),enemy=bot(4,"T",-51,-133);
   const bots=[observer,local,remote,enemy];adapter.beginFrame(bots,0);
   const result=adapter.selectVisibleTarget(observer,[{kind:"bot",bot:enemy,position:enemy.root.position}],bots,0);
   const coordinator=adapter.teamCoordinators.get("CT");
   assert.equal(result.teamAssignment.task,"contact-lead");
+  assert.ok(result.teamAssignment.target.x<0&&result.teamAssignment.target.z<0,"live game assignments must preserve signed world coordinates");
   assert.ok(coordinator.get("bot-2"),"nearby teammates should coordinate around the visible contact");
   assert.equal(coordinator.get("bot-3"),null,"remote teammates must retain their current position instead of chasing a contact across the map");
   adapter.beginFrame(bots,.25);

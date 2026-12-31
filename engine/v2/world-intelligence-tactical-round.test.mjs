@@ -136,6 +136,17 @@ test("live contact coordination keeps a stable team target through its hysteresi
 });
 
 
+test("contact assignment preserves signed live-world coordinates but bounds sandbox site sectors",()=>{
+  const agents=[{id:"ally-1",team:"ally",alive:true},{id:"ally-2",team:"ally",alive:true}];
+  const live=new TeamTacticalCoordinator({seed:31,spacing:4});
+  const world=live.assignContact(agents,{id:"enemy-live",team:"ally",position:{x:-61,z:-133}},0);
+  assert.ok(world.assignments.every(assignment=>assignment.target.x<0&&assignment.target.z<0),"live Babylon world coordinates must not be clamped to sandbox [0,width]/[0,height]");
+  const sandbox=new TeamTacticalCoordinator({seed:31,spacing:4,width:100,height:70});
+  const local=sandbox.assignContact(agents,{id:"enemy-sandbox",team:"ally",position:{x:50,z:8},siteId:"A",sitePosition:{x:50,z:8}},0);
+  assert.ok(local.assignments.every(assignment=>Math.hypot(assignment.target.x-50,assignment.target.z-8)<=10.01));
+  assert.ok(local.assignments.every(assignment=>assignment.target.x>=1&&assignment.target.x<=99&&assignment.target.z>=1&&assignment.target.z<=69));
+});
+
 test("defensive contact assignment preserves the attacking team bomb carrier",()=>{
   const c=new TeamTacticalCoordinator({seed:42,width:100,height:70});
   const initial=c.beginRound(roster(),sites,0),carrier=initial.assignments.find(a=>a.task==="bomb-carrier").agentId;
