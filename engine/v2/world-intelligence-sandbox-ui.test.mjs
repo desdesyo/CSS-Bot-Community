@@ -58,6 +58,9 @@ test("sandbox UI uses one large unified training ground and perception rendering
   assert.match(moduleScript, /width:180,height:110/);
   assert.match(moduleScript, /explorationRate:\.28/);
   assert.match(moduleScript, /sim\.step\(FIXED_STEP_SECONDS/);
+  assert.match(moduleScript, /interpolatedAgentPosition/);
+  assert.match(moduleScript, /MAX_CATCH_UP_STEPS=8/);
+  assert.match(moduleScript, /draw\(latestSnapshot,interpolationAlpha\)/);
   assert.match(moduleScript, /sim\.setAgentPosition/);
   assert.match(moduleScript, /sim\.removeObstacle/);
   assert.match(moduleScript, /sim\.removeObjective/);
@@ -134,4 +137,4 @@ test("agent roster displays the brain's own strategic goal instead of coordinato
 });
 
 
-test("sandbox render path reuses one snapshot and separates simulation, canvas and DOM cadence",()=>{assert.match(moduleScript,/FIXED_STEP_SECONDS=\.05/);assert.match(moduleScript,/UI_REFRESH_MS=160/);assert.match(moduleScript,/CANVAS_REFRESH_MS=1000\/24/);assert.match(moduleScript,/sim\.step\(FIXED_STEP_SECONDS,\{includeSnapshot:false\}\)/);assert.match(moduleScript,/render\(sim\.snapshot\(\)\)/);const draw=moduleScript.match(/function draw\(snap=latestSnapshot\)\{([\s\S]*?)\n\}/)?.[1];assert.ok(draw,"draw must accept the cached frame snapshot");assert.doesNotMatch(draw,/sim\.snapshot\(|ordnance\.snapshot\(/);assert.match(draw,/snap\.agents/);assert.match(draw,/snap\.world\.obstacles/);assert.match(draw,/snap\.ordnance\.effects/);});
+test("sandbox render interpolates each frame, decouples UI cadence and caches static terrain",()=>{assert.match(moduleScript,/FIXED_STEP_SECONDS=\.05/);assert.match(moduleScript,/UI_REFRESH_MS=160/);assert.match(moduleScript,/MAX_CATCH_UP_STEPS=8/);assert.match(moduleScript,/sim\.step\(FIXED_STEP_SECONDS,\{includeSnapshot:false\}\)/);assert.match(moduleScript,/render\(sim\.snapshot\(\)\)/);assert.match(moduleScript,/function interpolatedAgentPosition/);assert.match(moduleScript,/draw\(latestSnapshot,interpolationAlpha\)/);assert.match(moduleScript,/terrainCanvas=document\.createElement\("canvas"\)/);assert.doesNotMatch(moduleScript,/CANVAS_REFRESH_MS/);});

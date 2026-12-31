@@ -117,6 +117,16 @@ try {
     throw new Error("Simulation controls did not advance and pause the live world: " + JSON.stringify(moved));
   }
 
+  await page.locator("#speed").evaluate(el => { el.value = "8"; el.dispatchEvent(new Event("input", { bubbles: true })); });
+  await page.locator("#start").click();
+  await page.waitForTimeout(1200);
+  await page.locator("#pause").click();
+  const performance = await page.evaluate(() => window.__SOLO_SANDBOX_PERF__ || null);
+  if (!performance || performance.renderFps < 12 || performance.tick < moved.tick + 10 ||
+      performance.simTime < Number(moved.time) + 2 || !Number.isFinite(performance.interpolationAlpha)) {
+    throw new Error("8x sandbox playback did not sustain smooth rendering and simulation progress: " + JSON.stringify({ moved, performance }));
+  }
+
   await page.locator("#noise").click();
   const noise = await page.evaluate(() => window.__SOLO_TACTICAL_SANDBOX__.snapshot().events.some(e => e.type === "noise-heard"));
   await page.locator("#spawn").click();
@@ -139,6 +149,8 @@ try {
   if (!inspector.includes("Личная модель мира") || !inspector.includes("Знания агента")) {
     throw new Error("Agent inspector did not expose the individual world model and knowledge: " + inspector.slice(0, 1200));
   }
+  await page.locator("#halos").click();
+  await page.locator("#paths").click();
   await page.screenshot({ path: out + "/intelligence-sandbox-inspector.png", fullPage: true });
   await page.setViewportSize({ width: 390, height: 844 });
   const mobile = await page.evaluate(() => {

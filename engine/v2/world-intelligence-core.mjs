@@ -293,7 +293,7 @@ export class AgentBrain{
  }
  deliberateCandidate(candidate,world,baseScore) {
   const action=String(candidate.action).toLowerCase(),target=candidate.target&&finite(candidate.target.x)&&finite(candidate.target.z)?candidate.target:null;
-  const combat=["engage","suppress","attack","fire","throw-grenade"].includes(action),defensive=["retreat","take-cover","cover","hold"].includes(action),informational=["investigate","search","scout","patrol"].includes(action);
+  const combat=["engage","suppress","attack","fire","throw-grenade"].includes(action),defensive=["retreat","take-cover","cover","hold"].includes(action)||candidate.learningContext?.task==="cover"||candidate.learningContext?.task==="overwatch"||String(candidate.goalId??"").startsWith("cover-fire:"),informational=["investigate","search","scout","patrol"].includes(action);
   let exposure=0,nearestThreat=null;
   if(target)for(const threat of world.threats){
    const distance=Math.hypot(target.x-threat.position.x,target.z-threat.position.z),proximity=clamp(1-distance/30);
@@ -301,7 +301,7 @@ export class AgentBrain{
    if(contribution>exposure){exposure=contribution;nearestThreat=threat;}
   }
   const healthRisk=(1-world.healthRatio)*1.25+world.suppression*.35,survivalPressure=clamp((.78-world.healthRatio)/.78),uncertainThreats=world.threats.filter(t=>t.confidence<.55).length;
-  const threatPenalty=exposure*(.18+healthRisk*.72)*(combat?-.25:1);
+  const threatPenalty=exposure*(.18+healthRisk*.72)*(combat?-.25:defensive?.25:1);
   const nearbySupport=target?world.allies.reduce((n,ally)=>n+(Math.hypot(target.x-ally.position.x,target.z-ally.position.z)<=14?1:0),0):0;
   const supportBonus=combat?Math.min(.24,nearbySupport*.08):0;
   const isolationPenalty=combat&&nearbySupport===0&&world.healthRatio<.55?.18:0;

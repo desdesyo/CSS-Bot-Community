@@ -307,8 +307,10 @@ test("unseen nearby enemies do not inflate threat clusters or trigger cluster gr
   assert.ok(visible.get("blue-1").includes("red-visible"));
   assert.equal(visible.get("blue-1").includes("red-hidden"),false);
   const candidates=sim.candidates(sim.agents.get("blue-1"),visible.get("blue-1"));
-  assert.equal(candidates.some(c=>c.action==="throw-grenade"),false,
-    "a hidden live enemy must not affect the agent's cluster assessment");
+  assert.equal(candidates.some(c=>c.action==="throw-grenade"&&c.ordnanceType==="he"),false,
+    "a hidden live enemy must not inflate the visible HE cluster assessment");
+  assert.ok(candidates.filter(c=>c.action==="throw-grenade").every(c=>c.goalId!=="red-hidden"),
+    "ordnance decisions must target only currently visible enemies");
 });
 
 test("unsupported tactical roles are rejected",()=>{
@@ -1263,4 +1265,48 @@ test("visible contact creates covered firing positions and two flank routes",()=
   assert.ok(goal.position.x>=0&&goal.position.x<=sim.width&&goal.position.z>=0&&goal.position.z<=sim.height);
   assert.equal(sim.obstacles.some(o=>o.active&&o.blocksMovement&&o.x<=goal.position.x&&goal.position.x<=o.x+o.width&&o.z<=goal.position.z&&goal.position.z<=o.z+o.depth),false);
  }
+});
+
+test("movement reuses cached tactical routes and invalidates them when geometry changes",()=>{
+ const sim=fixture({agents:[
+  {id:"blue-1",team:"blue",position:{x:10,z:10},sightRadius:8,speed:4},
+  {id:"red-1",team:"red",position:{x:90,z:60},sightRadius:8,speed:3}
+ ],objectives:[]});
+ const agent=sim.agents.get("blue-1"),intent={action:"move",goalId:"test-route",target:{x:80,z:60}};
+ let calls=0;const findPath=sim.findPath.bind(sim);sim.findPath=(...args)=>{calls++;return findPath(...args);};
+ sim.moveAgent(agent,intent,.05);const initialCalls=calls;assert.ok(initialCalls>0,"first movement must build a route");
+ sim.time=.1;sim.moveAgent(agent,intent,.05);assert.equal(calls,initialCalls,"unchanged route should be reused between tactical refreshes");
+ sim.addObstacle({id:"route-cache-invalidator",kind:"wall",x:48,z:30,width:2,depth:2});
+ sim.time=.15;sim.moveAgent(agent,intent,.05);assert.ok(calls>initialCalls,"geometry changes must invalidate cached routes");
+});
+
+test("visible threats unlock flash, incendiary and emergency smoke; occluded contacts unlock overwatch",()=>{
+ const sim=fixture({agents:[
+  {id:"blue-1",team:"blue",position:{x:10,z:10},sightRadius:30,speed:4,health:55},
+  {id:"red-1",team:"red",position:{x:25,z:10},sightRadius:30,speed:3}
+ ],objectives:[]});
+ const agent=sim.agents.get("blue-1");
+ sim.observe();
+ const visible=sim.agentAffordances(agent,["red-1"]);
+ assert.ok(visible.ordnanceOptions.some(option=>option.type==="flash"),"visible contact should enable flash use");
+ assert.ok(visible.ordnanceOptions.some(option=>option.type==="incendiary"),"clear friendly-safe contact should enable incendiary use");
+ assert.ok(visible.ordnanceOptions.some(option=>option.type==="smoke"),"low health under fire should enable smoke escape screening");
+ sim.addObstacle({id:"contact-wall",kind:"wall",x:17,z:5,width:2,depth:10});
+ sim.observe();
+ const concealed=sim.agentAffordances(agent,[]);
+ assert.ok(concealed.goals.some(goal=>goal.kind==="overwatch"&&goal.moveAction==="hold"),"a recently observed enemy hidden behind cover should create a timed overwatch option");
+});
+
+test("real observation-to-decision-to-fire pipeline produces a firefight without spawn deaths",()=>{
+ const sim=fixture({agents:[
+  {id:"blue-1",team:"blue",position:{x:10,z:10},sightRadius:30,speed:4,weapon:"rifle"},
+  {id:"red-1",team:"red",position:{x:25,z:10},sightRadius:30,speed:4,weapon:"rifle"}
+ ],objectives:[]});
+ sim.start();
+ for(let i=0;i<4;i++)sim.step(.05);
+ assert.equal([...sim.agents.values()].filter(agent=>agent.alive).length,2,"both agents must survive the initial observation and first exchange");
+ assert.ok(sim.events.some(event=>event.type==="weapon-fired"),"visible contact should result in real weapon actions");
+ for(let i=0;i<36;i++)sim.step(.05);
+ assert.ok(sim.events.some(event=>event.type==="weapon-hit"),"combat must resolve through hit, damage and consequence adapters");
+ assert.ok(sim.events.some(event=>event.type==="agent-decision"&&event.data.intent?.action==="engage"),"engagement must come from the agent brain decision pipeline");
 });
