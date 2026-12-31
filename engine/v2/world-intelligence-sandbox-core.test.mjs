@@ -1090,7 +1090,7 @@ test("every informed CT keeps the planted bomb as its strategic objective and on
     const candidates=sim.candidates(ct,[]);
     const wrongSite={id:"wrong-site-choice",action:"team-move",goalId:"empty-site:"+empty.id,target:empty.position,
       scores:{objective:1,threat:1,survival:1,information:1,route:1,role:1,coordination:1,commitment:1}};
-    const intent=sim.runtime.decide(ct.id,{now:.5,candidates:[wrongSite]});
+    const intent=sim.runtime.decide(ct.id,{now:.5,candidates:[...candidates,wrongSite]});
     assert.notEqual(intent.goalId,wrongSite.goalId,"known bomb must outrank the empty site for "+ct.id);
     assert.ok(intent.reasonCodes.includes("brain-generated-goal"));
     if(sim.coordinator.get(ct.id)?.task==="defuser"){
