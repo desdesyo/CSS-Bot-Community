@@ -922,26 +922,26 @@ test("sandbox commander succession updates after the elected leader is eliminate
 
 test("sandbox keeps learned agent policy through reset and exposes learning diagnostics",()=>{
  const sim=fixture();
- const intent=sim.runtime.decide("blue-1",{now:1,candidates:[{action:"team-move",scores:{route:1}}]});
+ const intent=sim.runtime.decide("blue-1",{now:1,candidates:[{action:"engage",scores:{threat:1}}]});
  sim.runtime.recordOutcome("blue-1",intent.intentId,{success:false,learningReward:-.7,learningSource:"sandbox-test"},2);
  const before=sim.exportLearningState();
  sim.reset();
  // Experience survives the reset; time-bound intentions of the finished episode do not.
- const durable=state=>Object.fromEntries(Object.entries(state.agents).map(([id,p])=>[id,{samples:p.samples,actions:p.actions,lessonCounts:Object.values(p.decisionMemory.lessons).map(l=>l.count)}]));
+ const durable=state=>Object.fromEntries(Object.entries(state.agents).map(([id,p])=>[id,{samples:p.samples,actions:p.actions,lessonCounts:Object.values(p.decisionMemory?.lessons??{}).map(l=>l.count)}]));
  assert.deepEqual(durable(sim.exportLearningState()),durable(before));
  assert.equal(sim.runtime.getAgent("blue-1").goalCommitment,null);
  assert.equal(sim.runtime.getAgent("blue-1").failureMemory.size,0);
  assert.equal(sim.snapshot().learning.samples,1);
- assert.equal(sim.getAgent("blue-1").learning.actions["team-move"].samples,1);
+ assert.equal(sim.getAgent("blue-1").learning.actions.engage.samples,1);
 });
 
-test("sandbox derives movement learning only from measured progress toward the selected target",()=>{
+test("ordinary movement never produces cognitive learning rewards",()=>{
  const sim=fixture(),agent=sim.agents.get("blue-1"),before={...agent.position};
  agent.position={x:12,z:10};
  const reward=sim.learningReward(agent,{action:"team-move",target:{x:25,z:10}},{success:true,actualResult:{position:agent.position}},before,.25);
- assert.ok(reward>0);
+ assert.equal(reward,null);
  const away=sim.learningReward(agent,{action:"team-move",target:{x:5,z:10}},{success:true,actualResult:{position:agent.position}},before,.25);
- assert.ok(away<0);
+ assert.equal(away,null);
  assert.equal(sim.learningReward(agent,{action:"engage"},{success:true,actualResult:{fired:true,hit:true}},before,.25),.75);
 });
 
@@ -1060,12 +1060,12 @@ test("agents carry tactical lessons across consecutive completed rounds and chan
  const loseRound=round=>{
   const brain=sim.runtime.getAgent("T-learner"),agent=sim.agents.get("T-learner");
   const intent=brain.decide({now:.01,candidates:[
-   {action:"team-move",goalId:"blocked-lane-"+round,learningContext:context,scores:{objective:.8,route:.8}},
+   {action:"engage",goalId:"blocked-lane-"+round,learningContext:context,scores:{objective:.8,route:.8}},
    {action:"hold",goalId:"safe-hold-"+round,learningContext:{...context,task:"wait"},scores:{objective:.75,survival:.4}}
   ]});
   assert.equal(intent.action,"team-move","the first isolated failure should not erase a useful action");
   const outcome={success:false,failureReason:"repeated-no-route",actualResult:{position:agent.position}};
-  brain.recordOutcome(intent.intentId,outcome,.02);
+  brain.recordOutcome(intent.intentId,{...outcome,learningReward:-1,learningSource:"verified-failed-engagement"},.02);
   sim.recordRoundExperience(agent,intent,outcome,-.35);
   agent.alive=false;
   sim.roundController.tick=()=>({phase:"defused",winner:"T",reason:"verified-round-"+round});
