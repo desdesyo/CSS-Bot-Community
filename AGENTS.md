@@ -68,7 +68,7 @@ These rules govern every automated or assistant-driven change in this repository
 
 
 ## 4.3. Assistant error-intelligence protocol — mandatory on every repository task
-- Before diagnosis, code edits, test reruns or release actions, read docs/AI_OPERATING_BIBLE.md, docs/SOLO_ERROR_REGISTER.md, tools/error-intelligence/known-errors.json and matching entries in tools/error-intelligence/incidents.jsonl. Search exact error text, fingerprint, workflow/job/step and related source/test names. No small-task exception.
+- Before diagnosis, code edits, test reruns or release actions, read docs/AI_OPERATING_BIBLE.md and the relevant task-specific instructions. Consult the matching cards/entries in docs/SOLO_ERROR_REGISTER.md, tools/error-intelligence/known-errors.json and tools/error-intelligence/incidents.jsonl using exact fingerprints, errors, workflow/job/step and affected source/test names. For a narrowly scoped task, retrieve only relevant records/ranges rather than dumping entire large registries into context; no task may skip relevant Error Intelligence.
 - For every failed workflow, retrieve the complete failed-job log and artifact first. Identify the earliest actionable failure, not the final exit code. Match it against the register and knowledge base before editing.
 - Before the corrective code edit, append the incident to incidents.jsonl, update/create the matching known-errors.json record and append a human-readable card to docs/SOLO_ERROR_REGISTER.md. Record exact run/job URL, commit, step, error, proven cause vs hypotheses, attempted fix and verification state. Reuse existing records for repeats; increment occurrences/attempts and mark regressions rather than duplicating.
 - After fixing, rerun the exact failed scenario and relevant regressions. Update the same record with the successful run and test step. Core CI does not verify browser smoke, Pages deployment, visual model audit or live runtime unless that exact gate passed.
@@ -165,7 +165,7 @@ These rules govern every automated or assistant-driven change in this repository
 - Run learning acceptance together with geometry/material/14-view QA. Include the learning report in batch evidence and export metadata.
 - Preserve accepted colours/materials/shape traits while fixing defects. Keep scale contracts explicit; do not infer target dimensions where none are specified.
 - Record feedback in IndexedDB for the active browser and promote durable lessons to the versioned GitHub knowledge base. Do not claim neural weight training; this is a persistent rule/evidence layer.
-- Poison River visual acceptance is blocking: inspect the generated nine-view preview and require toxic-yellow water, a grey overcast cloud sky and layered conifer boughs. Geometry counts and metadata alone do not replace image inspection.
+- Poison River visual acceptance follows only the current master and active task: blue-green water, large mountain/waterfall/dry tunnel, mixed autumn forest, twilight after rain, and approved geometry/routes. Do not apply superseded toxic-yellow-water or grey-overcast-sky requirements. Inspect the actual playable game runtime; preview/metadata alone are not acceptance.
 
 
 ## 9. Persistent assistant execution protocol — mandatory for every task
