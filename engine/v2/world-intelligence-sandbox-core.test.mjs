@@ -1233,7 +1233,7 @@ test("ambient synthetic noise is disabled by default; sensory events need a caus
 
 test("a helper learns when the supported ally dies before help arrives",()=>{
  const sim=new TacticalSandbox({seed:42,width:100,height:70,autoEvents:false,agents:[{id:"helper",team:"blue",position:{x:10,z:10}},{id:"ally",team:"blue",position:{x:13,z:10}},{id:"enemy",team:"red",position:{x:80,z:60}}]}),helper=sim.agents.get("helper"),ally=sim.agents.get("ally"),brain=sim.runtime.getAgent("helper");
- const intent=sim.runtime.decide("blue-1",{now:1,candidates:[{action:"team-move",goalId:"support:"+ally.id,learningContext:{role:"support",task:"help"},scores:{objective:1}}]});
+ const intent=sim.runtime.decide("helper",{now:1,candidates:[{action:"team-move",goalId:"support:"+ally.id,learningContext:{role:"support",task:"help"},scores:{objective:1}}]});
  helper.goal=intent.goalId;sim.time=1.25;sim.applyConsequence(ally.id,"eliminated");
  assert.equal(brain.learning.samples,1);
  assert.equal(brain.learning.actions["team-move"].lastReward,-.75);
@@ -1243,7 +1243,7 @@ test("a helper learns when the supported ally dies before help arrives",()=>{
 test("only verified arrival to a living ally earns effective-help learning, once",()=>{
  const sim=new TacticalSandbox({seed:42,width:100,height:70,autoEvents:false,agents:[{id:"helper",team:"blue",position:{x:10,z:10}},{id:"ally",team:"blue",position:{x:13,z:10}},{id:"enemy",team:"red",position:{x:80,z:60}}]}),helper=sim.agents.get("helper"),ally=sim.agents.get("ally"),brain=sim.runtime.getAgent("helper");
  helper.position={x:10,z:10};ally.position={x:13,z:10};
- const intent=sim.runtime.decide("blue-1",{now:1,candidates:[{action:"team-move",goalId:"support:"+ally.id,learningContext:{role:"support",task:"help"},scores:{objective:1}}]});
+ const intent=sim.runtime.decide("helper",{now:1,candidates:[{action:"team-move",goalId:"support:"+ally.id,learningContext:{role:"support",task:"help"},scores:{objective:1}}]});
  const feedback=sim.recordEffectiveSupport(helper,intent);
  assert.ok(feedback);assert.equal(feedback.reward,.45);assert.equal(brain.learning.samples,1);
  assert.equal(sim.recordEffectiveSupport(helper,intent),null,"one support arrival can only be credited once");
