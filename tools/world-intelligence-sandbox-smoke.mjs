@@ -56,10 +56,10 @@ try {
     };
   });
   if (initial.agents !== 16 || initial.alive !== 16 || initial.teams.T !== 8 || initial.teams.CT !== 8 ||
-      initial.width !== 180 || initial.height !== 110 || initial.obstacles < 20 ||
+      initial.width !== 270 || initial.height !== 165 || initial.obstacles < 20 ||
       initial.objectives.join(",") !== "A,B" || initial.canvas.width < 500 || initial.canvas.height < 300 ||
       !initial.paused || !initial.round || !["A", "B"].includes(initial.round.siteId) ||
-      initial.scenarioId !== "large-tactical-training-ground" || !initial.loaded) {
+      initial.scenarioId !== "expanded-realistic-urban-district" || !initial.loaded) {
     throw new Error("Unified training world initial state is incomplete: " + JSON.stringify(initial));
   }
 
@@ -69,24 +69,28 @@ try {
 
   const clickWorld = async (x, z) => {
     const point = await page.locator("#map").evaluate((el, p) => {
-      const r = el.getBoundingClientRect();
-      return { x: r.left + p.x / 180 * r.width, y: r.top + p.z / 110 * r.height };
+      const r = el.getBoundingClientRect(), sim = window.__SOLO_TACTICAL_SANDBOX__;
+      const sx = el.width / sim.width * .72, sz = el.width / sim.width * -.22;
+      const tx = el.width / sim.width * .08, ty = el.height / sim.height * .58;
+      const screenX = el.width * .5 + (p.x - sim.width / 2) * sx + (p.z - sim.height / 2) * sz;
+      const screenY = el.height * .47 + (p.x - sim.width / 2) * tx + (p.z - sim.height / 2) * ty;
+      return { x: r.left + screenX / el.width * r.width, y: r.top + screenY / el.height * r.height };
     }, { x, z });
     await page.mouse.click(point.x, point.y);
   };
   await page.locator("#editorTool").selectOption("ally");
-  await clickWorld(20, 50);
+  await clickWorld(10, 42);
   await page.locator("#editorTool").selectOption("move");
-  await clickWorld(24, 50);
+  await clickWorld(12, 42);
   await page.locator("#editorTool").selectOption("cover");
   await clickWorld(35, 40);
   await page.locator("#editorTool").selectOption("objective");
   await clickWorld(70, 50);
   await page.locator("#exportScenario").click();
   const exported = JSON.parse(await page.locator("#scenarioJson").inputValue());
-  if (exported.width !== 180 || exported.height !== 110 || exported.agents.length !== 17 ||
+  if (exported.width !== 270 || exported.height !== 165 || exported.agents.length !== 17 ||
       exported.obstacles.length !== initial.obstacles + 1 || exported.objectives.length !== 3 ||
-      !exported.agents.some(a => a.id === "custom-agent-1" && Math.abs(a.position.x - 24) < .1)) {
+      !exported.agents.some(a => a.id === "custom-agent-1" && Math.abs(a.position.x - 12) < .1)) {
     throw new Error("Training-ground editor export lost edits: " + JSON.stringify({
       width: exported.width, height: exported.height, agents: exported.agents.length,
       obstacles: exported.obstacles.length, objectives: exported.objectives.length,
@@ -99,9 +103,9 @@ try {
     return { width: sim.width, height: sim.height, agents: s.agents.length, obstacles: s.world.obstacles.length,
       objectives: s.world.objectives.length, roundMode: sim.roundMode, custom: sim.agents.get("custom-agent-1")?.position };
   });
-  if (imported.width !== 180 || imported.height !== 110 || imported.agents !== 17 ||
+  if (imported.width !== 270 || imported.height !== 165 || imported.agents !== 17 ||
       imported.obstacles !== initial.obstacles + 1 || imported.objectives !== 3 ||
-      imported.roundMode !== "demolition" || Math.abs((imported.custom?.x ?? 0) - 24) > .1) {
+      imported.roundMode !== "demolition" || Math.abs((imported.custom?.x ?? 0) - 12) > .1) {
     throw new Error("Training-ground JSON import failed: " + JSON.stringify(imported));
   }
 
