@@ -71,18 +71,49 @@ export function applyPoisonRiverVisualProfile(B, scene, { mobile = false, camera
   const water = scene.getMeshByName?.('PR toxic river');
   if (water && typeof B.ReflectionProbe === 'function' && water.material) {
     try {
-      const probe = new B.ReflectionProbe('PR river environment probe', mobile ? 64 : 128, scene, false);
+      const probe = new B.ReflectionProbe('PR natural wet-environment probe', mobile ? 64 : 128, scene, false);
       probe.position.set(0, -0.5, 0);
-      probe.refreshRate = 0;
-      probe.renderList = (scene.meshes || []).filter(mesh => mesh !== water && mesh.isVisible && mesh.visibility > 0);
-      water.material.setTexture?.('reflectionSampler', probe.cubeTexture);
-      if ('reflectionTexture' in water.material) {
-        water.material.reflectionTexture = probe.cubeTexture;
-        water.material.environmentIntensity = mobile ? 0.38 : 0.52;
-      }
+      probe.refreshRate = 1;
+      probe.renderList = (scene.meshes || []).filter(mesh =>
+        mesh !== water && !/water|stream|waterfall|spring pool/i.test(mesh.name || '') &&
+        mesh.isVisible && mesh.visibility > 0
+      );
       scene.metadata = scene.metadata || {};
       scene.metadata.poisonRiverReflectionProbe = probe;
-      waterReflection = { enabled: true, resolution: mobile ? 64 : 128, refresh: 'once' };
+      // Let the first bounded capture finish before materials start sampling this cube map.
+      scene.onAfterRenderObservable.addOnce(() => {
+        probe.refreshRate = 0;
+        water.material.setTexture?.('reflectionSampler', probe.cubeTexture);
+        water.metadata = { ...(water.metadata || {}), reflectionReady: true };
+        let wetMaterials = 0;
+        const clones = new Map();
+        const wetSurface = /rock|stone|tree|foliage|leaf|bark|wood|timber|bridge|tunnel|building|concrete|metal|crate|barrel|van|boulder|cliff|mountain|cover/i;
+        const excluded = /ground|terrain|trail|path|grass|river|water|stream|waterfall|sky|floor/i;
+        for (const mesh of scene.meshes || []) {
+          if (!mesh?.material || excluded.test(mesh.name || '') || !wetSurface.test(mesh.name || '')) continue;
+          const source = mesh.material;
+          if (!source.getClassName?.().includes('PBR')) continue;
+          let wet = clones.get(source);
+          if (!wet) {
+            wet = source.clone(source.name + ' · post-rain');
+            if (!wet) continue;
+            const roughness = Number.isFinite(source.roughness) ? source.roughness : 0.82;
+            wet.roughness = Math.max(0.32, Math.min(0.88, roughness * 0.82));
+            wet.reflectionTexture = probe.cubeTexture;
+            wet.environmentIntensity = mobile ? 0.28 : 0.42;
+            wet.reflectivityColor = new B.Color3(0.38, 0.45, 0.49);
+            clones.set(source, wet);
+          }
+          mesh.material = wet;
+          mesh.metadata = { ...(mesh.metadata || {}), poisonRiverPostRainSurface: true };
+          wetMaterials++;
+        }
+        if (scene.metadata.poisonRiverVisualProfile) {
+          scene.metadata.poisonRiverVisualProfile.wetSurfaceMaterials = wetMaterials;
+          scene.metadata.poisonRiverVisualProfile.waterReflection.ready = true;
+        }
+      });
+      waterReflection = { enabled: true, resolution: mobile ? 64 : 128, refresh: 'single-capture' };
     } catch (error) {
       waterReflection = { enabled: false, reason: String(error?.message || error).slice(0, 160) };
     }
@@ -95,7 +126,8 @@ export function applyPoisonRiverVisualProfile(B, scene, { mobile = false, camera
     filteredTextures,
     fogDensity: tier.fogDensity,
     ao,
-    waterReflection
+    waterReflection,
+    wetSurfaceMaterials: 0
   };
   return scene.metadata.poisonRiverVisualProfile;
 }
