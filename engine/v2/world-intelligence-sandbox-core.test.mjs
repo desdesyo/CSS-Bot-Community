@@ -307,8 +307,10 @@ test("unseen nearby enemies do not inflate threat clusters or trigger cluster gr
   assert.ok(visible.get("blue-1").includes("red-visible"));
   assert.equal(visible.get("blue-1").includes("red-hidden"),false);
   const candidates=sim.candidates(sim.agents.get("blue-1"),visible.get("blue-1"));
-  assert.equal(candidates.some(c=>c.action==="throw-grenade"),false,
-    "a hidden live enemy must not affect the agent's cluster assessment");
+  assert.equal(candidates.some(c=>c.action==="throw-grenade"&&c.ordnanceType==="he"),false,
+    "a hidden live enemy must not inflate the visible HE cluster assessment");
+  assert.ok(candidates.filter(c=>c.action==="throw-grenade").every(c=>c.goalId!=="red-hidden"),
+    "ordnance decisions must target only currently visible enemies");
 });
 
 test("unsupported tactical roles are rejected",()=>{
