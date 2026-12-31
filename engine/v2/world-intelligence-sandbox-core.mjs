@@ -17,6 +17,7 @@ const idOf = value => {
 const distance = (a,b) => Math.hypot(a.x-b.x,a.z-b.z);
 const distanceToSegment=(p,a,b)=>{const dx=b.x-a.x,dz=b.z-a.z,len=dx*dx+dz*dz,t=len?clamp(((p.x-a.x)*dx+(p.z-a.z)*dz)/len,0,1):0;return Math.hypot(p.x-(a.x+t*dx),p.z-(a.z+t*dz));};
 const clamp = (v,min,max) => Math.max(min,Math.min(max,v));
+const stableHash = value => { let h=2166136261; for(const c of String(value)) h=Math.imul(h^c.charCodeAt(0),16777619); return h>>>0; };
 const point = p => ({x:Number(p.x),z:Number(p.z)});
 const nextPoint = (p,dx,dz,step) => ({x:p.x+dx*step,z:p.z+dz*step});
 // The sandbox clock counts seconds; core duration settings are expressed in the clock's unit.
