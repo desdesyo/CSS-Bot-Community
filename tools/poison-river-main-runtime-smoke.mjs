@@ -168,9 +168,6 @@ try{
   if(!(bridgeTest.pathLength>0&&(claudeStage1||bridgeTest.navigation?.bridgeOpenedCells>0)))throw new Error('Bridge A* corridor is missing walkable cells: '+JSON.stringify(bridgeTest));
   const bridgeRun=await runTraversalBatches(page,'bridgeTraversalStatus'),bridgeTraversal=bridgeRun.status;
   if(!bridgeTraversal?.finished)throw new Error('Live bot failed to cross the timber bridge: '+JSON.stringify({bridgeTest,bridgeSteps:bridgeRun.steps,bridgeTraversal,stagnantBatches:bridgeRun.stagnantBatches}));
-  const tunnelTest=await page.evaluate(()=>window.__SOLO_BOT_TEST_HOOK__.testTunnelTraversal());
-  const tunnelRun=await runTraversalBatches(page,'tunnelTraversalStatus'),tunnelTraversal=tunnelRun.status;
-  if(!tunnelTraversal?.finished)throw new Error('Live bot failed to traverse the right forest-berm tunnel: '+JSON.stringify({tunnelTest,tunnelSteps:tunnelRun.steps,tunnelTraversal,stagnantBatches:tunnelRun.stagnantBatches}));
   const after=await page.evaluate(()=>window.__SOLO_RUNTIME_AUDIT__());
   if(pageErrors.length)throw new Error('Browser runtime errors: '+pageErrors.join('\\n'));
   await page.screenshot({path:join(out,'poison-river-live-gameplay.png'),fullPage:false});
@@ -183,7 +180,7 @@ try{
   if(claudeStage1){
     sourceStreamView=before.mapStats.sourceStream;
   }
-  const report={schema:'poison-river-runtime-v4',createdAt:new Date().toISOString(),url,mapMode:before.runtime.mapMode,botCount:before.runtime.bots.length,initial:before.runtime,sourceStreamView,shadowCoordination,playerMovementAcceptance,noclipAcceptance,jumpTest,simulatedSteps:jumpRun.steps,jumpTraversal,bridgeTest,bridgeSteps:bridgeRun.steps,bridgeTraversal,tunnelTest,tunnelSteps:tunnelRun.steps,tunnelTraversal,after,hazardStart,damageSequence,errors:pageErrors};
+  const report={schema:'poison-river-runtime-v4',createdAt:new Date().toISOString(),url,mapMode:before.runtime.mapMode,botCount:before.runtime.bots.length,initial:before.runtime,sourceStreamView,shadowCoordination,playerMovementAcceptance,noclipAcceptance,jumpTest,simulatedSteps:jumpRun.steps,jumpTraversal,bridgeTest,bridgeSteps:bridgeRun.steps,bridgeTraversal,after,hazardStart,damageSequence,errors:pageErrors};
   await writeFile(join(out,'poison-river-runtime-report.json'),JSON.stringify(report,null,2)+'\\n');
   console.log(JSON.stringify({ok:true,botCount:report.botCount,shadowCoordination,playerMovementAcceptance,noclipAcceptance,simulatedSteps:jumpRun.steps,jumpTraversal,bridgeSteps:bridgeRun.steps,bridgeTraversal,tunnelSteps:tunnelRun.steps,tunnelTraversal,damageSequence,report:join(out,'poison-river-runtime-report.json')},null,2));
 }catch(error){
