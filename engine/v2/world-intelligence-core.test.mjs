@@ -537,7 +537,7 @@ test("legacy map-specific plans, commitments and episode failures are ignored wh
  assert.equal(brain.goalCommitment,null);
  assert.equal(brain.activePlan,null);
  assert.equal(brain.failureMemory.size,0);
- assert.equal(brain.mistakeMemory.get("move::entry::advance").count,2);
+ assert.equal(brain.mistakeMemory.get("move::entry").count,2);
  const exported=runtime.exportLearningState().agents["map-switch"];
  assert.equal(Object.hasOwn(exported.decisionMemory,"commitment"),false);
  assert.equal(Object.hasOwn(exported.decisionMemory,"plan"),false);
