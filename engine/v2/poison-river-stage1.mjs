@@ -45,6 +45,7 @@ export function buildOvercastSky(B,scene,mobile=false){
   sky.checkCollisions=false;sky.applyFog=false;sky.alwaysSelectAsActiveMesh=true;
   const follow=()=>{const camera=scene.activeCamera;if(camera)sky.position.copyFrom(camera.position);};
   scene.onBeforeRenderObservable.add(follow);follow();
+  // Keep the smoke baseline aligned with the current authored Stage 1 atmosphere.
   scene.clearColor=B.Color4.FromHexString('#aeb9bdff');scene.fogMode=B.Scene.FOGMODE_EXP2;
   scene.fogDensity=mobile?.00034:.00024;scene.fogColor=B.Color3.FromHexString('#87969b');scene.fogEnabled=true;
   return {mesh:sky,style:'procedural-overcast-shader'};
