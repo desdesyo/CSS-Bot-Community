@@ -55,7 +55,7 @@ canvas{display:block;width:100%;height:auto;aspect-ratio:1.55;touch-action:manip
 <script type="module">
 import { TacticalSandbox } from "./world-intelligence-sandbox-core.mjs?v=20261231-useful-learning-r1";
 const $=id=>document.getElementById(id),canvas=$("map"),ctx=canvas.getContext("2d");
-let sim,selected="CT-01",lastFrame=0,spawnIndex=0,selectedObstacle="block-a",eventUnsub=null,selectedObject={type:"agent",id:"CT-01"},editorSequence=0,roundSeed=20261230,latestSnapshot=null,simulationAccumulator=0,lastUiRender=0,lastCanvasDraw=0,lastLearningPersistAt=0,pendingEvents=[],lastDecisionSummary=new Map(),previousAgentPositions=new Map(),currentAgentPositions=new Map(),interpolationAlpha=1,renderFrameCount=0,renderFps=0,renderFpsWindowStart=0,renderFpsWindowFrames=0;
+let sim,selected="CT-01",lastFrame=0,spawnIndex=0,selectedObstacle="block-a",eventUnsub=null,selectedObject={type:"agent",id:"CT-01"},editorSequence=0,roundSeed=20261230,latestSnapshot=null,simulationAccumulator=0,lastUiRender=0,lastCanvasDraw=0,lastLearningPersistAt=0,pendingEvents=[],lastDecisionSummary=new Map(),previousAgentPositions=new Map(),currentAgentPositions=new Map(),interpolationAlpha=1,renderFrameCount=0,renderFps=0,renderFpsWindowStart=0,renderFpsWindowFrames=0,terrainCanvas=null,terrainSignature="";
 const LEARNING_STORAGE_KEY="solo.wg.tactical-learning.v1";
 const TRAINING_LEARNING_CONFIG=Object.freeze({explorationRate:.28,explorationMinSamples:1200,explorationScoreWindow:1.25});
 let learningDirty=false,learningWriteCount=0;
@@ -136,14 +136,34 @@ function flushEvents(){
 function captureAgentPositions(){const positions=new Map();for(const agent of sim.agents.values())positions.set(agent.id,{x:agent.position.x,z:agent.position.z});return positions;}
 function interpolatedAgentPosition(id,fallback,alpha=interpolationAlpha){if(!sim.running||alpha>=1)return fallback;const from=previousAgentPositions.get(id),to=currentAgentPositions.get(id);if(!from||!to)return fallback;return{x:from.x+(to.x-from.x)*alpha,z:from.z+(to.z-from.z)*alpha};}
 function draw(snap=latestSnapshot,alpha=interpolationAlpha){if(!snap)return;renderFrameCount++;if(!renderFpsWindowStart)renderFpsWindowStart=performance.now();renderFpsWindowFrames++;const perfNow=performance.now();if(perfNow-renderFpsWindowStart>=1000){renderFps=renderFpsWindowFrames*1000/(perfNow-renderFpsWindowStart);renderFpsWindowFrames=0;renderFpsWindowStart=perfNow;}window.__SOLO_SANDBOX_PERF__={renderFps,renderFrameCount,tick:sim.tick,simTime:sim.time,agents:sim.agents.size,interpolationAlpha:alpha};
- const w=canvas.width,h=canvas.height;ctx.clearRect(0,0,w,h);ctx.fillStyle="#101b20";ctx.fillRect(0,0,w,h);
- // street grid and tactical lanes
- ctx.strokeStyle="#20323a";ctx.lineWidth=1;for(let x=0;x<w;x+=50){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,h);ctx.stroke()}for(let y=0;y<h;y+=50){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke()}
- ctx.fillStyle="rgba(32,57,62,.12)";ctx.fillRect(w*.08,h*.08,w*.84,h*.84);
- ctx.strokeStyle="#40535a";ctx.setLineDash([12,12]);ctx.beginPath();ctx.moveTo(0,h/2);ctx.lineTo(w,h/2);ctx.moveTo(w/2,0);ctx.lineTo(w/2,h);ctx.stroke();ctx.setLineDash([]);
- for(const o of snap.world.obstacles){const x=o.x/sim.width*w,z=o.z/sim.height*h,ww=o.width/sim.width*w,hh=o.depth/sim.height*h;ctx.fillStyle=o.kind==="water"?"rgba(40,132,155,.34)":o.kind==="elevation"?"rgba(135,116,82,.35)":o.active&&!o.open?"#35444a":"#1c2a2e";ctx.strokeStyle=selectedObject?.type==="obstacle"&&selectedObject.id===o.id?"#f5d36a":o.active&&!o.open?"#82949a":"#52666a";ctx.lineWidth=2;ctx.fillRect(x,z,ww,hh);ctx.strokeRect(x,z,ww,hh);ctx.fillStyle="#b7c5c6";ctx.font="12px system-ui";const label=o.id==="poison-river-water"?"TOXIC RIVER":o.id==="left-bridge-deck"?"LEFT BRIDGE":o.id==="mid-container-crossing"?"CONTAINER CROSSING":o.id==="right-tunnel-crossing"?"RIGHT TUNNEL":o.kind.toUpperCase()+(o.kind==="gate"?(o.open?" · OPEN":" · CLOSED"):"");ctx.fillText(label,x+6,z+17);}
- 
- for(const obj of snap.world.objectives){const p=mapPoint(obj.position),teamColor=obj.ownerTeam==="CT"?"#5aa9ff":obj.ownerTeam==="T"?"#ff6b68":"#e4bd7d";ctx.fillStyle=teamColor+"22";ctx.beginPath();ctx.arc(p.x,p.y,obj.captureRadius/sim.width*w,0,Math.PI*2);ctx.fill();ctx.strokeStyle=selectedObject?.type==="objective"&&selectedObject.id===obj.id?"#f5d36a":obj.contested?"#f4f4f4":teamColor;ctx.lineWidth=selectedObject?.type==="objective"&&selectedObject.id===obj.id?4:obj.contested?3:2;ctx.beginPath();ctx.arc(p.x,p.y,15,0,Math.PI*2);ctx.stroke();ctx.fillStyle=teamColor;ctx.font="bold 13px system-ui";ctx.fillText(obj.id,p.x+20,p.y+5);const progress=Object.entries(obj.progress).sort((a,b)=>b[1]-a[1])[0];if(progress){ctx.fillStyle="#18242a";ctx.fillRect(p.x-18,p.y+19,36,4);ctx.fillStyle=progress[0]==="CT"?"#5aa9ff":"#ff6b68";ctx.fillRect(p.x-18,p.y+19,36*progress[1],4);}}
+ const w=canvas.width,h=canvas.height;
+  const terrainKey=JSON.stringify(snap.world.obstacles.map(o=>[o.id,o.x,o.z,o.width,o.depth,o.kind,o.active,o.open]));
+  if(!terrainCanvas||terrainKey!==terrainSignature){
+   if(!terrainCanvas)terrainCanvas=document.createElement("canvas");
+   terrainCanvas.width=w;terrainCanvas.height=h;const terrain=terrainCanvas.getContext("2d");
+   terrain.fillStyle="#101b20";terrain.fillRect(0,0,w,h);
+   terrain.strokeStyle="#20323a";terrain.lineWidth=1;
+   for(let x=0;x<w;x+=50){terrain.beginPath();terrain.moveTo(x,0);terrain.lineTo(x,h);terrain.stroke();}
+   for(let y=0;y<h;y+=50){terrain.beginPath();terrain.moveTo(0,y);terrain.lineTo(w,y);terrain.stroke();}
+   terrain.fillStyle="rgba(32,57,62,.12)";terrain.fillRect(w*.08,h*.08,w*.84,h*.84);
+   terrain.strokeStyle="#40535a";terrain.setLineDash([12,12]);terrain.beginPath();terrain.moveTo(0,h/2);terrain.lineTo(w,h/2);terrain.moveTo(w/2,0);terrain.lineTo(w/2,h);terrain.stroke();terrain.setLineDash([]);
+   for(const o of snap.world.obstacles){
+    const x=o.x/sim.width*w,z=o.z/sim.height*h,ww=o.width/sim.width*w,hh=o.depth/sim.height*h;
+    terrain.fillStyle=o.kind==="water"?"rgba(40,132,155,.34)":o.kind==="elevation"?"rgba(135,116,82,.35)":o.active&&!o.open?"#35444a":"#1c2a2e";
+    terrain.strokeStyle=o.active&&!o.open?"#82949a":"#52666a";terrain.lineWidth=2;terrain.fillRect(x,z,ww,hh);terrain.strokeRect(x,z,ww,hh);
+    terrain.fillStyle="#b7c5c6";terrain.font="12px system-ui";
+    const label=o.id==="poison-river-water"?"TOXIC RIVER":o.id==="left-bridge-deck"?"LEFT BRIDGE":o.id==="mid-container-crossing"?"CONTAINER CROSSING":o.id==="right-tunnel-crossing"?"RIGHT TUNNEL":o.kind.toUpperCase()+(o.kind==="gate"?(o.open?" · OPEN":" · CLOSED"):"");
+    terrain.fillText(label,x+6,z+17);
+   }
+   terrainSignature=terrainKey;
+  }
+  ctx.clearRect(0,0,w,h);ctx.drawImage(terrainCanvas,0,0);
+  if(selectedObject?.type==="obstacle"){
+   const selectedObstacleState=snap.world.obstacles.find(o=>o.id===selectedObject.id);
+   if(selectedObstacleState){const x=selectedObstacleState.x/sim.width*w,z=selectedObstacleState.z/sim.height*h,ww=selectedObstacleState.width/sim.width*w,hh=selectedObstacleState.depth/sim.height*h;ctx.strokeStyle="#f5d36a";ctx.lineWidth=3;ctx.strokeRect(x,z,ww,hh);}
+  }
+  
+  for(const obj of snap.world.objectives){const p=mapPoint(obj.position),teamColor=obj.ownerTeam==="CT"?"#5aa9ff":obj.ownerTeam==="T"?"#ff6b68":"#e4bd7d";ctx.fillStyle=teamColor+"22";ctx.beginPath();ctx.arc(p.x,p.y,obj.captureRadius/sim.width*w,0,Math.PI*2);ctx.fill();ctx.strokeStyle=selectedObject?.type==="objective"&&selectedObject.id===obj.id?"#f5d36a":obj.contested?"#f4f4f4":teamColor;ctx.lineWidth=selectedObject?.type==="objective"&&selectedObject.id===obj.id?4:obj.contested?3:2;ctx.beginPath();ctx.arc(p.x,p.y,15,0,Math.PI*2);ctx.stroke();ctx.fillStyle=teamColor;ctx.font="bold 13px system-ui";ctx.fillText(obj.id,p.x+20,p.y+5);const progress=Object.entries(obj.progress).sort((a,b)=>b[1]-a[1])[0];if(progress){ctx.fillStyle="#18242a";ctx.fillRect(p.x-18,p.y+19,36,4);ctx.fillStyle=progress[0]==="CT"?"#5aa9ff":"#ff6b68";ctx.fillRect(p.x-18,p.y+19,36*progress[1],4);}}
  const tacticalRound=snap.round;if(tacticalRound?.device?.position){const bomb=mapPoint(tacticalRound.device.position);ctx.fillStyle="#f5d36a";ctx.strokeStyle="#fff0b8";ctx.lineWidth=3;ctx.beginPath();ctx.arc(bomb.x,bomb.y,12,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.fillStyle="#fff2c7";ctx.font="bold 12px system-ui";ctx.fillText("BOMB",bomb.x+16,bomb.y-10);}
  for(const effect of snap.ordnance.effects){const p=mapPoint(effect.position),radius=effect.radius/sim.width*w;ctx.fillStyle=effect.type==="smoke"?"rgba(170,185,188,.20)":effect.type==="flash"?"rgba(255,235,150,.22)":effect.type==="incendiary"?"rgba(255,92,34,.28)":"rgba(255,105,70,.18)";ctx.strokeStyle=effect.type==="smoke"?"#aebfc2":effect.type==="flash"?"#ffe59a":effect.type==="incendiary"?"#ff5c22":"#ff8b67";ctx.lineWidth=2;ctx.beginPath();ctx.arc(p.x,p.y,radius,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.fillStyle="#eaf1f2";ctx.font="bold 11px system-ui";ctx.fillText(effect.type.toUpperCase(),p.x+radius+3,p.y);}
  for(const grenade of snap.ordnance.active){const origin=mapPoint(grenade.origin),target=mapPoint(grenade.target),p=mapPoint(grenade.position??grenade.target);p.y-=grenade.height*1.6;ctx.strokeStyle="rgba(245,211,106,.55)";ctx.setLineDash([4,4]);ctx.beginPath();ctx.moveTo(origin.x,origin.y);ctx.lineTo(target.x,target.y);ctx.stroke();ctx.setLineDash([]);ctx.fillStyle="#f5d36a";ctx.beginPath();ctx.arc(p.x,p.y,5,0,Math.PI*2);ctx.fill();ctx.strokeStyle="#fff";ctx.stroke();}
