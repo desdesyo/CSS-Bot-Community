@@ -244,3 +244,14 @@ Validation on the public sandbox: World Intelligence Core unit/regression suites
 - Раз в 1,5 с и при обстреле агент сообщает команде позицию, намерение и просьбу о помощи (задержка 0,25 с). Решение, помогать ли, принимает получатель.
 - Обучение — ограниченная policy-learning по подтверждённым исходам (выстрел, сбой, прибытие, ранение, гибель, итог раунда), а не обучение нейросетевых весов. Подтверждённый урон снижает оценку того же приёма в сопоставимом контексте на любой карте; память о конкретных местах между картами не переносится.
 - Все длительности песочницы заданы в секундах.
+
+
+## Verified learning and event-quality correction — 2026-12-31
+
+- Ordinary navigation (`move`, `team-move`, `approach`, `reposition`, `investigate`, `patrol`, `flank`, `retreat`, `take-cover`, `capture`, `walk`, `run`, `sprint`) is excluded from cognitive policy samples and round-win credit. Distance progress and reaching a waypoint are navigation telemetry, not intelligence improvement. A verified damage/elimination consequence can still teach the affected agent about the immediately preceding tactical decision.
+- Round settlement no longer gives every action a positive/negative reward merely because the team won/lost. Only actions with an attributable local verified reward are eligible; team result is diagnostic context, not causal credit.
+- Live adapter no longer rewards routine distance progress or penalizes a bot for simply failing to make route progress. Measured damage dealt, damage received during the decision window, and verified ammunition recovery remain eligible signals.
+- Policy EMA uses a 0.35 update weight for new verified evidence (previously 0.20), improving adaptation speed while retaining 0.65 historical weight.
+- Synthetic ambient noise is disabled by default and removed from the automatic tick loop. Gunfire, grenade detonations, plant/defuse interactions and explicit user triggers remain causal sensory events.
+- UI event handling suppresses per-tick heartbeat spam and coalesces unchanged successful decisions; important decision changes, failures and world events remain visible. The event queue is bounded to 120 pending items.
+- This correction does not yet claim a measured percentage increase in bot win rate. Compare fresh and trained profiles on paired fixed seeds before reporting learning effectiveness.
