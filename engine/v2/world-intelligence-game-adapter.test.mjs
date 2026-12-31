@@ -147,6 +147,7 @@ test("live game contact assignments do not pull remote teammates across the map"
   assert.equal(result.teamAssignment.task,"contact-lead");
   assert.ok(coordinator.get("bot-2"),"nearby teammates should coordinate around the visible contact");
   assert.equal(coordinator.get("bot-3"),null,"remote teammates must retain their current position instead of chasing a contact across the map");
+  adapter.beginFrame(bots,.25);
   assert.ok(adapter.runtime.getAgent("bot-3").belief("bot-4","ally-reported-enemy"),"radio knowledge may still reach remote teammates without forcing movement");
 });
 
