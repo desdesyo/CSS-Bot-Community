@@ -1168,13 +1168,13 @@ test("role policy learning transfers across different map layouts and different 
   agents:[{id:"blue-1",team:"blue",role:"entry",position:{x:10,z:10}},{id:"red-1",team:"red",position:{x:25,z:10}}],
   objectives:[{id:"A",position:{x:80,z:10}},{id:"B",position:{x:80,z:60}}]});
  const trained=first.runtime.getAgent("blue-1");
- trained.learnFromFeedback("team-move",.8,"verified-progress",1,{role:"entry",task:"advance",mode:"demolition"});
+ trained.learnFromFeedback("engage",.8,"verified-hit",1,{role:"entry",task:"advance",mode:"demolition"});
  const state=first.exportLearningState();
  const second=new TacticalSandbox({seed:99,width:160,height:90,autoEvents:false,roundMode:"none",learningState:state,
   agents:[{id:"blue-map-b-agent",team:"blue",role:"entry",position:{x:10,z:10}},{id:"red-map-b-agent",team:"red",position:{x:130,z:70}}],
   objectives:[{id:"A",position:{x:140,z:10}}]});
  const transferred=second.runtime.getAgent("blue-map-b-agent");
- assert.equal(transferred.learningBias("team-move",{role:"entry",task:"defend",mode:"skirmish"}),trained.learningBias("team-move",{role:"entry",task:"advance",mode:"demolition"}));
+ assert.equal(transferred.learningBias("engage",{role:"entry",task:"defend",mode:"skirmish"}),trained.learningBias("engage",{role:"entry",task:"advance",mode:"demolition"}));
  assert.equal(Object.hasOwn(transferred.exportLearningState().decisionMemory,"hazards"),false);
  assert.equal(second.snapshot().learning.samples,1);
 });
