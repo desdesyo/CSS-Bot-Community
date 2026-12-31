@@ -1089,3 +1089,8 @@ test("an agent behind cover repositions toward a new line of sight instead of ca
   assert.ok(reposition,"a protected agent should continue reasoning from its last-known contact rather than receive omniscient updates");
   assert.equal(reposition.action,"investigate");
 });
+
+
+test("hot simulation steps can skip expensive snapshots without skipping agent decisions",()=>{const sim=fixture();sim.start();let snapshots=0;const original=sim.snapshot.bind(sim);sim.snapshot=()=>{snapshots++;return original();};const result=sim.step(.05,{includeSnapshot:false});assert.equal(result,null);assert.equal(snapshots,0);assert.equal(sim.tick,1);assert.ok(sim.runtime.getAgent("blue-1").lastDecision);});
+
+test("advance skips discarded per-step snapshots and returns one snapshot only when requested",()=>{const sim=fixture();sim.start();let snapshots=0;const original=sim.snapshot.bind(sim);sim.snapshot=()=>{snapshots++;return original();};const lean=sim.advance(.1,{stepSeconds:.05,includeSnapshot:false});assert.equal(lean.steps,2);assert.equal(lean.snapshot,null);assert.equal(snapshots,0);assert.equal(sim.tick,2);const full=sim.advance(.05,{stepSeconds:.05});assert.equal(full.steps,1);assert.equal(snapshots,1);assert.equal(full.snapshot.tick,3);});
