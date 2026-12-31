@@ -64,7 +64,8 @@ try{
  const ammoAfterFire=await page.evaluate(()=>document.getElementById('ammo')?.textContent||'');
  const magazineAfterFire=Number(ammoAfterFire.split('/')[0].trim()),shotsFired=30-magazineAfterFire;
  if(!(shotsFired>=1&&shotsFired<=30))throw new Error('Stage 1 AK-74 did not expend ammunition when fired: '+ammoAfterFire);
- await page.evaluate(()=>document.getElementById('reload')?.click());
+ await page.keyboard.down('r');
+ await page.keyboard.up('r');
  await page.waitForFunction(()=>document.getElementById('reload')?.textContent==='RELOADING…',null,{timeout:1000});
  try{await page.waitForFunction(()=>document.getElementById('ammo')?.textContent?.startsWith('30 /'),null,{timeout:12000});}
  catch(error){const reloadAudit=await page.evaluate(()=>({ammo:document.getElementById('ammo')?.textContent||null,reload:{text:document.getElementById('reload')?.textContent||null,disabled:document.getElementById('reload')?.disabled??null},gameplay:window.__SOLO_RUNTIME_AUDIT__?.()?.gameplay||null,health:document.getElementById('health')?.textContent||null,overlay:document.getElementById('overlay')?.dataset.engineState||null}));throw new Error('Stage 1 AK-74 reload did not complete: '+JSON.stringify(reloadAudit));}
