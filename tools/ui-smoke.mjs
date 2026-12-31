@@ -15,7 +15,7 @@ function captureHttpFailures(page,contextName){
 }
 
 async function captureScreenshot(page,file,contextName){
- try{return await page.screenshot({path:file,animations:'allow',type:'jpeg',quality:72,scale:'css',timeout:15000});}
+ try{return await page.screenshot({path:file,animations:'disabled',type:'jpeg',quality:72,scale:'css',timeout:90000});}
  catch(error){report.screenshotWarnings.push({context:contextName,file:path.basename(file),message:String(error?.message||error)});return null;}
 }
 
