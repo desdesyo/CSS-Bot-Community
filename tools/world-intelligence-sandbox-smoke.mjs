@@ -127,9 +127,9 @@ try {
   await page.locator("#gateClose").click();
   const gateClosed = await page.evaluate(() => window.__SOLO_TACTICAL_SANDBOX__.obstacles.find(o => o.kind === "gate")?.open === false);
   await page.locator("#block").click();
-  const blocked = await page.evaluate(() => window.__SOLO_TACTICAL_SANDBOX__.obstacles[0]?.active === true);
+  const blocked = await page.evaluate(() => window.__SOLO_TACTICAL_SANDBOX__.obstacles.find(o => o.id === "custom-obstacle-2")?.active === true);
   await page.locator("#unblock").click();
-  const unblocked = await page.evaluate(() => window.__SOLO_TACTICAL_SANDBOX__.obstacles[0]?.active === false);
+  const unblocked = await page.evaluate(() => window.__SOLO_TACTICAL_SANDBOX__.obstacles.find(o => o.id === "custom-obstacle-2")?.active === false);
   if (!noise || spawned !== 18 || !gate || !gateOpen || !gateClosed || !blocked || !unblocked) {
     throw new Error("Live training-ground triggers failed: " + JSON.stringify({ noise, spawned, gate, gateOpen, gateClosed, blocked, unblocked }));
   }
