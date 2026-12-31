@@ -55,7 +55,7 @@ canvas{display:block;width:100%;height:auto;aspect-ratio:1.55;touch-action:manip
 <script type="module">
 import { TacticalSandbox } from "./world-intelligence-sandbox-core.mjs?v=20261231-useful-learning-r1";
 const $=id=>document.getElementById(id),canvas=$("map"),ctx=canvas.getContext("2d");
-let sim,selected="CT-01",lastFrame=0,spawnIndex=0,selectedObstacle="block-a",eventUnsub=null,selectedObject={type:"agent",id:"CT-01"},editorSequence=0,roundSeed=20261230,latestSnapshot=null,simulationAccumulator=0,lastUiRender=0,lastCanvasDraw=0,lastLearningPersistAt=0,pendingEvents=[],lastDecisionSummary=new Map();
+let sim,selected="CT-01",lastFrame=0,spawnIndex=0,selectedObstacle="block-a",eventUnsub=null,selectedObject={type:"agent",id:"CT-01"},editorSequence=0,roundSeed=20261230,latestSnapshot=null,simulationAccumulator=0,lastUiRender=0,lastCanvasDraw=0,lastLearningPersistAt=0,pendingEvents=[],lastDecisionSummary=new Map(),previousAgentPositions=new Map(),currentAgentPositions=new Map(),interpolationAlpha=1,renderFrameCount=0,renderFps=0,renderFpsWindowStart=0,renderFpsWindowFrames=0;
 const LEARNING_STORAGE_KEY="solo.wg.tactical-learning.v1";
 const TRAINING_LEARNING_CONFIG=Object.freeze({explorationRate:.28,explorationMinSamples:1200,explorationScoreWindow:1.25});
 let learningDirty=false,learningWriteCount=0;
@@ -90,7 +90,7 @@ function createScenario(seed=roundSeed){
   {id:"A",position:{x:90,z:18},captureRadius:5,captureTime:999},
   {id:"B",position:{x:90,z:92},captureRadius:5,captureTime:999}
  ],eventInterval:12,autoEvents:false,roundMode:"demolition",roundOptions:{bombTimer:45,plantDuration:3.2,defuseDuration:5,spacing:10,refreshSeconds:3}};
- sim=new TacticalSandbox({...config,learningState:loadLearningState(),learningConfig:TRAINING_LEARNING_CONFIG});
+ sim=new TacticalSandbox({...config,learningState:loadLearningState(),learningConfig:TRAINING_LEARNING_CONFIG});previousAgentPositions=captureAgentPositions();currentAgentPositions=new Map(previousAgentPositions);interpolationAlpha=1;simulationAccumulator=0;
  sim.scenarioId="large-tactical-training-ground";window.__SOLO_TACTICAL_SANDBOX__=sim;
  selected=config.agents[0].id;selectedObject={type:"agent",id:selected};eventUnsub?.();eventUnsub=sim.subscribe(renderEvent);
  sim.emit("scenario-loaded",{scenario:sim.scenarioId,agentCount:agents.length,mapVersion:"large-training-ground/v1"});render();
@@ -133,7 +133,9 @@ function flushEvents(){
  while($("events").children.length>80)$("events").lastChild.remove();
  $("eventCount").textContent=String(sim.events.length);
 }
-function draw(snap=latestSnapshot){if(!snap)return;
+function captureAgentPositions(){const positions=new Map();for(const agent of sim.agents.values())positions.set(agent.id,{x:agent.position.x,z:agent.position.z});return positions;}
+function interpolatedAgentPosition(id,fallback,alpha=interpolationAlpha){if(!sim.running||alpha>=1)return fallback;const from=previousAgentPositions.get(id),to=currentAgentPositions.get(id);if(!from||!to)return fallback;return{x:from.x+(to.x-from.x)*alpha,z:from.z+(to.z-from.z)*alpha};}
+function draw(snap=latestSnapshot,alpha=interpolationAlpha){if(!snap)return;renderFrameCount++;if(!renderFpsWindowStart)renderFpsWindowStart=performance.now();renderFpsWindowFrames++;const perfNow=performance.now();if(perfNow-renderFpsWindowStart>=1000){renderFps=renderFpsWindowFrames*1000/(perfNow-renderFpsWindowStart);renderFpsWindowFrames=0;renderFpsWindowStart=perfNow;}window.__SOLO_SANDBOX_PERF__={renderFps,renderFrameCount,tick:sim.tick,simTime:sim.time,agents:sim.agents.size};
  const w=canvas.width,h=canvas.height;ctx.clearRect(0,0,w,h);ctx.fillStyle="#101b20";ctx.fillRect(0,0,w,h);
  // street grid and tactical lanes
  ctx.strokeStyle="#20323a";ctx.lineWidth=1;for(let x=0;x<w;x+=50){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,h);ctx.stroke()}for(let y=0;y<h;y+=50){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke()}
@@ -146,7 +148,7 @@ function draw(snap=latestSnapshot){if(!snap)return;
  for(const effect of snap.ordnance.effects){const p=mapPoint(effect.position),radius=effect.radius/sim.width*w;ctx.fillStyle=effect.type==="smoke"?"rgba(170,185,188,.20)":effect.type==="flash"?"rgba(255,235,150,.22)":effect.type==="incendiary"?"rgba(255,92,34,.28)":"rgba(255,105,70,.18)";ctx.strokeStyle=effect.type==="smoke"?"#aebfc2":effect.type==="flash"?"#ffe59a":effect.type==="incendiary"?"#ff5c22":"#ff8b67";ctx.lineWidth=2;ctx.beginPath();ctx.arc(p.x,p.y,radius,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.fillStyle="#eaf1f2";ctx.font="bold 11px system-ui";ctx.fillText(effect.type.toUpperCase(),p.x+radius+3,p.y);}
  for(const grenade of snap.ordnance.active){const origin=mapPoint(grenade.origin),target=mapPoint(grenade.target),p=mapPoint(grenade.position??grenade.target);p.y-=grenade.height*1.6;ctx.strokeStyle="rgba(245,211,106,.55)";ctx.setLineDash([4,4]);ctx.beginPath();ctx.moveTo(origin.x,origin.y);ctx.lineTo(target.x,target.y);ctx.stroke();ctx.setLineDash([]);ctx.fillStyle="#f5d36a";ctx.beginPath();ctx.arc(p.x,p.y,5,0,Math.PI*2);ctx.fill();ctx.strokeStyle="#fff";ctx.stroke();}
  const agents=snap.agents;
- for(const a of agents){if(!a.alive)continue;const p=mapPoint(a.position),col=a.team==="CT"?"#5aa9ff":"#ff6b68";
+ for(const a of agents){if(!a.alive)continue;const visualPosition=interpolatedAgentPosition(a.id,a.position,alpha),p=mapPoint(visualPosition),col=a.team==="CT"?"#5aa9ff":"#ff6b68";
  if($("halos").checked){ctx.fillStyle=a.team==="CT"?"rgba(65,145,235,.10)":"rgba(235,75,75,.09)";ctx.strokeStyle=col+"88";ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(p.x,p.y,a.sightRadius/sim.width*w,0,Math.PI*2);ctx.fill();ctx.stroke();}
  if($("paths").checked&&a.perception.intent?.target){const route=a.route||[];ctx.strokeStyle=col+"99";ctx.setLineDash([7,6]);ctx.beginPath();ctx.moveTo(p.x,p.y);for(const waypoint of route){const t=mapPoint(waypoint);ctx.lineTo(t.x,t.y);}ctx.stroke();ctx.setLineDash([]);}
  if($("paths").checked&&a.teamTarget){const target=mapPoint(a.teamTarget);ctx.strokeStyle=col+"55";ctx.setLineDash([2,5]);ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(target.x,target.y);ctx.stroke();ctx.setLineDash([]);ctx.strokeStyle=col+"aa";ctx.beginPath();ctx.arc(target.x,target.y,5,0,Math.PI*2);ctx.stroke();}
@@ -164,27 +166,27 @@ function render(snap=sim.snapshot()){latestSnapshot=snap;flushEvents();$("clock"
  $("inspector").innerHTML='<dl class="kv"><dt>ID / команда</dt><dd>'+a.id+' / '+a.team+'</dd><dt>Роль</dt><dd>'+a.role+'</dd><dt>Здоровье</dt><dd>'+a.health+' / '+a.maxHealth+'</dd><dt>Оружие</dt><dd>'+a.weapon+' · '+a.ammo+'</dd><dt>Гранаты HE / дым / flash / зажигательная</dt><dd>'+(a.ordnance?.he??0)+' / '+(a.ordnance?.smoke??0)+' / '+(a.ordnance?.flash??0)+' / '+(a.ordnance?.incendiary??0)+'</dd><dt>Ослепление</dt><dd>'+(a.flashRemaining>0?a.flashRemaining.toFixed(1)+'s':"нет")+'</dd><dt>Подавление</dt><dd>'+Math.round(a.suppression*100)+'%</dd><dt>Позиция</dt><dd>'+a.position.x.toFixed(1)+', '+a.position.z.toFixed(1)+'</dd><dt>Служебная метка координатора</dt><dd>'+(a.teamTask||"—")+' · точка '+(a.assignedSiteId||"—")+'</dd><dt>Цель координатора (диагностика)</dt><dd>'+(a.teamTarget?a.teamTarget.x.toFixed(1)+", "+a.teamTarget.z.toFixed(1):"—")+'</dd><dt>Действие</dt><dd>'+a.lastAction+'</dd><dt>Навигация</dt><dd>'+(a.navStuckTime??0).toFixed(1)+'s без прогресса · '+(a.navFailureCount??0)+' сбоев</dd><dt>Цель</dt><dd>'+String(a.goal??"—")+'</dd><dt>Обзор</dt><dd>'+a.sightRadius+' м условно</dd><dt>Наблюдения</dt><dd>'+evidence+'</dd><dt>Личная модель мира</dt><dd>здоровье '+Math.round((worldModel.healthRatio??1)*100)+'% · подавление '+Math.round((worldModel.suppression??0)*100)+'% · патроны '+(worldModel.ammo??"—")+' · союзники в поле восприятия '+(worldModel.allies??[]).length+' · видимые угрозы '+(worldModel.visibleThreatIds??[]).length+'</dd><dt>Знания агента (только его)</dt><dd data-knowledge>'+knowledgeRows+'</dd><dt>Радиообмен</dt><dd data-radio>'+radio+'</dd><dt>Гипотезы целей</dt><dd>'+rankedGoals+'</dd><dt>Решение</dt><dd>'+(a.perception.intent?.action||"ожидание")+'</dd><dt>Причины</dt><dd>'+(a.perception.intent?.reasonCodes?.join(", ")||"—")+'</dd><dt>Стратегическая цель</dt><dd>'+(a.perception.intent?.goalKey||"—")+' · '+(a.perception.intent?.commitment?.held?"удерживается":"может пересматриваться")+'</dd><dt>План / этап</dt><dd>'+(plan?(plan.id+" · "+(plan.currentStep+1)+"/"+plan.steps.length+" · "+(planStep?.id||"—")):"нет активного плана")+'</dd><dt>Сбои действий</dt><dd>'+Object.keys(decisionMemory.failures??{}).length+'</dd><dt>Выученные повторные ошибки</dt><dd>'+Object.entries(decisionMemory.lessons??{}).map(([key,item])=>key+" ×"+item.count+" · "+(item.lastReason||"причина не указана")).join("; ")+(Object.keys(decisionMemory.lessons??{}).length?"":"нет")+'</dd><dt>Смены стратегической цели</dt><dd>'+(decisionMemory.diagnostics?.goalSwitches??0)+' / '+(decisionMemory.diagnostics?.decisions??0)+' · '+Math.round((decisionMemory.diagnostics?.goalSwitchRate??0)*100)+'%</dd><dt>Накопленный опыт</dt><dd>'+(Object.entries(a.learning?.actions??{}).map(([action,item])=>action+" "+(item.value>=0?"+":"")+item.value.toFixed(2)+" ("+item.samples+")").join(" · ")||"пока нет данных")+'</dd></dl>';}
  else $("inspector").textContent="Выбери бойца, препятствие или цель на карте.";
  draw(snap);}
-const FIXED_STEP_SECONDS=.05,UI_REFRESH_MS=160,CANVAS_REFRESH_MS=1000/24;
+const FIXED_STEP_SECONDS=.05,UI_REFRESH_MS=160,MAX_CATCH_UP_STEPS=8;
 function frame(now){
  if(!lastFrame)lastFrame=now;
- const dt=Math.min(.12,Math.max(0,(now-lastFrame)/1000));lastFrame=now;
+ const dt=Math.min(.1,Math.max(0,(now-lastFrame)/1000));lastFrame=now;
  if(sim.running){
-  simulationAccumulator=Math.min(.5,simulationAccumulator+dt);
+  simulationAccumulator=Math.min(.25,simulationAccumulator+dt);
   let steps=0;
-  while(simulationAccumulator>=FIXED_STEP_SECONDS&&steps<3&&sim.running){
+  while(simulationAccumulator>=FIXED_STEP_SECONDS&&steps<MAX_CATCH_UP_STEPS&&sim.running){
+   previousAgentPositions=currentAgentPositions;
    sim.step(FIXED_STEP_SECONDS,{includeSnapshot:false});
+   currentAgentPositions=captureAgentPositions();
    simulationAccumulator-=FIXED_STEP_SECONDS;steps++;
   }
+  interpolationAlpha=Math.min(1,simulationAccumulator/FIXED_STEP_SECONDS);
   if(learningDirty&&now-lastLearningPersistAt>=5000)persistLearningState();
-  if((!sim.running&&steps>0)||!latestSnapshot||now-lastUiRender>=UI_REFRESH_MS){
-   render(sim.snapshot());lastUiRender=now;lastCanvasDraw=now;
-  }else if(now-lastCanvasDraw>=CANVAS_REFRESH_MS){
-   draw(latestSnapshot);lastCanvasDraw=now;
-  }
+  if(!latestSnapshot||now-lastUiRender>=UI_REFRESH_MS){render(sim.snapshot());lastUiRender=now;}
+  draw(latestSnapshot,interpolationAlpha);
  }
  requestAnimationFrame(frame);
 }
-$("start").onclick=()=>{sim.start();render()};$("pause").onclick=()=>{sim.pause();persistLearningState(true);render()};$("step").onclick=()=>{if(!sim.running)sim.start();sim.step(.25);sim.pause();persistLearningState(true);render()};$("reset").onclick=()=>{persistLearningState(true);roundSeed++;$("events").replaceChildren();createScenario(roundSeed);};
+$("start").onclick=()=>{sim.start();render()};$("pause").onclick=()=>{sim.pause();persistLearningState(true);render()};$("step").onclick=()=>{if(!sim.running)sim.start();previousAgentPositions=currentAgentPositions;sim.step(.25);currentAgentPositions=captureAgentPositions();interpolationAlpha=1;sim.pause();persistLearningState(true);render()};$("reset").onclick=()=>{persistLearningState(true);roundSeed++;$("events").replaceChildren();createScenario(roundSeed);};
 
 $("speed").oninput=e=>{sim.setSpeed(Number(e.target.value));$("speedValue").textContent=Number(e.target.value).toFixed(2).replace(/0+$/,"").replace(/\.$/,"")+"×";};
 $("halos").onchange=draw;$("paths").onchange=draw;
@@ -233,6 +235,7 @@ $("exportScenario").onclick=()=>{const data={seed:sim.seed,width:sim.width,heigh
 $("importScenario").onclick=()=>{try{const data=JSON.parse($("scenarioJson").value);const next=new TacticalSandbox({seed:data.seed??20261230,width:data.width??100,height:data.height??64,agents:data.agents??[],obstacles:data.obstacles??[],objectives:data.objectives??[],roundMode:data.roundMode??"none",roundOptions:data.roundOptions??{},autoEvents:false,learningState:loadLearningState(),learningConfig:TRAINING_LEARNING_CONFIG});sim.pause();sim=next;sim.scenarioId=data.scenarioId??"custom";window.__SOLO_TACTICAL_SANDBOX__=sim;eventUnsub?.();eventUnsub=sim.subscribe(renderEvent);selected=sim.agents.keys().next().value??null;selectedObject=selected?{type:"agent",id:selected}:null;editorStatus("Сценарий импортирован. Симуляция остановлена.");render();}catch(error){editorStatus("Ошибка импорта JSON: "+error.message);}};
 
 window.addEventListener("pagehide",()=>persistLearningState(true));
+document.addEventListener("visibilitychange",()=>{lastFrame=0;simulationAccumulator=0;interpolationAlpha=1;});
  createScenario(roundSeed);requestAnimationFrame(frame);
 </script>
 </body></html>
