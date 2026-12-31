@@ -1086,7 +1086,7 @@ test("when bomb knowledge is already confirmed, CT roles prioritize the device a
   const sim=new TacticalSandbox({seed:914,width:100,height:64,autoEvents:false,roundMode:"demolition",
     roundOptions:{plantDuration:.25,bombTimer:30,defuseDuration:2},
     agents:[
-      {id:"T-carrier",team:"T",position:{x:10,z:10},sightRadius:4,speed:3},
+      {id:"T-carrier",team:"T",position:{x:10,z:10},sightRadius:4,speed:3,ammo:0},
       {id:"CT-nearest",team:"CT",position:{x:50,z:8},sightRadius:4,speed:3},
       {id:"CT-support",team:"CT",position:{x:88,z:60},sightRadius:4,speed:3},
       {id:"CT-flank",team:"CT",position:{x:88,z:8},sightRadius:4,speed:3}
