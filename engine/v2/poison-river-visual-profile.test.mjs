@@ -40,6 +40,7 @@ test('Poison River sky is blue with sparse animated cloud forms, not volumetric 
   const source = await readFile(new URL('./poison-river-stage1.mjs', import.meta.url), 'utf8');
   assert.match(source, /procedural-blue-sky-sparse-moving-clouds/);
   assert.match(source, /cloudNoise/);
+  assert.match(source, /diameter:160/);
   assert.match(source, /time\*0\.012/);
   assert.doesNotMatch(source, /VolumetricLightScatteringPostProcess|CloudProceduralTexture/);
 });
