@@ -50,7 +50,7 @@ export function buildOvercastSky(B,scene,mobile=false){
       gl_FragColor=vec4(sky,1.0);
     }
   `;
-  const sky=B.MeshBuilder.CreateSphere('PR overcast sky',{diameter:520,segments:48},scene);
+  const sky=B.MeshBuilder.CreateSphere('PR overcast sky',{diameter:160,segments:48},scene);
   const material=new B.ShaderMaterial('PR overcast sky material',scene,{vertex:'prOvercastSky',fragment:'prOvercastSky'},
     {attributes:['position'],uniforms:['worldViewProjection','time']});
   material.backFaceCulling=false;material.disableDepthWrite=true;
