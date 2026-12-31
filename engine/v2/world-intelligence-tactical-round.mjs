@@ -93,8 +93,9 @@ export class TeamTacticalCoordinator {
         if(contact.sitePosition&&finite(contact.sitePosition.x)&&finite(contact.sitePosition.z)){
           const sx=target.x-contact.sitePosition.x,sz=target.z-contact.sitePosition.z,length=Math.hypot(sx,sz),radius=this.spacing*2.5;
           if(length>radius){target={x:contact.sitePosition.x+sx/length*radius,z:contact.sitePosition.z+sz/length*radius};}
+          // TacticalSandbox uses bounded local map coordinates; the live game adapter uses signed world space.
+          target={x:clamp(target.x,1,this.width-1),z:clamp(target.z,1,this.height-1)};
         }
-        target={x:clamp(target.x,1,this.width-1),z:clamp(target.z,1,this.height-1)};
         this.assignments.set(id(agent.id),{agentId:id(agent.id),team,task:tasks[index]??"reserve",target,siteId:contact.siteId??this.contactId,contactId:this.contactId,updatedAt:now});
       });
       this.nextRefresh=now+this.refreshSeconds;
