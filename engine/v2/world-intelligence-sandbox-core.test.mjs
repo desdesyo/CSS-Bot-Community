@@ -723,7 +723,7 @@ test("CT bomb knowledge is limited to heard plant sound and never broadcasts the
    {id:"CT-far",team:"CT",position:{x:85,z:8},sightRadius:4,speed:0}
   ],objectives:[{id:"A",position:{x:50,z:8}},{id:"B",position:{x:50,z:56}}]});
  const site=sim.objectives.find(o=>o.id===sim.roundController.siteId),carrier=sim.agents.get("T-carrier");
- carrier.position={...site.position};sim.agents.get("CT-nearest").position={...site.position};
+ carrier.position={...site.position};
  assert.equal(sim.roundController.startPlant(carrier,site,0).success,true);
  sim.start();sim.step(.25);sim.step(.25);
  const near=sim.getAgent("CT-near"),far=sim.getAgent("CT-far");
