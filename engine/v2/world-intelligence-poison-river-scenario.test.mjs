@@ -61,7 +61,7 @@ test("complete autonomous Poison River rounds terminate for both A and B",()=>{
   assert.equal(seeds.length,4);
   for(const entry of seeds){
     const config=createPoisonRiverScenario(entry.seed);
-    const sim=new TacticalSandbox({...config,autoEvents:false});
+    const sim=new TacticalSandbox({...config,autoEvents:false,autoRestartRounds:false});
     assert.equal(sim.snapshot().round.siteId,entry.site);
     sim.start();
     sim.advance(110,{maxSteps:600,stepSeconds:.25});

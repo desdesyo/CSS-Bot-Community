@@ -1,17 +1,18 @@
-import { GameBrainRuntime, createEvidenceRecord } from "./world-intelligence-core.mjs";
-import { TeamTacticalCoordinator } from "./world-intelligence-tactical-round.mjs";
+import { GameBrainRuntime, createEvidenceRecord } from "./world-intelligence-core.mjs?v=20261231-role-learning-r1";
+import { TeamTacticalCoordinator } from "./world-intelligence-tactical-round.mjs?v=20261231-local-contact-r1";
 
 const clamp=(value,min=0,max=1)=>Math.max(min,Math.min(max,value));
 const botAgentId=bot=>"bot-"+String(bot.id);
 const targetId=target=>target.kind==="player"?"player":botAgentId(target.bot);
 
 export class WorldIntelligenceGameAdapter {
-  constructor({seed=20261230,reportLatency=.18,reportTtl=2.4}={}) {
+  constructor({seed=20261230,reportLatency=.18,reportTtl=2.4,learningState=null}={}) {
     if(!Number.isFinite(reportLatency)||reportLatency<0||!Number.isFinite(reportTtl)||reportTtl<=0)throw new RangeError("game adapter communication timing is invalid");
-    this.seed=seed;this.reportLatency=reportLatency;this.reportTtl=reportTtl;this.reset();
+    this.seed=seed;this.reportLatency=reportLatency;this.reportTtl=reportTtl;this.learningState=learningState;this.reset();
   }
-  reset() {
-    this.runtime=new GameBrainRuntime({seed:this.seed});
+  reset({learningState}={}) {
+    const preserved=learningState===undefined?(this.runtime?.exportLearningState?.()??this.learningState??null):learningState;
+    this.learningState=preserved;this.runtime=new GameBrainRuntime({seed:this.seed,learningState:preserved});
     this.teamCoordinators=new Map();
     this.bots=new Map();this.lastObserved=new Map();this.lastShared=new Map();this.pendingOutcomes=new Map();this.evidenceSequence=0;this.lastFrameTime=-Infinity;
   }
@@ -19,9 +20,11 @@ export class WorldIntelligenceGameAdapter {
     for(const bot of bots) {
       const id=botAgentId(bot);
       this.bots.set(id,bot);
-      if(!this.runtime.getAgent(id))this.runtime.registerAgent({id,team:bot.team});
+      if(!this.runtime.getAgent(id))this.runtime.registerAgent({id,team:bot.team,learningId:"team:"+String(bot.team)+":role:"+String(bot.role??"general"),legacyLearningId:id});
     }
   }
+  exportLearningState(){this.learningState=this.runtime.exportLearningState();return this.learningState;}
+  learningSummary(){return this.runtime.learningSummary();}
   beginFrame(bots=[],now=0) {
     if(!Number.isFinite(now)||now<this.lastFrameTime)throw new RangeError("game adapter time must be monotonic");
     this.lastFrameTime=now;this.syncBots(bots);this.settlePendingOutcomes(bots,now);
@@ -139,8 +142,12 @@ export class WorldIntelligenceGameAdapter {
       bot.lastThreatPosition={x:selected.position.x,y:0,z:selected.position.z};bot.lastThreatAt=now*1000;bot.lastThreatId=targetId(selected);
       if(!this.teamCoordinators.has(bot.team))this.teamCoordinators.set(bot.team,new TeamTacticalCoordinator({seed:String(this.seed)+":"+bot.team,spacing:4,refreshSeconds:2.5}));
       const coordinator=this.teamCoordinators.get(bot.team);
+      const responseRadius=Math.max(12,Math.min(28,Number(bot.communicationRange??bot.sightRadius??24)));
+      const localResponders=bots.filter(ally=>ally.alive&&ally.team===bot.team&&(
+        ally.id===bot.id||(()=>{const p=ally.root?.position??ally.position??{x:0,z:0};return Math.hypot(p.x-selected.position.x,p.z-selected.position.z)<=responseRadius;})()
+      )).map(botAgentId);
       coordinator.assignContact(bots.filter(ally=>ally.alive&&ally.team===bot.team).map(ally=>({id:botAgentId(ally),team:ally.team,role:ally.role,alive:ally.alive})),
-        {id:targetId(selected),team:bot.team,position:{x:selected.position.x,z:selected.position.z}},now);
+        {id:targetId(selected),team:bot.team,position:{x:selected.position.x,z:selected.position.z}},now,false,localResponders);
       teamAssignment=coordinator.get(observerId);
       bot.worldTacticalTask=teamAssignment?.task??null;bot.worldTacticalTarget=teamAssignment?.target??null;
     }

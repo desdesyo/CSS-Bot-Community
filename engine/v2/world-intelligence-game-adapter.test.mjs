@@ -60,6 +60,22 @@ test("game adapter rejects backward simulation time and resets its brain roster"
 });
 
 
+test("live game learning transfers across map-specific bot IDs and survives adapter reset",()=>{
+  const adapter=new WorldIntelligenceGameAdapter({seed:177});
+  adapter.beginFrame([bot(1,"CT",0,0,"anchor")],0);
+  const first=adapter.runtime.getAgent("bot-1");
+  first.learnFromFeedback("engage",1,"verified-live-game-outcome",1,{role:"anchor",task:"autonomous-combat"});
+  const expected=first.learningBias("engage",{role:"anchor",task:"another-map"});
+  assert.ok(expected>0,"the first bot should acquire a measurable role policy preference");
+  adapter.reset();
+  const saved=adapter.exportLearningState();
+  const reloaded=new WorldIntelligenceGameAdapter({seed:177,learningState:saved});
+  reloaded.beginFrame([bot(99,"CT",50,50,"anchor")],2);
+  const transferred=reloaded.runtime.getAgent("bot-99");
+  assert.equal(transferred.learningBias("engage",{role:"anchor",task:"another-map"}),expected);
+  assert.equal(reloaded.learningSummary().agents,1,"the live adapter should persist one shared role profile, not map-specific bot profiles");
+});
+
 test("Babylon game loop delegates visible target choice to the shared brain adapter",async()=>{
   const engine=await readFile(new URL("./engine.js",import.meta.url),"utf8");
   assert.match(engine,/WorldIntelligenceGameAdapter/);
@@ -123,6 +139,19 @@ test("live adapter exposes team-separated shadow contact tasks without crossing 
   assert.ok(new Set([c1.teamAssignment,c2.teamAssignment,c3.teamAssignment].map(a=>a.target.x+":"+a.target.z)).size===3);
 });
 
+
+test("live game contact assignments do not pull remote teammates across the map",()=>{
+  const adapter=new WorldIntelligenceGameAdapter({seed:32});
+  const observer=bot(1,"CT",0,0,"entry"),local=bot(2,"CT",8,0,"support"),remote=bot(3,"CT",82,58,"anchor"),enemy=bot(4,"T",10,0);
+  const bots=[observer,local,remote,enemy];adapter.beginFrame(bots,0);
+  const result=adapter.selectVisibleTarget(observer,[{kind:"bot",bot:enemy,position:enemy.root.position}],bots,0);
+  const coordinator=adapter.teamCoordinators.get("CT");
+  assert.equal(result.teamAssignment.task,"contact-lead");
+  assert.ok(coordinator.get("bot-2"),"nearby teammates should coordinate around the visible contact");
+  assert.equal(coordinator.get("bot-3"),null,"remote teammates must retain their current position instead of chasing a contact across the map");
+  adapter.beginFrame(bots,.25);
+  assert.ok(adapter.runtime.getAgent("bot-3").belief("bot-4","ally-reported-enemy"),"radio knowledge may still reach remote teammates without forcing movement");
+});
 
 test("live shadow commander succession is refreshed on the next game frame",()=>{
  const adapter=new WorldIntelligenceGameAdapter({seed:37});

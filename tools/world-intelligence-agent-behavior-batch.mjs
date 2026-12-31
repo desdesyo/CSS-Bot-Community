@@ -56,12 +56,12 @@ const evidence={seeds:[],rounds:12,helpRequests:0,supportCommitments:0,contactsD
 const play=(seed,radio,learningState=null)=>{
   const sim=new TacticalSandbox({seed,width:100,height:64,autoEvents:false,roundMode:"demolition",roundOptions:{plantDuration:2,bombTimer:40,defuseDuration:3},agents:roster(),objectives:sites,learningState});
   if(!radio)sim.runtime.communication.send=()=>({accepted:false});
-  const searched=new Set(),count={};
+  const localResponses=new Set(),count={};
   sim.subscribe(event=>{count[event.type]=(count[event.type]??0)+1;
     if(event.type==="agent-learning-updated"&&/^verified-(damaged|eliminated)$/.test(event.data.source))count.lessons=(count.lessons??0)+1;
-    if(event.type==="agent-decision"&&String(event.data.intent.goalId).startsWith("search-site:"))searched.add(event.data.intent.goalId);});
+    if(event.type==="defensive-contact-coordinated"&&event.data.responders>1)localResponses.add(event.data.contactId);});
   sim.start();sim.advance(100,{stepSeconds:.25});
-  return{sim,count,split:searched.size>1};
+  return{sim,count,split:localResponses.size>0};
 };
 let profile=null;
 for(let i=0;i<evidence.rounds;i++){

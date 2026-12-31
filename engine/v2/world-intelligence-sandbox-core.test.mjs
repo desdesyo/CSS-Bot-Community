@@ -470,6 +470,13 @@ test("demolition mode selects exactly one site and distributes team assignments"
   assert.equal(new Set(round.assignments.filter(a=>a.team==="T").map(a=>a.siteId)).size,1);
   assert.equal(new Set(round.assignments.filter(a=>a.team==="CT").map(a=>a.siteId)).size,2);
   assert.ok(new Set(round.assignments.filter(a=>a.team==="T").map(a=>a.target.x+":"+a.target.z)).size>1);
+  const attackers=[...sim.agents.values()].filter(agent=>agent.team==="T");
+  assert.equal(attackers.filter(agent=>sim.agentAffordances(agent,[]).goals.some(goal=>goal.action==="plant")).length,1,"only the elected carrier may receive a plant affordance");
+  const support=attackers.find(agent=>agent.id!==round.carrierId);
+  const supportGoals=sim.agentAffordances(support,[]).goals;
+  assert.equal(supportGoals.length,1,"non-carriers must receive one assigned formation position");
+  assert.equal(supportGoals[0].position.x,support.teamTarget.x);
+  assert.equal(supportGoals[0].position.z,support.teamTarget.z);
 });
 
 test("demolition sandbox routes the carrier to one site and exposes round state",()=>{
@@ -486,6 +493,23 @@ test("demolition sandbox routes the carrier to one site and exposes round state"
   assert.ok(["team-move","plant","hold"].includes(carrier.lastAction));
   assert.equal(snap.world.objectives.filter(o=>o.ownerTeam).length,0);
   assert.equal(snap.round.assignments.filter(a=>a.task==="bomb-carrier").length,1);
+});
+
+test("completed demolition rounds automatically restart without pausing the simulation",()=>{
+ const sim=new TacticalSandbox({seed:181,width:100,height:64,autoEvents:false,roundMode:"demolition",roundIntermissionSeconds:.5,
+  agents:[{id:"T-1",team:"T",position:{x:10,z:10},speed:.1},{id:"CT-1",team:"CT",position:{x:90,z:10},speed:.1}],
+  objectives:[{id:"A",position:{x:50,z:8}},{id:"B",position:{x:50,z:56}}]});
+ const firstRound=sim.snapshot().round.roundNumber;
+ sim.roundController.phase="defused";sim.roundController.winner="CT";sim.roundController.reason="test-complete";
+ sim.start();sim.step(.25);
+ assert.equal(sim.running,true,"round completion must not pause the simulation");
+ assert.ok(sim.roundRestartAt!==null,"the intermission must schedule the next round");
+ sim.step(.25);sim.step(.25);
+ assert.equal(sim.snapshot().round.roundNumber,firstRound+1);
+ assert.equal(sim.snapshot().round.phase,"attack");
+ assert.equal(sim.running,true,"the next round must continue without another manual start");
+ assert.ok(sim.events.some(event=>event.type==="round-ended"));
+ assert.ok(sim.events.some(event=>event.type==="round-started"&&event.data.roundNumber===firstRound+1));
 });
 
 test("demolition reset restores a single fresh round and bomb carrier",()=>{
@@ -715,7 +739,7 @@ test("sound contacts are shared with teammates as uncertain reports without reve
 });
 
 
-test("CT bomb knowledge is limited to heard plant sound and never broadcasts the site globally",()=>{
+test("heard plant sound triggers local investigation but uninformed CT holds its assigned sector",()=>{
  const sim=new TacticalSandbox({seed:82,width:100,height:64,autoEvents:false,roundMode:"demolition",roundOptions:{plantDuration:.25,bombTimer:30},
   agents:[
    {id:"T-carrier",team:"T",position:{x:50,z:8},sightRadius:4,speed:0},
@@ -731,8 +755,10 @@ test("CT bomb knowledge is limited to heard plant sound and never broadcasts the
  assert.equal(far.perception.knownEvidence.some(e=>e.kind==="sound-contact"),false);
  assert.equal(sim.runtime.getAgent("CT-near").belief("bomb","bomb-planted-at-site"),null);
  assert.equal(sim.runtime.getAgent("CT-far").belief("bomb","bomb-planted-at-site"),null);
- assert.ok(sim.candidates(sim.agents.get("CT-near"),[]).some(c=>c.reasonCodes.includes("goal-kind:investigate")));
- assert.ok(sim.candidates(sim.agents.get("CT-far"),[]).some(c=>c.reasonCodes.includes("goal-kind:investigate")));
+ assert.ok(sim.candidates(sim.agents.get("CT-near"),[]).some(c=>c.reasonCodes.includes("goal-kind:investigate")),"the CT that heard the plant should investigate its local sound lead");
+ const farCandidates=sim.candidates(sim.agents.get("CT-far"),[]);
+ assert.ok(farCandidates.some(c=>c.reasonCodes.includes("goal-kind:defend")),"the uninformed CT should keep its assigned sector");
+ assert.equal(farCandidates.some(c=>c.reasonCodes.includes("goal-kind:investigate")),false,"a distant CT must not receive the plant location without evidence");
  assert.equal(sim.snapshot().events.some(e=>e.type==="bomb-site-alert"),false);
 });
 
@@ -758,7 +784,7 @@ test("CT must visually discover the device before receiving a defuser assignment
 });
 
 
-test("defenders coordinate around a confirmed contact without erasing the attacker's carrier role",()=>{
+test("CT contact reports coordinate only the assigned local sector and preserve remote site assignments",()=>{
   const sim=new TacticalSandbox({seed:91,width:100,height:70,autoEvents:false,roundMode:"demolition",
     agents:[
       {id:"T-1",team:"T",position:{x:10,z:10},sightRadius:30},
@@ -770,15 +796,23 @@ test("defenders coordinate around a confirmed contact without erasing the attack
   carrier.position={x:site.position.x,z:site.position.z};
   const second=[...sim.agents.values()].find(a=>a.team==="T"&&a.id!==carrier.id);
   second.position={x:site.position.x+3,z:site.position.z+2};
-  for(const defender of [...sim.agents.values()].filter(a=>a.team==="CT"))defender.position={x:site.position.x,z:site.position.z+10};
-  const visible=sim.observe();
-  sim.refreshTeamAssignments(true);
-  assert.ok(["contact-lead","support-cover"].includes(sim.coordinator.get("CT-1")?.task));
-  assert.ok(["contact-lead","support-cover"].includes(sim.coordinator.get("CT-2")?.task));
-  assert.equal(sim.coordinator.get(carrier.id)?.task,"bomb-carrier","defensive contact response must preserve the attacker's carrier assignment");
-  const candidates=sim.candidates(sim.agents.get("CT-1"),visible.get("CT-1"));
-  assert.ok(candidates.some(c=>c.reasonCodes.includes("brain-generated-threat-response")||c.reasonCodes.includes("brain-generated-goal")));
-  assert.ok(sim.snapshot().events.some(e=>e.type==="defensive-contact-coordinated"));
+  const before=sim.coordinator.snapshot().assignments.filter(a=>a.team==="CT"),localIds=before.filter(a=>a.siteId===site.id).map(a=>a.agentId);
+  const remote=before.filter(a=>a.siteId!==site.id);
+  const localObserver=sim.agents.get(localIds[0]);localObserver.position={x:site.position.x,z:site.position.z+10};
+  const visible=sim.observe();sim.start();sim.step(.25);sim.pause();sim.refreshTeamAssignments(true);
+  const after=sim.coordinator.snapshot().assignments.filter(a=>a.team==="CT");
+  assert.ok(after.some(assignment=>["contact-lead","support-cover","flank","reserve","observer"].includes(assignment.task)),"a CT sector with evidence should respond to the contact");
+  for(const assignment of after){
+    const original=before.find(item=>item.agentId===assignment.agentId),assignedSite=sim.objectives.find(objective=>objective.id===original.siteId);
+    assert.equal(assignment.siteId,original.siteId,"contact coordination must never move a defender to the other bomb site");
+    assert.ok(Math.hypot(assignment.target.x-assignedSite.position.x,assignment.target.z-assignedSite.position.z)<=sim.coordinator.spacing*2.5+.01,"contact response must remain local to the assigned site sector");
+  }
+  assert.equal(sim.coordinator.get(carrier.id)?.task,"bomb-carrier","defensive contact must not erase the attacker's carrier assignment");
+  const responderId=after.find(assignment=>assignment.task==="contact-lead")?.agentId??after.find(assignment=>assignment.task==="support-cover")?.agentId;
+  assert.ok(responderId,"the contact must produce an assigned local responder");
+  const candidates=sim.candidates(sim.agents.get(responderId),visible.get(responderId));
+  assert.ok(candidates.some(candidate=>candidate.reasonCodes.includes("brain-generated-threat-response")||candidate.reasonCodes.includes("brain-generated-goal")));
+  assert.ok(sim.snapshot().events.some(event=>event.type==="defensive-contact-coordinated"&&event.data.responders>=1));
 });
 
 test("visual bomb discovery is shared with the CT team before post-plant role expansion",()=>{
@@ -1065,11 +1099,11 @@ test("seeded path randomization produces varied but repeatable obstacle routes",
   assert.notDeepEqual(first,other,"different seeds should explore different equal-cost lanes");
 });
 
-test("every informed CT keeps the planted bomb as its strategic objective and only the assigned defuser interacts",()=>{
+test("when bomb knowledge is already confirmed, CT roles prioritize the device and only the defuser interacts",()=>{
   const sim=new TacticalSandbox({seed:914,width:100,height:64,autoEvents:false,roundMode:"demolition",
     roundOptions:{plantDuration:.25,bombTimer:30,defuseDuration:2},
     agents:[
-      {id:"T-carrier",team:"T",position:{x:10,z:10},sightRadius:4,speed:3},
+      {id:"T-carrier",team:"T",position:{x:10,z:10},sightRadius:4,speed:3,ammo:0},
       {id:"CT-nearest",team:"CT",position:{x:50,z:8},sightRadius:4,speed:3},
       {id:"CT-support",team:"CT",position:{x:88,z:60},sightRadius:4,speed:3},
       {id:"CT-flank",team:"CT",position:{x:88,z:8},sightRadius:4,speed:3}
@@ -1104,17 +1138,22 @@ test("every informed CT keeps the planted bomb as its strategic objective and on
   }
 });
 
-test("CT actively sweeps its assigned defensive sector and never receives a plant action",()=>{
-  const sim=new TacticalSandbox({seed:913,width:100,height:64,autoEvents:false,roundMode:"demolition",
+test("CT actively holds one assigned defensive sector, cannot plant, and remains the defending side",()=>{
+  const sim=new TacticalSandbox({seed:913,width:100,height:64,autoEvents:false,roundMode:"demolition",roundOptions:{attackingTeam:"CT",defendingTeam:"T"},
     agents:[
       {id:"T-carrier",team:"T",position:{x:10,z:10},sightRadius:8},
       {id:"CT-searcher",team:"CT",position:{x:90,z:10},sightRadius:8}
     ],objectives:[{id:"A",position:{x:50,z:8}},{id:"B",position:{x:50,z:56}}]});
+  assert.equal(sim.snapshot().round.attackingTeam,"T","map or scenario options must never reverse canonical CS demolition sides");
+  assert.equal(sim.snapshot().round.defendingTeam,"CT");
   const ct=sim.agents.get("CT-searcher"),candidates=sim.candidates(ct,[]);
   assert.equal(candidates.some(candidate=>candidate.action==="plant"),false);
   const search=candidates.find(candidate=>candidate.reasonCodes?.includes("goal-kind:defend"));
   assert.ok(search,"CT should independently select a defensive objective from map affordances");
   assert.equal(search.action,"team-move");
+  assert.equal(sim.agentAffordances(ct,[]).goals.length,1,"CT must receive one assigned sector, not competing A and B goals");
+  assert.deepEqual(search.target,ct.teamTarget,"the brain must use its stable coordinator sector");
+  assert.equal(sim.resolveIntent(ct,{action:"plant"},.25).failureReason,"plant-not-authorized","CT must be rejected by the action executor even if a plant intent is forced");
   assert.ok(search.target.x>=0&&search.target.x<=100&&search.target.z>=0&&search.target.z<=64);
 });
 
@@ -1135,7 +1174,7 @@ test("hot simulation steps can skip expensive snapshots without skipping agent d
 test("advance skips discarded per-step snapshots and returns one snapshot only when requested",()=>{const sim=fixture();sim.start();let snapshots=0;const original=sim.snapshot.bind(sim);sim.snapshot=()=>{snapshots++;return original();};const lean=sim.advance(.1,{stepSeconds:.05,includeSnapshot:false});assert.equal(lean.steps,2);assert.equal(lean.snapshot,null);assert.equal(snapshots,0);assert.equal(sim.tick,2);const full=sim.advance(.05,{stepSeconds:.05});assert.equal(full.steps,1);assert.equal(snapshots,1);assert.equal(full.snapshot.tick,3);});
 
 
-test("agent policy learning transfers across different map layouts without map identity",()=>{
+test("role policy learning transfers across different map layouts and different agent IDs",()=>{
  const first=new TacticalSandbox({seed:42,width:100,height:70,autoEvents:false,roundMode:"demolition",
   agents:[{id:"blue-1",team:"blue",role:"entry",position:{x:10,z:10}},{id:"red-1",team:"red",position:{x:25,z:10}}],
   objectives:[{id:"A",position:{x:80,z:10}},{id:"B",position:{x:80,z:60}}]});
@@ -1143,41 +1182,41 @@ test("agent policy learning transfers across different map layouts without map i
  trained.learnFromFeedback("team-move",.8,"verified-progress",1,{role:"entry",task:"advance",mode:"demolition"});
  const state=first.exportLearningState();
  const second=new TacticalSandbox({seed:99,width:160,height:90,autoEvents:false,roundMode:"none",learningState:state,
-  agents:[{id:"blue-1",team:"blue",role:"entry",position:{x:10,z:10}},{id:"red-1",team:"red",position:{x:130,z:70}}],
+  agents:[{id:"blue-map-b-agent",team:"blue",role:"entry",position:{x:10,z:10}},{id:"red-map-b-agent",team:"red",position:{x:130,z:70}}],
   objectives:[{id:"A",position:{x:140,z:10}}]});
- const transferred=second.runtime.getAgent("blue-1");
+ const transferred=second.runtime.getAgent("blue-map-b-agent");
  assert.equal(transferred.learningBias("team-move",{role:"entry",task:"defend",mode:"skirmish"}),trained.learningBias("team-move",{role:"entry",task:"advance",mode:"demolition"}));
  assert.equal(Object.hasOwn(transferred.exportLearningState().decisionMemory,"hazards"),false);
  assert.equal(second.snapshot().learning.samples,1);
 });
 
 
-test("planted-bomb intelligence interrupts stale CT site commitments through live observation and radio",()=>{
- const sim=new TacticalSandbox({seed:915,width:100,height:64,autoEvents:false,roundMode:"demolition",roundOptions:{plantDuration:.25,bombTimer:30},
-  agents:[{id:"T-carrier",team:"T",position:{x:2,z:32},sightRadius:4,speed:0},
-   {id:"CT-nearest",team:"CT",position:{x:50,z:8},sightRadius:4,speed:3},
-   {id:"CT-support",team:"CT",position:{x:90,z:30},sightRadius:4,speed:3},
-   {id:"CT-flank",team:"CT",position:{x:10,z:50},sightRadius:4,speed:3}],
-  objectives:[{id:"A",position:{x:50,z:8}},{id:"B",position:{x:50,z:56}}]});
- const site=sim.objectives.find(o=>o.id===sim.roundController.siteId),wrongSite=sim.objectives.find(o=>o.id!==site.id),carrier=sim.agents.get("T-carrier");
- sim.agents.get("CT-nearest").position={...site.position};
- sim.agents.get("CT-support").position={x:wrongSite.position.x-5,z:wrongSite.position.z+2};
- sim.agents.get("CT-flank").position={x:wrongSite.position.x+6,z:wrongSite.position.z-3};
- sim.start();sim.step(.25);sim.step(.25);
- const defenders=[...sim.agents.values()].filter(a=>a.team==="CT");
- assert.ok(defenders.every(a=>sim.runtime.getAgent(a.id).goalCommitment),"CTs must have pre-plant tactical commitments to interrupt");
- carrier.position={...site.position};
- const planted=sim.roundController.startPlant(carrier,site,sim.time);assert.equal(planted.success,true);
- sim.roundController.tick(.25,sim.time+.25);sim.time+=.25;assert.equal(sim.roundController.phase,"planted");
- sim.roundController.device.position={...site.position};carrier.position={x:2,z:32};
- let bombReports=0;sim.subscribe(event=>{if(event.type==="team-bomb-report-sent")bombReports++;});
- sim.step(.25);sim.step(.25);const snapshot=sim.step(.25);
- assert.equal(bombReports,1,"the visually informed CT must broadcast the real bomb report");
- for(const ct of defenders)assert.ok(sim.runtime.getAgent(ct.id).belief("bomb","bomb-planted-at-site"),"radio/visual evidence must reach "+ct.id);
- assert.equal(defenders.filter(a=>sim.coordinator.get(a.id)?.task==="defuser").length,1);
- for(const ct of defenders){
-  const intent=snapshot.agents.find(a=>a.id===ct.id).perception.intent;
-  assert.ok(intent&&(["bomb-response","bomb-cover:"+ct.id].includes(intent.goalId)),ct.id+" must interrupt the stale site goal and act on the known bomb, got "+intent?.goalId);
- }
- assert.equal(defenders.filter(a=>sim.coordinator.get(a.id)?.task==="defuser"&&snapshot.agents.find(x=>x.id===a.id).lastAction==="defuse").length<=1,true);
+test("planted-bomb response uses live plant action, visual discovery, radio, role assignment and real defuse",()=>{
+ const sim=new TacticalSandbox({seed:915,width:100,height:64,autoEvents:false,roundMode:"demolition",autoRestartRounds:false,
+  roundOptions:{plantDuration:.25,bombTimer:10,defuseDuration:.5},
+  agents:[
+   {id:"T-carrier",team:"T",position:{x:10,z:10},sightRadius:4,speed:3,ammo:0},
+   {id:"CT-nearest",team:"CT",position:{x:90,z:8},sightRadius:10,speed:3,ammo:0},
+   {id:"CT-support",team:"CT",position:{x:90,z:56},sightRadius:4,speed:3,ammo:0},
+   {id:"CT-flank",team:"CT",position:{x:10,z:56},sightRadius:4,speed:3,ammo:0}
+  ],objectives:[{id:"A",position:{x:50,z:8}},{id:"B",position:{x:50,z:56}}]});
+ const site=sim.objectives.find(o=>o.id===sim.roundController.siteId),carrier=sim.agents.get("T-carrier"),nearest=sim.agents.get("CT-nearest");
+ carrier.position={...site.position};nearest.position={...site.position};
+ let bombReports=0,plantStarts=[],defuseStarts=[];
+ sim.subscribe(event=>{if(event.type==="team-bomb-report-sent")bombReports++;if(event.type==="plant-started")plantStarts.push(event.data.agentId);if(event.type==="defuse-started")defuseStarts.push(event.data.agentId);});
+ sim.start();sim.step(.25);
+ assert.equal(sim.roundController.phase,"planted","the actual carrier decision and action adapter must plant the device");
+ assert.deepEqual(plantStarts,["T-carrier"]);
+ assert.equal(sim.events.some(event=>event.type==="plant-started"&&event.data.agentId.startsWith("CT-")),false);
+ for(let i=0;i<5&&sim.roundController.phase!=="defused";i++)sim.step(.25);
+ const defenders=[...sim.agents.values()].filter(agent=>agent.team==="CT");
+ assert.equal(bombReports,1,"the visually informed CT must broadcast the installed device");
+ for(const ct of defenders)assert.ok(sim.runtime.getAgent(ct.id).belief("bomb","bomb-planted-at-site"),"confirmed installation must reach "+ct.id+" through observation/radio");
+ assert.equal(defenders.filter(agent=>sim.coordinator.get(agent.id)?.task==="defuser").length,1);
+ assert.equal(defuseStarts.length,1,"only one CT must begin the actual defuse interaction");
+ assert.equal(defuseStarts[0],"CT-nearest");
+ assert.equal(sim.roundController.phase,"defused","the assigned CT must complete the defuse through simulation ticks");
+ assert.equal(sim.roundController.winner,"CT");
+ assert.equal(sim.running,false,"auto-restart is disabled only for this focused lifecycle test");
 });
+

@@ -189,3 +189,8 @@ test("CT cannot plant even if incorrectly supplied as the round carrier",()=>{
   assert.equal(bomb.snapshot().phase,"attack");
   assert.equal(bomb.snapshot().history.some(event=>event.type==="plant-started"),false);
 });
+
+
+test("demolition controller rejects reversed canonical CT/T attacking sides",()=>{
+  assert.throws(()=>new BombRoundController({attackingTeam:"CT",defendingTeam:"T"}),/CT must defend and T must attack/);
+});
