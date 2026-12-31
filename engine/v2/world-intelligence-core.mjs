@@ -11,7 +11,6 @@ export const LEARNING_SCHEMA = "solo.wg.policy-learning/v1";
 const ENEMY_CLAIMS=Object.freeze(["enemy-visible","ally-reported-enemy","enemy-last-known","possible-enemy"]);
 const THREAT_BELIEF_TTL=30;
 const ALLY_STATUS_TTL=4;
-const HAZARD_RADIUS=10;
 const VERIFIED_TEAM_PROPOSAL = Symbol("verified-team-proposal");
 const clamp=(v,min=0,max=1)=>Math.max(min,Math.min(max,v));
 const finite=Number.isFinite;
@@ -112,7 +111,7 @@ function normalizeAgentLearningState(input){
  const memory=input.decisionMemory??{};
  const failures=new Map(),lessons=new Map();
  if(memory.failures!=null){if(!memory.failures||typeof memory.failures!=="object"||Array.isArray(memory.failures))throw new TypeError("invalid decision failure memory");for(const [key,item] of Object.entries(memory.failures)){if(!key||!item||!Number.isInteger(item.count)||item.count<1||item.count>8||!finite(item.lastFailedAt)||item.lastFailedAt<0)throw new TypeError("invalid decision failure entry");failures.set(key,{count:item.count,lastFailedAt:item.lastFailedAt,lastReason:item.lastReason==null?null:String(item.lastReason)});}}
- if(memory.lessons!=null){if(!memory.lessons||typeof memory.lessons!=="object"||Array.isArray(memory.lessons))throw new TypeError("invalid learned mistake memory");for(const [key,item] of Object.entries(memory.lessons)){if(!key||!item||!Number.isInteger(item.count)||item.count<1||item.count>16||!finite(item.lastFailedAt)||item.lastFailedAt<0)throw new TypeError("invalid learned mistake entry");lessons.set(key,{count:item.count,lastFailedAt:item.lastFailedAt,lastReason:item.lastReason==null?null:String(item.lastReason),lastGoalKey:item.lastGoalKey==null?null:String(item.lastGoalKey)});}}
+ if(memory.lessons!=null){if(!memory.lessons||typeof memory.lessons!=="object"||Array.isArray(memory.lessons))throw new TypeError("invalid learned mistake memory");for(const [legacyKey,item] of Object.entries(memory.lessons)){if(!legacyKey||!item||!Number.isInteger(item.count)||item.count<1||item.count>16||!finite(item.lastFailedAt)||item.lastFailedAt<0)throw new TypeError("invalid learned mistake entry");const match=legacyKey.match(/^([^:]+)::([^:]+)::([^:]+)::([^:]+)$/),key=match?legacyKey.slice(0,legacyKey.lastIndexOf("::")):legacyKey,prior=lessons.get(key),entry={count:item.count,lastFailedAt:item.lastFailedAt,lastReason:item.lastReason==null?null:String(item.lastReason),lastGoalKey:item.lastGoalKey==null?null:String(item.lastGoalKey)};if(prior){const latest=entry.lastFailedAt>=prior.lastFailedAt?entry:prior;lessons.set(key,{count:Math.min(16,prior.count+entry.count),lastFailedAt:latest.lastFailedAt,lastReason:latest.lastReason,lastGoalKey:latest.lastGoalKey});}else lessons.set(key,entry);}}
  return{samples,actions,failures,lessons,commitment:memory.commitment??null,plan:memory.plan??null};
 }
 function normalizeRuntimeLearningState(input){
