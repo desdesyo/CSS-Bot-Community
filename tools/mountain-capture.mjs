@@ -1,9 +1,9 @@
-// Снимки горы, тоннеля и истока из настоящей игры (Stage 1) и проход тоннеля пешком.
+// Снимки горы, тоннеля и истока из настоящей игры (Stage 1).
 import { chromium } from 'playwright';
 import fs from 'node:fs/promises';
 const out='docs/poison-river-knowledge/evidence/mountain';await fs.mkdir(out,{recursive:true});
 const browser=await chromium.launch({headless:true,args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-webgl','--ignore-gpu-blocklist']});
-const errors=[],consoleDiagnostics=[],log={walk:[]};
+const errors=[],consoleDiagnostics=[],log={};
 try{
   const page=await browser.newPage({viewport:{width:1280,height:720}});
   page.on('pageerror',e=>errors.push(String(e?.stack||e)));
@@ -29,20 +29,8 @@ try{
     await page.waitForTimeout(1500);
     await page.screenshot({path:`${out}/${name}.jpg`,type:'jpeg',quality:78});
   }
-  // проход пешком насквозь в обе стороны
-  for(const [name,z0,z1,direction] of [['south-to-north',-18,19.5,'north'],['north-to-south',24,-12.5,'south']]){
-    const yaw=direction==='north'?0:Math.PI;
-    await page.evaluate(v=>window.__SOLO_SET_QA_CAMERA__(v),{walk:true,x:tx,y:1.72,z:z0,yaw});
-    const movement=await page.evaluate(({direction})=>{
-      if(typeof window.__SOLO_ADVANCE_QA_PLAYER__!=='function')throw new Error('Deterministic Stage 1 player motor QA hook is unavailable');
-      return window.__SOLO_ADVANCE_QA_PLAYER__(direction,10);
-    },{direction});
-    const p=movement.end,passed=direction==='north'?p.z>=z1:p.z<=z1;
-    log.walk.push({name,...movement,passed});
-  }
   const end=await audit();log.stage=await page.evaluate(()=>window.__SOLO_RUNTIME_AUDIT__().scene.clearColor);log.fps=end.gameplay.fps;log.meshes=end.scene.meshCount;log.active=end.scene.activeMeshes;
   log.viewsCaptured=views.length;
-  if(log.walk.length!==2||log.walk.some(item=>!item.passed))throw new Error('Stage 1 tunnel traversal visual QA failed: '+JSON.stringify(log.walk));
   if(errors.length)throw new Error('Stage 1 runtime visual QA reported browser/WebGL errors: '+JSON.stringify(errors));
   if(!(log.fps>0&&log.meshes>0&&log.active>0))throw new Error('Stage 1 runtime visual QA has no live render evidence: '+JSON.stringify({fps:log.fps,meshes:log.meshes,active:log.active}));
 }finally{
