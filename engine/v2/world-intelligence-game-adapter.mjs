@@ -6,12 +6,13 @@ const botAgentId=bot=>"bot-"+String(bot.id);
 const targetId=target=>target.kind==="player"?"player":botAgentId(target.bot);
 
 export class WorldIntelligenceGameAdapter {
-  constructor({seed=20261230,reportLatency=.18,reportTtl=2.4}={}) {
+  constructor({seed=20261230,reportLatency=.18,reportTtl=2.4,learningState=null}={}) {
     if(!Number.isFinite(reportLatency)||reportLatency<0||!Number.isFinite(reportTtl)||reportTtl<=0)throw new RangeError("game adapter communication timing is invalid");
-    this.seed=seed;this.reportLatency=reportLatency;this.reportTtl=reportTtl;this.reset();
+    this.seed=seed;this.reportLatency=reportLatency;this.reportTtl=reportTtl;this.learningState=learningState;this.reset();
   }
-  reset() {
-    this.runtime=new GameBrainRuntime({seed:this.seed});
+  reset({learningState}={}) {
+    const preserved=learningState===undefined?(this.runtime?.exportLearningState?.()??this.learningState??null):learningState;
+    this.learningState=preserved;this.runtime=new GameBrainRuntime({seed:this.seed,learningState:preserved});
     this.teamCoordinators=new Map();
     this.bots=new Map();this.lastObserved=new Map();this.lastShared=new Map();this.pendingOutcomes=new Map();this.evidenceSequence=0;this.lastFrameTime=-Infinity;
   }
@@ -19,9 +20,11 @@ export class WorldIntelligenceGameAdapter {
     for(const bot of bots) {
       const id=botAgentId(bot);
       this.bots.set(id,bot);
-      if(!this.runtime.getAgent(id))this.runtime.registerAgent({id,team:bot.team});
+      if(!this.runtime.getAgent(id))this.runtime.registerAgent({id,team:bot.team,learningId:"team:"+String(bot.team)+":role:"+String(bot.role??"general"),legacyLearningId:id});
     }
   }
+  exportLearningState(){this.learningState=this.runtime.exportLearningState();return this.learningState;}
+  learningSummary(){return this.runtime.learningSummary();}
   beginFrame(bots=[],now=0) {
     if(!Number.isFinite(now)||now<this.lastFrameTime)throw new RangeError("game adapter time must be monotonic");
     this.lastFrameTime=now;this.syncBots(bots);this.settlePendingOutcomes(bots,now);
