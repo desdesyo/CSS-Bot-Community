@@ -1146,7 +1146,7 @@ test("agent policy learning transfers across different map layouts without map i
   agents:[{id:"blue-1",team:"blue",role:"entry",position:{x:10,z:10}},{id:"red-1",team:"red",position:{x:130,z:70}}],
   objectives:[{id:"A",position:{x:140,z:10}}]});
  const transferred=second.runtime.getAgent("blue-1");
- assert.equal(transferred.learningBias("team-move",{role:"entry",task:"advance",mode:"skirmish"}),trained.learningBias("team-move",{role:"entry",task:"advance",mode:"demolition"}));
+ assert.equal(transferred.learningBias("team-move",{role:"entry",task:"defend",mode:"skirmish"}),trained.learningBias("team-move",{role:"entry",task:"advance",mode:"demolition"}));
  assert.equal(Object.hasOwn(transferred.exportLearningState().decisionMemory,"hazards"),false);
  assert.equal(second.snapshot().learning.samples,1);
 });
