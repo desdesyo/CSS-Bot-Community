@@ -1,3 +1,13 @@
+## Poison River — authoritative task routing (2026-12-31)
+- For any Poison River work, read `docs/POISON_RIVER_CLAUDE_TASK_CURRENT.md` and `docs/POISON_RIVER_MASTER_CURRENT_2026-12-31.md` first. They are the only active task/spec sources.
+- All older Poison River guides, master specs, plans, production handoffs and task lists are historical. Do not execute their queues or restore superseded requirements.
+- Preserve approved A/B/T/CT, geometry, routes and exactly three crossings: wooden bridge, four central zigzag chemical cubes, dry tunnel beneath the large mountain.
+- Current approved direction: blue-green water; large mountain/waterfall/tunnel; mixed autumn forest extending beyond the playable perimeter; twilight after rain; no birdsong; restored T/CT/A/B environmental story and independent exploration goal.
+- Do not require a 30-camera audit or exact reproduction of every reference.
+- Tactical Sandbox is separate and must not block Poison River/game release. Do not change AgentBrain, sandbox UI/tests, weapons or unrelated systems during map-only work.
+- Distinguish implemented in source, verified in game runtime, and published/live-verified. Unverified does not mean absent.
+- User permits auto-merging in-scope PRs after checks pass; preserve unrelated work and never force-push.
+
 # Repository working instructions
 
 These rules govern every automated or assistant-driven change in this repository.
