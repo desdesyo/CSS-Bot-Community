@@ -319,7 +319,7 @@ test("contextual policy learns a role-specific tactic without poisoning unrelate
  const entry={role:"entry",task:"retake",mode:"demolition"},support={role:"support",task:"defend",mode:"demolition"};
  for(let i=0;i<12;i++)a.learnFromFeedback("team-move",-1,"verified-route-failure",i,entry);
  const trained=a.learningSnapshot();
- assert.ok(trained.actions["team-move::entry::retake"].value<-.8);
+ assert.ok(trained.actions["team-move::entry"].value<-.8);
  const retake=a.decide({now:30,candidates:[{id:"a-team-move",action:"team-move",learningContext:entry,scores:{objective:.5}},{id:"z-hold",action:"hold",learningContext:entry,scores:{objective:.5}}]});
  assert.equal(retake.action,"hold");
  a.goalCommitment=null;
@@ -328,7 +328,7 @@ test("contextual policy learns a role-specific tactic without poisoning unrelate
  const restored=new GameBrainRuntime({learningState:{schema:LEARNING_SCHEMA,agents:{"context-learner":a.exportLearningState()}}});
  const loaded=restored.registerAgent({id:"context-learner",team:"blue"});
  assert.equal(loaded.learningSnapshot().samples,12);
- assert.ok(loaded.learningSnapshot().actions["team-move::entry::retake"].value<-.8);
+ assert.ok(loaded.learningSnapshot().actions["team-move::entry"].value<-.8);
 });
 
 
@@ -515,11 +515,11 @@ test("policy learning is shared across runtime modes and migrates legacy mode-sp
   "team-move::entry::advance::skirmish":{value:-.2,samples:2,lastReward:-.2,lastUpdatedAt:3}
  }};
  const brain=new AgentBrain({id:"universal-policy",team:"blue",learningState:legacy});
- const key="team-move::entry::advance";
+ const key="team-move::entry";
  assert.equal(brain.learning.actions.get(key).samples,4);
  assert.ok(Math.abs(brain.learning.actions.get(key).value-.3)<1e-12);
  const demolition=brain.learningBias("team-move",{role:"entry",task:"advance",mode:"demolition"});
- const skirmish=brain.learningBias("team-move",{role:"entry",task:"advance",mode:"skirmish"});
+ const skirmish=brain.learningBias("team-move",{role:"entry",task:"defend",mode:"skirmish"});
  assert.equal(demolition,skirmish);
  assert.equal(Object.keys(brain.exportLearningState().decisionMemory).includes("hazards"),false);
 });
