@@ -497,7 +497,7 @@ export class TacticalSandbox {
         }else{
           const target=attacking?(assignedTarget??site.position):(assignedTarget??site.position);
           const contactRole=!attacking&&["contact-lead","support-cover","flank","reserve","observer"].includes(assignment?.task);
-          goals.push({id:attacking?"attack-position:"+agent.id:(contactRole?"contact-response:":"defense-sector:")+agent.id,kind:"defend",position:target,moveAction:"team-move",priority:attacking ? .84 : contactRole ? .94 : .88,urgent:false,coordinationMode:"spread"});
+          goals.push({id:attacking?"attack-position:"+agent.id:(contactRole?"contact-response:":"defense-sector:")+agent.id,kind:"defend",position:target,moveAction:"team-move",priority:attacking ? .84 : contactRole ? .94 : .88,urgent:false,criticalObjective:true,coordinationMode:"spread"});
         }
       }else if(["planted","defusing"].includes(round.phase)&&site){
         if(attacking){
@@ -528,7 +528,7 @@ export class TacticalSandbox {
       if(confirmedBomb)continue;
       const soundTag=evidence.tags?.find(tag=>String(tag).startsWith("sound:"));
       const soundPriority=soundTag==="sound:plant"||soundTag==="sound:defuse" ? .98 : soundTag==="sound:gunshot" ? .72 : soundTag==="sound:footsteps" ? .46 : clamp(evidence.confidence*.6);
-      goals.push({id:"sound-lead:"+evidence.evidenceId,kind:"investigate",sound:true,position:evidence.position,moveAction:"investigate",priority:soundPriority,urgent:soundTag==="sound:plant"||soundTag==="sound:defuse",confidence:evidence.confidence});
+      goals.push({id:"sound-lead:"+evidence.evidenceId,kind:"investigate",sound:true,position:evidence.position,moveAction:"investigate",priority:soundPriority,urgent:soundTag==="sound:plant"||soundTag==="sound:defuse",interrupt:soundTag==="sound:plant"||soundTag==="sound:defuse",confidence:evidence.confidence});
     }
     const known=brain.buildWorldModel(this.time,{self:{position:agent.position,health:agent.health,maxHealth:agent.maxHealth,ammo:agent.ammo,suppression:agent.suppression},visibleThreatIds:visibleIds});
     const safePositions=[],alreadyProtected=known.threats.length>0&&known.threats.every(threat=>blockedByGeometry(threat.position,agent.position,this.obstacles,"sight"));
