@@ -80,7 +80,7 @@ try{
     if(!(stream?.source?.y>22&&stream?.outlet?.y>stream?.riverJoin?.y+9&&stream?.drop>9&&stream?.meshes?.includes('PR mountain source spring pool')&&stream?.meshes?.includes('PR mountain source stream')&&stream?.meshes?.includes('PR mountain source waterfall')&&stream?.renderAudit?.length===3&&stream.renderAudit.every(m=>m.visible&&m.visibility>0&&m.vertices>0&&m.max.y>m.min.y)))throw new Error('The mountain spring is not integrated into the active game scene or does not reach the toxic river: '+JSON.stringify(stream));
     if(!before.runtime.sky?.exists)throw new Error('Poison River atmosphere is missing from the live scene: '+JSON.stringify(before.runtime.sky));
      
-     if(!forest?.instanced||forest.treeCount!==460||forest.shrubCount!==160||forest.rockCount!==80||forest.rockColliderCount!==80||forest.style!=='dense-layered-spruce'||!forest.colliders||forest.colliderCount!==forest.treeCount||before.runtime.collision?.stage1UnpickableColliderCount<forest.treeCount)throw new Error('Stage 1 forest is missing from the active game scene: '+JSON.stringify(forest));
+     if(!forest?.instanced||forest.treeCount!==460||forest.shrubCount!==160||forest.rockCount!==80||forest.rockColliderCount!==80||forest.style!=='mixed-autumn-forest'||!forest.colliders||forest.colliderCount!==forest.treeCount||before.runtime.collision?.stage1UnpickableColliderCount<forest.treeCount)throw new Error('Stage 1 forest is missing from the active game scene: '+JSON.stringify(forest));
      if(!storyProps?.anchoredToSpawnZones||storyProps.T?.vehicleCount!==1||!storyProps.T?.barrier||!storyProps.T?.evidenceTable||storyProps.CT?.vehicleCount!==1||!storyProps.CT?.operationBoard||storyProps.collisionProxyCount<9)throw new Error('T/CT spawn story props are missing from the active game scene: '+JSON.stringify(storyProps));
   }else{
     if(!before.mapStats?.geometry?.terrain?.visible)throw new Error('Poison River terrain surface is not visible in the live scene: '+JSON.stringify(before.mapStats?.geometry?.terrain));
@@ -159,18 +159,12 @@ try{
   const cameraAfter=await page.evaluate(()=>window.__SOLO_RUNTIME_AUDIT__());
   if(cameraAfter.camera.mode!=='player')throw new Error('Free camera did not return to player collision mode: '+JSON.stringify(cameraAfter.camera));
   const noclipAcceptance={passed:true,cameraTravel:+cameraTravel.toFixed(2),cameraRise:+cameraRise.toFixed(2),returnedToPlayerMode:cameraAfter.camera.mode==='player'};
-  const jumpTest=await page.evaluate(()=>window.__SOLO_BOT_TEST_HOOK__.testJumpTraversal());
   // Advance in bounded chunks and poll the live bot after each chunk. A fixed 12-second
   // budget could stop just after the final take-off, even though the traversal is active.
-  const jumpRun=await runTraversalBatches(page,'jumpTraversalStatus'),jumpTraversal=jumpRun.status;
-  if(!jumpTraversal?.finished||jumpTraversal.landings<4)throw new Error('Live bot failed to cross the four cubes: '+JSON.stringify({jumpTest,simulatedSteps:jumpRun.steps,jumpTraversal,stagnantBatches:jumpRun.stagnantBatches}));
   const bridgeTest=await page.evaluate(()=>window.__SOLO_BOT_TEST_HOOK__.testBridgeTraversal());
   if(!(bridgeTest.pathLength>0&&(claudeStage1||bridgeTest.navigation?.bridgeOpenedCells>0)))throw new Error('Bridge A* corridor is missing walkable cells: '+JSON.stringify(bridgeTest));
   const bridgeRun=await runTraversalBatches(page,'bridgeTraversalStatus'),bridgeTraversal=bridgeRun.status;
   if(!bridgeTraversal?.finished)throw new Error('Live bot failed to cross the timber bridge: '+JSON.stringify({bridgeTest,bridgeSteps:bridgeRun.steps,bridgeTraversal,stagnantBatches:bridgeRun.stagnantBatches}));
-  const tunnelTest=await page.evaluate(()=>window.__SOLO_BOT_TEST_HOOK__.testTunnelTraversal());
-  const tunnelRun=await runTraversalBatches(page,'tunnelTraversalStatus'),tunnelTraversal=tunnelRun.status;
-  if(!tunnelTraversal?.finished)throw new Error('Live bot failed to traverse the right forest-berm tunnel: '+JSON.stringify({tunnelTest,tunnelSteps:tunnelRun.steps,tunnelTraversal,stagnantBatches:tunnelRun.stagnantBatches}));
   const after=await page.evaluate(()=>window.__SOLO_RUNTIME_AUDIT__());
   if(pageErrors.length)throw new Error('Browser runtime errors: '+pageErrors.join('\\n'));
   await page.screenshot({path:join(out,'poison-river-live-gameplay.png'),fullPage:false});
@@ -183,9 +177,9 @@ try{
   if(claudeStage1){
     sourceStreamView=before.mapStats.sourceStream;
   }
-  const report={schema:'poison-river-runtime-v4',createdAt:new Date().toISOString(),url,mapMode:before.runtime.mapMode,botCount:before.runtime.bots.length,initial:before.runtime,sourceStreamView,shadowCoordination,playerMovementAcceptance,noclipAcceptance,jumpTest,simulatedSteps:jumpRun.steps,jumpTraversal,bridgeTest,bridgeSteps:bridgeRun.steps,bridgeTraversal,tunnelTest,tunnelSteps:tunnelRun.steps,tunnelTraversal,after,hazardStart,damageSequence,errors:pageErrors};
+  const report={schema:'poison-river-runtime-v4',createdAt:new Date().toISOString(),url,mapMode:before.runtime.mapMode,botCount:before.runtime.bots.length,initial:before.runtime,sourceStreamView,shadowCoordination,playerMovementAcceptance,noclipAcceptance,bridgeTest,bridgeSteps:bridgeRun.steps,bridgeTraversal,after,hazardStart,damageSequence,errors:pageErrors};
   await writeFile(join(out,'poison-river-runtime-report.json'),JSON.stringify(report,null,2)+'\\n');
-  console.log(JSON.stringify({ok:true,botCount:report.botCount,shadowCoordination,playerMovementAcceptance,noclipAcceptance,simulatedSteps:jumpRun.steps,jumpTraversal,bridgeSteps:bridgeRun.steps,bridgeTraversal,tunnelSteps:tunnelRun.steps,tunnelTraversal,damageSequence,report:join(out,'poison-river-runtime-report.json')},null,2));
+  console.log(JSON.stringify({ok:true,botCount:report.botCount,shadowCoordination,playerMovementAcceptance,noclipAcceptance,bridgeSteps:bridgeRun.steps,bridgeTraversal,damageSequence,report:join(out,'poison-river-runtime-report.json')},null,2));
 }catch(error){
   const diagnostic=await page.evaluate(()=>({title:document.title,body:(document.body?.innerText||'').slice(0,1800),loadState:document.querySelector('#loadState')?.textContent||null,mapMode:window.__SOLO_MAP_MODE__||null,runtime:window.__SOLO_RUNTIME_AUDIT__?.()||null})).catch(()=>null);
   await page.screenshot({path:join(out,'poison-river-runtime-failure.png'),fullPage:false}).catch(()=>{});

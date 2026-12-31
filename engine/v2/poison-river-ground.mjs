@@ -13,6 +13,10 @@ export function surfaceWeights(x,z,y){
   for(const name of Object.keys(L.ZONES))gravel=Math.max(gravel,clamp((1.6+wobble-L.zoneDistance(name,x,z))/1.8));
   const bank=Math.abs(z-L.riverCentreZ(x))-L.riverHalfWidth(x);
   if(bank<1.4){dirt=Math.max(dirt,clamp((1.4+wobble-bank)/1.2));if(y<-.25&&bank<1)wet=1;}
+  // вытоптанные пятна вдоль троп и лужи после дождя
+  const trail=L.trailDistance(x,z);
+  if(trail<11)dirt=Math.max(dirt,clamp((L.fbm(x*.9+17,z*.9+5)-.56)*5)*clamp((11-trail)/4)*.85);
+  if(y>-.25&&trail<2.6&&bank>1.4)wet=clamp((L.fbm(x*1.7+3,z*1.7+11)-.6)*7)*.75;
   const gorge=bank<0&&x<L.RIVER.endX;
   rock=Math.max(clamp((L.mountainHeight(x,z)-.6)/1.4),gorge&&y<-1.2&&y>L.bedHeight(x)+.2?1:0);
   gravel*=1-rock;dirt*=(1-rock)*(1-gravel);
@@ -141,7 +145,7 @@ const FRAGMENT={
 
 export function createGroundMaterial(B,scene,textures){
   const material=new B.PBRMaterial('PR natural ground',scene);
-  material.roughness=.96;material.metallic=0;material.environmentIntensity=.75;material.specularIntensity=.25;
+  material.roughness=.78;material.metallic=0;material.environmentIntensity=.75;material.specularIntensity=.45;
   class GroundPlugin extends B.MaterialPluginBase{
     constructor(){super(material,'PRGround',200,{PRGROUND:false});this._enable(true);}
     getClassName(){return'PRGroundPlugin';}
@@ -180,7 +184,7 @@ export function scatterGroundDetail(B,scene,mobile){
       const sx=-Math.sin(a)*w,sz=Math.cos(a)*w,tx=bx+Math.cos(a)*lean,tz=bz+Math.sin(a)*lean;
       positions.push(bx-sx,0,bz-sz,bx+sx,0,bz+sz,(bx+tx)/2+sx*.7,h*.65,(bz+tz)/2+sz*.7,(bx+tx)/2-sx*.7,h*.65,(bz+tz)/2-sz*.7,tx+Math.cos(a)*.02,h,tz+Math.sin(a)*.02);
       indices.push(o,o+1,o+2,o,o+2,o+3,o+3,o+2,o+4);
-      const low=[.035,.055,.012,1],high=i%3?[.14,.19,.045,1]:[.22,.18,.06,1];
+      const low=[.045,.05,.014,1],high=i%3?[.19,.18,.045,1]:[.31,.19,.045,1];
       colors.push(...low,...low,...high,...high,...high);
     }
     return{positions,indices,colors};

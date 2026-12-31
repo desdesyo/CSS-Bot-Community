@@ -1,12 +1,14 @@
 /** Claude Stage 1 prototype adapter for the existing SOLO Babylon.js game scene. */
 import * as L from './poison-river-layout.mjs?v=stage1-mountain-r5';
-import { buildTerrain, buildRiver, buildSourceStream, buildOvercastSky } from './poison-river-stage1.mjs?v=stage1-mountain-r5';
+import { buildTerrain, buildRiver, buildSourceStream, buildOvercastSky } from './poison-river-stage1.mjs?v=stage1-autumn-r6';
 import { buildCrossings } from './poison-river-crossings.mjs?v=stage1-mountain-r5';
 import { buildTactics } from './poison-river-tactics-view.mjs';
-import { applyNaturalGround } from './poison-river-ground.mjs';
+import { applyNaturalGround } from './poison-river-ground.mjs?v=stage1-autumn-r6';
 import { buildBackdrop } from './poison-river-backdrop.mjs';
 import { buildBuildings } from './poison-river-buildings-view.mjs';
-import { buildStage1Forest } from './poison-river-stage1-forest.mjs';
+import { buildStage1Forest } from './poison-river-stage1-forest.mjs?v=stage1-autumn-r6';
+import { buildStage1Environment, setupTunnelAndFlashlight } from './poison-river-stage1-environment.mjs?v=stage1-autumn-r6';
+import { installStage1Ambience } from './poison-river-stage1-audio.mjs?v=stage1-autumn-r6';
 import { buildStage1StoryProps } from './poison-river-stage1-story-props.mjs';
 import { batchStage1Map, drawGroundLast } from './poison-river-batching.mjs';
 import * as T from './poison-river-tactics.mjs';
@@ -42,8 +44,11 @@ export function buildPoisonRiverStage1Map(B,scene,mobile=false){
  storyProps.collisionProxyCount=created.filter(m=>m.checkCollisions&&/PR (?:T damaged arrival pickup|CT assault preparation van|T evidence equipment crate|CT assault equipment crate|T evidence briefing table top|T checkpoint concrete footing)/i.test(m.name)).length;
  for(const mesh of created)mesh.freezeWorldMatrix?.();
  const batching=batchStage1Map(B,scene,created,root);drawGroundLast(B,scene);
+ const environment=buildStage1Environment(B,scene,mobile);
+ const tunnelLighting=environment?setupTunnelAndFlashlight(B,scene):null;
+ const ambience=installStage1Ambience(scene);
  root.metadata={mapId:POISON_RIVER_STAGE1_ID,source:'claude/poison-river-build',coordinateSystem:'Babylon XYZ; author plan mapped by poison-river-layout.mjs',meshCount:created.length,batching};
  scene.metadata=scene.metadata||{};scene.metadata.poisonRiverStage1WorldRoot=root;
- scene.metadata.poisonRiverStage1={mapId:POISON_RIVER_STAGE1_ID,meshCount:created.length,terrain:terrain.name,water:water.name,sky:sky.style,sourceStream,forest,storyProps,spawnAnchors:{T:getStage1Spawn('T'),CT:getStage1Spawn('CT')},objectives:{A:getStage1Objective('A'),B:getStage1Objective('B')},routes:Object.keys(T.ROUTES)};
+ scene.metadata.poisonRiverStage1={mapId:POISON_RIVER_STAGE1_ID,meshCount:created.length,terrain:terrain.name,water:water.name,sky:sky.style,environment,tunnelLighting,ambience,sourceStream,forest,storyProps,spawnAnchors:{T:getStage1Spawn('T'),CT:getStage1Spawn('CT')},objectives:{A:getStage1Objective('A'),B:getStage1Objective('B')},routes:Object.keys(T.ROUTES)};
  return {...scene.metadata.poisonRiverStage1,ready:true};
 }

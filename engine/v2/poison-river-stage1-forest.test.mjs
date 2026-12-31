@@ -11,7 +11,7 @@ test('Stage 1 woodland is deterministic, instanced and keeps authored routes cle
   assert.deepEqual(plan.trees,again.trees);
   assert.deepEqual(plan.shrubs,again.shrubs);
   assert.deepEqual(plan.rocks,again.rocks);
-  assert.equal(plan.style,'dense-layered-spruce');
+  assert.equal(plan.style,'mixed-autumn-forest');
   for(const p of plan.trees){
     assert.ok(p.x>=-84&&p.x<=84&&p.z>=-158&&p.z<=158);
     assert.ok(L.trailDistance(p.x,p.z)>=4.8);

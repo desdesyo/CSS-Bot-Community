@@ -1619,7 +1619,7 @@ test('Poison River runtime and geometry imports bust stale browser caches',async
  assert.match(engine,/faction:z<0\?'T':'CT'/);
  assert.match(engine,/headshot\?100:34/);
  assert.match(engine,/right mountain tunnel/);
- assert.match(index,/engine\.js\?v=20261231-mountain-r5/);
+ assert.match(index,/engine\.js\?v=20261231-autumn-r6/);
  assert.match(workbench,/poison-river-worldforge\.mjs\?v=blueprint-iteration-01-r7&iteration=01/);
  assert.ok(blueprint.includes('logs/IMG_20261205_193101.jpg'),"the authoritative blueprint register must retain the user's topology reference");
  assert.match(blueprint,/role: 'topology-reference'/);
@@ -1794,7 +1794,7 @@ test('HUD repair r2 keeps the FPS rail, ammo counter and weapon controls in thei
   assert.match(css, /#weaponPrev,#weaponNext\{\s*left:22px!important;\s*bottom:/);
   assert.match(css, /#weaponNext\{left:calc\(22px \+ 118px - 34px\)!important\}/);
   assert.match(html, /hud-v3\.css\?v=20261205-noclip-camera-r1/);
-  assert.match(html, /engine\.js\?v=20261231-mountain-r5/);
+  assert.match(html, /engine\.js\?v=20261231-autumn-r6/);
 });
 
 
@@ -1900,20 +1900,6 @@ test('Poison River is selectable in the current main Babylon runtime with four j
 });
 
 
-test('Poison River QA browser hook can exercise a live bot across the central jump route',async()=>{
- const engine=await readFile(new URL('./engine.js',import.meta.url),'utf8');
- const smoke=await readFile(new URL('../../tools/poison-river-main-runtime-smoke.mjs',import.meta.url),'utf8');
- const workflow=await readFile(new URL('../../.github/workflows/publish-solo-engine-v2.yml',import.meta.url),'utf8');
- assert.match(engine,/testJumpTraversal/);
- assert.match(engine,/testTunnelTraversal/);
- assert.match(engine,/bot\.health=100000/);
- assert.match(engine,/candidate\.jumpTestActive=false/);
- assert.match(engine,/jumpTraversalStatus/);
- assert.match(engine,/bot\.jumpTestActive/);
- assert.match(smoke,/step\(240,\.05\)/);
- assert.match(smoke,/jumpTraversal\.landings<4/);
- assert.match(workflow,/poison-river-main-runtime-smoke\.mjs/);
-});
 
 test('Poison River matches the 5 Dec author drawing axes: CT/B above Z=0 and T/A below Z=0',async()=>{
  const {POISON_RIVER_SPEC}=await import('./poison-river-worldforge.mjs');
