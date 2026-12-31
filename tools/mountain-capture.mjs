@@ -17,9 +17,11 @@ try{
   const tx=L.tx;const audit=()=>page.evaluate(()=>window.__SOLO_RUNTIME_AUDIT__());
   // [имя, откуда, куда] — мировые координаты
   const views=[
-    ['m-overview',[-45,45,-55],[40,12,5]],['m-from-mid',[0,9,-30],[tx,14,5]],['m-from-south',[10,12,60],[tx,14,0]],['m-top',[35,150,3],[36,0,3.2]],
-    ['portal-south',[tx,3,-25],[tx,4,-9]],['portal-south-wide',[tx-16,9,-34],[tx,8,-6]],['portal-north',[tx,5,32],[tx,4,16]],['portal-north-wide',[tx-16,11,42],[tx,8,12]],
-    ['tunnel-inside',[tx,1.7,-6],[tx,1.6,16]],['spring',[30,30,-18],[49,20,4]],['waterfall',[24,6,-3],[44,8,2]],['river-join',[30,10,14],[41,0,0]],['east',[75,70,-40],[50,15,5]],['beyond',[5,28,-30],[110,18,10]],['beyond-high',[20,80,-70],[95,10,10]],
+    ['m-overview',[-45,45,-55],[40,12,5]],['top-map',[0,240,-1],[0,0,0]],
+    ['trail-t',[-58,-8.2,-118],[-58,-9,-80]],['mid-trail',[0,2.2,-32],[8,1,0]],['forest-west',[-52,3,-50],[-75,3,-20]],
+    ['river',[-20,5,-18],[5,-2,2]],['river-low',[-30,1.5,-7],[10,-2,2]],['waterfall',[24,6,-3],[44,8,2]],
+    ['fence-south',[-48,-6,-138],[-66,-8,-152]],['gate-ct',[56,14,136],[63,11,152]],['fence-west',[-66,3,30],[-78,2,55]],
+    ['cubes',[-6,3,-16],[4,0,3]],['bridge',[-52,3,-20],[-48,0,5]],['tunnel-mouth',[tx,3,-25],[tx,3,-9]],['tunnel-inside',[tx,1.7,-4],[tx,1.6,16]],
   ];
   for(const [name,from,to] of views){
     const dx=to[0]-from[0],dy=to[1]-from[1],dz=to[2]-from[2];
@@ -37,7 +39,7 @@ try{
     await page.keyboard.up('w');
     log.walk.push({name,x:p.x,y:p.y,z:p.z,passed:(z1-p.z)*dir<=0});
   }
-  const end=await audit();log.fps=end.gameplay.fps;log.meshes=end.scene.meshCount;log.active=end.scene.activeMeshes;
+  const end=await audit();log.stage=await page.evaluate(()=>window.__SOLO_RUNTIME_AUDIT__().scene.clearColor);log.fps=end.gameplay.fps;log.meshes=end.scene.meshCount;log.active=end.scene.activeMeshes;
 }finally{
   log.errors=errors.slice(0,20);await fs.writeFile(`${out}/capture.json`,JSON.stringify(log,null,2));
   console.log(JSON.stringify(log));await browser.close();
