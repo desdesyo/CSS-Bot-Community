@@ -71,6 +71,10 @@ jobs:
         if: success() && steps.serve.outcome == 'success'
         run: node tools/poison-river-preview-capture.mjs
 
+      - name: Capture actual Stage 1 runtime views and tunnel traversals
+        if: success() && steps.serve.outcome == 'success'
+        run: node tools/mountain-capture.mjs
+
       - name: Upload browser screenshots and report
         if: always()
         uses: actions/upload-artifact@v7
@@ -79,5 +83,6 @@ jobs:
           path: |
             artifacts/ui-audit/
             artifacts/poison-river-preview/
+            docs/poison-river-knowledge/evidence/mountain/
           if-no-files-found: warn
           retention-days: 14

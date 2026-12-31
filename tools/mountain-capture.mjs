@@ -40,6 +40,10 @@ try{
     log.walk.push({name,x:p.x,y:p.y,z:p.z,passed:(z1-p.z)*dir<=0});
   }
   const end=await audit();log.stage=await page.evaluate(()=>window.__SOLO_RUNTIME_AUDIT__().scene.clearColor);log.fps=end.gameplay.fps;log.meshes=end.scene.meshCount;log.active=end.scene.activeMeshes;
+  log.viewsCaptured=views.length;
+  if(log.walk.length!==2||log.walk.some(item=>!item.passed))throw new Error('Stage 1 tunnel traversal visual QA failed: '+JSON.stringify(log.walk));
+  if(errors.length)throw new Error('Stage 1 runtime visual QA reported browser/WebGL errors: '+JSON.stringify(errors));
+  if(!(log.fps>0&&log.meshes>0&&log.active>0))throw new Error('Stage 1 runtime visual QA has no live render evidence: '+JSON.stringify({fps:log.fps,meshes:log.meshes,active:log.active}));
 }finally{
   log.errors=errors.slice(0,20);await fs.writeFile(`${out}/capture.json`,JSON.stringify(log,null,2));
   console.log(JSON.stringify(log));await browser.close();
