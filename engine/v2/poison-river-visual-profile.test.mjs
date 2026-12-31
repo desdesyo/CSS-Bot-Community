@@ -39,7 +39,9 @@ test('Poison River shader keeps the river natural, animated, reflective and subt
 test('Poison River sky is blue with sparse animated cloud forms, not volumetric cloud rendering', async () => {
   const source = await readFile(new URL('./poison-river-stage1.mjs', import.meta.url), 'utf8');
   assert.match(source, /procedural-blue-sky-sparse-moving-clouds/);
-  assert.match(source, /cloudNoise/);
+  assert.match(source, /PR sparse cloud texture/);
+  assert.match(source, /texture2D\(cloudTexture/);
+  assert.doesNotMatch(source, /cloudNoise/);
   assert.match(source, /diameter:160/);
   assert.match(source, /time\*0\.012/);
   assert.doesNotMatch(source, /VolumetricLightScatteringPostProcess|CloudProceduralTexture/);
