@@ -106,9 +106,9 @@ test("immediate visible contact overrides a stale squad-movement proposal",()=>{
   sim.runtime.decide(leader.id,{now:0,candidates:[{id:"leader-hold",action:"team-move",goalId:"A",target:{x:70,z:16},scores:{objective:1,route:1,role:1,coordination:1,commitment:1}}]});
   sim.start();sim.step(.25);
   const intent=sim.runtime.getAgent(defender.id).lastDecision;
-  assert.equal(intent.action,"engage");
+  assert.ok(["engage","throw-grenade"].includes(intent.action),"the brain should independently choose a direct or safe ordnance response");
   assert.equal(intent.teamResponse,"independent");
-  assert.ok(intent.reasonCodes.includes("visible-contact"));
+  assert.ok(intent.reasonCodes.includes("brain-generated-threat-response")||intent.reasonCodes.includes("brain-generated-ordnance-choice"));
 });
 
 test("visible enemy outside weapon range causes an advance instead of passive site holding",()=>{
@@ -119,11 +119,10 @@ test("visible enemy outside weapon range causes an advance instead of passive si
   assert.equal(sim.visible(defender,target),true);
   const visible=sim.observe();assert.ok(visible.get(defender.id).includes(target.id));
   const candidates=sim.candidates(defender,visible.get(defender.id));
-  const advance=candidates.find(c=>c.reasonCodes?.includes("visual-contact-outside-weapon-range"));
-  const hold=candidates.find(c=>c.id==="defend-site:A"||c.id==="defend-site:B");
+  const advance=candidates.find(c=>c.reasonCodes?.includes("contact-outside-effective-range"));
   assert.ok(advance);
-  assert.ok(advance.scores.threat>=(hold?.scores.threat??0));
-  assert.ok(advance.scores.route>=(hold?.scores.route??0));
+  assert.equal(advance.action,"team-move");
+  assert.equal(advance.goalId,target.id);
 });
 
 

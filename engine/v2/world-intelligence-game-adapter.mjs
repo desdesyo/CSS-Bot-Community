@@ -13,7 +13,7 @@ export class WorldIntelligenceGameAdapter {
   reset() {
     this.runtime=new GameBrainRuntime({seed:this.seed});
     this.teamCoordinators=new Map();
-    this.bots=new Map();this.lastObserved=new Map();this.lastShared=new Map();this.evidenceSequence=0;this.lastFrameTime=-Infinity;
+    this.bots=new Map();this.lastObserved=new Map();this.lastShared=new Map();this.pendingOutcomes=new Map();this.evidenceSequence=0;this.lastFrameTime=-Infinity;
   }
   syncBots(bots=[]) {
     for(const bot of bots) {
@@ -24,7 +24,7 @@ export class WorldIntelligenceGameAdapter {
   }
   beginFrame(bots=[],now=0) {
     if(!Number.isFinite(now)||now<this.lastFrameTime)throw new RangeError("game adapter time must be monotonic");
-    this.lastFrameTime=now;this.syncBots(bots);
+    this.lastFrameTime=now;this.syncBots(bots);this.settlePendingOutcomes(bots,now);
     for(const [team,coordinator] of this.teamCoordinators)coordinator.electLeaders(bots.filter(bot=>bot.alive&&bot.team===team).map(bot=>({id:botAgentId(bot),team:bot.team,role:bot.role,alive:bot.alive})),now);
     const delivered=this.runtime.communication.deliver(now);
     for(const message of delivered) {
@@ -44,6 +44,33 @@ export class WorldIntelligenceGameAdapter {
       }
     }
     return {delivered:delivered.length};
+  }
+  settlePendingOutcomes(bots,now) {
+    for(const [agentId,pending] of this.pendingOutcomes){
+      const bot=this.bots.get(agentId),elapsed=now-pending.startedAt;
+      if(!bot||elapsed<.45)continue;
+      const position=bot.root?.position??bot.position??{x:0,z:0},target=pending.targetRef;
+      const targetPosition=target?.root?.position??pending.targetPositionRef??null;
+      const distanceNow=targetPosition?Math.hypot(position.x-targetPosition.x,position.z-targetPosition.z):null;
+      const goalDistanceNow=pending.intentTarget?Math.hypot(position.x-pending.intentTarget.x,position.z-pending.intentTarget.z):null;
+      const progress=pending.startGoalDistance!=null&&goalDistanceNow!=null?pending.startGoalDistance-goalDistanceNow:pending.startDistance!=null&&distanceNow!=null?pending.startDistance-distanceNow:0;
+      const damageDealt=target&&Number.isFinite(pending.targetHealth)&&Number.isFinite(target.health)?Math.max(0,pending.targetHealth-target.health):target&&!target.alive?100:0;
+      const damageTaken=Number.isFinite(pending.startHealth)&&Number.isFinite(bot.health)?Math.max(0,pending.startHealth-bot.health):0;
+      const ammoSpent=Number.isFinite(pending.startAmmo)&&Number.isFinite(bot.ammo)?Math.max(0,pending.startAmmo-bot.ammo):0,ammoGained=Number.isFinite(pending.startAmmo)&&Number.isFinite(bot.ammo)?Math.max(0,bot.ammo-pending.startAmmo):0;
+      let reward=null,reason="no-measurable-effect";
+      if(damageDealt>0&&ammoSpent>0){reward=clamp(.45+damageDealt/100,0,1);reason="measured-damage-dealt";}
+      else if(damageTaken>0&&progress<1){reward=-.65;reason="damage-taken-without-progress";}
+      else if(pending.action==="reload"&&ammoGained>0){reward=.3;reason="measured-ammunition-recovery";}
+      else if(progress>1){reward=clamp(.2+progress/12-damageTaken/100,0,.65);reason="measured-goal-progress";}
+      else if(pending.action==="take-cover"&&progress>.5&&damageTaken===0){reward=.2;reason="cover-reached-without-damage";}
+      else if(pending.action==="engage"&&ammoSpent>0){reward=-.18;reason="ammunition-spent-without-hit";}
+      else if(elapsed>=1.2&&progress<.5){reward=-.2;reason="no-progress-after-action-window";}
+      if(reward==null&&elapsed<1.2)continue;
+      this.runtime.recordOutcome(agentId,pending.intentId,{success:reward==null||reward>=0,failureReason:reward!=null&&reward<0?reason:undefined,
+        ...(reward==null?{}:{learningReward:reward,learningSource:"measured-live-game-outcome"}),
+        actualResult:{elapsed,progress:+progress.toFixed(3),damageDealt,damageTaken,ammoSpent,reason}},now);
+      this.pendingOutcomes.delete(agentId);
+    }
   }
   observeVisibleContacts(bot,visibleTargets,bots,now) {
     const observerId=botAgentId(bot);
@@ -69,59 +96,43 @@ export class WorldIntelligenceGameAdapter {
       }
     }
   }
+  cognitiveContext(bot,bots,now,visibleThreatIds=[],{coverPlan=null,combatPlan=null,chosen=null}={}) {
+    const selfPosition=bot.root?.position??bot.position??{x:0,z:0},activeWeapon=String(bot.activeWeapon??bot.weaponType??"rifle"),perceptionRadius=Number.isFinite(bot.communicationRange)?bot.communicationRange:Number.isFinite(bot.sightRadius)?bot.sightRadius:24;
+    const weaponRange=Number.isFinite(bot.weaponRange)?bot.weaponRange:Number.isFinite(bot.currentWeapon?.range)?bot.currentWeapon.range:activeWeapon==="knife"?3.2:activeWeapon==="pistol"?22:36;
+    const goals=[];
+    if(chosen?.kind==="suppression")goals.push({id:String(chosen.threatId??"reported-threat"),kind:"threat-response",position:{x:chosen.position.x,z:chosen.position.z},action:"suppress",moveAction:"suppress",interactionRange:9999,priority:.96,urgent:true});
+    else if(combatPlan?.goal&&["approach","reposition"].includes(combatPlan.mode))goals.push({id:"combat-position:"+String(chosen?targetId(chosen):"contact"),kind:"combat-position",position:{x:combatPlan.goal.x,z:combatPlan.goal.z},moveAction:combatPlan.mode,priority:combatPlan.mode==="approach" ? .94 : .88});
+    const safePositions=coverPlan?[{id:String(coverPlan.id??"cover"),position:{x:coverPlan.x,z:coverPlan.z},action:"take-cover",urgent:true}]:[];
+    return {self:{position:{x:selfPosition.x,z:selfPosition.z},health:bot.health,maxHealth:bot.maxHealth,ammo:bot.ammo,suppression:bot.suppression},
+      allies:bots.filter(ally=>{const p=ally.root?.position??ally.position??{x:0,z:0};return ally.alive&&ally.team===bot.team&&ally.id!==bot.id&&Math.hypot(selfPosition.x-p.x,selfPosition.z-p.z)<=perceptionRadius;}).map(ally=>{const p=ally.root?.position??ally.position??{x:0,z:0};return{id:botAgentId(ally),position:{x:p.x,z:p.z},role:ally.role??null};}),
+      visibleThreatIds,affordances:{goals,safePositions,weapon:{canEngage:true,range:weaponRange,approachAction:"approach",magazine:bot.magazine,canReload:Number.isFinite(bot.ammo)&&Number.isFinite(bot.magazine)&&bot.ammo<bot.magazine},
+        learningContext:{role:String(bot.role??"general"),mode:"live",task:"autonomous-combat"}}};
+  }
   selectTacticalAction(bot,{chosen,chosenDistance,combatPlan,coverPlan=null,bots=[],now}) {
     if(!chosen||!Number.isFinite(chosenDistance)||!Number.isFinite(now))return null;
-    const observerId=botAgentId(bot),role=String(bot.role||"");
-    const roleProfile=role==="support"?{engage:.72,approach:.82,reposition:.8,cover:.85,suppress:1}
-      :role==="roamer"?{engage:.85,approach:1,reposition:.75,cover:.55,suppress:.72}
-      :role.includes("anchor")?{engage:.78,approach:.65,reposition:.9,cover:1,suppress:.82}
-      :{engage:1,approach:.92,reposition:.72,cover:.68,suppress:.7};
-    const candidates=[];
-    if(chosen.kind==="suppression") {
-      candidates.push({id:"suppress:"+String(chosen.threatId||"reported-threat"),action:"suppress",goalId:String(chosen.threatId||"reported-threat"),target:{x:chosen.position.x,z:chosen.position.z},
-        scores:{information:.95,coordination:.95,threat:.8,resources:.85,survival:.7,role:roleProfile.suppress,commitment:.8},
-        reasonCodes:["teammate-last-known-threat","suppressive-fire","role:"+role]});
-    } else {
-      const id=targetId(chosen),position={x:chosen.position.x,z:chosen.position.z};
-      if(combatPlan?.mode==="approach")candidates.push({id:"approach:"+id,action:"approach",goalId:id,target:combatPlan.goal,
-        scores:{route:1,survival:.78,threat:.72,role:roleProfile.approach,commitment:.95,objective:.55},
-        reasonCodes:["preferred-combat-distance","route-to-contact","role:"+role]});
-      else if(combatPlan?.mode==="reposition")candidates.push({id:"reposition:"+id,action:"reposition",goalId:id,target:combatPlan.goal,
-        scores:{route:.85,survival:.9,threat:.72,role:roleProfile.reposition,commitment:.75},
-        reasonCodes:["reposition-for-engagement","survival-distance","role:"+role]});
-      else candidates.push({id:"engage:"+id,action:"engage",goalId:id,target:position,urgent:true,
-        scores:{threat:.95,information:.75,survival:.62,role:roleProfile.engage,coordination:.7,commitment:.9,route:.6},
-        reasonCodes:["visible-contact","inside-preferred-combat-distance","role:"+role]});
-      if(coverPlan)candidates.push({id:"take-cover:"+String(coverPlan.id),action:"take-cover",goalId:String(coverPlan.id),target:{x:coverPlan.x,z:coverPlan.z},urgent:true,
-        scores:{survival:1,threat:.95,route:.9,role:roleProfile.cover,coordination:.9,commitment:1},
-        reasonCodes:["low-health-cover-candidate","line-of-sight-blocked","role:"+role]});
+    const observerId=botAgentId(bot),visibleThreatIds=this.runtime.getAgent(observerId).memory.recent(now,{kind:"visual-contact",minConfidence:.5}).map(e=>e.subjectId);
+    const cognitiveContext=this.cognitiveContext(bot,bots,now,visibleThreatIds,{coverPlan,combatPlan,chosen});
+    const intent=this.runtime.decide(observerId,{now,candidates:[],cognitiveContext});
+    if(intent?.intentId){
+      if(this.pendingOutcomes.has(observerId))this.runtime.discardIntent(observerId,intent.intentId);
+      else{
+        const position=bot.root?.position??bot.position??{x:0,z:0},intentTarget=intent.target&&Number.isFinite(intent.target.x)&&Number.isFinite(intent.target.z)?{x:intent.target.x,z:intent.target.z}:null;
+        this.pendingOutcomes.set(observerId,{intentId:intent.intentId,action:intent.action,startedAt:now,startHealth:bot.health,startAmmo:bot.ammo,
+          startPosition:{x:position.x,z:position.z},startDistance:Number.isFinite(chosenDistance)?chosenDistance:null,
+          startGoalDistance:intentTarget?Math.hypot(position.x-intentTarget.x,position.z-intentTarget.z):null,intentTarget,
+          targetRef:chosen.bot??null,targetPositionRef:chosen.position??null,targetHealth:chosen.bot?.health??null});
+      }
     }
-    const electedLeader=this.teamCoordinators.get(bot.team)?.getLeader(bot.team),commander=electedLeader?bots.find(ally=>botAgentId(ally)===electedLeader):bots.filter(ally=>ally.alive&&ally.team===bot.team&&ally.id!==bot.id&&this.runtime.getAgent(botAgentId(ally))?.lastDecision).sort((a,b)=>a.id-b.id)[0];
-    const leaderDecision=commander&&botAgentId(commander)!==observerId?this.runtime.getAgent(botAgentId(commander))?.lastDecision:null;
-    const teamProposal=leaderDecision&&candidates.some(candidate=>candidate.action===leaderDecision.action&&candidate.goalId===leaderDecision.goalId)
-      ?{senderId:botAgentId(commander),action:leaderDecision.action,goalId:leaderDecision.goalId,task:"tactical-action-selection"}:null;
-    const intent=this.runtime.decide(observerId,{now,candidates,teamProposal});
-    this.runtime.recordOutcome(observerId,intent.intentId,{success:true,actualResult:{controller:"legacy-game-executor",action:intent.action,goalId:intent.goalId,distance:chosenDistance,coverAvailable:!!coverPlan}},now);
     return intent;
   }
   selectVisibleTarget(bot,visibleTargets,bots,now) {
     if(!Array.isArray(visibleTargets)||!visibleTargets.length)return null;
     const observerId=botAgentId(bot);
     this.observeVisibleContacts(bot,visibleTargets,bots,now);
-    const candidates=visibleTargets.map(target=>{
-      const id=targetId(target),position={x:target.position.x,z:target.position.z};
-      const origin=bot.root?.position??bot.position;
-      const distance=Math.hypot(position.x-origin.x,position.z-origin.z);
-      const proximity=clamp(1-distance/40);
-      const support=bot.role==="support";
-      return {id:"contact:"+id,action:"engage",goalId:id,target:position,
-        scores:{threat:.62+proximity*.38,information:1,survival:target.kind==="player" ? 0.72 : 0.66,route:proximity,role:support ? 0.78 : 0.92,coordination:support ? 0.95 : 0.68,commitment:.8},
-        reasonCodes:["game-world-visual-contact","engine-line-of-sight","role:"+String(bot.role||"rifle")]};
-    });
-    const electedLeader=this.teamCoordinators.get(bot.team)?.getLeader(bot.team),commander=electedLeader?bots.find(ally=>botAgentId(ally)===electedLeader):bots.filter(ally=>ally.alive&&ally.team===bot.team&&ally.id!==bot.id&&this.runtime.getAgent(botAgentId(ally))?.lastDecision).sort((a,b)=>a.id-b.id)[0];
-    const leaderDecision=commander?this.runtime.getAgent(botAgentId(commander))?.lastDecision:null;
-    const teamProposal=leaderDecision?{senderId:botAgentId(commander),action:leaderDecision.action,goalId:leaderDecision.goalId,task:"visible-target-selection"}:null;
-    const intent=this.runtime.decide(observerId,{now,candidates,teamProposal});
+    const candidates=[];
+    const cognitiveContext=this.cognitiveContext(bot,bots,now,visibleTargets.map(targetId));
+    const intent=this.runtime.decide(observerId,{now,candidates:[],cognitiveContext});
+    this.runtime.discardIntent(observerId,intent.intentId);
     const selected=visibleTargets.find(target=>targetId(target)===intent.goalId)??null;
     let teamAssignment=null;
     if(selected) {

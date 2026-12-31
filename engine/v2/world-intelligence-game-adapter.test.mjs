@@ -75,18 +75,19 @@ test("Babylon game loop delegates visible target choice to the shared brain adap
 });
 
 
-test("shared brain chooses feasible approach, cover and suppression actions for the live executor",()=>{
+test("live AgentBrain chooses engagement, cover and suppression from current evidence",()=>{
   const adapter=new WorldIntelligenceGameAdapter({seed:11});
   const ally=bot(1,"ally",0,0),enemy=bot(2,"enemy",15,0),bots=[ally,enemy];
   adapter.beginFrame(bots,0);
   const contact={kind:"bot",bot:enemy,position:enemy.root.position};
   adapter.selectVisibleTarget(ally,[contact],bots,0);
   const approach=adapter.selectTacticalAction(ally,{chosen:contact,chosenDistance:15,combatPlan:{mode:"approach",goal:{x:10,z:0}},bots,now:0});
-  assert.equal(approach.action,"approach");
+  assert.equal(approach.action,"engage");
+  assert.ok(approach.reasonCodes.includes("direct-evidence-engagement"));
   const cover=adapter.selectTacticalAction(ally,{chosen:contact,chosenDistance:15,combatPlan:{mode:"engage"},coverPlan:{id:"sandbag",x:2,z:0},bots,now:0});
   assert.equal(cover.action,"take-cover");
   const suppress=adapter.selectTacticalAction(ally,{chosen:{kind:"suppression",threatId:"bot-2",position:{x:15,z:0}},chosenDistance:15,combatPlan:null,bots,now:0});
-  assert.equal(suppress.action,"suppress");
+  assert.equal(suppress.action,"engage","direct visual evidence should override a stale suppression suggestion");
 });
 
 
@@ -132,4 +133,54 @@ test("live shadow commander succession is refreshed on the next game frame",()=>
  assert.equal(adapter.teamCoordinators.get("ally").getLeader("ally"),"bot-2");
  a2.alive=false;adapter.beginFrame(bots,1);
  assert.equal(adapter.teamCoordinators.get("ally").getLeader("ally"),"bot-3");
+});
+
+test("live game policy learns from measured damage after the action executes",()=>{
+ const adapter=new WorldIntelligenceGameAdapter({seed:141});
+ const ally=bot(1,"ally",0,0),enemy=bot(2,"enemy",5,0),bots=[ally,enemy];
+ ally.health=100;ally.maxHealth=100;ally.ammo=30;ally.magazine=30;
+ enemy.health=100;enemy.maxHealth=100;
+ adapter.beginFrame(bots,0);
+ const contact={kind:"bot",bot:enemy,position:enemy.root.position};
+ const preview=adapter.selectVisibleTarget(ally,[contact],bots,0);
+ assert.equal(adapter.runtime.getAgent("bot-1").pendingIntents.size,0,"target preview must not remain as an unresolved action");
+ const intent=adapter.selectTacticalAction(ally,{chosen:contact,chosenDistance:5,combatPlan:{mode:"engage"},bots,now:0});
+ assert.equal(intent.action,"engage");
+ assert.equal(adapter.pendingOutcomes.size,1);
+ adapter.selectTacticalAction(ally,{chosen:contact,chosenDistance:5,combatPlan:{mode:"engage"},bots,now:.1});
+ assert.equal(adapter.runtime.getAgent("bot-1").pendingIntents.size,1,"superseded frame decisions must not accumulate unresolved intents");
+ enemy.health=70;ally.ammo=29;
+ adapter.beginFrame(bots,.5);
+ assert.equal(adapter.pendingOutcomes.size,0);
+ const actions=adapter.runtime.getAgent("bot-1").learningSnapshot().actions;
+ assert.ok(Object.entries(actions).some(([key,value])=>key.startsWith("feature::engage::")&&value.value>0),
+   "measured target damage should update a transferable state-feature policy");
+});
+
+test("live adapter does not award success for an unproductive action before its observation window closes",()=>{
+ const adapter=new WorldIntelligenceGameAdapter({seed:142});
+ const ally=bot(1,"ally",0,0),enemy=bot(2,"enemy",5,0),bots=[ally,enemy];
+ ally.health=100;ally.maxHealth=100;ally.ammo=30;ally.magazine=30;enemy.health=100;enemy.maxHealth=100;
+ adapter.beginFrame(bots,0);
+ const contact={kind:"bot",bot:enemy,position:enemy.root.position};
+ adapter.selectVisibleTarget(ally,[contact],bots,0);
+ adapter.selectTacticalAction(ally,{chosen:contact,chosenDistance:5,combatPlan:{mode:"engage"},bots,now:0});
+ adapter.beginFrame(bots,.5);
+ assert.equal(adapter.pendingOutcomes.size,1);
+ assert.equal(adapter.runtime.getAgent("bot-1").learning.samples,0,"no measurable result must not be recorded as an automatic success");
+ adapter.beginFrame(bots,1.3);
+ assert.equal(adapter.pendingOutcomes.size,0);
+ const policy=Object.entries(adapter.runtime.getAgent("bot-1").learningSnapshot().actions);
+ assert.ok(policy.some(([key,value])=>key.startsWith("feature::engage::")&&value.value<0),"a stalled engagement should teach a transferable negative lesson");
+});
+
+test("live brain suppresses a threat when it exists only as uncertain ally-reported evidence",()=>{
+ const adapter=new WorldIntelligenceGameAdapter({seed:143});
+ const ally=bot(1,"ally",0,0),enemy=bot(2,"enemy",15,0),bots=[ally,enemy];
+ ally.health=100;ally.maxHealth=100;ally.ammo=30;ally.magazine=30;
+ adapter.beginFrame(bots,0);
+ adapter.runtime.getAgent("bot-1").ingestEvidence({evidenceId:"ally-contact",kind:"ally-contact-report",observerId:"bot-1",sourceId:"bot-2",receivedAt:0,observedAt:0,confidence:.7,subjectId:"enemy",claim:"ally-reported-enemy",position:{x:15,z:0}},0);
+ const intent=adapter.selectTacticalAction(ally,{chosen:{kind:"suppression",threatId:"enemy",position:{x:15,z:0}},chosenDistance:15,combatPlan:null,bots,now:0});
+ assert.equal(intent.action,"suppress");
+ assert.ok(intent.reasonCodes.includes("brain-generated-goal"));
 });
