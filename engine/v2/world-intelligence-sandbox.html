@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- Visual-only procedural soldier animation: gait, idle breathing, and event-driven firing recoil. -->
+<!-- World-space oblique projection: tiled terrain mapping, extruded buildings, and projected agent headings. -->
 <!-- Tactical Sandbox behavior update: verified CT bomb intelligence now locks the retake objective and coordinates defuse cover. -->
 <html lang="ru">
 <head>
@@ -62,7 +62,42 @@ const TRAINING_LEARNING_CONFIG=Object.freeze({explorationRate:.28,explorationMin
 let learningDirty=false,learningWriteCount=0;
 function loadLearningState(){try{const raw=localStorage.getItem(LEARNING_STORAGE_KEY);if(!raw)return null;const state=JSON.parse(raw);return state?.schema==="solo.wg.policy-learning/v1"?state:null;}catch{return null;}}
 function persistLearningState(force=false){if(!sim||(!learningDirty&&!force))return;try{const state=sim.exportLearningState();localStorage.setItem(LEARNING_STORAGE_KEY,JSON.stringify(state));learningDirty=false;lastLearningPersistAt=lastFrame;$("learningSamples").textContent=String(sim.snapshot().learning?.samples??0);}catch(error){const status=$("learningStatus");if(status)status.textContent="Не удалось сохранить опыт в этом браузере: "+error.message;}}
-const mapPoint=p=>({x:p.x/sim.width*canvas.width,y:p.z/sim.height*canvas.height});
+// World-space oblique camera: every world coordinate is projected independently.
+const CAMERA={cx:canvas.width*.5,cy:canvas.height*.47,sx:canvas.width/sim.width*.72,sz:canvas.width/sim.width*-.22,tx:canvas.width/sim.width*.08,ty:canvas.height/sim.height*.58};
+const mapPoint=p=>({x:CAMERA.cx+(p.x-sim.width/2)*CAMERA.sx+(p.z-sim.height/2)*CAMERA.sz,y:CAMERA.cy+(p.x-sim.width/2)*CAMERA.tx+(p.z-sim.height/2)*CAMERA.ty});
+function drawTexturedTriangle(image,a,b,c,A,B,C){
+ const det=(a.x*(b.y-c.y)+b.x*(c.y-a.y)+c.x*(a.y-b.y));if(Math.abs(det)<1e-6)return;
+ const m11=(A.x*(b.y-c.y)+B.x*(c.y-a.y)+C.x*(a.y-b.y))/det;
+ const m12=(A.y*(b.y-c.y)+B.y*(c.y-a.y)+C.y*(a.y-b.y))/det;
+ const m21=(A.x*(c.x-b.x)+B.x*(a.x-c.x)+C.x*(b.x-a.x))/det;
+ const m22=(A.y*(c.x-b.x)+B.y*(a.x-c.x)+C.y*(b.x-a.x))/det;
+ const dx=(A.x*(b.x*c.y-c.x*b.y)+B.x*(c.x*a.y-a.x*c.y)+C.x*(a.x*b.y-b.x*a.y))/det;
+ const dy=(A.y*(b.x*c.y-c.x*b.y)+B.y*(c.x*a.y-a.x*c.y)+C.y*(a.x*b.y-b.x*a.y))/det;
+ ctx.save();ctx.beginPath();ctx.moveTo(A.x,A.y);ctx.lineTo(B.x,B.y);ctx.lineTo(C.x,C.y);ctx.closePath();ctx.clip();
+ ctx.setTransform(m11,m12,m21,m22,dx,dy);ctx.drawImage(image,0,0);ctx.restore();
+}
+function drawObliqueGround(image){
+ const cols=18,rows=11,sw=image.width/cols,sh=image.height/rows;
+ for(let y=0;y<rows;y++)for(let x=0;x<cols;x++){
+  const a={x:x*sw,y:y*sh},b={x:(x+1)*sw,y:y*sh},c={x:(x+1)*sw,y:(y+1)*sh},d={x:x*sw,y:(y+1)*sh};
+  const world=(u,v)=>mapPoint({x:u/sim.width*sim.width,z:v/sh*sim.height});
+  const A=world(a.x,a.y),B=world(b.x,b.y),C=world(c.x,c.y),D=world(d.x,d.y);
+  drawTexturedTriangle(image,a,b,c,A,B,C);drawTexturedTriangle(image,a,c,d,A,C,D);
+ }
+}
+function drawBuildingVolumes(obstacles){
+ const buildings=obstacles.filter(o=>o.kind==="building").sort((a,b)=>(a.z+a.depth)-(b.z+b.depth));
+ for(const o of buildings){
+  const h=Math.max(10,Math.min(34,Math.max(o.width,o.depth)*.8));
+  const p1=mapPoint({x:o.x,z:o.z}),p2=mapPoint({x:o.x+o.width,z:o.z}),p3=mapPoint({x:o.x+o.width,z:o.z+o.depth}),p4=mapPoint({x:o.x,z:o.z+o.depth});
+  const lift=p=>({x:p.x,y:p.y-h});
+  const q1=lift(p1),q2=lift(p2),q3=lift(p3),q4=lift(p4);
+  ctx.fillStyle="#424b4d";ctx.strokeStyle="#252f32";ctx.lineWidth=1.5;
+  ctx.beginPath();ctx.moveTo(p2.x,p2.y);ctx.lineTo(p3.x,p3.y);ctx.lineTo(q3.x,q3.y);ctx.lineTo(q2.x,q2.y);ctx.closePath();ctx.fill();ctx.stroke();
+  ctx.fillStyle="#596364";ctx.beginPath();ctx.moveTo(p4.x,p4.y);ctx.lineTo(p3.x,p3.y);ctx.lineTo(q3.x,q3.y);ctx.lineTo(q4.x,q4.y);ctx.closePath();ctx.fill();ctx.stroke();
+  ctx.fillStyle="rgba(10,16,18,.28)";ctx.beginPath();ctx.moveTo(q1.x,q1.y);ctx.lineTo(q2.x,q2.y);ctx.lineTo(q3.x,q3.y);ctx.lineTo(q4.x,q4.y);ctx.closePath();ctx.fill();
+ }
+}
 function createScenario(seed=roundSeed){
  if(sim)persistLearningState(true);lastDecisionSummary.clear();
  const roles=["entry","support","anchor","scout","rifle"],weapons=["smg","rifle","sniper","smg","rifle"],agents=[];
@@ -205,10 +240,10 @@ function draw(snap=latestSnapshot,alpha=interpolationAlpha){if(!snap)return;rend
    terrainSignature=terrainKey;
   }
   ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,w,h);
-  // Helicopter camera: elevated oblique projection of the whole battlefield.
-  // The ground plane is compressed in depth and sheared toward the horizon.
-  ctx.setTransform(1,.10,0,.70,0,56);
-  ctx.drawImage(terrainCanvas,0,0);
+  // Real oblique world projection: raster terrain is subdivided into world-space tiles;
+  // each tile is projected separately instead of transforming the finished canvas.
+  drawObliqueGround(terrainCanvas);
+  drawBuildingVolumes(snap.world.obstacles);
   if(selectedObject?.type==="obstacle"){
    const selectedObstacleState=snap.world.obstacles.find(o=>o.id===selectedObject.id);
    if(selectedObstacleState){const x=selectedObstacleState.x/sim.width*w,z=selectedObstacleState.z/sim.height*h,ww=selectedObstacleState.width/sim.width*w,hh=selectedObstacleState.depth/sim.height*h;ctx.strokeStyle="#f5d36a";ctx.lineWidth=3;ctx.strokeRect(x,z,ww,hh);}
@@ -228,7 +263,7 @@ function draw(snap=latestSnapshot,alpha=interpolationAlpha){if(!snap)return;rend
  const vx=from&&to?(to.x-from.x)/FIXED_STEP_SECONDS:0,vz=from&&to?(to.z-from.z)/FIXED_STEP_SECONDS:0;
  const moveSpeed=Math.hypot(vx,vz),moving=moveSpeed>.12;
  const routeTarget=(a.route||[])[0]||a.perception.intent?.target||a.teamTarget;
- let heading=moving?Math.atan2(vz,vx):(routeTarget?Math.atan2(routeTarget.z-visualPosition.z,routeTarget.x-visualPosition.x):(a.team==="CT"?Math.PI:0));
+ const worldHeading=moving?Math.atan2(vz,vx):(routeTarget?Math.atan2(routeTarget.z-visualPosition.z,routeTarget.x-visualPosition.x):(a.team==="CT"?Math.PI:0));let heading=Math.atan2(Math.cos(worldHeading)*CAMERA.tx+Math.sin(worldHeading)*CAMERA.ty,Math.cos(worldHeading)*CAMERA.sx+Math.sin(worldHeading)*CAMERA.sz);
  if(!Number.isFinite(heading))heading=0;
  const gait=sim.time*(moving?Math.min(13,Math.max(5,moveSpeed*2.8)):1.15)+(a.id.length*.73);
  const stride=moving?Math.sin(gait):0, opposite=moving?Math.sin(gait+Math.PI):0;
@@ -331,7 +366,7 @@ $("gateOpen").onclick=()=>{const o=sim.obstacles.find(x=>x.kind==="gate");if(o){
 $("gateClose").onclick=()=>{const o=sim.obstacles.find(x=>x.kind==="gate");if(o){sim.trigger("close-obstacle",{obstacleId:o.id});render();}};
 function editorStatus(message){$("editorStatus").textContent=message;}
 function mapClick(e){
- const rect=canvas.getBoundingClientRect(),screenX=(e.clientX-rect.left)/rect.width*canvas.width,screenY=(e.clientY-rect.top)/rect.height*canvas.height,x=screenX/(canvas.width/sim.width),projectedY=(screenY-56-.10*screenX)/.70,z=projectedY/(canvas.height/sim.height),tool=$("editorTool").value;
+ const rect=canvas.getBoundingClientRect(),screenX=(e.clientX-rect.left)/rect.width*canvas.width,screenY=(e.clientY-rect.top)/rect.height*canvas.height,dx=screenX-CAMERA.cx,dy=screenY-CAMERA.cy,det=CAMERA.sx*CAMERA.ty-CAMERA.sz*CAMERA.tx,wx=(dx*CAMERA.ty-dy*CAMERA.sz)/det,wz=(dy*CAMERA.sx-dx*CAMERA.tx)/det,x=Math.max(0,Math.min(sim.width,wx+sim.width/2)),z=Math.max(0,Math.min(sim.height,wz+sim.height/2)),tool=$("editorTool").value;
  if(tool==="select"){
   const agent=sim.snapshot().agents.filter(a=>a.alive).sort((a,b)=>Math.hypot(a.position.x-x,a.position.z-z)-Math.hypot(b.position.x-x,b.position.z-z))[0];
   if(agent&&Math.hypot(agent.position.x-x,agent.position.z-z)<5){setSelection("agent",agent.id);editorStatus("Выбран боец "+agent.id+". Для перемещения выбери соответствующий инструмент.");return;}
