@@ -118,7 +118,7 @@ function normalizeRuntimeLearningState(input){
  if(!input||input.schema!==LEARNING_SCHEMA||!input.agents||typeof input.agents!=="object"||Array.isArray(input.agents))throw new TypeError("invalid runtime learning state");
  return input;
 }
-function persistentAgentLearningState(input){const state=normalizeAgentLearningState(input);return immutableSnapshot({schema:LEARNING_SCHEMA,samples:state.samples,actions:Object.fromEntries(state.actions),decisionMemory:{lessons:Object.fromEntries(state.lessons)}});}
+function persistentAgentLearningState(input){const state=normalizeAgentLearningState(input),lessons=Object.fromEntries(state.lessons);return immutableSnapshot({schema:LEARNING_SCHEMA,samples:state.samples,actions:Object.fromEntries(state.actions),...(Object.keys(lessons).length?{decisionMemory:{lessons}}:{})});}
 
 export class AgentBrain{
  constructor({id,team,seed=1,config={},learningState=null}){this.id=requireId(id,"agent id");this.team=requireId(team,"team");this.config=mergeConfig(config);this.random=new DeterministicRandom(String(seed)+":"+this.id);this.memory=new AgentMemory(this.config.memory);this.social=new SocialBeliefs();this.beliefs=new Map();this.pendingIntents=new Map();this.sequence=0;this.dynamicState={stress:0,confidence:.5,morale:.5,pressure:0};this.lastDecision=null;this.teammates=new Map();this.learning=normalizeAgentLearningState(learningState);this.goalCommitment=null;this.failureMemory=new Map();this.mistakeMemory=new Map(this.learning.lessons??[]);this.decisionHistory=[];this.activePlan=null;this.lastExplorationAt=-Infinity;}
