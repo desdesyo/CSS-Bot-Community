@@ -82,7 +82,7 @@ test("verified damage updates a shared policy profile without map-scoped hazard 
  assert.ok(one.brain.learningBias("team-move",context)<0);
  assert.ok(two.brain.learningBias("team-move",context)<one.brain.learningBias("team-move",context));
  const restored=new GameBrainRuntime({config:SECONDS,learningState:two.state}).registerAgent({id:"a",team:"t"});
- assert.equal(restored.learningBias("team-move",{role:"entry",task:"defend",mode:"different-system"}),two.brain.learningBias("team-move",{role:"entry",task:"advance",mode:"demolition"}));
+ assert.equal(restored.learningBias("team-move",{role:"entry",task:"defend",mode:"different-system"}),0,"map-local navigation risk memory must not transfer as portable intelligence");
  assert.equal(Object.hasOwn(two.state.agents.a.decisionMemory,"hazards"),false);
 });
 

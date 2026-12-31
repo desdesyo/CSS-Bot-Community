@@ -1,4 +1,4 @@
-import { GameBrainRuntime, createEvidenceRecord } from "./world-intelligence-core.mjs?v=20261231-role-learning-r1";
+import { GameBrainRuntime, createEvidenceRecord } from "./world-intelligence-core.mjs?v=20261231-useful-learning-r1";
 import { TeamTacticalCoordinator } from "./world-intelligence-tactical-round.mjs?v=20261231-local-contact-r2";
 
 const clamp=(value,min=0,max=1)=>Math.max(min,Math.min(max,value));
@@ -62,12 +62,12 @@ export class WorldIntelligenceGameAdapter {
       const ammoSpent=Number.isFinite(pending.startAmmo)&&Number.isFinite(bot.ammo)?Math.max(0,pending.startAmmo-bot.ammo):0,ammoGained=Number.isFinite(pending.startAmmo)&&Number.isFinite(bot.ammo)?Math.max(0,bot.ammo-pending.startAmmo):0;
       let reward=null,reason="no-measurable-effect";
       if(damageDealt>0&&ammoSpent>0){reward=clamp(.45+damageDealt/100,0,1);reason="measured-damage-dealt";}
-      else if(damageTaken>0&&progress<1){reward=-.65;reason="damage-taken-without-progress";}
-      else if(pending.action==="reload"&&ammoGained>0){reward=.3;reason="measured-ammunition-recovery";}
-      else if(progress>1){reward=clamp(.2+progress/12-damageTaken/100,0,.65);reason="measured-goal-progress";}
-      else if(pending.action==="take-cover"&&progress>.5&&damageTaken===0){reward=.2;reason="cover-reached-without-damage";}
+      else if(damageTaken>0){reward=-.65;reason="verified-damage-during-decision-window";}
+      else if(pending.action==="reload"&&ammoGained>0){reward=.2;reason="verified-ammunition-recovery";}
       else if(pending.action==="engage"&&ammoSpent>0){reward=-.18;reason="ammunition-spent-without-hit";}
-      else if(elapsed>=1.2&&progress<.5){reward=-.2;reason="no-progress-after-action-window";}
+      else if(pending.action==="engage"&&elapsed>=1.2){reward=-.3;reason="verified-unproductive-engagement-window";}
+      // Distance travelled and ordinary route progress are navigation telemetry, not intelligence feedback.
+      // Damage received remains a valid negative tactical signal, including when caused by a risky move.
       if(reward==null&&elapsed<1.2)continue;
       this.runtime.recordOutcome(agentId,pending.intentId,{success:reward==null||reward>=0,failureReason:reward!=null&&reward<0?reason:undefined,
         ...(reward==null?{}:{learningReward:reward,learningSource:"measured-live-game-outcome"}),
