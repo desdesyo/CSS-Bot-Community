@@ -104,13 +104,14 @@ function scoreCandidate(c,w){let score=0;for(const key of ["objective","threat",
 function normalizeAgentLearningState(input){
  if(input==null)return{samples:0,actions:new Map(),lessons:new Map()};
  if(!input||input.schema!==LEARNING_SCHEMA||!input.actions||typeof input.actions!=="object"||Array.isArray(input.actions))throw new TypeError("invalid agent learning state");
- const actions=new Map();let samples=Number.isInteger(input.samples)&&input.samples>=0?input.samples:0;
+ const actions=new Map();let samples=Number.isInteger(input.samples)&&input.samples>=0?input.samples:0,hasEligibleActions=false;
  for(const [action,item] of Object.entries(input.actions)){
   if(!action||!item||!finite(item.value)||item.value< -1||item.value>1||!Number.isInteger(item.samples)||item.samples<1)throw new TypeError("invalid learned action profile");
-  const rawAction=action.startsWith("feature::")?action.split("::")[1]:action.split("::")[0];if(isNavigationOnlyAction(rawAction)){if(!action.includes("::"))samples=Math.max(0,samples-item.samples);continue;}
+  const rawAction=action.startsWith("feature::")?action.split("::")[1]:action.split("::")[0];if(isNavigationOnlyAction(rawAction)){if(!action.includes("::"))samples=Math.max(0,samples-item.samples);continue;}hasEligibleActions=true;
   const contextParts=action.split("::"),key=contextParts.length===4||contextParts.length===3?contextParts.slice(0,2).join("::"):action,entry={value:item.value,samples:item.samples,lastReward:finite(item.lastReward)?item.lastReward:0,lastUpdatedAt:finite(item.lastUpdatedAt)?item.lastUpdatedAt:null},prior=actions.get(key);
   if(prior){const total=prior.samples+entry.samples;actions.set(key,{value:(prior.value*prior.samples+entry.value*entry.samples)/total,samples:total,lastReward:(entry.lastUpdatedAt??0)>=(prior.lastUpdatedAt??0)?entry.lastReward:prior.lastReward,lastUpdatedAt:Math.max(prior.lastUpdatedAt??0,entry.lastUpdatedAt??0)});}else actions.set(key,entry);
  }
+ if(!hasEligibleActions)samples=0;
  const memory=input.decisionMemory??{};
  const lessons=new Map();
  if(memory.lessons!=null){if(!memory.lessons||typeof memory.lessons!=="object"||Array.isArray(memory.lessons))throw new TypeError("invalid learned mistake memory");for(const [legacyKey,item] of Object.entries(memory.lessons)){if(isNavigationOnlyAction(legacyKey.split("::")[0]))continue;if(!legacyKey||!item||!Number.isInteger(item.count)||item.count<1||item.count>16||!finite(item.lastFailedAt)||item.lastFailedAt<0)throw new TypeError("invalid learned mistake entry");const contextParts=legacyKey.split("::"),key=contextParts.length===4||contextParts.length===3?contextParts.slice(0,2).join("::"):legacyKey,prior=lessons.get(key),entry={count:item.count,lastFailedAt:item.lastFailedAt,lastReason:item.lastReason==null?null:String(item.lastReason),lastGoalKey:item.lastGoalKey==null?null:String(item.lastGoalKey)};if(prior){const latest=entry.lastFailedAt>=prior.lastFailedAt?entry:prior;lessons.set(key,{count:Math.min(16,prior.count+entry.count),lastFailedAt:latest.lastFailedAt,lastReason:latest.lastReason,lastGoalKey:latest.lastGoalKey});}else lessons.set(key,entry);}}
