@@ -60,6 +60,20 @@ test("game adapter rejects backward simulation time and resets its brain roster"
 });
 
 
+test("live game learning transfers across map-specific bot IDs and survives adapter reset",()=>{
+  const adapter=new WorldIntelligenceGameAdapter({seed:177});
+  adapter.beginFrame([bot(1,"CT",0,0,"anchor")],0);
+  const first=adapter.runtime.getAgent("bot-1");
+  first.learnFromFeedback({action:"engage",reward:1,context:{role:"anchor",task:"autonomous-combat"},at:1});
+  const expected=first.learningBias("engage",{role:"anchor",task:"another-map"});
+  assert.ok(expected>0,"the first bot should acquire a measurable role policy preference");
+  adapter.reset();
+  adapter.beginFrame([bot(99,"CT",50,50,"anchor")],2);
+  const transferred=adapter.runtime.getAgent("bot-99");
+  assert.equal(transferred.learningBias("engage",{role:"anchor",task:"another-map"}),expected);
+  assert.equal(adapter.learningSummary().agents,1,"the live adapter should persist one shared role profile, not map-specific bot profiles");
+});
+
 test("Babylon game loop delegates visible target choice to the shared brain adapter",async()=>{
   const engine=await readFile(new URL("./engine.js",import.meta.url),"utf8");
   assert.match(engine,/WorldIntelligenceGameAdapter/);
