@@ -685,9 +685,9 @@ export class TacticalSandbox {
     agent.position=next;agent.navStuckTime=0;agent.navFailureCount=0;agent.navStallReported=false;agent.navLastProgressAt=this.time;
     agent.route=this.findPath(next,target,{riskAgent:agent});return {success:true,actualResult:{position:next,reached:distance(next,target)<.1,waypoint,movementCost:waterCost,pathLength:path.length}};
   }
-  step(dt=0.25) {
+  step(dt=0.25,{includeSnapshot=true}={}) {
     if(!finite(dt)||dt<=0||dt>2)throw new RangeError("step dt must be in (0, 2]");
-    if(!this.running)return this.snapshot();
+    if(!this.running)return includeSnapshot?this.snapshot():null;
     const scaled=dt*this.speed;this.time=Number((this.time+scaled).toFixed(6));this.tick++;this.updateCombatTimers(scaled);
     this.refreshTeamAssignments(false);
     const ordnanceHistoryStart=this.ordnance.history.length,detonatedEffects=this.ordnance.tick(scaled,this.time,[...this.agents.values()]);
@@ -747,12 +747,12 @@ export class TacticalSandbox {
       }
     }
     this.emit("simulation-tick",{tick:this.tick,agentCount:this.agents.size});
-    return this.snapshot();
+    return includeSnapshot?this.snapshot():null;
   }
-  advance(realSeconds,{maxSteps=1000,stepSeconds=.25}={}) {
+  advance(realSeconds,{maxSteps=1000,stepSeconds=.25,includeSnapshot=true}={}) {
     if(!finite(realSeconds)||realSeconds<0||!Number.isInteger(maxSteps)||maxSteps<1)throw new RangeError("invalid advance request");
-    let remaining=realSeconds,steps=0;while(this.running&&remaining>0&&steps<maxSteps){const dt=Math.min(stepSeconds,remaining);this.step(dt);remaining-=dt;steps++;}
-    return {steps,remaining,snapshot:this.snapshot()};
+    let remaining=realSeconds,steps=0;while(this.running&&remaining>0&&steps<maxSteps){const dt=Math.min(stepSeconds,remaining);this.step(dt,{includeSnapshot:false});remaining-=dt;steps++;}
+    return {steps,remaining,snapshot:includeSnapshot?this.snapshot():null};
   }
   getAgent(id) {
     const a=this.agents.get(String(id));if(!a)return null;
