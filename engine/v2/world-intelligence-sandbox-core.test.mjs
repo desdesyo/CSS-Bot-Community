@@ -732,7 +732,7 @@ test("sound contacts are shared with teammates as uncertain reports without reve
 });
 
 
-test("CT bomb knowledge is limited to heard plant sound and never broadcasts the site globally",()=>{
+test("heard plant sound triggers local investigation but uninformed CT holds its assigned sector",()=>{
  const sim=new TacticalSandbox({seed:82,width:100,height:64,autoEvents:false,roundMode:"demolition",roundOptions:{plantDuration:.25,bombTimer:30},
   agents:[
    {id:"T-carrier",team:"T",position:{x:50,z:8},sightRadius:4,speed:0},
@@ -748,8 +748,10 @@ test("CT bomb knowledge is limited to heard plant sound and never broadcasts the
  assert.equal(far.perception.knownEvidence.some(e=>e.kind==="sound-contact"),false);
  assert.equal(sim.runtime.getAgent("CT-near").belief("bomb","bomb-planted-at-site"),null);
  assert.equal(sim.runtime.getAgent("CT-far").belief("bomb","bomb-planted-at-site"),null);
- assert.ok(sim.candidates(sim.agents.get("CT-near"),[]).some(c=>c.reasonCodes.includes("goal-kind:investigate")));
- assert.ok(sim.candidates(sim.agents.get("CT-far"),[]).some(c=>c.reasonCodes.includes("goal-kind:investigate")));
+ assert.ok(sim.candidates(sim.agents.get("CT-near"),[]).some(c=>c.reasonCodes.includes("goal-kind:investigate")),"the CT that heard the plant should investigate its local sound lead");
+ const farCandidates=sim.candidates(sim.agents.get("CT-far"),[]);
+ assert.ok(farCandidates.some(c=>c.reasonCodes.includes("goal-kind:defend")),"the uninformed CT should keep its assigned sector");
+ assert.equal(farCandidates.some(c=>c.reasonCodes.includes("goal-kind:investigate")),false,"a distant CT must not receive the plant location without evidence");
  assert.equal(sim.snapshot().events.some(e=>e.type==="bomb-site-alert"),false);
 });
 
@@ -775,7 +777,7 @@ test("CT must visually discover the device before receiving a defuser assignment
 });
 
 
-test("defenders coordinate around a confirmed contact without erasing the attacker's carrier role",()=>{
+test("CT contact reports inform combat decisions without pulling the squad off assigned bomb-site sectors",()=>{
   const sim=new TacticalSandbox({seed:91,width:100,height:70,autoEvents:false,roundMode:"demolition",
     agents:[
       {id:"T-1",team:"T",position:{x:10,z:10},sightRadius:30},
@@ -788,14 +790,14 @@ test("defenders coordinate around a confirmed contact without erasing the attack
   const second=[...sim.agents.values()].find(a=>a.team==="T"&&a.id!==carrier.id);
   second.position={x:site.position.x+3,z:site.position.z+2};
   for(const defender of [...sim.agents.values()].filter(a=>a.team==="CT"))defender.position={x:site.position.x,z:site.position.z+10};
-  const visible=sim.observe();
+  const visible=sim.observe(),before=sim.coordinator.snapshot().assignments.filter(a=>a.team==="CT");
   sim.refreshTeamAssignments(true);
-  assert.ok(["contact-lead","support-cover"].includes(sim.coordinator.get("CT-1")?.task));
-  assert.ok(["contact-lead","support-cover"].includes(sim.coordinator.get("CT-2")?.task));
-  assert.equal(sim.coordinator.get(carrier.id)?.task,"bomb-carrier","defensive contact response must preserve the attacker's carrier assignment");
+  const after=sim.coordinator.snapshot().assignments.filter(a=>a.team==="CT");
+  assert.deepEqual(after.map(a=>({id:a.agentId,task:a.task,siteId:a.siteId,target:a.target})),before.map(a=>({id:a.agentId,task:a.task,siteId:a.siteId,target:a.target})));
+  assert.equal(sim.coordinator.get(carrier.id)?.task,"bomb-carrier","defensive contact must not erase the attacker's carrier assignment");
   const candidates=sim.candidates(sim.agents.get("CT-1"),visible.get("CT-1"));
   assert.ok(candidates.some(c=>c.reasonCodes.includes("brain-generated-threat-response")||c.reasonCodes.includes("brain-generated-goal")));
-  assert.ok(sim.snapshot().events.some(e=>e.type==="defensive-contact-coordinated"));
+  assert.equal(sim.snapshot().events.some(e=>e.type==="defensive-contact-coordinated"),false,"contact reports must not turn into squad-wide cross-map chasing");
 });
 
 test("visual bomb discovery is shared with the CT team before post-plant role expansion",()=>{
