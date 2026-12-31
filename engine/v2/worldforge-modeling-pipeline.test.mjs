@@ -32,10 +32,10 @@ test("hard-surface production plan uses the same mandatory stage order", () => {
 });
 
 test("unsupported model types are guided, not falsely marked as hard-surface gates", () => {
-  const pipeline = getMandatoryModelingPipeline("cat-figurine");
+  const pipeline = getMandatoryModelingPipeline("generic-asset");
   assert.equal(pipeline.enforcement, "guided");
   assert.ok(pipeline.stages.every(stage => !stage.required));
-  assert.deepEqual(getMandatoryMfgExecutionSteps("cat-figurine"), []);
+  assert.deepEqual(getMandatoryMfgExecutionSteps("generic-asset"), []);
 });
 
 test("hard-surface pipeline audit uses a real blocking comparison", () => {
@@ -119,7 +119,7 @@ test("AUTOPILOT.RUN_CURRENT_STAGE executes exactly one allowed stage without the
 });
 
 test("persistent typed command center is mounted in the independent modeler",()=>{
- assert.ok(modelerHtml.includes("worldforge-command-database.mjs?v=14-mfg-lowpoly-uv"));
+ assert.ok(modelerHtml.includes("worldforge-command-database.mjs?v=35-region-inset"));
  assert.ok(modelerHtml.includes("window.worldForgeCommandCenter"));
  assert.ok(modelerHtml.includes("run_modeler_command"));
  assert.ok(modelerHtml.includes("commandManifest:activeModelRoot?worldForgeCommandManifest():null"));

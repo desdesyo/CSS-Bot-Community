@@ -10,9 +10,6 @@ const SPECIALISTS = Object.freeze([
   { id: "tec9", label: "TEC-9", patterns: [/\btec[ -]?9\b/i, /тек[ -]?9/i] },
   { id: "navaja-negra-n85w", label: "Navaja Negra N85W", patterns: [/navaja|n85w|navaja negra|складн(?:ой|ого) нож|нож n85w|\bнож\b|\bknife\b/i] },
   { id: "ak74", label: "АК-74", patterns: [/\bak[ -]?74\b/i, /ак[ -]?74/i] },
-  { id: "mp5a3-r4", label: "MP5A3", patterns: [/\bmp5(?:a3)?\b/i, /мп5/i] },
-  { id: "cat-figurine", label: "Статуэтка кошки", patterns: [/кошк|кот[а-яё]* фигур|cat figurine/i] },
-  { id: "cottage", label: "Коттедж", patterns: [/коттедж|дом|cottage|house|здани[ея]/i] },
   { id: "tarrhun-bottle", label: "Бутылка тархуна", patterns: [/тархун|бутылк[а-яё]*|bottle/i] },
   { id: "gaming-monitor", label: "Игровой монитор", patterns: [/монитор|monitor|display/i] },
   { id: "car-wheel", label: "Автомобильное колесо", patterns: [/колес[оа]|wheel|шина|tire/i] },
@@ -36,7 +33,6 @@ function requestedMfgGeometryOperation(prompt) {
   }
   return null;
 }
-const MFG_GATED_SPECIALISTS = new Set(["p90", "tec9", "ak74", "mp5a3-r4"]);
 function mfgExecutionSteps(modelId) {
   return getMandatoryMfgExecutionSteps(modelId);
 }
@@ -48,7 +44,7 @@ export function planWorldForgeProduction({ prompt, referenceCount = 0, activeMod
     throw new RangeError("Количество референсов должно быть целым числом от 0 до 12.");
   }
 
-  const cognition = understandWorldForgeModelingIntent(request, { knownSpecialists: [...SPECIALISTS, {id:"cottage",subjectIds:["building"]}, {id:"navaja-negra-n85w",subjectIds:["knife"]}, {id:"tarrhun-bottle",subjectIds:["container"]}, {id:"gaming-monitor",subjectIds:["electronics"]}] });
+  const cognition = understandWorldForgeModelingIntent(request, { knownSpecialists: [...SPECIALISTS, {id:"navaja-negra-n85w",subjectIds:["knife"]}, {id:"tarrhun-bottle",subjectIds:["container"]}, {id:"gaming-monitor",subjectIds:["electronics"]}] });
   // The cognitive layer must not route an unfamiliar object to a merely similar preset.
   // Preserve the internal design model and block execution until a real specialist exists.
   if (cognition?.intent === "create" && !cognition.execution.specialistAvailable) {
