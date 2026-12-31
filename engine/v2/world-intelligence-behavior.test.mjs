@@ -67,27 +67,23 @@ test("commitment is measured in seconds and does not survive into the next round
  assert.equal(fresh.goalCommitment,null);assert.equal(fresh.failureMemory.size,0);
 });
 
-test("verified damage teaches a map-independent action preference, with a higher evidence threshold",()=>{
+test("verified damage updates a shared policy profile without map-scoped hazard memory",()=>{
  const context={role:"entry",task:"advance"};
- const candidates=[
-  {id:"short",action:"team-move",goalId:"short",target:{x:20,z:0},learningContext:context,scores:{objective:.8,route:.8}},
-  {id:"long",action:"take-cover",goalId:"long",target:{x:0,z:30},learningContext:context,scores:{objective:.8,route:.73}}];
- const choose=(hits,state=null,mapId="m")=>{
-  const runtime=new GameBrainRuntime({config:SECONDS,learningState:state}),brain=runtime.registerAgent({id:"a",team:"t"});
+ const train=(hits,mapKey)=>{
+  const runtime=new GameBrainRuntime({config:SECONDS}),brain=runtime.registerAgent({id:"a",team:"t"});
   brain.beginEpisode();
-  let intent=null;
   for(let i=0;i<hits;i++){
-   intent=brain.decide({now:i*2+1,candidates,cognitiveContext:{mapKey:mapId,self:{position:{x:0,z:0}}}});
+   brain.decide({now:i*2+1,candidates:[{id:"approach",action:"team-move",goalId:"lane",learningContext:context,scores:{objective:.8,route:.8}}],cognitiveContext:{mapKey,self:{position:{x:0,z:0}}}});
    brain.recordConsequence({type:"damaged",now:i*2+2});
   }
-  intent=brain.decide({now:hits*2+1,candidates,cognitiveContext:{mapKey:mapId,self:{position:{x:0,z:0}}}});
-  return{choice:intent.goalId,state:runtime.exportLearningState(),brain};
+  return{runtime,brain,state:runtime.exportLearningState()};
  };
- assert.equal(choose(0).choice,"short");
- assert.equal(choose(1).choice,"short","one bad moment is not generalised");
- const learned=choose(2);assert.equal(learned.choice,"long");
- assert.equal(choose(0,learned.state,"different-map").choice,"long","the policy lesson transfers to another map");
- assert.equal(Object.hasOwn(learned.state.agents.a.decisionMemory,"hazards"),false);
+ const one=train(1,"map-a"),two=train(2,"map-a");
+ assert.ok(one.brain.learningBias("team-move",context)<0);
+ assert.ok(two.brain.learningBias("team-move",context)<one.brain.learningBias("team-move",context));
+ const restored=new GameBrainRuntime({config:SECONDS,learningState:two.state}).registerAgent({id:"a",team:"t"});
+ assert.equal(restored.learningBias("team-move",{role:"entry",task:"defend",mode:"different-system"}),two.brain.learningBias("team-move",{role:"entry",task:"advance",mode:"demolition"}));
+ assert.equal(Object.hasOwn(two.state.agents.a.decisionMemory,"hazards"),false);
 });
 
 test("walking alone does not inflate the learned policy; arrival is credited once",()=>{
