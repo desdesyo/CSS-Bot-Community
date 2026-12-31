@@ -346,10 +346,28 @@ async function auditPoisonRiverRuntime(){
   const runtime=await page.evaluate(()=>({
    mode:window.__SOLO_MAP_MODE__||null,
    choices:[...document.querySelectorAll('[data-map-choice]')].map(el=>el.dataset.mapChoice),
-   stats:window.__SOLO_MAP_STATS__?{meshCount:window.__SOLO_MAP_STATS__.meshCount??null}:null,
-   mapStats:window.__SOLO_MAP_STATS__?.geometry||null
+   stats:window.__SOLO_MAP_STATS__||null
   }));
-  if(runtime.mode!=='poison-river'||!runtime.choices.includes('poison-river')||!runtime.stats||!(runtime.stats.meshCount>0))throw new Error('Poison River did not initialize as a playable map: '+JSON.stringify(runtime));
+  const mapStats=runtime.stats;
+  const sourceStream=mapStats?.sourceStream;
+  const forest=mapStats?.forest;
+  const storyProps=mapStats?.storyProps;
+  if(runtime.mode!=='poison-river'||!runtime.choices.includes('poison-river')||
+    mapStats?.mapId!=='poison-river-stage1'||mapStats.ready!==true||
+    !(mapStats.meshCount>0)||mapStats.terrain!=='PR terrain'||mapStats.water!=='PR toxic river'||
+    !mapStats.spawnAnchors?.T||!mapStats.spawnAnchors?.CT||
+    !mapStats.objectives?.A||!mapStats.objectives?.B||!Array.isArray(mapStats.routes)||mapStats.routes.length<3||
+    !(sourceStream?.source?.y>22)||!(sourceStream?.outlet?.y>sourceStream?.riverJoin?.y+9)||
+    !(sourceStream?.drop>9)||sourceStream?.renderAudit?.length!==3||
+    !sourceStream.renderAudit.every(m=>m.visible&&m.visibility>0&&m.vertices>0&&m.max.y>m.min.y)||
+    forest?.treeCount!==460||forest?.shrubCount!==160||forest?.rockCount!==80||
+    forest?.colliderCount!==forest?.treeCount||forest?.rockColliderCount!==forest?.rockCount||
+    forest?.style!=='dense-layered-spruce'||
+    !storyProps?.anchoredToSpawnZones||storyProps.T?.vehicleCount!==1||
+    !storyProps.T?.barrier||!storyProps.T?.evidenceTable||
+    storyProps.CT?.vehicleCount!==1||!storyProps.CT?.operationBoard) {
+    throw new Error('Poison River active Stage 1 feature inventory is incomplete: '+JSON.stringify({mode:runtime.mode,mapId:mapStats?.mapId,meshCount:mapStats?.meshCount,sourceStream,forest,storyProps}));
+  }
   await captureScreenshot(page,path.join(out,'poison-river-runtime-menu.jpg'),'poison-river-runtime');
   await clickStart(page);
   await page.waitForFunction(()=>window.__SOLO_RUNTIME_AUDIT__?.().gameplay?.started===true,null,{timeout:20000});
@@ -357,32 +375,34 @@ async function auditPoisonRiverRuntime(){
     const a=window.__SOLO_RUNTIME_AUDIT__?.();
     const camera=a?.camera||null;
     const stats=window.__SOLO_MAP_STATS__||null;
-    const map=await import('./poison-river-worldforge.mjs');
-    const groundHeight=camera?map.samplePoisonRiverWalkHeight(camera.x,camera.z):NaN;
+    const map=await import('./poison-river-stage1-runtime.mjs');
+    const groundHeight=camera?map.sampleStage1WalkHeight(camera.x,camera.z):NaN;
     const spawnClearance=camera?camera.y-groundHeight:NaN;
-    const geometry=stats?.geometry||{};
+    const forest=stats?.forest||null,sourceStream=stats?.sourceStream||null,storyProps=stats?.storyProps||null;
+    const geometryPassed=stats?.mapId==='poison-river-stage1'&&stats?.ready===true&&
+      stats?.terrain==='PR terrain'&&stats?.water==='PR toxic river'&&
+      forest?.treeCount===460&&forest?.shrubCount===160&&forest?.rockCount===80&&
+      forest?.colliderCount===forest?.treeCount&&forest?.rockColliderCount===forest?.rockCount&&
+      sourceStream?.renderAudit?.length===3&&sourceStream.renderAudit.every(m=>m.visible&&m.vertices>0)&&
+      storyProps?.anchoredToSpawnZones===true;
     const sky=a?.sky||null;
-    const geometryPassed=stats?.mapId==='poison-river'&&
-      stats?.mapVersion===42&&
-      stats?.runtimeIntegrated===true&&
-      geometry.ramps?.passed===true&&
-      geometry.water?.toxicYellow===true&&
-      geometry.sky?.passed===true&&
-      geometry.sky?.cityV3Atmosphere===true&&
-      geometry.terrain?.sculpted===true&&geometry.terrain?.visible===true&&
-      geometry.terrain?.resolution===128&&
-      geometry.forest?.modeler==='WorldForge'&&
-      geometry.forest?.treeCount===280&&
-      geometry.forest?.treeStyle==='layered-conifer-boughs';
     return{started:a?.gameplay?.started===true,mapMode:a?.mapMode||null,
+      playerTeam:a?.gameplay?.playerTeam||null,
       botAIEnabled:a?.gameplay?.botAIEnabled??null,botCount:a?.bots?.length??-1,
-      camera,meshCount:a?.scene?.meshCount??0,groundHeight,spawnClearance,geometryPassed,geometry,sky};
+      botFaction:a?.bots?.[0]?.faction||null,
+      camera,meshCount:a?.scene?.meshCount??0,groundHeight,spawnClearance,geometryPassed,
+      forestColliderCount:forest?.colliderCount??-1,
+      unpickableColliderCount:a?.collision?.stage1UnpickableColliderCount??-1,
+      projectileBlockerCount:a?.collision?.stage1ProjectileBlockerCount??-1,sky};
   });
-  if(!live.started||live.mapMode!=='poison-river'||live.botAIEnabled!==false||live.botCount!==0||
-    !live.camera||Math.abs(live.camera.x)>74||Math.abs(live.camera.z)>88||
+  if(!live.started||live.mapMode!=='poison-river'||live.playerTeam!=='CT'||
+    live.botAIEnabled!==true||live.botCount!==1||live.botFaction!=='T'||
+    !live.camera||Math.abs(live.camera.x)>74||Math.abs(live.camera.z)>148||
     !Number.isFinite(live.spawnClearance)||live.spawnClearance<1.2||live.spawnClearance>2.4||
-    !live.meshCount||!live.geometryPassed||!live.sky?.exists||!live.sky?.enabled||!live.sky?.texture) {
-    throw new Error('Poison River runtime geometry or ground-relative spawn contract failed: '+JSON.stringify(live));
+    !live.meshCount||!live.geometryPassed||
+    live.unpickableColliderCount!==live.forestColliderCount||!(live.projectileBlockerCount>0)||
+    !live.sky?.exists||!live.sky?.enabled||!live.sky?.texture) {
+    throw new Error('Poison River active Stage 1 runtime/ground-relative spawn contract failed: '+JSON.stringify(live));
   }
   try{const imageData=await page.locator('#renderCanvas').evaluate(el=>el.toDataURL('image/jpeg',.82));await fs.writeFile(path.join(out,'poison-river-live-player.jpg'),Buffer.from(imageData.split(',')[1],'base64'));}catch(error){report.screenshotWarnings.push({context:'poison-river-live-player',file:'poison-river-live-player.jpg',message:String(error?.message||error)});}
   const workbenchUrl=new URL('poison-river-workbench.html',url).href;
