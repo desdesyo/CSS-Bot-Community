@@ -53,3 +53,10 @@ test('mobile performance sheds Poison River AO before shadows and dynamic resolu
   assert.ok(start >= 0 && shadows > start && resolution > shadows);
   assert.match(engine.slice(start, resolution), /adaptive-ao-fallback/);
 });
+
+test('software renderers skip SSAO and use a smaller one-shot reflection capture', async () => {
+  const source = await readFile(new URL('./poison-river-visual-profile.mjs', import.meta.url), 'utf8');
+  assert.match(source, /swiftshader\|llvmpipe\|software/);
+  assert.match(source, /softwareRenderer \? 64 : 128/);
+  assert.match(source, /!softwareRenderer && typeof B\.SSAO2RenderingPipeline/);
+});
