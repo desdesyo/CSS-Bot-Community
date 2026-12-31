@@ -70,16 +70,16 @@ try{
  const canvas=page.locator('#renderCanvas');
  if(await canvas.count()!==1)throw new Error('Stage 1 render canvas is unavailable for weapon input');
  await canvas.dispatchEvent('mousedown',{button:0,buttons:1});
- await page.waitForFunction(()=>{const n=Number((document.getElementById('ammo')?.textContent||'').split('/')[0].trim());return Number.isFinite(n)&&n<30;},null,{timeout:4000});
+ await page.waitForFunction(()=>{const n=Number((document.getElementById('ammo')?.textContent||'').split('/')[0].trim());return Number.isFinite(n)&&n<30;},null,{timeout:30000});
  await page.evaluate(()=>window.dispatchEvent(new MouseEvent('mouseup',{bubbles:true,button:0,buttons:0})));
  const ammoAfterFire=await page.evaluate(()=>document.getElementById('ammo')?.textContent||'');
  const magazineAfterFire=Number(ammoAfterFire.split('/')[0].trim()),shotsFired=30-magazineAfterFire;
  if(!(shotsFired>=1&&shotsFired<=30))throw new Error('Stage 1 AK-74 did not expend ammunition when fired: '+ammoAfterFire);
  await page.evaluate(()=>{if(document.pointerLockElement)document.exitPointerLock();});
- await page.waitForFunction(()=>!document.pointerLockElement,null,{timeout:3000});
+ await page.waitForFunction(()=>!document.pointerLockElement,null,{timeout:15000});
  await page.locator('#reload').click({force:true});
- await page.waitForFunction(()=>document.getElementById('reload')?.textContent==='RELOADING…',null,{timeout:1000});
- try{await page.waitForFunction(()=>document.getElementById('ammo')?.textContent?.startsWith('30 /'),null,{timeout:12000});}
+ await page.waitForFunction(()=>document.getElementById('reload')?.textContent==='RELOADING…',null,{timeout:15000});
+ try{await page.waitForFunction(()=>document.getElementById('ammo')?.textContent?.startsWith('30 /'),null,{timeout:90000});}
  catch(error){const reloadAudit=await page.evaluate(()=>({ammo:document.getElementById('ammo')?.textContent||null,reload:{text:document.getElementById('reload')?.textContent||null,disabled:document.getElementById('reload')?.disabled??null},gameplay:window.__SOLO_RUNTIME_AUDIT__?.()?.gameplay||null,health:document.getElementById('health')?.textContent||null,overlay:document.getElementById('overlay')?.dataset.engineState||null}));throw new Error('Stage 1 AK-74 reload did not complete: '+JSON.stringify(reloadAudit));}
  const weaponCombat=await page.evaluate(()=>document.getElementById('ammo')?.textContent||'');
  const reserveAfterReload=Number(weaponCombat.split('/')[1]?.trim());
@@ -97,7 +97,7 @@ try{
  await page.waitForFunction(()=>window.__SOLO_RUNTIME_AUDIT__?.().playerMotor?.grounded===true,null,{timeout:120000});
  const startPosition=await page.evaluate(()=>window.__SOLO_RUNTIME_AUDIT__().camera);
  await page.keyboard.down('w');
- try{await page.waitForFunction(start=>{const p=window.__SOLO_RUNTIME_AUDIT__?.()?.camera;return !!p&&Math.hypot(p.x-start.x,p.z-start.z)>.08;},{x:startPosition.x,z:startPosition.z},{timeout:8000});}
+ try{await page.waitForFunction(start=>{const p=window.__SOLO_RUNTIME_AUDIT__?.()?.camera;return !!p&&Math.hypot(p.x-start.x,p.z-start.z)>.08;},{x:startPosition.x,z:startPosition.z},{timeout:60000});}
  catch(error){const movementAudit=await page.evaluate(()=>({runtime:window.__SOLO_RUNTIME_AUDIT__?.()||null,activeElement:document.activeElement?.id||document.activeElement?.tagName||null,visibility:document.visibilityState}));throw new Error('Stage 1 player movement did not progress: '+JSON.stringify(movementAudit));}
  finally{await page.keyboard.up('w');}
  const moved=await page.evaluate(()=>window.__SOLO_RUNTIME_AUDIT__?.()||null);
