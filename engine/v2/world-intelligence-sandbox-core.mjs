@@ -623,7 +623,7 @@ export class TacticalSandbox {
     return {success:true,actualResult:{fired:true,hit,targetId:target.id,damage,targetHealth:target.health,ammo:agent.ammo,accuracy,suppression:target.suppression}};
   }
   recordRoundExperience(agent,intent,result,reward) {
-    if(!this.roundController||!intent?.action)return null;
+    if(!this.roundController||!intent?.action||["move","team-move","approach","reposition","investigate","patrol","flank","retreat","take-cover","capture","walk","run","sprint"].includes(String(intent.action).toLowerCase()))return null;
     let actions=this.roundExperience.get(agent.id);if(!actions){actions=new Map();this.roundExperience.set(agent.id,actions);}
     const context=intent.learningContext??{role:agent.role,task:agent.teamTask??"general"};
     const contextKey=[intent.action,context.role??agent.role,context.task??"general",context.healthBand??"unknown",context.dangerBand??"unknown",context.ammoBand??"unknown",context.supportBand??"unknown",context.threatBand??"unknown",context.uncertaintyBand??"unknown"].join("|");
@@ -631,20 +631,21 @@ export class TacticalSandbox {
     const actual=result?.actualResult??{};entry.attempts++;if(result?.success)entry.successes++;else entry.failures++;if(finite(reward)){entry.rewardTotal+=reward;entry.rewardSamples++;}entry.damage+=Math.max(0,Number(actual.damage)||0);if(actual.reached===true)entry.reached++;entry.lastGoal=intent.goalId??entry.lastGoal;entry.lastAt=this.time;return entry;
   }
   settleRoundLearning(round) {
-    const winner=round?.winner;if(!winner)return[];const updates=[];
-    for(const [agentId,actions] of this.roundExperience){const agent=this.agents.get(agentId);if(!agent)continue;const outcome=winner===agent.team?1:-1;
-      for(const entry of actions.values()){const local=entry.rewardSamples?entry.rewardTotal/entry.rewardSamples:0,contribution=clamp(entry.damage/Math.max(1,agent.maxHealth)+entry.reached/Math.max(1,entry.attempts)*.35,0,1),reward=clamp(local*.65+outcome*.25+contribution*.1,-1,1);
+    if(!round?.winner)return[];const updates=[];
+    for(const [agentId,actions] of this.roundExperience){const agent=this.agents.get(agentId);if(!agent)continue;
+      for(const entry of actions.values()){if(entry.rewardSamples===0)continue;const local=entry.rewardTotal/entry.rewardSamples,contribution=clamp(entry.damage/Math.max(1,agent.maxHealth),0,1),reward=clamp(local*.8+contribution*.2,-1,1);
         const feedback=this.runtime.learnFromFeedback(agentId,entry.action,reward,"verified-round-outcome",this.time,entry.context);if(feedback?.agentId){const update={...feedback,context:{...entry.context},roundNumber:this.coordinator?.roundNumber??null,attempts:entry.attempts,successes:entry.successes,failures:entry.failures,localOutcome:Number(local.toFixed(4)),roundOutcome:outcome,contribution:Number(contribution.toFixed(4)),credit:Number(reward.toFixed(4))};updates.push(update);this.emit("agent-learning-updated",update);}
       }
     }
     this.lastRoundCredit=updates;this.roundExperience.clear();return updates;
   }
   learningReward(agent,intent,result,beforePosition,dt) {
-    if(!result.success)return -0.35;
+    const navigationOnly=["move","team-move","approach","reposition","investigate","patrol","flank","retreat","take-cover","capture","walk","run","sprint"].includes(String(intent?.action??"").toLowerCase());
+    if(navigationOnly)return null;
+    if(!result.success)return -0.45;
     const actual=result.actualResult??{};
     if(intent.action==="engage"&&actual.fired)return actual.hit?0.75:-0.12;
-    if(intent.action==="plant"||intent.action==="defuse")return null;
-    if(intent.action==="throw-grenade")return null;
+    if(intent.action==="plant"||intent.action==="defuse"||intent.action==="throw-grenade")return null;
     const target=intent.target&&finite(intent.target.x)&&finite(intent.target.z)?intent.target:agent.teamTarget;
     if(target&&["team-move","move","investigate","patrol","take-cover","capture"].includes(intent.action)){
       const before=distance(beforePosition,target),after=distance(agent.position,target);
@@ -659,6 +660,7 @@ export class TacticalSandbox {
   // verified result: a shot, a failure or the first arrival at a chosen goal.
   verifiedReward(agent,intent,result,reward) {
     if(reward==null)return null;
+    if(["move","team-move","approach","reposition","investigate","patrol","flank","retreat","take-cover","capture","walk","run","sprint"].includes(String(intent?.action??"").toLowerCase()))return null;
     if(!result.success||intent.action==="engage")return reward;
     if(result.actualResult?.reached===true&&agent.arrivedGoal!==intent.goalKey){}
     return null;
