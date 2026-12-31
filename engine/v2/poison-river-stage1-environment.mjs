@@ -191,7 +191,7 @@ export function setupTunnelAndFlashlight(B,scene){
     const eye=camera.globalPosition,ahead=camera.getForwardRay(1).direction,inside=L.inTunnelCut(eye.x,eye.z);
     if(inside!==wasInside){manual=null;wasInside=inside;}
     beam.position.copyFrom(eye);beam.direction.copyFrom(ahead);
-    beam.intensity=(manual??inside)?(inside?34:3):0;
+    const on=manual??inside;beam.intensity=on?(inside?34:3):0;beam.setEnabled(on); // выключенный фонарь не нагружает шейдеры
     button?.setAttribute('aria-pressed',String(beam.intensity>0));
   });
   return{darkMeshes:dark.length,flashlight:beam.name};

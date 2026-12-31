@@ -93,7 +93,9 @@ try{
  const aiAudit=await page.evaluate(()=>window.__SOLO_RUNTIME_AUDIT__?.()||null);
  const aiBot=aiAudit?.bots?.[0],aiDisplacement=aiBot?.position?Math.hypot(aiBot.position.x-botStart.x,aiBot.position.z-botStart.z):0;
  if(!(aiDisplacement>1)||aiBot?.combatState!=='patrol'||aiBot?.pathFailures>0)throw new Error('Stage 1 live T bot patrol did not progress: '+JSON.stringify({botStart,aiBot,aiDisplacement}));
- const startPosition=startAudit.camera;
+ // при низком FPS прыжок из проверки выше ещё не закончен: в воздухе игрок не разгоняется
+ await page.waitForFunction(()=>window.__SOLO_RUNTIME_AUDIT__?.().playerMotor?.grounded===true,null,{timeout:120000});
+ const startPosition=await page.evaluate(()=>window.__SOLO_RUNTIME_AUDIT__().camera);
  await page.keyboard.down('w');
  try{await page.waitForFunction(start=>{const p=window.__SOLO_RUNTIME_AUDIT__?.()?.camera;return !!p&&Math.hypot(p.x-start.x,p.z-start.z)>.08;},{x:startPosition.x,z:startPosition.z},{timeout:8000});}
  catch(error){const movementAudit=await page.evaluate(()=>({runtime:window.__SOLO_RUNTIME_AUDIT__?.()||null,activeElement:document.activeElement?.id||document.activeElement?.tagName||null,visibility:document.visibilityState}));throw new Error('Stage 1 player movement did not progress: '+JSON.stringify(movementAudit));}

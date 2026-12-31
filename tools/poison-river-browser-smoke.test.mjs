@@ -59,10 +59,10 @@ test('Poison River preview exports and validates the actual WebGL canvas PNG',()
 });
 
 test('Poison River UI audit validates authored geometry subchecks and ground-relative spawn height',()=>{
-  assert.match(uiSmoke,/samplePoisonRiverWalkHeight/);
+  assert.match(uiSmoke,/map\.walkHeight\(camera\.x,camera\.z\)/);
   assert.match(uiSmoke,/spawnClearance/);
-  assert.match(uiSmoke,/geometry\.ramps\?\.passed===true/);
-  assert.match(uiSmoke,/geometry\.sky\?\.passed===true/);
+  assert.match(uiSmoke,/geometry\?\.ramps\?\.passed!==true/);
+  assert.match(uiSmoke,/geometry\?\.sky\?\.passed!==true/);
   assert.doesNotMatch(uiSmoke,/live\.camera\.y<0/);
   assert.doesNotMatch(uiSmoke,/geometry\?\.passed===true/);
 });
