@@ -1,6 +1,6 @@
 # SOLO:WG — AK-74 viewmodel, bot weapon animation and hit physics
 
-> **Dedicated trigger: `/ak74` only. Do not start this task with `/go`.** On `/ak74`, stop/park any previous optimization task and do not resume it in this run. Ignore the generic `/go` task pointer for this assignment. Read this file, acknowledge only `понял`, then execute this AK-74 task. If `/go` is received, do not infer that it means this task; ask for the exact task instead.
+> **Launch method:** Kimi must be started only through the repository-wide `/kimi` dispatcher in `KIMI.md`. On `/kimi`, fetch `docs/KIMI_ACTIVE_TASK.md` from the latest `main`, verify that this file is the exact ACTIVE task pointer target, then read and execute this task. Never select this task from memory or from an old `/go` instruction. The active pointer supersedes the previous optimization assignment. First acknowledge only `понял`, then execute.
 **Owner / phase 1:** Kimi  
 **Phase 2:** Claude reviews Kimi's implementation, fixes defects, improves animation quality and completes acceptance.  
 **Target:** the actual playable SOLO:WG game runtime in this repository. This is NOT Tactical Sandbox.
