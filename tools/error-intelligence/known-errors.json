@@ -4444,6 +4444,56 @@
           ]
         }
       ]
+    },
+    {
+      "id": "PR-STAGE1-VISUAL-CAPTURE-RENDERTARGET-001",
+      "category": "testing/poison-river/stage1-visual-capture",
+      "fingerprint": "poison-river:stage1-runtime-page-screenshot-times-out-on-webgl",
+      "title": "Stage 1 visual audit Chromium page screenshot times out on the WebGL game canvas",
+      "signature": [
+        "page.screenshot: Timeout 30000ms exceeded",
+        "tools/mountain-capture.mjs:30",
+        "fonts loaded",
+        "Babylon.js WebGL2"
+      ],
+      "severity": "medium",
+      "status": "fix-pending-verification",
+      "rootCause": null,
+      "diagnosis": "The Stage 1 game loaded and reported no page errors. After fonts loaded, Playwright's page compositor timed out while capturing the WebGL page. Two WebGL texParameter warnings were recorded, but no runtime exceptions or failed requests were shown. This is currently a visual-capture harness failure, not proof of a game-runtime failure. It resembles ERR-049 but occurs in the playable runtime visual audit rather than the standalone workbench.",
+      "safeNextSteps": [
+        "Expose a QA-only screenshot helper backed by Babylon Tools.CreateScreenshotUsingRenderTargetAsync(engine,camera,size,'image/jpeg',...)",
+        "Have mountain-capture.mjs request the image data URL from the QA helper, validate MIME/base64 and decoded image size, then write the artifact",
+        "Keep preserveDrawingBuffer disabled in the published game runtime",
+        "Retain all 15 camera views and all runtime/page-error assertions"
+      ],
+      "doNotDo": [
+        "Do not remove camera views or mark visual acceptance complete without valid images",
+        "Do not increase timeout alone as a substitute for diagnosing the compositor capture path",
+        "Do not enable preserveDrawingBuffer in the published game runtime",
+        "Do not disable WebGL or alter map quality to make screenshot capture pass"
+      ],
+      "sources": [
+        "tools/mountain-capture.mjs",
+        "engine/v2/engine.js",
+        "https://doc.babylonjs.com/typedoc/classes/babylon.tools"
+      ],
+      "validation": "All 15 requested views must be written as valid JPEGs from the actual Babylon camera; no page errors; published game preserveDrawingBuffer remains false.",
+      "occurrences": 1,
+      "attempts": 1,
+      "successfulResolutions": 0,
+      "observedCases": [
+        {
+          "runId": 53154114647,
+          "jobId": 164599743362,
+          "url": "https://github.com/desdesyo/CSS-Bot-Community/actions/runs/53154114647/job/164599743362",
+          "commit": "8388679e7f07524521fcc0d9d7b1b44b8ab66601",
+          "branch": "perf/babylon-scene-telemetry-meshy-20270101",
+          "step": "Capture actual Stage 1 runtime views",
+          "error": "page.screenshot: Timeout 30000ms exceeded at tools/mountain-capture.mjs:30 after fonts loaded; page errors=[]; WebGL2 reported two texParameter warnings."
+        }
+      ],
+      "updatedAt": "2027-01-01T14:50:00+07:00",
+      "verification": "Fix pending exact 15-view rerun."
     }
   ]
 }
