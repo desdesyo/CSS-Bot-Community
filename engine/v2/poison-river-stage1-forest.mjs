@@ -228,15 +228,7 @@ export function buildStage1Forest(B,scene,mobile=false){
       chunkStats.treeCells+=stats.cells;
     }
   }
-  const shrubs=createShrubTemplates(B,scene,texture),lobes=[[],[],[]],offsets=[[0,.34,0],[.58,.26,.2],[-.48,.22,-.32]];
-  for(const p of plan.shrubs){
-    const q=B.Quaternion.RotationYawPitchRoll(p.yaw,0,0);
-    for(let k=0;k<3;k++){
-      const off=new B.Vector3(offsets[k][0]*p.scale,offsets[k][1]*p.scale,offsets[k][2]*p.scale);off.rotateByQuaternionToRef(q,off);
-      const pos=new B.Vector3(p.x+off.x,p.y+off.y,p.z+off.z),sc=new B.Vector3(p.scale*(k===0?1:.72),p.scale*(k===0?.62:.5),p.scale*(k===0?.92:.7));
-      lobes[k].push(...B.Matrix.Compose(sc,q,pos).m);
-    }
-  }
+  const shrubs=createShrubTemplates(B,scene,texture),offsets=[[0,.34,0],[.58,.26,.2],[-.48,.22,-.32]];
   const shrubPoints=plan.shrubs;
   shrubs.forEach((mesh,k)=>{
     const matricesForCell=group=>{
@@ -252,12 +244,7 @@ export function buildStage1Forest(B,scene,mobile=false){
     mesh.metadata={soloStage1Forest:{kind:'understory-shrub-lobes',clusters:plan.shrubCount}};
     chunkStats.shrubCells+=applySpatialThinInstances(mesh,shrubPoints,matricesForCell,'understory-shrub-'+k,48).cells;
   });
-  const rockTemplates=createRockTemplates(B,scene),rockMatrices=[[],[],[]];
-  for(const p of plan.rocks){
-    const q=B.Quaternion.RotationYawPitchRoll(p.yaw,p.pitch,p.roll);
-    const scale=new B.Vector3(p.scale*1.35,p.scale*.78,p.scale*1.08),position=new B.Vector3(p.x,p.y+p.scale*.48,p.z);
-    rockMatrices[p.material].push(...B.Matrix.Compose(scale,q,position).m);
-  }
+  const rockTemplates=createRockTemplates(B,scene);
   rockTemplates.forEach((mesh,k)=>{
     const points=plan.rocks.filter(p=>p.material===k);
     mesh.metadata={soloStage1Forest:{kind:'low-poly-rock-instances'}};
