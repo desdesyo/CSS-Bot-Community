@@ -4,7 +4,7 @@ import { join } from 'node:path';
 
 const out=join(process.cwd(),'artifacts/poison-river-published-game');
 await mkdir(out,{recursive:true});
-const url=process.env.SOLO_POISON_RIVER_URL||'https://desdesyo.github.io/CSS-Bot-Community/engine/v2/index.html?map=poison-river&qa=1';
+const url=process.env.SOLO_POISON_RIVER_URL||'https://desdesyo.github.io/CSS-Bot-Community/engine/v2/index.html?map=poison-river-stage1&qa=1';
 const rootUrl='https://desdesyo.github.io/CSS-Bot-Community/';
 const browser=await chromium.launch({headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
 const page=await browser.newPage({viewport:{width:1440,height:900},deviceScaleFactor:1});
@@ -13,13 +13,13 @@ page.on('pageerror',error=>errors.push(String(error?.stack||error)));
 try{
   const rootResponse=await page.goto(rootUrl,{waitUntil:'domcontentloaded',timeout:30000});
   if(!rootResponse?.ok())throw new Error('Published Pages root returned HTTP '+rootResponse?.status());
-  await page.waitForFunction(()=>location.pathname.endsWith('/engine/v2/index.html')&&new URLSearchParams(location.search).get('map')==='poison-river',null,{timeout:15000});
+  await page.waitForFunction(()=>location.pathname.endsWith('/engine/v2/index.html')&&new URLSearchParams(location.search).get('map')==='poison-river-stage1',null,{timeout:15000});
   const rootEntry=page.url();
   const response=await page.goto(url,{waitUntil:'domcontentloaded',timeout:120000});
   if(!response?.ok())throw new Error('Published game returned HTTP '+response?.status());
   await page.waitForFunction(()=>!!window.__SOLO_MAP_STATS__&&!!window.__SOLO_RUNTIME_AUDIT__&&!!window.__SOLO_SET_QA_CAMERA__,null,{timeout:180000});
   const state=await page.evaluate(()=>({mapMode:window.__SOLO_MAP_MODE__,mapStats:window.__SOLO_MAP_STATS__,runtime:window.__SOLO_RUNTIME_AUDIT__()}));
-  if(state.mapMode!=='poison-river'||state.mapStats?.mapId!=='poison-river-stage1')throw new Error('Published URL did not load the expected active Poison River map: '+JSON.stringify({mapMode:state.mapMode,mapId:state.mapStats?.mapId}));
+  if(state.mapMode!=='poison-river-stage1'||state.mapStats?.mapId!=='poison-river-stage1')throw new Error('Published URL did not load the expected active Poison River map: '+JSON.stringify({mapMode:state.mapMode,mapId:state.mapStats?.mapId}));
   const stream=state.mapStats.sourceStream;
   if(!(stream?.source?.y>22&&stream?.outlet?.y>stream?.riverJoin?.y+9&&stream?.drop>9))throw new Error('Published game is missing the mountain source stream/waterfall: '+JSON.stringify(stream));
   const forest=state.mapStats.forest;
