@@ -23,7 +23,7 @@ import { reportDateFolder, datedReportPath } from './report-storage.mjs';
 import { buildMapSnapshotGrid, validateMapSnapshotPoints, uploadReportFile } from './map-report-pipeline.mjs?v=20261128-reportfix1';
 import { buildWG2Map } from './wg2-map.mjs?v=wg2-city-backdrop-3d-20261129';
 import { buildWG2CityV3 } from './wg2-city-v3.mjs?v=wg2-city-v3-authored-blocks-r7';
-import { buildPoisonRiverStage1Map, getStage1Spawn, getStage1Objective, sampleStage1WalkHeight, isStage1Walkable, isStage1WaterAt, isStage1ChannelAt, isStage1TunnelAt, findStage1Route, getStage1JumpRoute, findStage1JumpPadAt, getStage1WaterProbe, getStage1BridgeRoute, getStage1TunnelRoute } from './poison-river-stage1-runtime.mjs?v=stage1-spatial-cull-r1';
+import { buildPoisonRiverStage1Map, getStage1Spawn, getStage1Objective, sampleStage1WalkHeight, isStage1Walkable, isStage1WaterAt, isStage1ChannelAt, isStage1TunnelAt, findStage1Route, getStage1JumpRoute, findStage1JumpPadAt, getStage1WaterProbe, getStage1BridgeRoute, getStage1TunnelRoute } from './poison-river-stage1-runtime.mjs?v=stage1-audio-lifecycle-r1';
 import { createAK74Viewmodel } from './ak74-viewmodel.mjs?v=ak74-modeler-r1';
 import { RELOAD_SECONDS } from './ak74-animation.mjs';
 import { createPlayerMotor } from './player-physics.mjs?v=weight-r1';
@@ -46,6 +46,9 @@ const BOT_VISUALS_ENABLED=true; // Bot characters are rendered when the player e
 const audioEngine=createAudioEngine({config:{enabled:true,maxVoices:16,maxCacheBytes:8*1024*1024,categoryLimits:{weapon:6,movement:4,environment:2,combat:4},echoDelaySeconds:.115,echoFeedback:.20,echoWet:.17,echoCutoffHz:4600}});
 audioEngine.registerMany(SOLO_AUDIO_ASSETS);
 let gameAudioReady=false,gameAudioLoading=false;
+// Stop all active voices when the game is backgrounded; never leave ambience running off-screen.
+document.addEventListener('visibilitychange',()=>{audioEngine.setEnabled(!document.hidden&&gameAudioReady);if(!document.hidden&&gameAudioReady)audioEngine.context?.resume?.().catch?.(()=>{});});
+window.addEventListener('pagehide',()=>audioEngine.setEnabled(false));
 async function initializeGameAudio(){
   if(gameAudioReady||gameAudioLoading||MAP_EDIT_MODE)return;
   gameAudioLoading=true;
@@ -1578,6 +1581,7 @@ function updateStage1Player(dt){
   if(motorFrame.blocked&&!state.lastMoveWasBlocked)gameLogEvent('player-collision',state.lastMove);
   state.lastMoveWasBlocked=motorFrame.blocked;
   if(state.playerHitbox)state.playerHitbox.position.copyFrom(eye).addInPlace(new BABYLON.Vector3(0,-.38,0));
+  scene.metadata?.poisonRiverStage1?.ambience?.updateMovement?.(motorFrame.speed,motorFrame.grounded,eye);
 }
 async function restoreFullscreenLandscapeAfterReport(){
   if(!mobile)return;

@@ -1,6 +1,6 @@
 /** Stage 1: сетчатый периметр с воротами, лес за оградой, течение воды, тёмный тоннель и фонарь. Только вид. */
 import * as L from './poison-river-layout.mjs?v=stage1-mountain-r5';
-import { leafTexture, leafMaterial, leafCloud, applySpatialThinInstances } from './poison-river-stage1-forest.mjs?v=stage1-spatial-cull-r1';
+import { leafTexture, leafMaterial, leafCloud, applySpatialThinInstances } from './poison-river-stage1-forest.mjs?v=stage1-spatial-cull-r2';
 
 export const FENCE=Object.freeze({halfX:76,halfZ:151.5,height:2.3,post:3,
   gates:Object.freeze([
@@ -144,7 +144,7 @@ function buildSurroundings(B,scene,mobile){
       const matrices=new Float32Array(group.length*16);
       group.forEach((p,i)=>matrices.set([Math.cos(p.a)*p.s,0,-Math.sin(p.a)*p.s,0,0,p.s,0,0,Math.sin(p.a)*p.s,0,Math.cos(p.a)*p.s,0,p.x,p.y-.5,p.z,1],i*16));
       return matrices;
-    },'outer-forest-'+kind,48);
+    },'outer-forest-'+kind,mobile?72:48);
   });
   return{trees:plan.length};
 }
@@ -177,19 +177,24 @@ function animateWater(B,scene){
 export function setupTunnelAndFlashlight(B,scene){
   const inner=new Set(['PR tunnel aged concrete','PR tunnel worn floor']);
   const dark=scene.meshes.filter(m=>inner.has(m.material?.name)&&m.visibility>0);
-  for(const m of new Set(dark.map(mesh=>mesh.material))){m.directIntensity=.07;m.emissiveColor=new B.Color3(.002,.0025,.004);}
+  for(const m of new Set(dark.map(mesh=>mesh.material))){m.emissiveColor=new B.Color3(.002,.0025,.004);if('maxSimultaneousLights' in m)m.maxSimultaneousLights=Math.min(8,scene.lights.length);}
   const beam=new B.SpotLight('PR flashlight',B.Vector3.Zero(),new B.Vector3(0,0,1),.72,18,scene);
   beam.diffuse=new B.Color3(.92,.96,1);beam.specular=new B.Color3(.5,.47,.4);beam.intensity=0;beam.range=34;
+  // Restrict the light to the authored world meshes explicitly; viewmodel remains excluded.
+  beam.includedOnlyMeshes=scene.meshes.filter(m=>m.isVisible&&m.visibility>0&&m.renderingGroupId!==1);
+  const requiredLights=Math.min(8,scene.lights.length);
+  for(const material of scene.materials)if('maxSimultaneousLights' in material)material.maxSimultaneousLights=Math.max(material.maxSimultaneousLights||4,requiredLights);
   let manual=null;
+  const onKey=e=>{if(e.code==='KeyF'&&!e.repeat)manual=!(beam.intensity>0);};
   const button=typeof document==='undefined'?null:document.body.appendChild(document.createElement('button'));
   if(button){
     button.id='flashlightButton';button.type='button';button.textContent='ФОНАРЬ · F';
     button.style.cssText='position:fixed;right:12px;top:104px;z-index:41;padding:8px 10px;font-size:10px;background:#101a20d9;border-color:#64736d;touch-action:manipulation';
     button.addEventListener('click',()=>{manual=!(beam.intensity>0);});
-    window.addEventListener('keydown',e=>{if(e.code==='KeyF'&&!e.repeat)manual=!(beam.intensity>0);});
+    window.addEventListener('keydown',onKey);
   }
   let wasInside=false,viewmodelExcluded=false;
-  scene.onBeforeRenderObservable.add(()=>{
+  const observer=scene.onBeforeRenderObservable.add(()=>{
     const camera=scene.activeCamera;if(!camera)return;
     // фонарь стоит у глаз: без исключения он выжигает добела оружие и руки перед камерой
     if(!viewmodelExcluded){const own=scene.meshes.filter(m=>m.renderingGroupId===1);if(own.length){beam.excludedMeshes=own;viewmodelExcluded=true;}}
@@ -199,6 +204,7 @@ export function setupTunnelAndFlashlight(B,scene){
     beam.intensity=(manual??inside)?(inside?34:3):0;
     button?.setAttribute('aria-pressed',String(beam.intensity>0));
   });
+  scene.onDisposeObservable?.addOnce?.(()=>{scene.onBeforeRenderObservable.remove(observer);window.removeEventListener('keydown',onKey);button?.remove();beam.dispose();});
   return{darkMeshes:dark.length,flashlight:beam.name};
 }
 

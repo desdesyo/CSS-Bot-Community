@@ -1622,7 +1622,7 @@ test('Poison River runtime and geometry imports bust stale browser caches',async
  assert.match(engine,/faction:z<0\?'T':'CT'/);
  assert.match(engine,/headshot\?100:34/);
  assert.match(engine,/right mountain tunnel/);
- assert.match(index,/engine\.js\?v=20270101-stage1-spatial-cull-r1/);
+ assert.match(index,/engine\.js\?v=20270101-stage1-audio-lifecycle-r1/);
  assert.match(workbench,/poison-river-worldforge\.mjs\?v=blueprint-iteration-01-r7&iteration=01/);
  assert.ok(blueprint.includes('logs/IMG_20261205_193101.jpg'),"the authoritative blueprint register must retain the user's topology reference");
  assert.match(blueprint,/role: 'topology-reference'/);
@@ -1797,7 +1797,7 @@ test('HUD repair r2 keeps the FPS rail, ammo counter and weapon controls in thei
   assert.match(css, /#weaponPrev,#weaponNext\{\s*left:22px!important;\s*bottom:/);
   assert.match(css, /#weaponNext\{left:calc\(22px \+ 118px - 34px\)!important\}/);
   assert.match(html, /hud-v3\.css\?v=20261205-noclip-camera-r1/);
-  assert.match(html, /engine\.js\?v=20270101-stage1-spatial-cull-r1/);
+  assert.match(html, /engine\.js\?v=20270101-stage1-audio-lifecycle-r1/);
 });
 
 
@@ -1945,15 +1945,17 @@ test('Poison River runtime imports the authored jump-link graph used by navigati
 
 
 
-test('Stage 1 solid meshes stay pickable while forest trunk proxies remain invisible collision blockers',async()=>{
+test('Stage 1 solid meshes stay pickable while tree trunks use compact collision AABBs',async()=>{
  const runtime=await readFile(new URL('./poison-river-stage1-runtime.mjs',import.meta.url),'utf8');
  const forest=await readFile(new URL('./poison-river-stage1-forest.mjs',import.meta.url),'utf8');
  const engine=await readFile(new URL('./engine.js',import.meta.url),'utf8');
  assert.match(runtime,/mesh\.isPickable=\(mesh\.checkCollisions&&!mesh\.metadata\?\.soloStage1ForestCollider\)\|\|projectileSolid\.test\(mesh\.name\)/);
  assert.match(runtime,/projectileSolid=\/PR \(\?:bridge \(\?:deck plank/);
  assert.match(runtime,/soloProjectileBlocker:true/);
- assert.match(forest,/soloStage1ForestCollider:true/);
- assert.match(engine,/m&&m\.checkCollisions&&m\.isEnabled\(\)&&\(m\.isVisible\|\|m\.metadata\?\.soloStage1ForestCollider===true\)/);
+ assert.match(forest,/treeCollisionBoxes=planTreeCollisionBoxes\(plan\.trees\)/);
+ assert.match(forest,/export function planTreeCollisionBoxes\(trees\)/);
+ assert.match(runtime,/scene\.metadata\.soloCollisionBoxes=\[\.\.\.meshCollisionBoxes,\.\.\.\(forest\?\.treeCollisionBoxes\|\|\[\]\)\]/);
+ assert.match(engine,/scene\.metadata\?\.soloCollisionBoxes\|\|scene\.meshes\.filter/);
  assert.match(engine,/m\.metadata\?\.soloProjectileBlocker===true/);
  assert.match(engine,/stage1UnpickableColliderCount/);
 });

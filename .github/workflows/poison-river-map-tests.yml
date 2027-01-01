@@ -21,6 +21,7 @@ on:
       - "engine/v2/poison-river-stage1-environment.mjs"
       - "engine/v2/poison-river-stage1-environment.test.mjs"
       - "engine/v2/poison-river-stage1-audio.mjs"
+      - "engine/v2/poison-river-stage1-audio.test.mjs"
       - "engine/v2/poison-river-stage1-story-props.mjs"
       - "engine/v2/poison-river-stage1-story-props.test.mjs"
       - "engine/v2/worldforge-runtime-handoff.test.mjs"
@@ -77,7 +78,7 @@ jobs:
         with:
           node-version: 22
       - name: Test Poison River geometry, orientation, navigation and City V3 HUD
-        run: node --test engine/v2/poison-river-layout.test.mjs engine/v2/poison-river-map.test.mjs engine/v2/engine.test.mjs engine/v2/poison-river-source-stream.test.mjs engine/v2/poison-river-stage1-forest.test.mjs engine/v2/poison-river-stage1-environment.test.mjs engine/v2/poison-river-stage1-story-props.test.mjs engine/v2/worldforge-runtime-handoff.test.mjs engine/v2/poison-river-blueprint-contract.test.mjs engine/v2/wg2-city-v3.test.mjs tools/poison-river-browser-smoke.test.mjs
+        run: node --test engine/v2/poison-river-layout.test.mjs engine/v2/poison-river-map.test.mjs engine/v2/engine.test.mjs engine/v2/poison-river-source-stream.test.mjs engine/v2/poison-river-stage1-forest.test.mjs engine/v2/poison-river-stage1-audio.test.mjs engine/v2/poison-river-stage1-environment.test.mjs engine/v2/poison-river-stage1-story-props.test.mjs engine/v2/worldforge-runtime-handoff.test.mjs engine/v2/poison-river-blueprint-contract.test.mjs engine/v2/wg2-city-v3.test.mjs tools/poison-river-browser-smoke.test.mjs
       - name: Install browser runtime
         run: |
           npm install --no-save playwright
