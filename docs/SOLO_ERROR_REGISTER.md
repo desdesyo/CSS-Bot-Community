@@ -1375,3 +1375,5 @@
 - **Diagnosis:** browser-test pointer classification mismatch, not a broken JSON Blob export. Related known record: `WEB-HUD-CAMERA-EXPORT-HIDDEN-001`; this is its second occurrence.
 - **Fix:** branch visibility assertions and export/download actions on measured `cameraPanel.primaryPointer`; keep viewport/mobile navigation separate.
 - **Status:** FIX PENDING DESKTOP + COARSE-POINTER VERIFICATION. Do not force-click hidden controls.
+
+- Follow-up 2027-01-01: simplified the QA helper to the same four-argument Babylon RenderTarget API already used by the in-game issue screenshot path, capped QA captures at 960×540/960×600, and added a 30-second timeout. Published runtime still keeps `preserveDrawingBuffer` disabled. Verification pending.
