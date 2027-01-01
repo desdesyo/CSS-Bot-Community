@@ -30,13 +30,14 @@ import { createPlayerMotor } from './player-physics.mjs?v=weight-r1';
 import { addTracerStreak, spawnBulletMark } from './weapon-effects.mjs';
 import { buildPoisonRiverMap, samplePoisonRiverWalkHeight, POISON_RIVER_JUMP_PLATFORMS, findPoisonRiverJumpPadAt, POISON_RIVER_JUMP_LINKS, POISON_RIVER_SPEC, isPoisonRiverWalkableAt, isPoisonRiverChannelAt, isPoisonRiverWaterAt, isPoisonRiverTunnelAt, poisonRiverChannelToWorld, advancePoisonRiverExposure } from './poison-river-worldforge.mjs?v=worldforge-iteration-01-r53';
 // Both Poison River menu entries now resolve to Claude's integrated Stage 1 game map.
-const MAP_OPTIONS=['city-v3','stable-wg2','poison-river','poison-river-stage1'];
-const requestedMap=new URLSearchParams(location.search).get('map');
-let storedMap=null;try{storedMap=localStorage.getItem('solo_selected_map_v1');}catch{}
-const MAP_SELECTION=MAP_OPTIONS.includes(requestedMap)?requestedMap:(MAP_OPTIONS.includes(storedMap)?storedMap:'city-v3');
+const MAP_OPTIONS=['poison-river-stage1'];
+// Release scope: only the authored Poison River Stage 1 world is selectable or bootable.
+// Legacy map builders remain in source history, but query strings and stale localStorage
+// values cannot route players into another map.
+const MAP_SELECTION='poison-river-stage1';
 const CITY_V3_MODE=MAP_SELECTION==='city-v3';
-const POISON_RIVER_STAGE1_MODE=MAP_SELECTION==='poison-river'||MAP_SELECTION==='poison-river-stage1';
-const POISON_RIVER_MODE=MAP_SELECTION==='poison-river'||POISON_RIVER_STAGE1_MODE;
+const POISON_RIVER_STAGE1_MODE=MAP_SELECTION==='poison-river-stage1';
+const POISON_RIVER_MODE=POISON_RIVER_STAGE1_MODE;
 const MAP_EDIT_MODE=false; // Map authoring is a separate tool and is never part of the game runtime.
 const ACTIVE_BOMB_SITE=POISON_RIVER_STAGE1_MODE?getStage1Objective('B'):POISON_RIVER_MODE?{x:POISON_RIVER_SPEC.objectives.B.x,z:POISON_RIVER_SPEC.objectives.B.z}:BOMB_SITE;
 const PR_JUMP_PADS=POISON_RIVER_JUMP_PLATFORMS.map(p=>[p.x,p.z]);
@@ -2351,10 +2352,10 @@ function loadMenuSettings(){try{const s=JSON.parse(localStorage.getItem('solo_me
 function saveMenuSettings(){const settings={sensitivity:Number($('lookSensitivity').value),fov:Number($('fieldOfView').value),minimap:$('showMinimap').checked};state.lookSensitivity=settings.sensitivity;$('lookSensitivityValue').textContent=settings.sensitivity.toFixed(2)+'×';$('fieldOfViewValue').textContent=settings.fov+'°';if(camera)camera.fov=settings.fov*Math.PI/180;$('minimap').style.display=settings.minimap?'':'none';try{localStorage.setItem('solo_menu_settings_v1',JSON.stringify(settings))}catch(e){}}
 let pendingMapSelection=MAP_SELECTION;
 function updateMapBrowser(){
- const names={'city-v3':'CITY V3','stable-wg2':'STABLE WG2','poison-river':'POISON RIVER'};
+ const names={'poison-river-stage1':'POISON RIVER · STAGE 1'};
  const pending=MAP_OPTIONS.includes(pendingMapSelection)?pendingMapSelection:MAP_SELECTION;
  document.querySelectorAll('[data-map-choice]').forEach(button=>{const selected=button.dataset.mapChoice===pending;button.classList.toggle('selected',selected);button.setAttribute('aria-pressed',String(selected));const stateLabel=button.querySelector('.mapChoiceState');if(stateLabel)stateLabel.textContent=selected?'✓ ВЫБРАНА':'ВЫБРАТЬ';});
- const status=$('mapBrowserStatus');if(status)status.textContent='ВЫБРАНО: '+(names[pending]||'CITY V3')+(pending===MAP_SELECTION?' · ЭТА КАРТА УЖЕ ЗАГРУЖЕНА':' · ПОДТВЕРДИ ЗАПУСК КНОПКОЙ НИЖЕ');
+ const status=$('mapBrowserStatus');if(status)status.textContent='ВЫБРАНО: '+(names[pending]||'POISON RIVER · STAGE 1')+(pending===MAP_SELECTION?' · ЭТА КАРТА УЖЕ ЗАГРУЖЕНА':' · ПОДТВЕРДИ ЗАПУСК КНОПКОЙ НИЖЕ');
  const apply=$('applyMapChoice');if(apply)apply.disabled=pending===MAP_SELECTION;
  const lead=$('menuLead');if(lead&&POISON_RIVER_MODE)lead.textContent='Лесная промышленная зона. CT удерживают лабораторию на возвышенности, T пытаются захватить серверную в низине. Токсичная река разделяет территорию.';
 }
