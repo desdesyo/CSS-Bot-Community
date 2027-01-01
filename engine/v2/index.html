@@ -503,29 +503,14 @@ body.is-portrait-touch::after{content:"ПОВЕРНИТЕ УСТРОЙСТВО\A
 <p id="modeHint" class="menuHint">БОТЫ ВКЛЮЧЕНЫ</p>
   <p class="menuHint">Режим можно менять до запуска матча.</p>
   <p class="menuHint">Выбери карту для следующего запуска. Текущая игра не прерывается до подтверждения.</p>
-  <div id="mapBrowser" role="group" aria-label="Доступные карты">
-    <button type="button" class="mapChoice" data-map-choice="city-v3" aria-pressed="false">
-      <span class="mapChoiceArt cityArt" aria-hidden="true"><i></i><b></b><em></em></span>
-      <span class="mapChoiceCopy"><strong>CITY V3</strong><small>Основная городская карта · WG 2.2</small></span>
-      <span class="mapChoiceState">ВЫБРАТЬ</span>
-    </button>
-    <button type="button" class="mapChoice" data-map-choice="stable-wg2" aria-pressed="false">
-      <span class="mapChoiceArt stableArt" aria-hidden="true"><i></i><b></b><em></em></span>
-      <span class="mapChoiceCopy"><strong>STABLE WG2</strong><small>Предыдущая версия городской карты</small></span>
-      <span class="mapChoiceState">ВЫБРАТЬ</span>
-    </button>
-    <button type="button" class="mapChoice" data-map-choice="poison-river" aria-pressed="false">
+  <div id="mapBrowser" role="group" aria-label="Единственная доступная карта">
+    <button type="button" class="mapChoice selected" data-map-choice="poison-river-stage1" aria-pressed="true">
       <span class="mapChoiceArt poisonArt" aria-hidden="true"><i></i><b></b><em></em></span>
-      <span class="mapChoiceCopy"><strong>POISON RIVER</strong><small>Текущая WorldForge-версия карты</small></span>
-      <span class="mapChoiceState">ВЫБРАТЬ</span>
-    </button>
-    <button type="button" class="mapChoice" data-map-choice="poison-river-stage1" aria-pressed="false">
-      <span class="mapChoiceArt poisonArt" aria-hidden="true"><i></i><b></b><em></em></span>
-      <span class="mapChoiceCopy"><strong>POISON RIVER · STAGE 1</strong><small>Прототип Claude · одиночный матч · AK-74 · один противник</small></span>
-      <span class="mapChoiceState">ВЫБРАТЬ</span>
+      <span class="mapChoiceCopy"><strong>POISON RIVER · STAGE 1</strong><small>Единственная активная игровая карта · лес, река, лаборатория и тоннель</small></span>
+      <span class="mapChoiceState">✓ ВЫБРАНА</span>
     </button>
   </div>
-  <p id="mapBrowserStatus" class="mapBrowserStatus" aria-live="polite">Выбрана карта: CITY V3</p>
+  <p id="mapBrowserStatus" class="mapBrowserStatus" aria-live="polite">Выбрана карта: POISON RIVER · STAGE 1</p>
   <button id="applyMapChoice" type="button">ПРИМЕНИТЬ ВЫБОР КАРТЫ</button>
 </section>
 <section id="pane-settings" class="menuPane">
@@ -616,7 +601,7 @@ try{
   console.warn('[SOLO] glTF loader unavailable; built-in soldier models will be used.',loaderError);
  }
  show('Подготовка отражений и ночного освещения…','WAITING FOR VERIFIED TEXTURES AND NIGHT LIGHTING');
- await import('./engine.js?v=20270101-ak74-r8');
+ await import('./engine.js?v=20270101-stage1-only-perf-r1');
 }catch(error){
  console.error('SOLO Engine bootstrap failed\\n'+String(error?.stack||error));
  const failedOverlay=document.getElementById('overlay');
