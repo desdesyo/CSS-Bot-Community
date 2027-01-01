@@ -20,25 +20,13 @@ try{
   const cam=(x,y,z,yaw)=>page.evaluate(v=>window.__SOLO_SET_QA_CAMERA__(v),{x,y,z,yaw,pitch:0,walk:true});
   const ammo=()=>page.evaluate(()=>document.getElementById('ammo').textContent);
   const trigger=down=>page.evaluate(d=>d?document.getElementById('renderCanvas').dispatchEvent(new MouseEvent('mousedown',{button:0,buttons:1,bubbles:true})):window.dispatchEvent(new MouseEvent('mouseup',{button:0,bubbles:true})),down);
-  log.weapon={};
-  await shot('ak-idle-spawn');
-  await cam(0,2,-32,0);await page.waitForTimeout(3000);await shot('ak-idle');
-  await page.keyboard.down('w');await page.waitForTimeout(1500);await shot('ak-walk');await page.keyboard.up('w');
-  await trigger(true);await page.waitForTimeout(120);await shot('ak-fire-a');await page.waitForTimeout(250);await shot('ak-fire-b');await trigger(false);
-  log.weapon.afterFire=await ammo();
-  await page.evaluate(()=>document.getElementById('reload').click());
-  const t0=Date.now();
-  for(const [name,at] of [['ak-reload-1',400],['ak-reload-2',1000],['ak-reload-3',1500]]){await page.waitForTimeout(Math.max(0,t0+at-Date.now()));await shot(name);}
-  await page.waitForTimeout(2500);log.weapon.afterReload=await ammo();
-  await trigger(true);
-  await page.waitForFunction(()=>document.getElementById('ammo').textContent.startsWith('0 /'),null,{timeout:90000}).catch(()=>{});
-  await trigger(false);log.weapon.empty=await ammo();
-  await page.evaluate(()=>document.getElementById('reload').click());
-  await page.waitForTimeout(2300);await shot('ak-reload-empty-charge');
-  await page.waitForTimeout(3000);log.weapon.afterEmptyReload=await ammo();
-  await page.keyboard.press('2');await page.waitForTimeout(1200);await shot('ak-switch-pistol');
-  await page.keyboard.press('1');await page.waitForTimeout(1200);await shot('ak-switch-back');
-  await cam(tx,1.7,-2,0);await page.waitForTimeout(3000);await shot('ak-tunnel-flashlight');
+  await cam(0,2,-32,0);await page.waitForTimeout(2000);
+  const poses={A:[.16,-.25,.62,-.10,0],B:[.20,-.27,.68,-.16,0],C:[.22,-.24,.58,-.24,-.03],D:[.17,-.30,.74,-.12,-.04],E:[.22,-.23,.68,-.30,0],F:[.14,-.26,.70,-.07,-.03]};
+  for(const [name,p] of Object.entries(poses))for(const [w,h,tag] of [[1280,720,''],[390,844,'-portrait']]){
+    await page.setViewportSize({width:w,height:h});
+    await page.evaluate(([x,y,z,yaw,pitch])=>{const s=BABYLON.Engine.LastCreatedScene;s.getTransformNodeByName('solo-ak74-viewmodel').position.set(x,y,z);const g=s.getTransformNodeByName('ak74-gun');g.rotation.set(0,Math.PI/2+yaw,pitch);},p);
+    await page.waitForTimeout(1800);await shot('pose-'+name+tag);
+  }
   const views=Array(13);
   const end=await audit();log.stage=await page.evaluate(()=>window.__SOLO_RUNTIME_AUDIT__().scene.clearColor);log.fps=end.gameplay.fps;log.meshes=end.scene.meshCount;log.active=end.scene.activeMeshes;
   log.viewsCaptured=views.length;
