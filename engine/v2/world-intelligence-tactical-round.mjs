@@ -10,17 +10,38 @@ function seedHash(value){let h=2166136261;for(const c of String(value))h=Math.im
 function point(p){if(!p||!finite(p.x)||!finite(p.z))throw new TypeError("site position requires finite x/z");return{x:p.x,z:p.z};}
 
 export class TeamTacticalCoordinator {
-  constructor({seed=1,attackingTeam="T",defendingTeam="CT",spacing=7,refreshSeconds=2.5,width=100,height=70}={}) {
+  constructor({seed=1,attackingTeam="T",defendingTeam="CT",spacing=7,refreshSeconds=2.5,width=100,height=70,strategyMemory=null}={}) {
     if(!finite(spacing)||spacing<1||!finite(refreshSeconds)||refreshSeconds<=0)throw new RangeError("team spacing and refresh interval are invalid");
     this.seed=seed;this.attackingTeam=id(attackingTeam);this.defendingTeam=id(defendingTeam);this.spacing=spacing;this.refreshSeconds=refreshSeconds;this.width=width;this.height=height;
-    this.roundNumber=0;this.nextRefresh=0;this.siteId=null;this.contactId=null;this.assignments=new Map();this.leaders=new Map();this.history=[];
+    this.roundNumber=0;this.nextRefresh=0;this.siteId=null;this.contactId=null;this.assignments=new Map();this.leaders=new Map();this.history=[];this.strategyMemory=strategyMemory&&typeof strategyMemory==="object"?strategyMemory:{sites:{},lastSiteId:null,rounds:0};if(!this.strategyMemory.sites||typeof this.strategyMemory.sites!=="object")this.strategyMemory.sites={};if(!Number.isInteger(this.strategyMemory.rounds))this.strategyMemory.rounds=0;
   }
   chooseSite(sites,roundNumber=this.roundNumber+1) {
     if(!Array.isArray(sites)||sites.length!==2)throw new RangeError("demolition mode requires exactly two bomb sites");
     const ordered=[...sites].sort((a,b)=>id(a.id).localeCompare(id(b.id)));
-    // A reproducible 50/50 split across seeds and rounds; no second target is created.
-    const bit=seedHash(String(this.seed)+":round:"+roundNumber)&1;
-    return ordered[bit];
+    const stats=ordered.map(site=>{const s=this.strategyMemory.sites[id(site.id)]??{success:0,failure:0,samples:0};return{site,success:Number(s.success)||0,failure:Number(s.failure)||0,samples:Number(s.samples)||0};});
+    if(stats.every(s=>s.samples===0)){
+      const bit=seedHash(String(this.seed)+":round:"+roundNumber)&1;
+      return ordered[bit];
+    }
+    const total=stats.reduce((n,s)=>n+s.samples,0);
+    const exploration=.32;
+    const scored=stats.map(s=>({site:s.site,score:(1+s.success)/(2+s.success+s.failure)+exploration*Math.sqrt(Math.log(total+2)/(s.samples+1)),samples:s.samples}));
+    scored.sort((a,b)=>b.score-a.score||a.samples-b.samples||((seedHash(String(this.seed)+":"+roundNumber+":"+id(a.site.id))&1)?1:-1));
+    const best=scored[0],prior=ordered.find(s=>id(s.id)===id(this.strategyMemory.lastSiteId));
+    // Hysteresis prevents tiny sample fluctuations from making the team alternate sites.
+    if(prior){const previous=scored.find(s=>id(s.site.id)===id(prior.id));if(previous&&best.score-previous.score<.12)return prior;}
+    return best.site;
+  }
+  recordRoundOutcome({siteId,winner,now=0,plantSucceeded=false}={}) {
+    const key=id(siteId),record=this.strategyMemory.sites[key]??{success:0,failure:0,samples:0};
+    const won=String(winner)===this.attackingTeam;
+    // A successful plant is useful partial evidence even when the round is later lost.
+    const reward=won?1:(plantSucceeded?0.35:0);
+    const bounded=Math.max(0,Math.min(1,reward));
+    record.success+=bounded;record.failure+=1-bounded;record.samples++;
+    this.strategyMemory.sites[key]=record;this.strategyMemory.lastSiteId=key;this.strategyMemory.rounds++;
+    this.history.push({time:now,type:"site-outcome-learned",siteId:key,winner:String(winner??"unknown"),reward:bounded,samples:record.samples});
+    return Object.freeze({siteId:key,reward:bounded,samples:record.samples,success:record.success,failure:record.failure});
   }
   electLeaders(agents,now=0) {
     const alive=agents.filter(a=>a.alive),teams=new Set(alive.map(a=>String(a.team)));
@@ -60,27 +81,35 @@ export class TeamTacticalCoordinator {
       this.assignments.clear();
       if(attackers.length){
         const carrier=attackers.find(a=>id(a.id)===priorCarrierId)??attackers[roundSalt%attackers.length];
-        let roleIndex=0;
-        const tacticalRoles=["entry","support-cover","flank","reserve"];
-        const roleShift=(roundSalt>>>5)%tacticalRoles.length;
-        attackers.forEach(a=>{
-          const task=id(a.id)===id(carrier.id)?"bomb-carrier":(tacticalRoles[(roleIndex+++roleShift)%tacticalRoles.length]??"reserve");
-          const offsets={"bomb-carrier":[0,0],"entry":[-.7,.3],"support-cover":[.85,-.7],"flank":[-1.4,1.15],"reserve":[1.55,1.15]};
-          const [ox,oz]=offsets[task]??[0,0];
-          const target={x:clamp(site.position.x+ox*this.spacing,0,this.width),z:clamp(site.position.z+oz*this.spacing,0,this.height)};
-          this.assignments.set(id(a.id),{agentId:id(a.id),team:a.team,task,target,siteId:this.siteId,updatedAt:now});
+        const roleFor=["entry","support-cover","flank","reserve","second-flank","observer"];
+        const orderedAttackers=[carrier,...attackers.filter(a=>id(a.id)!==id(carrier.id))];
+        const origin=attackers.reduce((sum,a)=>({x:sum.x+(a.spawnPosition?.x??a.position.x)/attackers.length,z:sum.z+(a.spawnPosition?.z??a.position.z)/attackers.length}),{x:0,z:0});
+        let vx=site.position.x-origin.x,vz=site.position.z-origin.z,length=Math.hypot(vx,vz);
+        if(length<.001){const angle=(roundSalt%6283)/1000;vx=Math.cos(angle);vz=Math.sin(angle);length=1;}
+        vx/=length;vz/=length;const px=-vz,pz=vx;
+        const laneWidth=this.spacing*Math.max(1.25,Math.min(3.2,Math.sqrt(attackers.length)));
+        orderedAttackers.forEach((a,index)=>{
+          const task=index===0?"bomb-carrier":roleFor[(index-1)%roleFor.length];
+          const laneIndex=index===0?0:index%2===0?Math.ceil(index/2):-Math.ceil(index/2);
+          const lateral=laneIndex*laneWidth;
+          const depth=task==="entry"?.7:task==="support-cover"?1.8:task==="flank"?.45:task==="reserve"?2.8:task==="second-flank"?.9:1.35;
+          const target=index===0?point(site.position):{
+            x:clamp(site.position.x-vx*this.spacing*depth+px*lateral,1,this.width-1),
+            z:clamp(site.position.z-vz*this.spacing*depth+pz*lateral,1,this.height-1)
+          };
+          this.assignments.set(id(a.id),{agentId:id(a.id),team:a.team,task,target,siteId:this.siteId,laneIndex,approach:"team-vector",updatedAt:now});
         });
       }
-      const defenderOffsets=[[0,1],[0,-1],[1,.65],[-1,-.65],[1,-.8],[-1,.8]];
-      const defenderShift=(roundSalt>>>9)%defenderOffsets.length;
-      const siteShift=(roundSalt>>>13)&1;
+      const siteCounts=new Map([[id(siteA.id),0],[id(siteB.id),0]]);
+      const defenderLanes=new Map([[id(siteA.id),0],[id(siteB.id),0]]);
       defenders.forEach((a,i)=>{
-        const chosen=(i+siteShift)%2===0?siteA:siteB;
-        const task=i<2?"site-anchor":i===2?"roaming-cover":i===3?"flank-cover":"reserve-retake";
-        const [baseX,baseZ]=defenderOffsets[(i+defenderShift)%defenderOffsets.length];
-        const mirror=(roundSalt>>>17)&1,dx=mirror?-baseX:baseX,dz=baseZ;
-        const target={x:clamp(chosen.position.x+dx*this.spacing,1,this.width-1),z:clamp(chosen.position.z+dz*this.spacing,1,this.height-1)};
-        this.assignments.set(id(a.id),{agentId:id(a.id),team:a.team,task,target,siteId:chosen.id,updatedAt:now});
+        const ranked=[siteA,siteB].map(candidate=>({site:candidate,cost:dist(a.position,candidate.position)+siteCounts.get(id(candidate.id))*this.spacing*2.4})).sort((x,y)=>x.cost-y.cost||id(x.site.id).localeCompare(id(y.site.id)));
+        const chosen=ranked[0].site,key=id(chosen.id),lane=defenderLanes.get(key);
+        siteCounts.set(key,siteCounts.get(key)+1);defenderLanes.set(key,lane+1);
+        const task=lane===0?"site-anchor":lane===1?"site-anchor":lane===2?"roaming-cover":lane===3?"flank-cover":"reserve-retake";
+        const dx=a.position.x-chosen.position.x,dz=a.position.z-chosen.position.z,mag=Math.hypot(dx,dz)||1,ux=dx/mag,uz=dz/mag,side=(lane%2===0?1:-1),radius=this.spacing*(1.15+Math.floor(lane/2)*.8);
+        const target={x:clamp(chosen.position.x+ux*radius-uz*side*this.spacing*.55,1,this.width-1),z:clamp(chosen.position.z+uz*radius+ux*side*this.spacing*.55,1,this.height-1)};
+        this.assignments.set(id(a.id),{agentId:id(a.id),team:a.team,task,target,siteId:key,laneIndex:lane,updatedAt:now});
       });
       this.nextRefresh=now+this.refreshSeconds;
       this.history.push({time:now,type:"assignments-refreshed",siteId:this.siteId,assignments:this.snapshot().assignments});
