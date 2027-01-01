@@ -4,6 +4,7 @@ import test from 'node:test';
 import { readFile } from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import { buildIssueLogAttachment } from './gameplay-log-session.mjs';
+import { summarizeFrameIntervals } from './engine-frame-metrics.mjs';
 import { partitionSurfaceRects } from './surface-grid.mjs';
 import { adaptiveScale, moveToward, createTeamRoster, cameraRelativeMovement, minimapArrowCanvasAngle, findPathAStar, TEAM_SPAWNS, BOMB_SITE, aimCandidateScore, getPlayerSpawn, advancePatrolIndex, selectNextLivingBot, configureBotVisuals, buildCollisionSpatialIndex, queryCollisionSpatialIndex, buildNavigationGrid } from './engine-core.mjs';
 import { createSiteHoldRoute, getBotTacticalRole, getBotCombatPlan } from './bot-tactics.mjs';
@@ -601,13 +602,32 @@ test('night scene treats the external glTF loader as optional and announces the 
 });
 
 
+test('FPS telemetry uses wall-clock throughput and counts visible-tab stalls', () => {
+  const result=summarizeFrameIntervals([16.67,16.67,300],333.34);
+  assert.ok(result);
+  assert.equal(result.frameCount,3);
+  assert.ok(Math.abs(result.averageFps-(3*1000/333.34))<.001);
+  assert.equal(result.p99Ms,300);
+  assert.ok(Math.abs(result.onePercentLowFps-(1000/300))<.001);
+});
+test('FPS telemetry reports stable 60, 30 and 20 FPS cadences', () => {
+  assert.equal(Math.round(summarizeFrameIntervals(Array(120).fill(1000/60),2000).averageFps),60);
+  assert.equal(Math.round(summarizeFrameIntervals(Array(60).fill(1000/30),2000).averageFps),30);
+  assert.equal(Math.round(summarizeFrameIntervals(Array(40).fill(50),2000).averageFps),20);
+});
+test('FPS telemetry rejects empty and invalid sample windows', () => {
+  assert.equal(summarizeFrameIntervals([],2000),null);
+  assert.equal(summarizeFrameIntervals([16.7],0),null);
+  assert.equal(summarizeFrameIntervals([0,-1,NaN,Infinity],2000),null);
+});
+
 test('mobile gameplay render preserves native scale and uses shadow-only fallback', async () => {
   const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
   assert.ok(engine.includes('renderPixelRatio=mobile?Math.min(Math.max(1,window.devicePixelRatio||1),3)'));
   assert.ok(engine.includes('setHardwareScalingLevel(1/(state.scale*renderPixelRatio))'));
   assert.ok(!engine.includes('minimumMobileRenderScale'));
   assert.ok(!engine.includes('1280/width,720/height'));
-  assert.ok(engine.includes('updateMobileFallback(state,{p95,scale:state.scale,minScale:RESOLUTION_POLICY.floor})'));
+  assert.ok(engine.includes('updateMobileFallback(state,{p95:governorP95,scale:state.scale,minScale:RESOLUTION_POLICY.floor})'));
   assert.ok(engine.includes('nextRenderScale, RESOLUTION_POLICY'));
   assert.ok(!engine.includes('adaptiveScale(p95,state.scale'));
   assert.ok(!engine.includes('state.scale=next'));
@@ -616,12 +636,16 @@ test('mobile gameplay render preserves native scale and uses shadow-only fallbac
   assert.ok(engine.includes('},false);'));
   assert.ok(engine.includes('state.scale=1;refreshViewportAfterRotation();applyRenderScale()'));
 });
-test('frame telemetry excludes browser suspension gaps from FPS and keeps render CPU time separate', async () => {
+test('frame telemetry includes visible stalls, resets on tab visibility changes and keeps render CPU time separate', async () => {
   const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
-  assert.match(engine, /frameIntervalMs>0&&frameIntervalMs<=250/);
+  assert.match(engine, /state\.frameSamples\.push\(frameIntervalMs\)/);
+  assert.doesNotMatch(engine, /frameIntervalMs<=250/);
   assert.match(engine, /browser-frame-stall/);
+  assert.match(engine, /summarizeFrameIntervals\(state\.frameSamples,elapsedMs\)/);
+  assert.match(engine, /state\.fps=Math\.round\(metrics\.averageFps\)/);
+  assert.match(engine, /document\.addEventListener\('visibilitychange',\(\)=>\{/);
+  assert.match(engine, /state\.frameSamples\.length=0/);
   assert.match(engine, /state\.lastRenderMs\.toFixed\(1\)/);
-  assert.match(engine, /const average=state\.frameSamples\.reduce/);
 });
 test('mobile viewport is resynchronized after visual viewport, orientation and page visibility changes', async () => {
   const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
