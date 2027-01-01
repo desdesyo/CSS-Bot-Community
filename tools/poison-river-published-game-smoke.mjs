@@ -4,7 +4,7 @@ import { join } from 'node:path';
 
 const out=join(process.cwd(),'artifacts/poison-river-published-game');
 await mkdir(out,{recursive:true});
-const url=process.env.SOLO_POISON_RIVER_URL||'https://desdesyo.github.io/CSS-Bot-Community/engine/v2/index.html?map=poison-river&qa=1';
+const url=process.env.SOLO_POISON_RIVER_URL||'https://desdesyo.github.io/CSS-Bot-Community/engine/v2/index.html?map=poison-river-stage1&qa=1';
 const rootUrl='https://desdesyo.github.io/CSS-Bot-Community/';
 const browser=await chromium.launch({headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
 const page=await browser.newPage({viewport:{width:1440,height:900},deviceScaleFactor:1});
@@ -13,7 +13,7 @@ page.on('pageerror',error=>errors.push(String(error?.stack||error)));
 try{
   const rootResponse=await page.goto(rootUrl,{waitUntil:'domcontentloaded',timeout:30000});
   if(!rootResponse?.ok())throw new Error('Published Pages root returned HTTP '+rootResponse?.status());
-  await page.waitForFunction(()=>location.pathname.endsWith('/engine/v2/index.html')&&new URLSearchParams(location.search).get('map')==='poison-river',null,{timeout:15000});
+  await page.waitForFunction(()=>location.pathname.endsWith('/engine/v2/index.html')&&new URLSearchParams(location.search).get('map')==='poison-river-stage1',null,{timeout:15000});
   const rootEntry=page.url();
   const response=await page.goto(url,{waitUntil:'domcontentloaded',timeout:120000});
   if(!response?.ok())throw new Error('Published game returned HTTP '+response?.status());

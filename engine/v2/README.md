@@ -79,7 +79,7 @@ When a soldier is hit by an enemy bot projectile or melee attack, it records the
 
 ## Playable map selection
 
-Only Poison River · Stage 1 is exposed by the live game selector. City V3, Stable WG2 and the legacy Poison River runtime are not selectable; their source files remain only for historical reference and are not part of the active game path. Map-editor mode remains disabled in the normal game.
+Only Poison River · Stage 1 is exposed by the live game selector and is the only map built at runtime. City V3, Stable WG2 and legacy Poison River cannot be selected; their builders remain in the repository but are not called by the active release boot path. Map-editor mode remains disabled in the normal game.
 
 
 ## Character asset sources and runtime policy
@@ -94,3 +94,9 @@ Only Poison River · Stage 1 is exposed by the live game selector. City V3, Stab
 ## Poison River (main runtime integration)
 
 Poison River · Stage 1 is the only selectable game world. It uses the shared player, weapon, combat and round runtime with terrain-aware movement, one authored hostile bot, A/B objectives, bridge/tunnel crossings and the central jump route. The legacy Poison River WorldForge builder remains in the repository but is not selected or built by the active release runtime.
+
+
+## Redmi 12 performance investigation
+
+- Detailed implementation brief: [`REDMI12_POISON_RIVER_STAGE1_PERFORMANCE_TASK_2027-01-01.md`](../../docs/REDMI12_POISON_RIVER_STAGE1_PERFORMANCE_TASK_2027-01-01.md).
+- The brief ranks the mobile rendering bottleneck candidates, requires separate CPU/GPU timing and repeated A/B measurements, and prohibits reducing visual quality as a shortcut.
