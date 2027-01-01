@@ -179,12 +179,12 @@ export class SandboxEventAnalytics {
     if(!event||typeof event.type!=="string")return null;
     const type=clean(event.type),d=event.data??{};
     if(type==="round-started"){
-      this.activeRound={number:roundOf(event)||this.state.lastRoundNumber+1,events:[],signatures:new Set(),types:new Set(),sequence:[]};
+      this.activeRound={number:roundOf(event)||this.state.lastRoundNumber+1,events:[],signatures:new Set(),types:new Set(),newSignatures:new Set(),newTypes:new Set(),sequence:[]};
     }
     const round=this.activeRound;
     if(!this.state.motifs)this.state.motifs={};
     if(round&&type!=="simulation-tick"&&type!=="round-intermission-tick"){
-      const sig=signatureOf(event);round.events.push(type);round.signatures.add(sig);round.types.add(type);if(!["round-started","round-reset","round-ended","round-intermission-started","simulation-started","simulation-paused"].includes(type)){const atom=sig.split("|").slice(0,3).join("|");if(round.sequence.at(-1)!==atom)round.sequence.push(atom);}
+      const sig=signatureOf(event);if(!this.state.signatures[sig])round.newSignatures.add(sig);if(!this.state.eventTypes[type])round.newTypes.add(type);round.events.push(type);round.signatures.add(sig);round.types.add(type);if(!["round-started","round-reset","round-ended","round-intermission-started","simulation-started","simulation-paused"].includes(type)){const atom=sig.split("|").slice(0,3).join("|");if(round.sequence.at(-1)!==atom)round.sequence.push(atom);}
       this.state.totalEvents++;
       this.state.eventTypes[type]=(this.state.eventTypes[type]??0)+1;
       const category=EVENT_CATEGORY.get(type)??"unmapped";
@@ -202,8 +202,8 @@ export class SandboxEventAnalytics {
       const motifs=new Set();
       for(let i=1;i<round.sequence.length;i++)motifs.add("2:"+round.sequence[i-1]+">"+round.sequence[i]);
       for(let i=2;i<round.sequence.length;i++)motifs.add("3:"+round.sequence[i-2]+">"+round.sequence[i-1]+">"+round.sequence[i]);
-      const novel=[...round.signatures].filter(sig=>this.state.signatures[sig]?.firstRound===round.number);
-      const newTypes=[...round.types].filter(t=>(this.state.eventTypes[t]??0)===1);
+      const novel=[...round.newSignatures];
+      const newTypes=[...round.newTypes];
       const newMotifs=[];
       for(const motif of motifs){if(!this.state.motifs[motif]){this.state.motifs[motif]={count:0,firstRound:round.number,lastRound:round.number};newMotifs.push(motif);}const record=this.state.motifs[motif];record.count++;record.lastRound=round.number;}
       const isNovel=novel.length>0||newTypes.length>0||newMotifs.length>0;
