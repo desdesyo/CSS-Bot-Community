@@ -46,11 +46,11 @@ test('Poison River preview exports and validates the actual WebGL canvas PNG',()
 
 test('Poison River forest and source-stream QA cameras stay inside the playable side of the backdrop',()=>{
  assert.match(runtimeSmoke,/stream\.source\.x-15/);
- assert.match(runtimeSmoke,/tx>0\?-14:14/);
- assert.match(runtimeSmoke,/tx>0\?-8:8/);
- assert.match(publishedSmoke,/p\.source\.x-18/);
- assert.match(publishedSmoke,/p\.x>0\?-14:14/);
- assert.match(publishedSmoke,/p\.x>0\?-8:8/);
+ assert.match(runtimeSmoke,/tx>0\?-28:28/);
+ assert.match(runtimeSmoke,/tx>0\?-18:18/);
+ assert.match(publishedSmoke,/p\.source\.x-24/);
+ assert.match(publishedSmoke,/p\.x>0\?-28:28/);
+ assert.match(publishedSmoke,/p\.x>0\?-18:18/);
 });
 test('published game verification uses QA canvas capture, mouse start, forest geometry and flashlight checks',()=>{
  assert.match(publishedSmoke,/capturePublishedScreenshot/);
