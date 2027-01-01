@@ -37,35 +37,6 @@ on:
       - "tools/poison-river-main-runtime-smoke.mjs"
       - "tools/poison-river-preview-capture.mjs"
       - ".github/workflows/poison-river-map-tests.yml"
-  push:
-    branches: [main]
-    paths:
-      - "engine/v2/engine.js"
-      - "engine/v2/engine-core.mjs"
-      - "engine/v2/engine.test.mjs"
-      - "engine/v2/poison-river-map.test.mjs"
-      - "engine/v2/poison-river-layout.mjs"
-      - "engine/v2/poison-river-layout.test.mjs"
-      - "engine/v2/poison-river-source-stream.test.mjs"
-      - "engine/v2/poison-river-stage1-runtime.mjs"
-      - "engine/v2/poison-river-stage1-forest.mjs"
-      - "engine/v2/poison-river-stage1-forest.test.mjs"
-      - "engine/v2/poison-river-stage1-story-props.mjs"
-      - "engine/v2/poison-river-stage1-story-props.test.mjs"
-      - "engine/v2/worldforge-runtime-handoff.test.mjs"
-      - "engine/v2/poison-river-blueprint-contract.test.mjs"
-      - "engine/v2/wg2-city-v3.test.mjs"
-      - "tools/poison-river-browser-smoke.test.mjs"
-      - "engine/v2/poison-river-worldforge.mjs"
-      - "engine/v2/poison-river-blueprint-contract.mjs"
-      - "engine/v2/poison-river-blueprint-v1.mjs"
-      - "engine/v2/poison-river-stage1-author-geometry.mjs"
-      - "engine/v2/poison-river-stage1-blueprint.mjs"
-      - "engine/v2/poison-river-workbench.html"
-      - "engine/v2/index.html"
-      - "tools/poison-river-main-runtime-smoke.mjs"
-      - "tools/poison-river-preview-capture.mjs"
-      - ".github/workflows/poison-river-map-tests.yml"
 
 jobs:
   map-runtime-tests:
