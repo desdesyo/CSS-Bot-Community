@@ -109,7 +109,7 @@ function normalizeAgentLearningState(input){
  for(const [action,item] of Object.entries(input.actions)){
   if(!action||!item||!finite(item.value)||item.value< -1||item.value>1||!Number.isInteger(item.samples)||item.samples<1)throw new TypeError("invalid learned action profile");
   const rawAction=action.startsWith("feature::")?action.split("::")[1]:action.split("::")[0];if(isNavigationOnlyAction(rawAction)){if(!action.includes("::"))samples=Math.max(0,samples-item.samples);continue;}hasEligibleActions=true;
-  const contextParts=action.split("::"),key=contextParts.length===4||contextParts.length===3?contextParts.slice(0,2).join("::"):action,entry={value:item.value,samples:item.samples,lastReward:finite(item.lastReward)?item.lastReward:0,lastUpdatedAt:finite(item.lastUpdatedAt)?item.lastUpdatedAt:null},prior=actions.get(key);
+  const contextParts=action.split("::"),key=contextParts.length===4||contextParts.length===3?contextParts.slice(0,2).join("::"):action,entry={value:NON_CAUSAL_CONSEQUENCE_ACTIONS.has(rawAction)?Math.max(0,item.value):item.value,samples:item.samples,lastReward:finite(item.lastReward)?item.lastReward:0,lastUpdatedAt:finite(item.lastUpdatedAt)?item.lastUpdatedAt:null},prior=actions.get(key);
   if(prior){const total=prior.samples+entry.samples;actions.set(key,{value:(prior.value*prior.samples+entry.value*entry.samples)/total,samples:total,lastReward:(entry.lastUpdatedAt??0)>=(prior.lastUpdatedAt??0)?entry.lastReward:prior.lastReward,lastUpdatedAt:Math.max(prior.lastUpdatedAt??0,entry.lastUpdatedAt??0)});}else actions.set(key,entry);
  }
  if(!hasEligibleActions)samples=0;
