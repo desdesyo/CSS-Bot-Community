@@ -46,6 +46,9 @@ const BOT_VISUALS_ENABLED=true; // Bot characters are rendered when the player e
 const audioEngine=createAudioEngine({config:{enabled:true,maxVoices:16,maxCacheBytes:8*1024*1024,categoryLimits:{weapon:6,movement:4,environment:2,combat:4},echoDelaySeconds:.115,echoFeedback:.20,echoWet:.17,echoCutoffHz:4600}});
 audioEngine.registerMany(SOLO_AUDIO_ASSETS);
 let gameAudioReady=false,gameAudioLoading=false;
+// Stop all active voices when the game is backgrounded; never leave ambience running off-screen.
+document.addEventListener('visibilitychange',()=>audioEngine.setEnabled(!document.hidden&&gameAudioReady));
+window.addEventListener('pagehide',()=>audioEngine.setEnabled(false));
 async function initializeGameAudio(){
   if(gameAudioReady||gameAudioLoading||MAP_EDIT_MODE)return;
   gameAudioLoading=true;
@@ -1578,6 +1581,7 @@ function updateStage1Player(dt){
   if(motorFrame.blocked&&!state.lastMoveWasBlocked)gameLogEvent('player-collision',state.lastMove);
   state.lastMoveWasBlocked=motorFrame.blocked;
   if(state.playerHitbox)state.playerHitbox.position.copyFrom(eye).addInPlace(new BABYLON.Vector3(0,-.38,0));
+  scene.metadata?.poisonRiverStage1?.ambience?.updateMovement?.(motorFrame.speed,motorFrame.grounded,eye);
 }
 async function restoreFullscreenLandscapeAfterReport(){
   if(!mobile)return;
