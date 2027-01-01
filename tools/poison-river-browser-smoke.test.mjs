@@ -81,7 +81,7 @@ test('Stage 1 visual evidence is exactly 8 overview views plus at most 3 targete
   assert.match(uiSmoke,/locator\('#cameraGoTo'\)\.evaluate\(el=>el\.click\(\)\)/);
   assert.match(uiSmoke,/canvas\.toDataURL\('image\/jpeg',\.72\)/);
   assert.match(uiSmoke,/fs\.rm\(out,\{recursive:true,force:true\}\)/);
-  assert.match(uiSmoke,/settingsLogsWorkbench=await withTimeout\(auditSettingsLogsAndToolSeparation\(page\),90000/);
+  assert.match(uiSmoke,/settingsLogsWorkbench=await withTimeout\(auditSettingsLogsAndToolSeparation\(context\),90000/);
   assert.equal((uiSmoke.match(/browser\.newContext\(/g)||[]).length,1,'UI smoke must reuse its existing desktop context for settings, logs and Workbench');
   assert.match(uiSmoke,/await page\.goto\(workbenchUrl/);
   assert.match(uiSmoke,/#logsDownload/);
