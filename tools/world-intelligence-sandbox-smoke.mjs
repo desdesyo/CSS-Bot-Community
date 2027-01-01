@@ -49,7 +49,8 @@ try {
       width: sim.width, height: sim.height,
       obstacles: s.world.obstacles.length, objectives: s.world.objectives.map(o => o.id).sort(),
       canvas: { width: rect.width, height: rect.height },
-      paused: !s.running, round: s.round,
+      paused: !s.running, round: s.round, score: s.score,
+      scoreboard: { t: document.querySelector("#scoreT")?.textContent, ct: document.querySelector("#scoreCT")?.textContent, waveform: Boolean(document.querySelector("#teamWaveform")), victoryHidden: document.querySelector("#teamVictoryBanner")?.hidden },
       scenarioId: sim.scenarioId,
       seed: sim.seed,
       loaded: document.querySelector("#events")?.textContent.includes("scenario-loaded") || s.events.some(e => e.type === "scenario-loaded"),
@@ -59,7 +60,7 @@ try {
       initial.width !== 180 || initial.height !== 110 || initial.obstacles < 20 ||
       initial.objectives.join(",") !== "A,B" || initial.canvas.width < 500 || initial.canvas.height < 300 ||
       !initial.paused || !initial.round || !["A", "B"].includes(initial.round.siteId) ||
-      initial.scenarioId !== "large-tactical-training-ground" || !initial.loaded) {
+      initial.scenarioId !== "large-tactical-training-ground" || !initial.loaded || !initial.score || initial.score.T !== 0 || initial.score.CT !== 0 || initial.scoreboard.t !== "0" || initial.scoreboard.ct !== "0" || !initial.scoreboard.waveform || !initial.scoreboard.victoryHidden) {
     throw new Error("Unified training world initial state is incomplete: " + JSON.stringify(initial));
   }
 
@@ -166,9 +167,13 @@ try {
   if (mobile.width < 320 || mobile.height < 250 || mobile.bodyWidth > mobile.viewport + 2) {
     throw new Error("Mobile unified sandbox layout overflow: " + JSON.stringify(mobile));
   }
+  await page.evaluate(() => { const sim=window.__SOLO_TACTICAL_SANDBOX__;sim.roundController.phase="eliminated";sim.roundController.winner="T";sim.roundController.reason="test-victory-banner";sim.start();sim.step(.05); });
+  await page.waitForFunction(() => document.querySelector("#teamVictoryBanner")?.hidden === false && document.querySelector("#victoryTitle")?.textContent.includes("ТЕРРОРИСТОВ") && document.querySelector("#scoreT")?.textContent === "1", null, { timeout: 5000 });
+  const victory = await page.evaluate(() => ({ title: document.querySelector("#victoryTitle")?.textContent, scoreT: document.querySelector("#scoreT")?.textContent, bannerVisible: !document.querySelector("#teamVictoryBanner")?.hidden }));
+  if (!victory.bannerVisible || victory.scoreT !== "1") throw new Error("Authoritative victory HUD did not update: " + JSON.stringify(victory));
   if (errors.length || failedRequests.length) throw new Error("Browser errors or failed requests: " + JSON.stringify({ errors, failedRequests }));
   await page.screenshot({ path: out + "/intelligence-sandbox-mobile.png", fullPage: true });
-  const report = { ok: true, url, initial, reset, exported: { agents: exported.agents.length, obstacles: exported.obstacles.length, objectives: exported.objectives.length },
+  const report = { ok: true, url, initial, victory, reset, exported: { agents: exported.agents.length, obstacles: exported.obstacles.length, objectives: exported.objectives.length },
     imported, moved, noise, spawned, gateOpen, gateClosed, blocked, unblocked, mobile, browserErrors: errors, failedRequests };
   await writeFile(out + "/intelligence-sandbox-report.json", JSON.stringify(report, null, 2) + "\n");
   console.log("SOLO unified tactical training sandbox browser acceptance passed: " + JSON.stringify(report));
