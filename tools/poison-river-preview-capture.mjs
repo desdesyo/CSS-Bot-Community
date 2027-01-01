@@ -62,6 +62,19 @@ try{
   {label:'29-laboratory-exterior',alpha:-Math.PI/2,beta:1.02,radius:24,target:[35,8,-42]},
   {label:'30-laboratory-interior',alpha:0,beta:1.18,radius:13,target:[35,10,-42]}
  ];
+ async function capturePreviewPng(file){
+  const dataUrl=await page.evaluate(async()=>{
+   const preview=window.__POISON_RIVER_PREVIEW__,capture=window.BABYLON?.Tools?.CreateScreenshotUsingRenderTargetAsync;
+   if(!preview?.engine||!preview?.camera||typeof capture!=='function')throw new Error('Workbench Babylon RenderTarget capture API is unavailable');
+   return capture(preview.engine,preview.camera,{width:960,height:540},'image/png');
+  });
+  const prefix='data:image/png;base64,';
+  if(typeof dataUrl!=='string'||!dataUrl.startsWith(prefix))throw new Error('Workbench RenderTarget returned no PNG for '+file);
+  const bytes=Buffer.from(dataUrl.slice(prefix.length),'base64');
+  if(bytes.length<4096||bytes[0]!==137||bytes[1]!==80||bytes[2]!==78||bytes[3]!==71)throw new Error('Workbench RenderTarget returned invalid PNG for '+file+': '+bytes.length);
+  await fs.writeFile(file,bytes);
+  return bytes.length;
+ }
  const captures=[];
  for(const view of views){
   await page.evaluate(v=>{
@@ -70,11 +83,9 @@ try{
   },view);
   await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
   const file=path.join(out,view.label+'.png');
-  await page.screenshot({path:file,fullPage:false,timeout:20000,animations:'disabled'});
-  const png=await fs.readFile(file);
-  if(png.length<4096||png[0]!==137||png[1]!==80||png[2]!==78||png[3]!==71)throw new Error('Invalid or empty PNG canvas capture for '+view.label+': '+png.length+' bytes');
-  captures.push({label:view.label,path:file,bytes:png.length,camera:view});
-  console.log('Captured '+captures.length+'/'+views.length+': '+view.label+' ('+png.length+' bytes)');
+  const bytes=await capturePreviewPng(file);
+  captures.push({label:view.label,path:file,bytes,camera:view});
+  console.log('Captured '+captures.length+'/'+views.length+': '+view.label+' ('+bytes+' bytes)');
  }
  const report={schema:'poison-river-visual-review-v3',structuralAudit:{water:initial.geometry?.water,sky:initial.geometry?.sky,forest:initial.geometry?.forest,terrain:initial.geometry?.terrain},visualAcceptance:{status:'pending-human-review',requiredViews:30,capturedViews:captures.length,automatedCapturesDoNotReplaceUser30CameraReport:true},createdAt:new Date().toISOString(),branch:process.env.GITHUB_REF_NAME||null,commit:process.env.GITHUB_SHA||null,initial,captures,consoleErrors,pageErrors,failedRequests,gate:initial.valid&&consoleErrors.length===0&&pageErrors.length===0?'captured-review-required':'needs-review'};
  await fs.writeFile(path.join(out,'report.json'),JSON.stringify(report,null,2));
