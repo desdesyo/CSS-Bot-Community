@@ -170,7 +170,7 @@ export class TacticalSandbox {
       if(!carrier?.alive) {
         const replacement=[...this.agents.values()].filter(a=>a.alive&&a.team===this.coordinator.attackingTeam).sort((a,b)=>distance(a.position,site.position)-distance(b.position,site.position))[0];
         if(replacement){const previousCarrierId=round.carrierId;round.transferCarrier(replacement.id,{now:this.time,reason:"carrier-eliminated-succession"});this.coordinator.assign([...this.agents.values()],sites,this.time,true);this.applyTeamAssignments();this.emit("bomb-carrier-transferred",{agentId:replacement.id,previousCarrierId,reason:"carrier-eliminated-succession"});}
-      } else if(round.phase==="attack"&&(round.carrierTransferCount??0)<1&&distance(carrier.position,site.position)>12) {
+      } else if(round.phase==="attack"&&(round.voluntaryCarrierTransferCount??0)<1&&distance(carrier.position,site.position)>12) {
         const carrierHealth=carrier.health/Math.max(1,carrier.maxHealth),recentDamage=this.time-(this.damagedAt.get(carrier.id)??-Infinity)<=2.5;
         const underPressure=carrierHealth<=.3||recentDamage;
         if(underPressure){
