@@ -15,9 +15,11 @@ function captureHttpFailures(page,contextName){
  });
 }
 
+async function withTimeout(promise,ms,label){let timer;try{return await Promise.race([promise,new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error(label+' timed out after '+ms+'ms')),ms);})]);}finally{clearTimeout(timer);}}
+
 async function captureScreenshot(page,file,contextName){
  try{
-  const canvasData=await page.evaluate(()=>{
+  const canvasData=await withTimeout(page.evaluate(()=>{
    const canvas=document.getElementById('renderCanvas'),overlay=document.getElementById('overlay');
    if(!canvas||canvas.width<2||canvas.height<2||!overlay||getComputedStyle(overlay).display!=='none')return null;
    return canvas.toDataURL('image/jpeg',.72);
@@ -364,4 +366,4 @@ try{
  await fs.writeFile(path.join(out,'failure.txt'),report.failure);
  await fs.writeFile(path.join(out,'report.json'),JSON.stringify(report,null,2));
  throw error;
-}finally{await browser.close();}
+}finally{try{await withTimeout(browser.close(),10000,'Chromium browser shutdown');}catch(error){console.error('[ui-smoke] Chromium did not close cleanly:',error.message);process.exit(1);}}
