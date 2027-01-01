@@ -166,10 +166,21 @@ export class TacticalSandbox {
     } else this.coordinator.assign([...this.agents.values()],sites,this.time,force);
     this.applyTeamAssignments();
     if(round&&["attack","planting"].includes(round.phase)) {
-      const carrier=this.agents.get(round.carrierId);
+      const carrier=this.agents.get(round.carrierId),site=this.objectives.find(o=>o.id===round.siteId);
       if(!carrier?.alive) {
-        const replacement=[...this.agents.values()].filter(a=>a.alive&&a.team===this.coordinator.attackingTeam).sort((a,b)=>distance(a.position,this.objectives.find(o=>o.id===round.siteId).position)-distance(b.position,this.objectives.find(o=>o.id===round.siteId).position))[0];
-        if(replacement){const previousCarrierId=round.carrierId,planting=round.phase==="planting";round.transferCarrier(replacement.id);if(planting)this.emit("plant-cancelled",{agentId:previousCarrierId,reason:"carrier-transferred"});this.coordinator.assign([...this.agents.values()],sites,this.time,true);this.applyTeamAssignments();this.emit("bomb-carrier-transferred",{agentId:replacement.id,previousCarrierId});}
+        const replacement=[...this.agents.values()].filter(a=>a.alive&&a.team===this.coordinator.attackingTeam).sort((a,b)=>distance(a.position,site.position)-distance(b.position,site.position))[0];
+        if(replacement){const previousCarrierId=round.carrierId;round.transferCarrier(replacement.id,{now:this.time,reason:"carrier-eliminated-succession"});this.coordinator.assign([...this.agents.values()],sites,this.time,true);this.applyTeamAssignments();this.emit("bomb-carrier-transferred",{agentId:replacement.id,previousCarrierId,reason:"carrier-eliminated-succession"});}
+      } else if(round.phase==="attack"&&(round.carrierTransferCount??0)<1&&distance(carrier.position,site.position)>12) {
+        const carrierHealth=carrier.health/Math.max(1,carrier.maxHealth),recentDamage=this.time-(this.damagedAt.get(carrier.id)??-Infinity)<=2.5;
+        const underPressure=carrierHealth<=.3||recentDamage;
+        if(underPressure){
+          const replacement=[...this.agents.values()].filter(a=>a.alive&&a.team===this.coordinator.attackingTeam&&a.id!==carrier.id)
+            .filter(a=>distance(a.position,carrier.position)<=7&&a.health/Math.max(1,a.maxHealth)>=carrierHealth+.2)
+            .filter(a=>this.time-(this.damagedAt.get(a.id)??-Infinity)>3)
+            .filter(a=>distance(a.position,site.position)<=distance(carrier.position,site.position)+6)
+            .sort((a,b)=>distance(a.position,site.position)-distance(b.position,site.position))[0];
+          if(replacement){const previousCarrierId=carrier.id;round.transferCarrier(replacement.id,{now:this.time,reason:carrierHealth<=.3?"carrier-critical-health":"carrier-under-fire-safer-teammate"});this.coordinator.assign([...this.agents.values()],sites,this.time,true);this.applyTeamAssignments();this.emit("bomb-carrier-transferred",{agentId:replacement.id,previousCarrierId,reason:round.history.at(-1)?.data?.reason??"tactical-handoff"});}
+        }
       }
     }
   }
