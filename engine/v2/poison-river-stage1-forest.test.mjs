@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as L from './poison-river-layout.mjs';
-import { planStage1Forest, partitionPointsByCell } from './poison-river-stage1-forest.mjs';
+import { planStage1Forest, partitionPointsByCell, refreshSpatialInstanceBounds } from './poison-river-stage1-forest.mjs';
 
 test('Stage 1 woodland is deterministic, instanced and keeps authored routes clear',()=>{
   const plan=planStage1Forest(),again=planStage1Forest();
@@ -52,4 +52,12 @@ test('spatial forest batches partition every instance exactly once with stable l
     assert.equal(Math.floor(p.z/48),cell.z);
   }
   assert.deepEqual(cells.map(c=>c.key),partitionPointsByCell(points,48).map(c=>c.key));
+});
+
+
+test('spatial thin-instance bounds are refreshed after each populated chunk',()=>{
+  const calls=[];
+  const mesh={thinInstanceRefreshBoundingInfo(force){calls.push(['bounds',force]);},computeWorldMatrix(force){calls.push(['world',force]);}};
+  refreshSpatialInstanceBounds(mesh);
+  assert.deepEqual(calls,[['bounds',true],['world',true]]);
 });
