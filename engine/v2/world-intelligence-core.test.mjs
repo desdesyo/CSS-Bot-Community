@@ -576,3 +576,18 @@ test("damage and elimination do not automatically punish retreat, cover, investi
   assert.equal(brain.learning.samples,0);
  }
 });
+
+
+test("legacy negative retreat and investigation values are neutralized without deleting samples",()=>{
+ const brain=new AgentBrain({id:"legacy-safe",team:"T",learningState:{schema:LEARNING_SCHEMA,samples:12,actions:{
+  retreat:{value:-.9,samples:5,lastReward:-.9,lastUpdatedAt:10},
+  investigate:{value:-.7,samples:4,lastReward:-.45,lastUpdatedAt:10},
+  "take-cover":{value:-.6,samples:2,lastReward:-.45,lastUpdatedAt:10},
+  engage:{value:-.2,samples:1,lastReward:-.2,lastUpdatedAt:10}
+ }}});
+ assert.equal(brain.learning.actions.get("retreat").value,0);
+ assert.equal(brain.learning.actions.get("investigate").value,0);
+ assert.equal(brain.learning.actions.get("take-cover").value,0);
+ assert.equal(brain.learning.actions.get("engage").value,-.2,"unrelated action history remains unchanged");
+ assert.equal(brain.learning.actions.get("retreat").samples,5,"historical sample counts are retained");
+});
