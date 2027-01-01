@@ -1365,3 +1365,13 @@
 - **Status:** NEW / REPEATED / NEEDS SEPARATE INVESTIGATION. Record: `WI-SANDBOX-EDITOR-MOVE-EXPORT-001`; incidents: `INC-WI-SANDBOX-EDITOR-MOVE-EXPORT-53151619375`, `INC-WI-SANDBOX-EDITOR-MOVE-EXPORT-53154885433`.
 
 - Follow-up 2027-01-01: the same QA-only RenderTarget helper now replaces `page.screenshot` in `tools/poison-river-main-runtime-smoke.mjs` as well; PNG/JPEG signatures are validated. Published runtime still keeps `preserveDrawingBuffer` disabled. Verification pending the exact map and UI acceptance runs.
+
+
+### ERR-089 — 2027-01-01 — Camera export smoke uses viewport flag instead of actual pointer capability
+
+- Run [53155672536](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/53155672536), job [164605391142](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/53155672536/job/164605391142), PR #401.
+- Exact failure at `tools/ui-smoke.mjs:243`: `locator.click: Timeout 30000ms exceeded` waiting for `#cameraExport`.
+- The responsive HUD hides export/report on a coarse primary pointer. The smoke script selected the export branch using `isMobile`, which can disagree with `matchMedia('(pointer:coarse)')`; it attempted to click a deliberately hidden control.
+- **Diagnosis:** browser-test pointer classification mismatch, not a broken JSON Blob export. Related known record: `WEB-HUD-CAMERA-EXPORT-HIDDEN-001`; this is its second occurrence.
+- **Fix:** branch visibility assertions and export/download actions on measured `cameraPanel.primaryPointer`; keep viewport/mobile navigation separate.
+- **Status:** FIX PENDING DESKTOP + COARSE-POINTER VERIFICATION. Do not force-click hidden controls.
