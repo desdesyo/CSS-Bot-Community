@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as L from './poison-river-layout.mjs';
-import { planStage1Forest } from './poison-river-stage1-forest.mjs';
+import { planStage1Forest, partitionPointsByCell } from './poison-river-stage1-forest.mjs';
 
 test('Stage 1 woodland is deterministic, instanced and keeps authored routes clear',()=>{
   const plan=planStage1Forest(),again=planStage1Forest();
@@ -38,4 +38,18 @@ test('mobile woodland retains a dense visible tree line with a lighter understor
   assert.equal(plan.trees.length,320);
   assert.equal(plan.shrubs.length,110);
   assert.equal(plan.rocks.length,50);
+});
+
+test('spatial forest batches partition every instance exactly once with stable local bounds',()=>{
+  const points=[{id:'a',x:-49,z:-1},{id:'b',x:-1,z:-1},{id:'c',x:0,z:0},{id:'d',x:47,z:47},{id:'e',x:48,z:48},{id:'f',x:96,z:-48}];
+  const cells=partitionPointsByCell(points,48);
+  const flattened=cells.flatMap(c=>c.points);
+  assert.equal(flattened.length,points.length);
+  assert.deepEqual(flattened.map(p=>p.id).sort(),points.map(p=>p.id).sort());
+  assert.equal(new Set(flattened.map(p=>p.id)).size,points.length);
+  for(const cell of cells)for(const p of cell.points){
+    assert.equal(Math.floor(p.x/48),cell.x);
+    assert.equal(Math.floor(p.z/48),cell.z);
+  }
+  assert.deepEqual(cells.map(c=>c.key),partitionPointsByCell(points,48).map(c=>c.key));
 });
