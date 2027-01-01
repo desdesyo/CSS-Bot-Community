@@ -125,9 +125,9 @@ try{
     const fallDx=fallTarget.x-westCamera.x,fallDy=fallTarget.y-westCamera.y,fallDz=fallTarget.z-westCamera.z;
     await setView({...westCamera,pitch:Math.atan2(-fallDy,Math.hypot(fallDx,fallDz)),yaw:Math.atan2(fallDx,fallDz)},'poison-river-waterfall-river-join.png');
      const tree=forest.sampleTrees?.[0];
-     if(tree){const tx=tree.x,ty=tree.y+4,tz=tree.z,fx=tx+(tx>0?-14:14),fy=tree.y+8,fz=tz+(tz>0?-14:14),dx=tx-fx,dy=ty-fy,dz=tz-fz;await setView({x:fx,y:fy,z:fz,pitch:Math.atan2(-dy,Math.hypot(dx,dz)),yaw:Math.atan2(dx,dz)},'poison-river-forest-overview.png');}
+     if(tree){const tx=tree.x,ty=tree.y+4,tz=tree.z,fx=tx+(tx>0?-28:28),fy=tree.y+16,fz=tz+(tz>0?-28:28),dx=tx-fx,dy=ty-fy,dz=tz-fz;await setView({x:fx,y:fy,z:fz,pitch:Math.atan2(-dy,Math.hypot(dx,dz)),yaw:Math.atan2(dx,dz)},'poison-river-forest-overview.png');}
      const rock=forest.sampleRocks?.[0];
-     if(rock){const tx=rock.x,ty=rock.y+rock.scale*.6,tz=rock.z,fx=tx+(tx>0?-8:8),fy=ty+5,fz=tz+(tz>0?-8:8),dx=tx-fx,dy=ty-fy,dz=tz-fz;await setView({x:fx,y:fy,z:fz,pitch:Math.atan2(-dy,Math.hypot(dx,dz)),yaw:Math.atan2(dx,dz)},'poison-river-forest-rocks.png');}
+     if(rock){const tx=rock.x,ty=rock.y+rock.scale*.6,tz=rock.z,fx=tx+(tx>0?-18:18),fy=ty+10,fz=tz+(tz>0?-18:18),dx=tx-fx,dy=ty-fy,dz=tz-fz;await setView({x:fx,y:fy,z:fz,pitch:Math.atan2(-dy,Math.hypot(dx,dz)),yaw:Math.atan2(dx,dz)},'poison-river-forest-rocks.png');}
      const tStory=storyProps.samplePositions?.T,ctStory=storyProps.samplePositions?.CT,boardStory=storyProps.samplePositions?.board;
      if(tStory){const tx=tStory.x,ty=tStory.y+2,tz=tStory.z,fx=tx-12,fy=ty+8,fz=tz+12,dx=tx-fx,dy=ty-fy,dz=tz-fz;await setView({x:fx,y:fy,z:fz,pitch:Math.atan2(-dy,Math.hypot(dx,dz)),yaw:Math.atan2(dx,dz)},'poison-river-t-spawn-story.png');}
      if(ctStory){const tx=ctStory.x,ty=ctStory.y+2,tz=ctStory.z,fx=tx+8,fy=ty+8,fz=tz-12,dx=tx-fx,dy=ty-fy,dz=tz-fz;await setView({x:fx,y:fy,z:fz,pitch:Math.atan2(-dy,Math.hypot(dx,dz)),yaw:Math.atan2(dx,dz)},'poison-river-ct-spawn-story.png');}
