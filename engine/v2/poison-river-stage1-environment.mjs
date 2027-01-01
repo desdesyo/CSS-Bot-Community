@@ -177,12 +177,13 @@ function animateWater(B,scene){
 export function setupTunnelAndFlashlight(B,scene){
   const inner=new Set(['PR tunnel aged concrete','PR tunnel worn floor']);
   const dark=scene.meshes.filter(m=>inner.has(m.material?.name)&&m.visibility>0);
-  for(const m of new Set(dark.map(mesh=>mesh.material))){m.emissiveColor=new B.Color3(.002,.0025,.004);if('maxSimultaneousLights' in m)m.maxSimultaneousLights=8;}
+  for(const m of new Set(dark.map(mesh=>mesh.material))){m.emissiveColor=new B.Color3(.002,.0025,.004);if('maxSimultaneousLights' in m)m.maxSimultaneousLights=Math.min(8,scene.lights.length);}
   const beam=new B.SpotLight('PR flashlight',B.Vector3.Zero(),new B.Vector3(0,0,1),.72,18,scene);
   beam.diffuse=new B.Color3(.92,.96,1);beam.specular=new B.Color3(.5,.47,.4);beam.intensity=0;beam.range=34;
   // Restrict the light to the authored world meshes explicitly; viewmodel remains excluded.
   beam.includedOnlyMeshes=scene.meshes.filter(m=>m.isVisible&&m.visibility>0&&m.renderingGroupId!==1);
-  for(const material of scene.materials)if('maxSimultaneousLights' in material)material.maxSimultaneousLights=Math.max(material.maxSimultaneousLights||4,8);
+  const requiredLights=Math.min(8,scene.lights.length);
+  for(const material of scene.materials)if('maxSimultaneousLights' in material)material.maxSimultaneousLights=Math.max(material.maxSimultaneousLights||4,requiredLights);
   let manual=null;
   const onKey=e=>{if(e.code==='KeyF'&&!e.repeat)manual=!(beam.intensity>0);};
   const button=typeof document==='undefined'?null:document.body.appendChild(document.createElement('button'));
