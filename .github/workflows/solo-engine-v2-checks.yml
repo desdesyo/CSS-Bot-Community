@@ -63,8 +63,6 @@ jobs:
       - name: Run engine unit tests
         run: node --test engine/v2/engine.test.mjs
 
-      - name: Run camera look input regressions
-        run: node --test engine/v2/engine.test.mjs
 
       - name: Run World Intelligence core tests
         run: |
