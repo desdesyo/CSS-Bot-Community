@@ -24,6 +24,10 @@ jobs:
           python3 -m http.server 4200 --bind 127.0.0.1 >/tmp/head.log 2>&1 &
           sleep 3
           node tools/gofuture-capture.mjs
+          sed -i 's/127.0.0.1:4173/127.0.0.1:4200/g' tools/poison-river-main-runtime-smoke.mjs
+          node tools/poison-river-main-runtime-smoke.mjs > docs/evidence/gofuture/runtime-smoke.log 2>&1; echo "runtime $?" >> docs/evidence/gofuture/status.txt
+          SOLO_POISON_RIVER_URL='http://127.0.0.1:4200/engine/v2/index.html?map=poison-river-stage1&qa=1' node tools/poison-river-published-game-smoke.mjs > docs/evidence/gofuture/published-smoke.log 2>&1; echo "published-flow $?" >> docs/evidence/gofuture/status.txt
+          git checkout tools/poison-river-main-runtime-smoke.mjs
       - run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
