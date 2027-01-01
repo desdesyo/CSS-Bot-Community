@@ -19,7 +19,7 @@ test('performance snapshot reports render, scene and resolution metrics without 
   assert.equal(snapshot.weaponMode,'AK-74');
 });
 
-test('performance HUD text clearly labels CPU render time and does not misrepresent it as GPU time',()=>{
+test('performance HUD text labels JavaScript render wall time and does not misrepresent it as GPU time',()=>{
   const text=formatPerformanceSnapshot({
     map:'poison-river-stage1',weaponMode:'legacy rifle',fps:4,frameMs:250,p95Ms:260,
     renderCpuMs:19,updateCpuMs:7,drawCalls:220,activeMeshes:90,totalMeshes:500,
@@ -29,7 +29,7 @@ test('performance HUD text clearly labels CPU render time and does not misrepres
   assert.match(text,/FPS 4/);
   assert.match(text,/CPU render 19\.0 ms/);
   assert.match(text,/draw calls 220/);
-  assert.match(text,/not measured GPU execution time/);
+  assert.match(text,/not GPU execution time; GPU timing is not available/);
 });
 
 test('game exposes profiler only by query flag and provides a legacy-rifle A/B control',async()=>{
