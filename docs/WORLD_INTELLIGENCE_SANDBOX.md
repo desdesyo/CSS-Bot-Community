@@ -279,3 +279,5 @@ The LocalStorage payload retains the existing `solo.wg.policy-learning/v1` schem
 Bomb handoff is optional: a living T carrier can transfer to a nearby, materially healthier teammate only while still in the attack phase, under clear carrier pressure, and while the teammate is suitably positioned. Voluntary handoff is limited to once per round to prevent oscillation. It never occurs during planting or after planting and never transfers to CT. Carrier death succession remains a separate emergency path and can interrupt planting so a living T teammate can inherit the device. The round snapshot and event log expose transfer count and reason.
 
 The browser smoke must validate that the exported JSON reloads both profile data and the A/B strategic memory without clearing the pre-existing learning samples.
+
+Support-failure feedback remains valid when an agent explicitly committed to helping a named living ally; this attributable case is retained even though generic navigation damage penalties are disabled.
