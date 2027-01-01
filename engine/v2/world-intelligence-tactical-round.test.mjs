@@ -19,6 +19,38 @@ test("site selection is reproducible and distributed close to 50/50",()=>{
   assert.equal(new TeamTacticalCoordinator({seed:77}).chooseSite(sites,3).id,new TeamTacticalCoordinator({seed:77}).chooseSite(sites,3).id);
 });
 
+test("site choice learns from round outcomes and does not ping-pong on tiny differences",()=>{
+  const memory={sites:{},lastSiteId:null,rounds:0};
+  const c=new TeamTacticalCoordinator({seed:7,strategyMemory:memory});
+  const first=c.chooseSite(sites,1);
+  c.recordRoundOutcome({siteId:first.id,winner:"CT",now:10,plantSucceeded:false});
+  const other=sites.find(s=>s.id!==first.id);
+  // An untried site is explored instead of repeating a failed approach forever.
+  assert.equal(c.chooseSite(sites,2).id,other.id);
+  c.recordRoundOutcome({siteId:other.id,winner:"T",now:20,plantSucceeded:true});
+  const selected=c.chooseSite(sites,3);
+  assert.ok(["A","B"].includes(selected.id));
+  assert.equal(memory.rounds,2);
+  assert.equal(memory.sites[first.id].failure,1);
+  assert.equal(memory.sites[other.id].success,1);
+});
+
+test("team assignments allocate distinct attack lanes and balance defenders across sites",()=>{
+  const agents=roster().concat([
+    {id:"T-4",team:"T",alive:true,position:{x:18,z:18}},
+    {id:"T-5",team:"T",alive:true,position:{x:20,z:20}},
+    {id:"CT-4",team:"CT",alive:true,position:{x:88,z:24}},
+    {id:"CT-5",team:"CT",alive:true,position:{x:82,z:44}}
+  ]);
+  const c=new TeamTacticalCoordinator({seed:22,width:100,height:70,spacing:8});
+  const plan=c.beginRound(agents,sites,0);
+  const attackers=plan.assignments.filter(a=>a.team==="T"&&a.task!=="bomb-carrier");
+  assert.ok(new Set(attackers.map(a=>a.target.x.toFixed(2)+":"+a.target.z.toFixed(2))).size>=attackers.length-1);
+  const defenders=plan.assignments.filter(a=>a.team==="CT");
+  assert.ok(new Set(defenders.map(a=>a.siteId)).size===2);
+  assert.ok(new Set(defenders.map(a=>a.target.x.toFixed(2)+":"+a.target.z.toFixed(2))).size>=defenders.length-1);
+});
+
 test("one attack objective, persistent carrier and separated squad approach tasks",()=>{
   const c=new TeamTacticalCoordinator({seed:42,width:100,height:70});
   const first=c.beginRound(roster(),sites,0),site=first.siteId;
