@@ -4,7 +4,7 @@ import { createMuzzleFlash } from './weapon-effects.mjs';
 import { reloadPose, createRecoil } from './ak74-animation.mjs';
 import { canBatch, batchKey, mergeParts, groupBy } from './mesh-batching.mjs';
 
-const REST=[.22,-.23,.68],YAW=-.30;
+const REST=[.25,-.255,.70],YAW=-.30;
 /** Узкий (портретный) экран: оружие придвигается к центру, чтобы не уйти за край. */
 export const restForAspect=aspect=>[REST[0]*Math.max(.32,Math.min(1,(aspect||16/9)/(16/9))),REST[1],REST[2]];
 export function createAK74Viewmodel(B,scene,camera){
