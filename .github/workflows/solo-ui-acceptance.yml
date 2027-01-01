@@ -10,7 +10,6 @@ on:
       - "tools/poison-river-browser-smoke.test.mjs"
       - "tools/solo-map-photo-audit-contract.test.mjs"
       - "tools/ui-smoke.mjs"
-      - "tools/poison-river-preview-capture.mjs"
 
 permissions:
   contents: read
@@ -67,10 +66,6 @@ jobs:
       - name: Audit desktop/mobile game, manual camera QA and standalone workbench
         run: node tools/ui-smoke.mjs
 
-      - name: Capture full 30-angle Poison River review (manual only)
-        if: success() && steps.serve.outcome == 'success' && github.event_name == 'workflow_dispatch'
-        run: node tools/poison-river-preview-capture.mjs
-
       - name: Upload browser screenshots and report
         if: always()
         uses: actions/upload-artifact@v7
@@ -78,58 +73,6 @@ jobs:
           name: solo-ui-acceptance-${{ github.run_number }}
           path: |
             artifacts/ui-audit/
-            artifacts/poison-river-preview/
           if-no-files-found: warn
           retention-days: 14
 
-  stage1-runtime-visual-audit:
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - name: Check out pull request merge result
-        uses: actions/checkout@v7
-
-      - name: Set up Node.js
-        uses: actions/setup-node@v7
-        with:
-          node-version: 22
-
-      - name: Install Babylon.js and browser automation
-        shell: bash
-        run: |
-          set -euo pipefail
-          npm install --no-save playwright babylonjs@7.54.3 babylonjs-loaders@7.54.3
-          mkdir -p engine/v2/vendor
-          cp node_modules/babylonjs/babylon.js engine/v2/vendor/babylon.js
-          cp node_modules/babylonjs-loaders/babylonjs.loaders.min.js engine/v2/vendor/babylonjs.loaders.min.js
-          BABYLON_LICENSE="$(find node_modules/babylonjs -maxdepth 2 -type f -iname 'license*' | head -n 1)"
-          LOADERS_LICENSE="$(find node_modules/babylonjs-loaders -maxdepth 2 -type f -iname 'license*' | head -n 1)"
-          test -n "$BABYLON_LICENSE" && test -n "$LOADERS_LICENSE"
-          cp "$BABYLON_LICENSE" engine/v2/vendor/BABYLON-LICENSE.txt
-          cp "$LOADERS_LICENSE" engine/v2/vendor/BABYLON-LOADERS-LICENSE.txt
-          test -s engine/v2/vendor/BABYLON-LICENSE.txt && test -s engine/v2/vendor/BABYLON-LOADERS-LICENSE.txt
-          npx playwright install --with-deps chromium
-
-      - name: Serve repository for Stage 1 visual audit
-        shell: bash
-        run: |
-          set -euo pipefail
-          python3 -m http.server 4173 --bind 127.0.0.1 >/tmp/poison-river-visual-server.log 2>&1 &
-          for i in $(seq 1 30); do
-            if curl -fsS http://127.0.0.1:4173/engine/v2/index.html >/dev/null; then exit 0; fi
-            sleep 1
-          done
-          cat /tmp/poison-river-visual-server.log
-          exit 1
-
-      - name: Capture actual Stage 1 runtime views
-        run: node tools/mountain-capture.mjs
-
-      - name: Upload Stage 1 runtime visual evidence
-        if: always()
-        uses: actions/upload-artifact@v7
-        with:
-          name: poison-river-stage1-visual-audit-${{ github.run_number }}
-          path: docs/poison-river-knowledge/evidence/mountain/
-          if-no-files-found: warn
-          retention-days: 14
