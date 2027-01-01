@@ -52,8 +52,6 @@ on:
       - "tools/poison-river-main-runtime-smoke.mjs"
       - "tools/poison-river-published-game-smoke.mjs"
       - "tools/version-engine-modules.mjs"
-  pull_request:
-    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -143,7 +141,7 @@ jobs:
 
   deploy:
     needs: [build, runtime-qa]
-    if: ${{ !cancelled() && needs.build.result == 'success' && needs.runtime-qa.result == 'success' }}
+    if: ${{ github.event_name != 'pull_request' && !cancelled() && needs.build.result == 'success' && needs.runtime-qa.result == 'success' }}
     runs-on: ubuntu-latest
     environment:
       name: github-pages
@@ -155,7 +153,7 @@ jobs:
 
   verify-live:
     needs: [build, deploy]
-    if: ${{ !cancelled() && needs.build.result == 'success' && needs.deploy.result == 'success' }}
+    if: ${{ github.event_name != 'pull_request' && !cancelled() && needs.build.result == 'success' && needs.deploy.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
