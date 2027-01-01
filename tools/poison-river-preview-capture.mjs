@@ -3,6 +3,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 
 const out='artifacts/poison-river-preview';
+await fs.rm(out,{recursive:true,force:true});
 await fs.mkdir(out,{recursive:true});
 const browser=await chromium.launch({headless:true,args:['--no-sandbox','--disable-dev-shm-usage','--use-gl=angle','--use-angle=swiftshader','--enable-webgl','--ignore-gpu-blocklist']});
 const page=await browser.newPage({viewport:{width:854,height:480},deviceScaleFactor:1});
@@ -63,10 +64,9 @@ try{
   {label:'30-laboratory-interior',alpha:0,beta:1.18,radius:13,target:[35,10,-42]}
  ];
  async function capturePreviewPng(file){
-  const dataUrl=await page.evaluate(async()=>{
+  const dataUrl=await page.evaluate(()=>{
    const canvas=document.querySelector('#view');
    if(!canvas?.toDataURL)throw new Error('Workbench canvas capture API is unavailable');
-   await new Promise(resolve=>requestAnimationFrame(()=>resolve()));
    return canvas.toDataURL('image/png');
   });
   const prefix='data:image/png;base64,';
@@ -82,7 +82,8 @@ try{
    const c=window.__POISON_RIVER_PREVIEW__.camera;
    c.alpha=v.alpha;c.beta=v.beta;c.radius=v.radius;c.target.set(...v.target);
   },view);
-  await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+  // Avoid compositor RAF stalls in headless SwiftShader; camera updates are synchronous and the canvas buffer is preserved.
+  await page.waitForTimeout(120);
   const file=path.join(out,view.label+'.png');
   const bytes=await capturePreviewPng(file);
   captures.push({label:view.label,path:file,bytes,camera:view});

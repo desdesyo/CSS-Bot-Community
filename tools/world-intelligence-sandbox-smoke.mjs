@@ -67,16 +67,18 @@ try {
   const reset = await page.evaluate(() => ({ seed: window.__SOLO_TACTICAL_SANDBOX__.seed, agents: window.__SOLO_TACTICAL_SANDBOX__.snapshot().agents.length }));
   if (reset.seed !== initial.seed + 1 || reset.agents !== 16) throw new Error("Reset did not rebuild the 16-agent training world: " + JSON.stringify(reset));
 
+  // The map is rendered with an oblique world-space projection. Convert
+  // requested world coordinates through the same affine projection used by
+  // mapPoint(); a linear x/z-to-screen mapping silently clicks the wrong cell.
   const clickWorld = async (x, z) => {
     const point = await page.locator("#map").evaluate((el, p) => {
       const r = el.getBoundingClientRect(), w = el.width, h = el.height;
-      // Match the sandbox's oblique world-to-screen camera projection.
       const cx = w * .5, cy = h * .47;
       const sx = w / 180 * .72, sz = w / 180 * -.22;
       const tx = w / 180 * .08, ty = h / 110 * .58;
-      const screenX = cx + (p.x - 90) * sx + (p.z - 55) * sz;
-      const screenY = cy + (p.x - 90) * tx + (p.z - 55) * ty;
-      return { x: r.left + screenX / w * r.width, y: r.top + screenY / h * r.height };
+      const px = cx + (p.x - 90) * sx + (p.z - 55) * sz;
+      const py = cy + (p.x - 90) * tx + (p.z - 55) * ty;
+      return { x: r.left + px / w * r.width, y: r.top + py / h * r.height };
     }, { x, z });
     await page.mouse.click(point.x, point.y);
   };
@@ -92,7 +94,8 @@ try {
   const exported = JSON.parse(await page.locator("#scenarioJson").inputValue());
   if (exported.width !== 180 || exported.height !== 110 || exported.agents.length !== 17 ||
       exported.obstacles.length !== initial.obstacles + 1 || exported.objectives.length !== 3 ||
-      !exported.agents.some(a => a.id === "custom-agent-1" && Math.abs(a.position.x - 24) < .25)) {
+      !exported.agents.some(a => a.id === "custom-agent-1" && Math.abs(a.position.x - 24) < .25 && Math.abs(a.position.z - 50) < .25) ||
+      !exported.objectives.some(o => o.id === "custom-objective-3" && Math.abs(o.position.x - 70) < .25 && Math.abs(o.position.z - 50) < .25)) {
     throw new Error("Training-ground editor export lost edits: " + JSON.stringify({
       width: exported.width, height: exported.height, agents: exported.agents.length,
       obstacles: exported.obstacles.length, objectives: exported.objectives.length,
@@ -103,11 +106,13 @@ try {
   const imported = await page.evaluate(() => {
     const sim = window.__SOLO_TACTICAL_SANDBOX__, s = sim.snapshot();
     return { width: sim.width, height: sim.height, agents: s.agents.length, obstacles: s.world.obstacles.length,
-      objectives: s.world.objectives.length, roundMode: sim.roundMode, custom: sim.agents.get("custom-agent-1")?.position };
+      objectives: s.world.objectives.length, roundMode: sim.roundMode, custom: sim.agents.get("custom-agent-1")?.position,
+      customObjective: sim.objectives.find(o => o.id === "custom-objective-3")?.position };
   });
   if (imported.width !== 180 || imported.height !== 110 || imported.agents !== 17 ||
       imported.obstacles !== initial.obstacles + 1 || imported.objectives !== 3 ||
-      imported.roundMode !== "demolition" || Math.abs((imported.custom?.x ?? 0) - 24) > .25) {
+      imported.roundMode !== "demolition" || Math.abs((imported.custom?.x ?? 0) - 24) > .25 || Math.abs((imported.custom?.z ?? 0) - 50) > .25 ||
+      Math.abs((imported.customObjective?.x ?? 0) - 70) > .25 || Math.abs((imported.customObjective?.z ?? 0) - 50) > .25) {
     throw new Error("Training-ground JSON import failed: " + JSON.stringify(imported));
   }
 

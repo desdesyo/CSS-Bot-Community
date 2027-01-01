@@ -29,7 +29,9 @@ test('the workbench and live game consume the same WorldForge geometry in Babylo
 test('Poison River preview exports and validates the actual WebGL canvas PNG',()=>{
   assert.match(workbench,/preserveDrawingBuffer:true/);
   assert.match(previewCapture,/viewport:\{width:854,height:480\}/);
-  assert.match(previewCapture,/requestAnimationFrame\(\(\)=>requestAnimationFrame\(resolve\)\)/);
+  assert.doesNotMatch(previewCapture,/requestAnimationFrame/);
+  assert.match(previewCapture,/const dataUrl=await page\.evaluate\(\(\)=>/);
+  assert.match(previewCapture,/waitForTimeout\(120\)/);
   assert.doesNotMatch(previewCapture,/scene\.render\(\)/);
   assert.match(previewCapture,/canvas\.toDataURL\('image\/png'\)/);
   assert.match(previewCapture,/const bytes=Buffer\.from\(dataUrl\.slice\(prefix\.length\),'base64'\)/);
@@ -44,12 +46,58 @@ test('Poison River preview exports and validates the actual WebGL canvas PNG',()
   assert.match(previewCapture,/30-laboratory-interior/);
 });
 
-test('Poison River forest and source-stream QA cameras stay inside the playable side of the backdrop',()=>{
- assert.match(runtimeSmoke,/northPosition=\{x:stream\.source\.x-24,y:stream\.source\.y\+22,z:stream\.source\.z-40\}/);
- assert.match(runtimeSmoke,/northDx=target\.x-northPosition\.x/);
- assert.doesNotMatch(runtimeSmoke,/stream\.source\.x\+7/);
- assert.match(runtimeSmoke,/tx>0\?-28:28/);
- assert.match(runtimeSmoke,/tx>0\?-18:18/);
+
+test('Stage 1 visual evidence is exactly 8 overview views plus at most 3 targeted local views',()=>{
+  const mountainCapture=readFileSync(new URL('tools/mountain-capture.mjs',root),'utf8');
+  assert.match(mountainCapture,/const coreViews=\[/);
+  assert.match(mountainCapture,/coreViews\.length!==8/);
+  assert.match(mountainCapture,/log\.coreViewsCaptured=coreViews\.length/);
+  assert.match(mountainCapture,/log\.focusViewsCaptured=focusViews\.length/);
+  assert.match(mountainCapture,/At most 3 targeted local capture views/);
+  assert.match(mountainCapture,/const views=\[\.\.\.coreViews,\.\.\.focusViews\]/);
+  assert.match(mountainCapture,/canvas\.toDataURL\('image\/jpeg',\.78\)/);
+  assert.match(mountainCapture,/timeout:60000/);
+  assert.match(mountainCapture,/page\.setDefaultTimeout\(15000\)/);
+  assert.match(mountainCapture,/page\.setDefaultNavigationTimeout\(60000\)/);
+  assert.match(mountainCapture,/withTimeout/);
+  assert.doesNotMatch(mountainCapture,/timeout:240000/);
+  assert.doesNotMatch(mountainCapture,/page\.screenshot\(/);
+  const mapWorkflow=readFileSync(new URL('.github/workflows/poison-river-map-tests.yml',root),'utf8');
+  assert.match(mapWorkflow,/node tools\/mountain-capture\.mjs/);
+  assert.match(mapWorkflow,/POISON_RIVER_CAPTURE_FOCUS/);
+  assert.doesNotMatch(mapWorkflow,/poison-river-quick-visual-capture\.mjs|poison-river-preview-capture\.mjs/);
+  const uiWorkflow=readFileSync(new URL('.github/workflows/solo-ui-acceptance.yml',root),'utf8');
+  assert.doesNotMatch(uiWorkflow,/mountain-capture\.mjs|poison-river-preview-capture\.mjs/);
+  assert.doesNotMatch(runtimeSmoke,/await setView\(/);
+  assert.doesNotMatch(runtimeSmoke,/poison-river-live-gameplay\.png/);
+  assert.match(runtimeSmoke,/poison-river-runtime-failure\.png/);
+  assert.match(mapWorkflow,/node tools\/poison-river-main-runtime-smoke\.mjs/);
+  assert.match(runtimeSmoke,/timeout:60000/);
+  assert.match(runtimeSmoke,/page\.setDefaultTimeout\(15000\)/);
+  assert.match(runtimeSmoke,/page\.setDefaultNavigationTimeout\(60000\)/);
+  assert.doesNotMatch(runtimeSmoke,/timeout:180000/);
+  assert.match(uiSmoke,/locator\('#cameraExport'\)\.dispatchEvent\('click'\)/);
+  assert.match(uiSmoke,/locator\('#cameraStepLeft'\)\.evaluate\(el=>el\.click\(\)\)/);
+  assert.match(uiSmoke,/locator\('#cameraGoTo'\)\.evaluate\(el=>el\.click\(\)\)/);
+  assert.match(uiSmoke,/cameraGoToBefore/);
+  assert.match(uiSmoke,/Go To did not close the camera panel/);
+  assert.match(uiSmoke,/canvas\.toDataURL\('image\/jpeg',\.72\)/);
+  assert.match(uiSmoke,/fs\.rm\(out,\{recursive:true,force:true\}\)/);
+  assert.match(uiSmoke,/settingsLogsWorkbench=await withTimeout\(auditSettingsLogsAndToolSeparation\(page\),90000/);
+  assert.equal((uiSmoke.match(/browser\.newContext\(/g)||[]).length,1,'UI smoke must reuse its existing desktop context for settings, logs and Workbench');
+  assert.equal((uiSmoke.match(/context\.newPage\(/g)||[]).length,1,'UI smoke must reuse the desktop page rather than create a second page');
+  assert.match(uiSmoke,/settingsUrl\.searchParams\.set\('assets','skip'\)/);
+  assert.match(uiSmoke,/await page\.goto\(workbenchUrl/);
+  assert.match(uiSmoke,/#logsDownload/);
+  assert.doesNotMatch(uiSmoke,/await auditSettingsLogsAndToolSeparation\(\)/);
+  assert.doesNotMatch(uiSmoke,/settings-logs-tool-separation/);
+  assert.doesNotMatch(uiSmoke,/01-loading\.jpg/);
+});
+
+test('Stage 1 overview capture covers playable forest, river, waterfall, tunnel and CT views',()=>{
+ const mountainCapture=readFileSync(new URL('tools/mountain-capture.mjs',root),'utf8');
+ for(const view of ['01-map-overview','02-map-top','03-main-trails','04-forest','05-river','06-waterfall','07-tunnel','08-ct-and-buildings'])assert.ok(mountainCapture.includes(view),'Missing overview view '+view);
+ assert.match(mountainCapture,/coreViews\.length!==8/);
  assert.match(publishedSmoke,/p\.source\.x-24/);
  assert.match(publishedSmoke,/p\.x>0\?-28:28/);
  assert.match(publishedSmoke,/p\.x>0\?-18:18/);
@@ -67,16 +115,15 @@ test('published game verification uses QA canvas capture, mouse start, forest ge
  assert.match(publishedSmoke,/page\.mouse\.click\(flashlightButton/);
 });
 
-test('Poison River UI audit validates the active Claude Stage 1 inventory and its own ground height',()=>{
-  assert.match(uiSmoke,/sampleStage1WalkHeight/);
-  assert.match(uiSmoke,/spawnClearance/);
-  assert.match(uiSmoke,/mapId==='poison-river-stage1'/);
-  assert.match(uiSmoke,/forest\?\.treeCount===460/);
-  assert.match(uiSmoke,/sourceStream\?\.renderAudit\?\.length===3/);
-  assert.match(uiSmoke,/live\.unpickableColliderCount!==live\.forestColliderCount/);
-  assert.doesNotMatch(uiSmoke,/samplePoisonRiverWalkHeight/);
-  assert.doesNotMatch(uiSmoke,/geometry\.ramps\?\.passed===true/);
-  assert.doesNotMatch(uiSmoke,/geometry\.sky\?\.passed===true/);
+test('Poison River Stage 1 ground, forest, spring and collider QA stays in the dedicated runtime audit',()=>{
+  assert.match(engineSource,/function activeMapWalkHeight\(x,z\)\{return POISON_RIVER_STAGE1_MODE\?sampleStage1WalkHeight\(x,z\):samplePoisonRiverWalkHeight\(x,z\);\}/);
+  assert.match(runtimeSmoke,/forest\.placementClearance\?\.spawn!==14/);
+  assert.match(runtimeSmoke,/forest\.placementClearance\?\.site!==16/);
+  assert.match(runtimeSmoke,/stream\?\.renderAudit\?\.length===3/);
+  assert.match(runtimeSmoke,/stage1UnpickableColliderCount<forest\.treeCount/);
+  assert.match(runtimeSmoke,/forest\.colliderCount!==forest\.treeCount/);
+  assert.match(runtimeSmoke,/before\.runtime\.sky\?\.exists/);
+  assert.doesNotMatch(uiSmoke,/auditPoisonRiverRuntime/);
 });
 
 test('bots must finish the current jump and land before advancing to the next river waypoint',()=>{
@@ -137,7 +184,8 @@ test('Poison River uses continuous walkable terrain and exposes a real noclip ca
  assert.match(engineSource,/camera\.position\.y=activeMapWalkHeight\(resolved\.x,resolved\.z\)\+1\.72/);
 });
 
-test('Poison River workbench smoke checks the PR overcast sky mesh by its real scene name',()=>{
-  assert.match(uiSmoke,/sky:!!p\.scene\.getMeshByName\('PR overcast sky'\)/);
-  assert.doesNotMatch(uiSmoke,/getMeshByName\('PR workbench sky'\)/);
+test('Poison River game runtime audit resolves the actual Stage 1 overcast sky mesh',()=>{
+  assert.match(engineSource,/scene\.getMeshByName\('PR overcast sky'\)/);
+  assert.match(runtimeSmoke,/before\.runtime\.sky\?\.exists/);
+  assert.doesNotMatch(uiSmoke,/auditPoisonRiverRuntime/);
 });

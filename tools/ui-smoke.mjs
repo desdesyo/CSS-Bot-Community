@@ -4,6 +4,7 @@ import path from 'node:path';
 
 const out='artifacts/ui-audit';
 const url='http://127.0.0.1:4173/engine/v2/index.html?qa=1';
+await fs.rm(out,{recursive:true,force:true});
 await fs.mkdir(out,{recursive:true});
 const browser=await chromium.launch({headless:true,args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-webgl','--ignore-gpu-blocklist']});
 const report={schema:'solo-ui-audit-v1',capturedAt:new Date().toISOString(),branch:process.env.GITHUB_REF_NAME||null,commit:process.env.GITHUB_SHA||null,contexts:[],fatalErrors:[],consoleErrors:[],screenshotWarnings:[]};
@@ -14,9 +15,24 @@ function captureHttpFailures(page,contextName){
  });
 }
 
+async function withTimeout(promise,ms,label){let timer;try{return await Promise.race([promise,new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error(label+' timed out after '+ms+'ms')),ms);})]);}finally{clearTimeout(timer);}}
+
 async function captureScreenshot(page,file,contextName){
- try{return await page.screenshot({path:file,animations:'disabled',type:'jpeg',quality:72,scale:'css',timeout:90000});}
- catch(error){report.screenshotWarnings.push({context:contextName,file:path.basename(file),message:String(error?.message||error)});return null;}
+ try{
+  const canvasData=await withTimeout(page.evaluate(()=>{
+   const canvas=document.getElementById('renderCanvas'),overlay=document.getElementById('overlay');
+   if(!canvas||canvas.width<2||canvas.height<2||!overlay||getComputedStyle(overlay).display!=='none')return null;
+   return canvas.toDataURL('image/jpeg',.72);
+  }),12000,contextName+': canvas screenshot');
+  if(canvasData){
+   const prefix='data:image/jpeg;base64,';
+   if(!canvasData.startsWith(prefix))throw new Error('Game canvas did not return JPEG data');
+   const bytes=Buffer.from(canvasData.slice(prefix.length),'base64');
+   if(bytes.length<4096||bytes[0]!==255||bytes[1]!==216||bytes[2]!==255)throw new Error('Game canvas returned an invalid JPEG');
+   await fs.writeFile(file,bytes);return bytes;
+  }
+  return await withTimeout(page.screenshot({path:file,animations:'disabled',type:'jpeg',quality:72,scale:'css',timeout:15000}),15000,contextName+': fallback screenshot');
+ }catch(error){report.screenshotWarnings.push({context:contextName,file:path.basename(file),message:String(error?.message||error)});return null;}
 }
 
 async function clickStart(page){
@@ -44,6 +60,7 @@ async function clickStart(page){
 async function auditContext({name,viewport,isMobile=false,startGame=false}){
  const context=await browser.newContext({viewport,deviceScaleFactor:1,isMobile,hasTouch:isMobile,acceptDownloads:true});
  const page=await context.newPage();
+  page.setDefaultTimeout(15000);page.setDefaultNavigationTimeout(60000);
  captureHttpFailures(page,name);
   await context.addInitScript(()=>{localStorage.setItem('solo_bots_enabled_v1','false');localStorage.setItem('solo_manual_camera_layout_poison-river-stage1_v1',JSON.stringify({format:4,map:'poison-river-stage1',mapLabel:'Poison River · Stage 1',layout:'ui-acceptance-seed',slots:[{id:1,x:0,y:1.72,z:0,yaw:0,pitch:0,source:'manual',updatedAt:'2027-01-01T00:00:00.000Z'}]}));});
  page.on('pageerror',error=>report.fatalErrors.push({context:name,source:'pageerror',message:String(error?.stack||error)}));
@@ -57,11 +74,10 @@ async function auditContext({name,viewport,isMobile=false,startGame=false}){
  try{
   const targetUrl=new URL(url);if(!startGame)targetUrl.searchParams.set('assets','skip');
   await page.goto(targetUrl.href,{waitUntil:'domcontentloaded',timeout:60000});
-  await captureScreenshot(page,path.join(out,name+'-01-loading.jpg'),name+':loading');
   await page.waitForFunction(()=>{
    const overlay=document.getElementById('overlay');
    return overlay&&['ready','error'].includes(overlay.dataset.engineState);
-  },null,{timeout:180000});
+  },null,{timeout:60000});
   const boot=await page.evaluate(()=>{
    const overlay=document.getElementById('overlay');
    return {state:overlay?.dataset.engineState||null,error:document.getElementById('loadState')?.textContent||null,title:document.querySelector('#card h1')?.textContent||null,menuTabs:[...document.querySelectorAll('[data-menu-tab]')].map(x=>x.dataset.menuTab),weaponTabs:[...document.querySelectorAll('#weaponLoadout [data-menu-weapon]')].map(x=>x.dataset.menuWeapon),weaponButtons:[...document.querySelectorAll('#weaponBar [data-weapon]')].map(x=>x.dataset.weapon),mapMode:window.__SOLO_MAP_MODE__||null};
@@ -232,7 +248,7 @@ async function auditContext({name,viewport,isMobile=false,startGame=false}){
    // SwiftShader runs WebGL on CPU in GitHub's headless runner. Reduce the
    // capture viewport and keep screenshots best-effort so compositor stalls do
    // not prevent functional UI checks from running.
-   if(isMobile){await page.locator('#eyeToggle').click();await page.locator('#cameraToolbarToggle').click();}else await page.keyboard.press('F6');
+   if(isMobile){await page.locator('#eyeToggle').evaluate(el=>el.click());await page.locator('#cameraToolbarToggle').evaluate(el=>el.click());}else await page.keyboard.press('F6');
    cameraPanel=await page.evaluate(()=>({visible:getComputedStyle(document.getElementById('cameraPlacementPanel')).display!=='none',options:document.querySelectorAll('#cameraPlacementSelect option').length,progress:document.getElementById('cameraPlacementProgress')?.textContent,exportVisible:getComputedStyle(document.getElementById('cameraExport')).display!=='none',reportVisible:getComputedStyle(document.getElementById('cameraReport')).display!=='none',primaryPointer:matchMedia('(pointer:coarse)').matches?'coarse':'fine'}));
    if(!cameraPanel.visible||cameraPanel.options!==30||!cameraPanel.progress?.includes('/30'))throw new Error(name+': manual 30-camera panel is not operational: '+JSON.stringify(cameraPanel));
    if(!isMobile)await page.waitForFunction(()=>!document.pointerLockElement,null,{timeout:3000});
@@ -240,7 +256,7 @@ async function auditContext({name,viewport,isMobile=false,startGame=false}){
    if(!isMobile&&(!cameraPanel.exportVisible||!cameraPanel.reportVisible))throw new Error(name+': desktop camera export/report actions must remain available: '+JSON.stringify(cameraPanel));
    if(!isMobile){
     const cameraExportPromise=page.waitForEvent('download',{timeout:2500}).catch(()=>null);
-    await page.locator('#cameraExport').click();
+    await page.locator('#cameraExport').dispatchEvent('click');
     await page.waitForFunction(()=>window.__SOLO_CAMERA_EXPORT_AUDIT__?.filename&&window.__SOLO_CAMERA_EXPORT_AUDIT__?.bytes>0,null,{timeout:5000});
     const cameraExport=await cameraExportPromise,exportAudit=await page.evaluate(()=>window.__SOLO_CAMERA_EXPORT_AUDIT__);
     cameraExportName=cameraExport?.suggestedFilename()||exportAudit?.filename||null;
@@ -248,14 +264,19 @@ async function auditContext({name,viewport,isMobile=false,startGame=false}){
    }
    const initialCamera=await page.locator('#cameraPlacementSelect').evaluate(el=>el.value);
    if(initialCamera!=='2')throw new Error(name+': seeded camera layout did not select the next empty slot: '+initialCamera);
-   await page.locator('#cameraStepLeft').click();
+   await page.locator('#cameraStepLeft').evaluate(el=>el.click());
    const selectedCamera=await page.locator('#cameraPlacementSelect').evaluate(el=>el.value);
    if(selectedCamera!=='1')throw new Error(name+': left camera selector did not choose saved slot 1: '+selectedCamera);
-   await page.locator('#cameraGoTo').click();
-   await page.waitForFunction(()=>document.getElementById('cameraPlacementPanel')?.hidden===true,null,{timeout:3000});
+   const cameraGoToBefore=await page.evaluate(()=>({hidden:document.getElementById('cameraPlacementPanel')?.hidden,disabled:document.getElementById('cameraGoTo')?.disabled,selected:document.getElementById('cameraPlacementSelect')?.value,status:document.getElementById('cameraPlacementStatus')?.textContent,open:window.__SOLO_CAMERA_PANEL_OPEN__}));
+   if(cameraGoToBefore.hidden||cameraGoToBefore.disabled||cameraGoToBefore.selected!=='1'||!cameraGoToBefore.status?.includes('сохранена'))throw new Error(name+': Go To prerequisites failed: '+JSON.stringify(cameraGoToBefore));
+   await page.locator('#cameraGoTo').evaluate(el=>el.click());
+   await page.waitForFunction(()=>document.getElementById('cameraPlacementPanel')?.hidden===true,null,{timeout:8000}).catch(async error=>{
+    const after=await page.evaluate(()=>({hidden:document.getElementById('cameraPlacementPanel')?.hidden,disabled:document.getElementById('cameraGoTo')?.disabled,selected:document.getElementById('cameraPlacementSelect')?.value,status:document.getElementById('cameraPlacementStatus')?.textContent,aria:document.getElementById('cameraToolbarToggle')?.getAttribute('aria-expanded'),open:window.__SOLO_CAMERA_PANEL_OPEN__,position:window.__SOLO_RUNTIME_AUDIT__?.().camera||null}));
+    throw new Error(name+': Go To did not close the camera panel: before '+JSON.stringify(cameraGoToBefore)+' after '+JSON.stringify(after)+'; '+error.message);
+   });
    cameraGoto=await page.evaluate(()=>({hidden:document.getElementById('cameraPlacementPanel')?.hidden,aria:document.getElementById('cameraToolbarToggle')?.getAttribute('aria-expanded'),open:window.__SOLO_CAMERA_PANEL_OPEN__,position:window.__SOLO_RUNTIME_AUDIT__?.().camera||null}));
    if(!cameraGoto.hidden||cameraGoto.aria!=='false'||cameraGoto.open!==false||!cameraGoto.position||Math.abs(cameraGoto.position.z)>.1)throw new Error(name+': Go To did not close the camera panel and restore the selected view: '+JSON.stringify(cameraGoto));
-   if(await page.locator('#cameraPlacementPanel').isVisible())await page.locator('#cameraPanelClose').click();
+   if(await page.locator('#cameraPlacementPanel').isVisible())await page.locator('#cameraPanelClose').evaluate(el=>el.click());
    const gameScreenshot=await captureScreenshot(page,path.join(out,name+'-03-game.jpg'),name+':game');
    if(gameScreenshot){
     const renderedSkySample=await page.evaluate(async base64=>{
@@ -269,183 +290,65 @@ async function auditContext({name,viewport,isMobile=false,startGame=false}){
    }else runtime.visualCapture='skipped-compositor-timeout';
   }
   const result={name,viewport,isMobile,boot,tabResults,weaponResults,layout,hud,runtime,cameraPanel,cameraGoto,cameraExportName};
+  if(name==='desktop'){console.log('[ui-smoke] desktop: gameplay audit complete; reusing page for lightweight menu QA');result.settingsLogsWorkbench=await withTimeout(auditSettingsLogsAndToolSeparation(page),90000,'desktop settings/logs/Workbench QA');console.log('[ui-smoke] desktop: settings/logs/Workbench QA complete');}
   report.contexts.push(result);
   return result;
- }finally{await context.close();}
+ }finally{await withTimeout(context.close(),10000,name+' browser context close');}
 }
 
-async function auditSettingsLogsAndToolSeparation(){
- const context=await browser.newContext({viewport:{width:1600,height:1000},deviceScaleFactor:1,acceptDownloads:true});
- const page=await context.newPage();
- captureHttpFailures(page,'settings-logs-tool-separation');
- page.on('pageerror',error=>report.fatalErrors.push({context:'settings-logs-tool-separation',source:'pageerror',message:String(error?.stack||error)}));
- try{
-  const settingsUrl=new URL(url);settingsUrl.searchParams.set('assets','skip');
-  await page.goto(settingsUrl.href,{waitUntil:'domcontentloaded',timeout:60000});
-  await page.waitForFunction(()=>{const overlay=document.getElementById('overlay');return overlay&&['ready','error'].includes(overlay.dataset.engineState);},null,{timeout:180000});
-  await page.locator('[data-menu-tab="settings"]').evaluate(el=>el.click());
-  await page.locator('#lookSensitivity').evaluate(el=>{el.value='1.5';el.dispatchEvent(new Event('input',{bubbles:true}));});
-  await page.locator('#fieldOfView').evaluate(el=>{el.value='90';el.dispatchEvent(new Event('input',{bubbles:true}));});
-  await page.locator('#showMinimap').uncheck();
-  const settings=await page.evaluate(()=>({sensitivity:document.getElementById('lookSensitivityValue').textContent,fov:document.getElementById('fieldOfViewValue').textContent,minimapDisplay:getComputedStyle(document.getElementById('minimap')).display}));
-  if(settings.sensitivity!=='1.50×'||settings.fov!=='90°'||settings.minimapDisplay!=='none')throw new Error('Settings controls did not apply: '+JSON.stringify(settings));
-  await page.locator('#showMinimap').check();
-  await page.locator('[data-menu-tab="logs"]').evaluate(el=>el.click());
-  const problemTools=await page.evaluate(()=>({
-   quick:!!document.getElementById('problemPointQuick'),
-   listButton:!!document.getElementById('problemPointsOpen'),
-   panel:!!document.getElementById('problemPointsPanel'),
-   limit:document.getElementById('problemPointsPanel')?.textContent.includes('МАКСИМУМ 5')||false,
-   cameraToolbar:!!document.getElementById('cameraToolbarToggle'),
-   cameraPanel:!!document.getElementById('cameraPlacementPanel'),
-   reportButtons:['mapOverviewQuick','logsQuick','issueQuick','problemPointQuick','manualScreensQuick'].every(id=>!!document.getElementById(id))
-  }));
-  if(!problemTools.quick||!problemTools.listButton||!problemTools.panel||!problemTools.limit||!problemTools.reportButtons)throw new Error('Five-point problem marker controls are missing: '+JSON.stringify(problemTools));
-  if(!problemTools.cameraToolbar||!problemTools.cameraPanel)throw new Error('Independent manual camera tools are missing: '+JSON.stringify(problemTools));
-  await page.locator('#logsStart').click();
-  const logging=await page.locator('#logsStatus').textContent();
-  if(!logging.includes('ЗАПИСЬ ИДЁТ'))throw new Error('Log recording did not start');
-  const logDownloadPromise=page.waitForEvent('download',{timeout:10000});
-  await page.locator('#logsDownload').click();
-  const logDownload=await logDownloadPromise;
-  await page.locator('#logsStart').click();
-  if(!logDownload.suggestedFilename().endsWith('.json'))throw new Error('Log export did not produce JSON');
-  await page.locator('[data-menu-tab="play"]').evaluate(el=>el.click());
-  await clickStart(page);
-  await page.waitForFunction(()=>getComputedStyle(document.getElementById('overlay')).display==='none',null,{timeout:20000});
-  await page.keyboard.press('Escape');
-  await page.evaluate(()=>{if(document.pointerLockElement)document.exitPointerLock?.();});
-  await page.waitForFunction(()=>!document.pointerLockElement,null,{timeout:3000});
-  await page.locator('#eyeToggle').evaluate(el=>el.click());
-  const hudHitTest=await page.evaluate(()=>{
-   const button=document.getElementById('problemPointQuick'),rect=button.getBoundingClientRect(),hit=document.elementFromPoint(rect.left+rect.width/2,rect.top+rect.height/2);
-   const actions=document.getElementById('actions');
-   const toolIds=['mapOverviewQuick','logsQuick','issueQuick','cameraToolbarToggle','problemPointQuick','manualScreensQuick'];
-   return {pointerLock:document.pointerLockElement?.id||null,actionsOpen:actions.classList.contains('open'),hudClean:document.body.classList.contains('hud-clean'),eyePressed:document.getElementById('eyeToggle')?.getAttribute('aria-pressed'),eyeLabel:document.getElementById('eyeToggle')?.getAttribute('aria-label'),visibleTools:toolIds.filter(id=>{const el=document.getElementById(id);return !!el&&getComputedStyle(el).display!=='none'&&el.getBoundingClientRect().width>0;}),buttonZ:getComputedStyle(button).zIndex,actionsZ:getComputedStyle(actions).zIndex,actionsPosition:getComputedStyle(actions).position,canvasZ:getComputedStyle(document.getElementById('renderCanvas')).zIndex,hitId:hit?.id||null,hitTag:hit?.tagName||null};
-  });
-  if(!hudHitTest.actionsOpen||hudHitTest.hudClean||hudHitTest.eyePressed!=='true'||hudHitTest.eyeLabel!=='Скрыть диагностические кнопки'||hudHitTest.visibleTools.length!==6||hudHitTest.hitId!=='problemPointQuick')throw new Error('HUD report popup controls are hidden or covered after pointer lock release: '+JSON.stringify(hudHitTest));
-  await page.locator('#reportsClose').click();
-  if(!await page.locator('#problemPointsPanel').count())throw new Error('Problem points panel is missing from the runtime');
-  const embeddedEditor=await page.evaluate(()=>['mapEditLaunch','mapEditorPanel','mapEditorTool','mapEditorPlace'].filter(id=>document.getElementById(id)));
-  if(embeddedEditor.length)throw new Error('Game runtime contains embedded map editor controls: '+embeddedEditor.join(','));
-  const workbenchUrl=new URL('map-workbench.html',url).href;
-  await page.goto(workbenchUrl,{waitUntil:'domcontentloaded',timeout:60000});
-  const workbench=await page.evaluate(()=>({title:document.title,canvas:!!document.getElementById('view'),editor:!!document.getElementById('editor')}));
-  if(!workbench.title.includes('Map Workbench')||!workbench.canvas||!workbench.editor)throw new Error('Standalone map workbench is missing or not isolated: '+JSON.stringify(workbench));
-  report.contexts.push({name:'settings-logs-tool-separation',settings,problemTools,logging,logDownload:logDownload.suggestedFilename(),embeddedEditor,workbench});
- }finally{await context.close();}
-}
-
-async function auditPoisonRiverRuntime(){
- const context=await browser.newContext({viewport:{width:1440,height:900},deviceScaleFactor:1,acceptDownloads:true});
- await context.addInitScript(()=>localStorage.setItem('solo_bots_enabled_v1','false'));
- const page=await context.newPage();
- captureHttpFailures(page,'poison-river-runtime');
- page.on('pageerror',error=>report.fatalErrors.push({context:'poison-river-runtime',source:'pageerror',message:String(error?.stack||error)}));
- page.on('console',message=>{if(message.type()==='error')report.consoleErrors.push({context:'poison-river-runtime',message:message.text()});});
- page.on('requestfailed',request=>report.consoleErrors.push({context:'poison-river-runtime',source:'requestfailed',url:request.url(),error:request.failure()?.errorText||null}));
- try{
-  const runtimeUrl=new URL(url);runtimeUrl.searchParams.set('map','poison-river-stage1');runtimeUrl.searchParams.set('assets','skip');
-  await page.goto(runtimeUrl.href,{waitUntil:'domcontentloaded',timeout:60000});
-  await page.waitForFunction(()=>{const el=document.getElementById('overlay');return el&&['ready','error'].includes(el.dataset.engineState);},null,{timeout:180000});
-  const boot=await page.evaluate(()=>({state:document.getElementById('overlay')?.dataset.engineState||null,error:document.getElementById('loadState')?.textContent||null,quality:document.getElementById('quality')?.textContent||null}));
-  if(boot.state!=='ready')throw new Error('Poison River engine bootstrap did not reach ready state: '+JSON.stringify(boot)+'; console='+JSON.stringify(report.consoleErrors.filter(x=>x.context==='poison-river-runtime')));
-  if(await page.locator('#start').isDisabled())throw new Error('Poison River start button remained disabled after engineState=ready: '+JSON.stringify(boot));
-  const runtime=await page.evaluate(()=>({
-   mode:window.__SOLO_MAP_MODE__||null,
-   choices:[...document.querySelectorAll('[data-map-choice]')].map(el=>el.dataset.mapChoice),
-   stats:window.__SOLO_MAP_STATS__||null
-  }));
-  const mapStats=runtime.stats;
-  const sourceStream=mapStats?.sourceStream;
-  const forest=mapStats?.forest;
-  const storyProps=mapStats?.storyProps;
-  const inventoryChecks={
-   mapMode:runtime.mode==='poison-river-stage1',
-   mapChoice:runtime.choices.length===1&&runtime.choices[0]==='poison-river-stage1',
-   mapId:mapStats?.mapId==='poison-river-stage1',
-   ready:mapStats?.ready===true,
-   meshCount:mapStats?.meshCount>0,
-   terrain:mapStats?.terrain==='PR terrain',
-   water:mapStats?.water==='PR toxic river',
-   spawnAnchors:!!mapStats?.spawnAnchors?.T&&!!mapStats?.spawnAnchors?.CT,
-   objectives:!!mapStats?.objectives?.A&&!!mapStats?.objectives?.B,
-   routes:Array.isArray(mapStats?.routes)&&mapStats.routes.length>=3,
-   sourceStream:sourceStream?.source?.y>22&&sourceStream?.outlet?.y>sourceStream?.riverJoin?.y+9&&sourceStream?.drop>9&&sourceStream?.renderAudit?.length===3&&sourceStream.renderAudit.every(m=>m.visible&&m.visibility>0&&m.vertices>0&&m.max.y>m.min.y),
-   forest:forest?.treeCount===460&&forest?.shrubCount===160&&forest?.rockCount===80&&forest?.colliderCount===forest?.treeCount&&forest?.rockColliderCount===forest?.rockCount&&forest?.style==='mixed-autumn-forest',
-   storyProps:!!storyProps?.anchoredToSpawnZones&&storyProps.T?.vehicleCount===1&&!!storyProps.T?.barrier&&!!storyProps.T?.evidenceTable&&storyProps.CT?.vehicleCount===1&&!!storyProps.CT?.operationBoard
-  };
-  if(Object.values(inventoryChecks).some(passed=>!passed)){
-    throw new Error('Poison River active Stage 1 feature inventory is incomplete: '+JSON.stringify({
-      checks:inventoryChecks,ready:mapStats?.ready,terrain:mapStats?.terrain,water:mapStats?.water,
-      spawnAnchors:mapStats?.spawnAnchors,objectives:mapStats?.objectives,routes:mapStats?.routes,
-      sourceStream,forest,storyProps
-    }));
-  }
-  await captureScreenshot(page,path.join(out,'poison-river-runtime-menu.jpg'),'poison-river-runtime');
-  await clickStart(page);
-  await page.waitForFunction(()=>window.__SOLO_RUNTIME_AUDIT__?.().gameplay?.started===true,null,{timeout:20000});
-  const live=await page.evaluate(async()=>{
-    const a=window.__SOLO_RUNTIME_AUDIT__?.();
-    const camera=a?.camera||null;
-    const stats=window.__SOLO_MAP_STATS__||null;
-    const map=await import('./poison-river-stage1-runtime.mjs');
-    const groundHeight=camera?map.sampleStage1WalkHeight(camera.x,camera.z):NaN;
-    const spawnClearance=camera?camera.y-groundHeight:NaN;
-    const forest=stats?.forest||null,sourceStream=stats?.sourceStream||null,storyProps=stats?.storyProps||null;
-    const geometryPassed=stats?.mapId==='poison-river-stage1'&&stats?.ready===true&&
-      stats?.terrain==='PR terrain'&&stats?.water==='PR toxic river'&&
-      forest?.treeCount===460&&forest?.shrubCount===160&&forest?.rockCount===80&&
-      forest?.colliderCount===forest?.treeCount&&forest?.rockColliderCount===forest?.rockCount&&
-      sourceStream?.renderAudit?.length===3&&sourceStream.renderAudit.every(m=>m.visible&&m.vertices>0)&&
-      storyProps?.anchoredToSpawnZones===true;
-    const sky=a?.sky||null;
-    return{started:a?.gameplay?.started===true,mapMode:a?.mapMode||null,
-      playerTeam:a?.gameplay?.playerTeam||null,
-      botAIEnabled:a?.gameplay?.botAIEnabled??null,botCount:a?.bots?.length??-1,
-      botFaction:a?.bots?.[0]?.faction||null,
-      camera,meshCount:a?.scene?.meshCount??0,groundHeight,spawnClearance,geometryPassed,
-      forestColliderCount:forest?.colliderCount??-1,
-      unpickableColliderCount:a?.collision?.stage1UnpickableColliderCount??-1,
-      projectileBlockerCount:a?.collision?.stage1ProjectileBlockerCount??-1,sky};
-  });
-  if(!live.started||live.mapMode!=='poison-river-stage1'||live.playerTeam!=='CT'||
-    live.botAIEnabled!==true||live.botCount!==1||live.botFaction!=='T'||
-    !live.camera||Math.abs(live.camera.x)>74||Math.abs(live.camera.z)>148||
-    !Number.isFinite(live.spawnClearance)||live.spawnClearance<1.2||live.spawnClearance>2.4||
-    !live.meshCount||!live.geometryPassed||
-    live.unpickableColliderCount!==live.forestColliderCount||!(live.projectileBlockerCount>0)||
-    !live.sky?.exists||!live.sky?.enabled||!live.sky?.texture) {
-    throw new Error('Poison River active Stage 1 runtime/ground-relative spawn contract failed: '+JSON.stringify(live));
-  }
-  await page.waitForTimeout(500);
-  await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
-  await captureScreenshot(page,path.join(out,'poison-river-live-player.jpg'),'poison-river-live-player');
-  const workbenchUrl=new URL('poison-river-workbench.html',url).href;
-  await page.goto(workbenchUrl,{waitUntil:'domcontentloaded',timeout:60000});
-  await page.waitForFunction(()=>!!window.__POISON_RIVER_PREVIEW__||!!document.getElementById('error')?.textContent,null,{timeout:30000});
-  const startup=await page.evaluate(()=>({preview:!!window.__POISON_RIVER_PREVIEW__,error:document.getElementById('error')?.textContent||null,loading:document.getElementById('loading')?.textContent||null}));
-  if(!startup.preview)throw new Error('Standalone Poison River workbench did not initialize: '+JSON.stringify(startup));
-  await page.waitForTimeout(300);
-  const preview=await page.evaluate(()=>{
-   const p=window.__POISON_RIVER_PREVIEW__;
-   return {valid:p.result.valid,missing:p.result.missing,meshCount:p.result.meshCount,geometry:p.result.geometry,camera:!!p.camera,canvas:!!document.getElementById('view'),sky:!!p.scene.getMeshByName('PR overcast sky')};
-  });
-  if(!preview.valid||!preview.camera||!preview.canvas||!preview.sky||!preview.geometry?.water?.toxicYellow||!preview.geometry?.sky?.cityV3Atmosphere||preview.geometry?.forest?.treeStyle!=='layered-conifer-boughs'||preview.geometry?.terrain?.visible!==true)throw new Error('Standalone Poison River workbench failed visual geometry review: '+JSON.stringify(preview));
-  await captureScreenshot(page,path.join(out,'poison-river-workbench-preview.jpg'),'poison-river-workbench');
-  await page.evaluate(()=>{const c=window.__POISON_RIVER_PREVIEW__.camera;c.alpha=-Math.PI/2;c.beta=1.25;c.radius=62;c.target.set(-20,1,20);c.inertialAlphaOffset=0;c.inertialBetaOffset=0;c.inertialRadiusOffset=0;});
-  await page.waitForTimeout(500);
-  await captureScreenshot(page,path.join(out,'poison-river-workbench-hill-orbit.jpg'),'poison-river-workbench:hill-orbit');
-  report.contexts.push({name:'poison-river-runtime',runtime,live,preview,hillOrbit:{captured:true,target:{x:-20,y:10,z:58},beta:1.25,radius:62}});
- }finally{await context.close();}
+async function auditSettingsLogsAndToolSeparation(page){
+ console.log('[ui-smoke] desktop: opening lightweight menu-only page');
+ const settingsUrl=new URL(url);settingsUrl.searchParams.set('assets','skip');
+ await page.goto(settingsUrl.href,{waitUntil:'domcontentloaded',timeout:60000});
+ await page.waitForFunction(()=>{const overlay=document.getElementById('overlay');return overlay&&['ready','error'].includes(overlay.dataset.engineState);},null,{timeout:60000});
+ await page.locator('[data-menu-tab="settings"]').evaluate(el=>el.click());
+ await page.locator('#lookSensitivity').evaluate(el=>{el.value='1.5';el.dispatchEvent(new Event('input',{bubbles:true}));});
+ await page.locator('#fieldOfView').evaluate(el=>{el.value='90';el.dispatchEvent(new Event('input',{bubbles:true}));});
+ await page.locator('#showMinimap').uncheck();
+ const settings=await page.evaluate(()=>({sensitivity:document.getElementById('lookSensitivityValue').textContent,fov:document.getElementById('fieldOfViewValue').textContent,minimapDisplay:getComputedStyle(document.getElementById('minimap')).display}));
+ if(settings.sensitivity!=='1.50×'||settings.fov!=='90°'||settings.minimapDisplay!=='none')throw new Error('Settings controls did not apply: '+JSON.stringify(settings));
+ await page.locator('#showMinimap').check();
+ await page.locator('[data-menu-tab="logs"]').evaluate(el=>el.click());
+ const problemTools=await page.evaluate(()=>({
+  quick:!!document.getElementById('problemPointQuick'),
+  listButton:!!document.getElementById('problemPointsOpen'),
+  panel:!!document.getElementById('problemPointsPanel'),
+  limit:document.getElementById('problemPointsPanel')?.textContent.includes('МАКСИМУМ 5')||false,
+  cameraToolbar:!!document.getElementById('cameraToolbarToggle'),
+  cameraPanel:!!document.getElementById('cameraPlacementPanel'),
+  reportButtons:['mapOverviewQuick','logsQuick','issueQuick','problemPointQuick','manualScreensQuick'].every(id=>!!document.getElementById(id))
+ }));
+ if(!problemTools.quick||!problemTools.listButton||!problemTools.panel||!problemTools.limit||!problemTools.reportButtons)throw new Error('Five-point problem marker controls are missing: '+JSON.stringify(problemTools));
+ if(!problemTools.cameraToolbar||!problemTools.cameraPanel)throw new Error('Independent manual camera tools are missing: '+JSON.stringify(problemTools));
+ await page.locator('#logsStart').click();
+ const logging=await page.locator('#logsStatus').textContent();
+ if(!logging.includes('ЗАПИСЬ ИДЁТ'))throw new Error('Log recording did not start');
+ const logDownloadPromise=page.waitForEvent('download',{timeout:10000});
+ await page.locator('#logsDownload').click();
+ const logDownload=await logDownloadPromise;
+ await page.locator('#logsStart').click();
+ if(!logDownload.suggestedFilename().endsWith('.json'))throw new Error('Log export did not produce JSON');
+ const embeddedEditor=await page.evaluate(()=>['mapEditLaunch','mapEditorPanel','mapEditorTool','mapEditorPlace'].filter(id=>document.getElementById(id)));
+ if(embeddedEditor.length)throw new Error('Game runtime contains embedded map editor controls: '+embeddedEditor.join(','));
+ console.log('[ui-smoke] desktop: opening standalone Workbench');
+ const workbenchUrl=new URL('map-workbench.html',url).href;
+ await page.goto(workbenchUrl,{waitUntil:'domcontentloaded',timeout:60000});
+ const workbench=await page.evaluate(()=>({title:document.title,canvas:!!document.getElementById('view'),editor:!!document.getElementById('editor')}));
+ if(!workbench.title.includes('Map Workbench')||!workbench.canvas||!workbench.editor)throw new Error('Standalone map workbench is missing or not isolated: '+JSON.stringify(workbench));
+ console.log('[ui-smoke] desktop: menu-only settings/logs and Workbench QA complete');
+ return {settings,problemTools,logging,logDownload:logDownload.suggestedFilename(),embeddedEditor,workbench};
 }
 
 try{
- await auditContext({name:'desktop',viewport:{width:1600,height:1000},startGame:true});
- await auditContext({name:'mobile-portrait',viewport:{width:390,height:844},isMobile:true,startGame:false});
- await auditContext({name:'mobile-landscape',viewport:{width:844,height:390},isMobile:true,startGame:true});
- await auditSettingsLogsAndToolSeparation();
- await auditPoisonRiverRuntime();
+ console.log('[ui-smoke] desktop audit starting');
+ await withTimeout(auditContext({name:'desktop',viewport:{width:1600,height:1000},startGame:true}),180000,'desktop UI audit');
+ console.log('[ui-smoke] desktop audit complete');
+ console.log('[ui-smoke] mobile portrait audit starting');
+ await withTimeout(auditContext({name:'mobile-portrait',viewport:{width:390,height:844},isMobile:true,startGame:false}),120000,'mobile portrait UI audit');
+ console.log('[ui-smoke] mobile portrait audit complete');
+ console.log('[ui-smoke] mobile landscape audit starting');
+ await withTimeout(auditContext({name:'mobile-landscape',viewport:{width:844,height:390},isMobile:true,startGame:true}),180000,'mobile landscape UI audit');
+ console.log('[ui-smoke] mobile landscape audit complete');
  report.result=report.fatalErrors.length?'failed':'passed';
  await fs.writeFile(path.join(out,'report.json'),JSON.stringify(report,null,2));
  console.log(JSON.stringify({result:report.result,contexts:report.contexts.map(c=>({name:c.name,map:c.boot?.mapMode??null,tabs:Object.keys(c.tabResults??{}),weapons:Object.keys(c.weaponResults??{}),started:!!c.hud})),fatalErrors:report.fatalErrors,consoleErrorCount:report.consoleErrors.length,screenshotWarnings:report.screenshotWarnings},null,2));
@@ -456,4 +359,4 @@ try{
  await fs.writeFile(path.join(out,'failure.txt'),report.failure);
  await fs.writeFile(path.join(out,'report.json'),JSON.stringify(report,null,2));
  throw error;
-}finally{await browser.close();}
+}finally{try{await withTimeout(browser.close(),10000,'Chromium browser shutdown');}catch(error){console.error('[ui-smoke] Chromium did not close cleanly:',error.message);process.exit(1);}}

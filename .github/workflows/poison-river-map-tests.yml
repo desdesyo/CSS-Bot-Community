@@ -6,6 +6,11 @@ concurrency:
 
 on:
   workflow_dispatch:
+    inputs:
+      capture_focus:
+        description: Optional comma-separated local focus views (max 3: river, forest, tunnel, waterfall, bridge, ct)
+        required: false
+        type: string
   pull_request:
     branches: [main]
     paths:
@@ -35,41 +40,13 @@ on:
       - "engine/v2/poison-river-stage1-blueprint.mjs"
       - "engine/v2/poison-river-workbench.html"
       - "tools/poison-river-main-runtime-smoke.mjs"
-      - "tools/poison-river-preview-capture.mjs"
-      - ".github/workflows/poison-river-map-tests.yml"
-  push:
-    branches: [main]
-    paths:
-      - "engine/v2/engine.js"
-      - "engine/v2/engine-core.mjs"
-      - "engine/v2/engine.test.mjs"
-      - "engine/v2/poison-river-map.test.mjs"
-      - "engine/v2/poison-river-layout.mjs"
-      - "engine/v2/poison-river-layout.test.mjs"
-      - "engine/v2/poison-river-source-stream.test.mjs"
-      - "engine/v2/poison-river-stage1-runtime.mjs"
-      - "engine/v2/poison-river-stage1-forest.mjs"
-      - "engine/v2/poison-river-stage1-forest.test.mjs"
-      - "engine/v2/poison-river-stage1-story-props.mjs"
-      - "engine/v2/poison-river-stage1-story-props.test.mjs"
-      - "engine/v2/worldforge-runtime-handoff.test.mjs"
-      - "engine/v2/poison-river-blueprint-contract.test.mjs"
-      - "engine/v2/wg2-city-v3.test.mjs"
-      - "tools/poison-river-browser-smoke.test.mjs"
-      - "engine/v2/poison-river-worldforge.mjs"
-      - "engine/v2/poison-river-blueprint-contract.mjs"
-      - "engine/v2/poison-river-blueprint-v1.mjs"
-      - "engine/v2/poison-river-stage1-author-geometry.mjs"
-      - "engine/v2/poison-river-stage1-blueprint.mjs"
-      - "engine/v2/poison-river-workbench.html"
-      - "engine/v2/index.html"
-      - "tools/poison-river-main-runtime-smoke.mjs"
-      - "tools/poison-river-preview-capture.mjs"
+      - "tools/mountain-capture.mjs"
       - ".github/workflows/poison-river-map-tests.yml"
 
 jobs:
   map-runtime-tests:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -79,9 +56,16 @@ jobs:
           node-version: 22
       - name: Test Poison River geometry, orientation, navigation and City V3 HUD
         run: node --test engine/v2/poison-river-layout.test.mjs engine/v2/poison-river-map.test.mjs engine/v2/engine.test.mjs engine/v2/poison-river-source-stream.test.mjs engine/v2/poison-river-stage1-forest.test.mjs engine/v2/poison-river-stage1-audio.test.mjs engine/v2/poison-river-stage1-environment.test.mjs engine/v2/poison-river-stage1-story-props.test.mjs engine/v2/worldforge-runtime-handoff.test.mjs engine/v2/poison-river-blueprint-contract.test.mjs engine/v2/wg2-city-v3.test.mjs tools/poison-river-browser-smoke.test.mjs
+      - name: Cache npm packages for Playwright
+        uses: actions/cache@v4
+        with:
+          path: ~/.npm
+          key: ${{ runner.os }}-npm-playwright-v1
+          restore-keys: |
+            ${{ runner.os }}-npm-playwright-
       - name: Install browser runtime
         run: |
-          npm install --no-save playwright
+          npm install --no-save --prefer-offline --no-audit --no-fund playwright
           npx playwright install --with-deps chromium
       - name: Serve repository for Poison River browser acceptance
         shell: bash
@@ -94,10 +78,12 @@ jobs:
           done
           cat /tmp/poison-river-server.log
           exit 1
-      - name: Capture Poison River visual review angles
-        run: node tools/poison-river-preview-capture.mjs
       - name: Run live Poison River gameplay, noclip and traversal smoke
         run: node tools/poison-river-main-runtime-smoke.mjs
+      - name: Capture 8 Stage 1 overview views and up to 3 optional local views
+        env:
+          POISON_RIVER_CAPTURE_FOCUS: ${{ github.event.inputs.capture_focus || '' }}
+        run: node tools/mountain-capture.mjs
       - name: Preserve primary author drawings with map review evidence
         if: always()
         run: |
@@ -110,6 +96,8 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: poison-river-browser-evidence-${{ github.run_number }}
-          path: artifacts/poison-river-*/
+          path: |
+            artifacts/poison-river-*/
+            docs/poison-river-knowledge/evidence/mountain/
           if-no-files-found: warn
           retention-days: 14

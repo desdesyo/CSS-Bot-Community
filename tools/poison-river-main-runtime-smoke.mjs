@@ -7,9 +7,11 @@ const out=join(root,'artifacts/poison-river-runtime');
 await mkdir(out,{recursive:true});
 const browser=await chromium.launch({headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
 const page=await browser.newPage({viewport:{width:1440,height:900},deviceScaleFactor:1});
+page.setDefaultTimeout(15000);page.setDefaultNavigationTimeout(60000);
 const pageErrors=[];
 page.on('pageerror',error=>pageErrors.push(String(error?.stack||error)));
 
+// Failure-only diagnostic capture. Successful map overview images are centralized in mountain-capture.mjs (8 overview + at most 3 focus views).
 async function captureRuntimeScreenshot(page,file,mimeType='image/png'){
  const dataUrl=await page.evaluate(async type=>window.__SOLO_CAPTURE_QA_SCREENSHOT__?.({mimeType:type}),mimeType);
  const prefix='data:'+mimeType+';base64,';
@@ -68,12 +70,12 @@ async function clickStart(page){
 }
 try{
   const url=process.env.SOLO_POISON_RIVER_URL||'http://127.0.0.1:4173/engine/v2/index.html?map=poison-river-stage1&qa=1';
-  await page.goto(url,{waitUntil:'domcontentloaded',timeout:120000});
+  await page.goto(url,{waitUntil:'domcontentloaded',timeout:60000});
   await page.waitForFunction(()=>{
     const ready=!!window.__SOLO_RUNTIME_AUDIT__&&!!window.__SOLO_BOT_TEST_HOOK__;
     const failed=document.querySelector('#overlay')?.dataset.engineState==='error';
     return ready||failed;
-  },null,{timeout:180000});
+  },null,{timeout:60000,polling:100});
   const startup=await page.evaluate(()=>({ready:!!window.__SOLO_RUNTIME_AUDIT__&&!!window.__SOLO_BOT_TEST_HOOK__,engineState:document.querySelector('#overlay')?.dataset.engineState||'',loadState:document.querySelector('#loadState')?.textContent||'',quality:document.querySelector('#quality')?.textContent||''}));
   if(!startup.ready)throw new Error('Poison River engine bootstrap failed: '+JSON.stringify(startup)+'; pageErrors='+pageErrors.join('\\n'));
   let before;try{before=await page.evaluate(()=>({runtime:window.__SOLO_RUNTIME_AUDIT__(),mapStats:window.__SOLO_MAP_STATS__||null}));}catch(error){throw new Error('Runtime audit snapshot failed; pageErrors='+pageErrors.join(' | ')+'; cause='+String(error?.stack||error));}
@@ -112,27 +114,7 @@ try{
     const flashlightOff=await page.evaluate(()=>window.__SOLO_FLASHLIGHT_AUDIT__?.()||null);
     if(flashlightOff?.enabled)throw new Error('Stage 1 flashlight did not switch off: '+JSON.stringify(flashlightOff));
     const original=before.runtime.camera;
-    const setView=async(camera,file)=>{
-      await page.evaluate(view=>window.__SOLO_SET_QA_CAMERA__(view),camera);
-      await page.waitForTimeout(500);
-      await captureRuntimeScreenshot(page,join(out,file),'image/png');
-    };
-    const stream=before.mapStats.sourceStream,target={x:(stream.source.x+stream.outlet.x)/2,y:(stream.source.y+stream.outlet.y)/2,z:(stream.source.z+stream.outlet.z)/2};
-    const northPosition={x:stream.source.x-24,y:stream.source.y+22,z:stream.source.z-40},northDx=target.x-northPosition.x,northDy=target.y-northPosition.y,northDz=target.z-northPosition.z,northCamera={...northPosition,pitch:Math.atan2(-northDy,Math.hypot(northDx,northDz)),yaw:Math.atan2(northDx,northDz)};
-    await setView(northCamera,'poison-river-mountain-source-stream.png');
-    const fallTarget={x:(stream.outlet.x+stream.riverJoin.x)/2,y:(stream.outlet.y+stream.riverJoin.y)/2,z:(stream.outlet.z+stream.riverJoin.z)/2};
-    const westCamera={x:stream.riverJoin.x-18,y:stream.outlet.y*.48,z:stream.riverJoin.z-9};
-    const fallDx=fallTarget.x-westCamera.x,fallDy=fallTarget.y-westCamera.y,fallDz=fallTarget.z-westCamera.z;
-    await setView({...westCamera,pitch:Math.atan2(-fallDy,Math.hypot(fallDx,fallDz)),yaw:Math.atan2(fallDx,fallDz)},'poison-river-waterfall-river-join.png');
-     const tree=forest.sampleTrees?.[0];
-     if(tree){const tx=tree.x,ty=tree.y+4,tz=tree.z,fx=tx+(tx>0?-28:28),fy=tree.y+16,fz=tz+(tz>0?-28:28),dx=tx-fx,dy=ty-fy,dz=tz-fz;await setView({x:fx,y:fy,z:fz,pitch:Math.atan2(-dy,Math.hypot(dx,dz)),yaw:Math.atan2(dx,dz)},'poison-river-forest-overview.png');}
-     const rock=forest.sampleRocks?.[0];
-     if(rock){const tx=rock.x,ty=rock.y+rock.scale*.6,tz=rock.z,fx=tx+(tx>0?-18:18),fy=ty+10,fz=tz+(tz>0?-18:18),dx=tx-fx,dy=ty-fy,dz=tz-fz;await setView({x:fx,y:fy,z:fz,pitch:Math.atan2(-dy,Math.hypot(dx,dz)),yaw:Math.atan2(dx,dz)},'poison-river-forest-rocks.png');}
-     const tStory=storyProps.samplePositions?.T,ctStory=storyProps.samplePositions?.CT,boardStory=storyProps.samplePositions?.board;
-     if(tStory){const tx=tStory.x,ty=tStory.y+2,tz=tStory.z,fx=tx-12,fy=ty+8,fz=tz+12,dx=tx-fx,dy=ty-fy,dz=tz-fz;await setView({x:fx,y:fy,z:fz,pitch:Math.atan2(-dy,Math.hypot(dx,dz)),yaw:Math.atan2(dx,dz)},'poison-river-t-spawn-story.png');}
-     if(ctStory){const tx=ctStory.x,ty=ctStory.y+2,tz=ctStory.z,fx=tx+8,fy=ty+8,fz=tz-12,dx=tx-fx,dy=ty-fy,dz=tz-fz;await setView({x:fx,y:fy,z:fz,pitch:Math.atan2(-dy,Math.hypot(dx,dz)),yaw:Math.atan2(dx,dz)},'poison-river-ct-spawn-story.png');}
-     if(boardStory){const tx=boardStory.x,ty=boardStory.y+2,tz=boardStory.z,fx=tx+10,fy=ty+8,fz=tz-12,dx=tx-fx,dy=ty-fy,dz=tz-fz;await setView({x:fx,y:fy,z:fz,pitch:Math.atan2(-dy,Math.hypot(dx,dz)),yaw:Math.atan2(dx,dz)},'poison-river-ct-operation-board.png');}
-    await page.evaluate(view=>window.__SOLO_SET_QA_CAMERA__({...view,walk:true}),{x:original.x,y:original.y,z:original.z,pitch:original.rotation?.x||0,yaw:original.rotation?.y||0});
+   await page.evaluate(view=>window.__SOLO_SET_QA_CAMERA__({...view,walk:true}),{x:original.x,y:original.y,z:original.z,pitch:original.rotation?.x||0,yaw:original.rotation?.y||0});
   }
   const startedImmediately=await page.evaluate(()=>window.__SOLO_RUNTIME_AUDIT__?.()?.gameplay?.started===true);
   if(!startedImmediately)await page.waitForFunction(()=>{const audit=window.__SOLO_RUNTIME_AUDIT__;return typeof audit==='function'&&audit()?.gameplay?.started===true;},null,{polling:100,timeout:30000});
@@ -185,7 +167,7 @@ try{
   if(!bridgeTraversal?.finished)throw new Error('Live bot failed to cross the timber bridge: '+JSON.stringify({bridgeTest,bridgeSteps:bridgeRun.steps,bridgeTraversal,stagnantBatches:bridgeRun.stagnantBatches}));
   const after=await page.evaluate(()=>window.__SOLO_RUNTIME_AUDIT__());
   if(pageErrors.length)throw new Error('Browser runtime errors: '+pageErrors.join('\\n'));
-  await captureRuntimeScreenshot(page,join(out,'poison-river-live-gameplay.png'),'image/png');
+  // Successful runtime checks are reported as JSON; map images come from the single 8+3 visual capture.
   const hazardStart=await page.evaluate(()=>window.__SOLO_BOT_TEST_HOOK__.testPlayerToxicWater());
   const damageSequence=[];
   for(const expectedHp of [88,72,52,28,0]){await page.evaluate(()=>window.__SOLO_BOT_TEST_HOOK__.advancePlayerToxicWater(22,.05));const vitals=await page.evaluate(()=>window.__SOLO_RUNTIME_AUDIT__().player);damageSequence.push({hp:vitals.hp,dead:vitals.dead,exposureSeconds:vitals.poisonExposureSeconds});if(vitals.hp!==expectedHp)throw new Error('Live toxic-water damage mismatch: expected HP '+expectedHp+', received '+JSON.stringify(vitals));}
