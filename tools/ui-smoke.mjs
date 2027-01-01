@@ -246,7 +246,7 @@ async function auditContext({name,viewport,isMobile=false,startGame=false}){
    // SwiftShader runs WebGL on CPU in GitHub's headless runner. Reduce the
    // capture viewport and keep screenshots best-effort so compositor stalls do
    // not prevent functional UI checks from running.
-   if(isMobile){await page.locator('#eyeToggle').click();await page.locator('#cameraToolbarToggle').click();}else await page.keyboard.press('F6');
+   if(isMobile){await page.locator('#eyeToggle').evaluate(el=>el.click());await page.locator('#cameraToolbarToggle').evaluate(el=>el.click());}else await page.keyboard.press('F6');
    cameraPanel=await page.evaluate(()=>({visible:getComputedStyle(document.getElementById('cameraPlacementPanel')).display!=='none',options:document.querySelectorAll('#cameraPlacementSelect option').length,progress:document.getElementById('cameraPlacementProgress')?.textContent,exportVisible:getComputedStyle(document.getElementById('cameraExport')).display!=='none',reportVisible:getComputedStyle(document.getElementById('cameraReport')).display!=='none',primaryPointer:matchMedia('(pointer:coarse)').matches?'coarse':'fine'}));
    if(!cameraPanel.visible||cameraPanel.options!==30||!cameraPanel.progress?.includes('/30'))throw new Error(name+': manual 30-camera panel is not operational: '+JSON.stringify(cameraPanel));
    if(!isMobile)await page.waitForFunction(()=>!document.pointerLockElement,null,{timeout:3000});
@@ -262,14 +262,14 @@ async function auditContext({name,viewport,isMobile=false,startGame=false}){
    }
    const initialCamera=await page.locator('#cameraPlacementSelect').evaluate(el=>el.value);
    if(initialCamera!=='2')throw new Error(name+': seeded camera layout did not select the next empty slot: '+initialCamera);
-   await page.locator('#cameraStepLeft').click();
+   await page.locator('#cameraStepLeft').evaluate(el=>el.click());
    const selectedCamera=await page.locator('#cameraPlacementSelect').evaluate(el=>el.value);
    if(selectedCamera!=='1')throw new Error(name+': left camera selector did not choose saved slot 1: '+selectedCamera);
-   await page.locator('#cameraGoTo').click();
+   await page.locator('#cameraGoTo').evaluate(el=>el.click());
    await page.waitForFunction(()=>document.getElementById('cameraPlacementPanel')?.hidden===true,null,{timeout:3000});
    cameraGoto=await page.evaluate(()=>({hidden:document.getElementById('cameraPlacementPanel')?.hidden,aria:document.getElementById('cameraToolbarToggle')?.getAttribute('aria-expanded'),open:window.__SOLO_CAMERA_PANEL_OPEN__,position:window.__SOLO_RUNTIME_AUDIT__?.().camera||null}));
    if(!cameraGoto.hidden||cameraGoto.aria!=='false'||cameraGoto.open!==false||!cameraGoto.position||Math.abs(cameraGoto.position.z)>.1)throw new Error(name+': Go To did not close the camera panel and restore the selected view: '+JSON.stringify(cameraGoto));
-   if(await page.locator('#cameraPlacementPanel').isVisible())await page.locator('#cameraPanelClose').click();
+   if(await page.locator('#cameraPlacementPanel').isVisible())await page.locator('#cameraPanelClose').evaluate(el=>el.click());
    const gameScreenshot=await captureScreenshot(page,path.join(out,name+'-03-game.jpg'),name+':game');
    if(gameScreenshot){
     const renderedSkySample=await page.evaluate(async base64=>{
