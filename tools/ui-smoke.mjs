@@ -285,7 +285,7 @@ async function auditContext({name,viewport,isMobile=false,startGame=false}){
    }else runtime.visualCapture='skipped-compositor-timeout';
   }
   const result={name,viewport,isMobile,boot,tabResults,weaponResults,layout,hud,runtime,cameraPanel,cameraGoto,cameraExportName};
-  if(name==='desktop'){console.log('[ui-smoke] desktop: settings/logs/Workbench QA start');result.settingsLogsWorkbench=await withTimeout(auditSettingsLogsAndToolSeparation(context),90000,'desktop settings/logs/Workbench QA');console.log('[ui-smoke] desktop: settings/logs/Workbench QA complete');}
+  if(name==='desktop'){console.log('[ui-smoke] desktop: gameplay audit complete; closing game page before lightweight menu QA');await withTimeout(page.close(),10000,'desktop gameplay page close');result.settingsLogsWorkbench=await withTimeout(auditSettingsLogsAndToolSeparation(context),90000,'desktop settings/logs/Workbench QA');console.log('[ui-smoke] desktop: settings/logs/Workbench QA complete');}
   report.contexts.push(result);
   return result;
  }finally{await withTimeout(context.close(),10000,name+' browser context close');}
