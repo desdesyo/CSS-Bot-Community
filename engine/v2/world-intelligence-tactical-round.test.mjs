@@ -205,3 +205,19 @@ test("CT cannot plant even if incorrectly supplied as the round carrier",()=>{
 test("demolition controller rejects reversed canonical CT/T attacking sides",()=>{
   assert.throws(()=>new BombRoundController({attackingTeam:"CT",defendingTeam:"T"}),/CT must defend and T must attack/);
 });
+
+
+test("successive rounds vary carrier, squad roles and defender site coverage without losing seeded reproducibility",()=>{
+ const agents=roster();
+ const coordinator=new TeamTacticalCoordinator({seed:731,width:100,height:70,spacing:6});
+ const signatures=[];
+ for(let round=0;round<8;round++){
+  const plan=coordinator.beginRound(agents,sites,round*10);
+  signatures.push(plan.assignments.map(a=>[a.agentId,a.task,a.siteId,Math.round(a.target.x*10),Math.round(a.target.z*10)].join(":")).sort().join("|"));
+ }
+ assert.ok(new Set(signatures).size>=6,"round planning should not replay one fixed assignment template");
+ const replay=new TeamTacticalCoordinator({seed:731,width:100,height:70,spacing:6});
+ const replaySignatures=[];
+ for(let round=0;round<8;round++)replaySignatures.push(replay.beginRound(agents,sites,round*10).assignments.map(a=>[a.agentId,a.task,a.siteId,Math.round(a.target.x*10),Math.round(a.target.z*10)].join(":")).sort().join("|"));
+ assert.deepEqual(replaySignatures,signatures,"the same seed must remain reproducible");
+});

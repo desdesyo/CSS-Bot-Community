@@ -8,7 +8,7 @@ const moduleScript = html.match(/<script type="module">([\s\S]*?)<\/script>/)?.[
 
 test("public sandbox page exposes the required simulation controls and panels", () => {
   assert.ok(moduleScript, "module script must exist");
-  for (const id of ["start", "pause", "step", "reset", "scenario", "speed", "map", "agentList", "inspector", "events", "noise", "soundType", "soundEvent", "spawn", "block", "unblock", "gateOpen", "gateClose", "editorTool", "deleteSelected", "exportScenario", "importScenario", "scenarioJson", "editorStatus", "learningSamples", "learningStatus"]) {
+  for (const id of ["start", "pause", "step", "reset", "speed", "map", "agentList", "inspector", "events", "noise", "soundType", "soundEvent", "spawn", "block", "unblock", "gateOpen", "gateClose", "editorTool", "deleteSelected", "exportScenario", "importScenario", "scenarioJson", "editorStatus", "learningSamples", "learningStatus"]) {
     assert.match(html, new RegExp('id="' + id + '"'), "missing #" + id);
   }
   assert.match(moduleScript, /import\s*\{\s*TacticalSandbox\s*\}\s*from\s*["']\.\/world-intelligence-sandbox-core\.mjs(?:\?[^"']*)?["']/);
@@ -20,13 +20,12 @@ test("browser module script parses as an ES module", () => {
   assert.equal(checked.status, 0, checked.stderr || checked.stdout);
 });
 
-test("sandbox UI includes deterministic scenario presets and perception rendering", () => {
-  assert.match(moduleScript, /createPoisonRiverScenario/);
-  assert.match(html, /Poison River/);
-  assert.match(moduleScript, /window\.__SOLO_CREATE_POISON_RIVER_SCENARIO__/);
-  assert.match(moduleScript, /skirmish/);
-  assert.match(moduleScript, /crossfire/);
-  assert.match(moduleScript, /warehouse/);
+test("sandbox UI uses one large unified training ground and perception rendering", () => {
+  assert.match(html, /180 × 110/);
+  assert.match(moduleScript, /width:180,height:110/);
+  assert.match(moduleScript, /large-tactical-training-ground/);
+  assert.match(moduleScript, /agents\.length/);
+  assert.doesNotMatch(moduleScript, /createPoisonRiverScenario|skirmish|crossfire|presets\[/);
   assert.match(moduleScript, /perception\.knownEvidence/);
   assert.match(moduleScript, /sightRadius/);
   assert.match(moduleScript, /visual-contact/);
@@ -55,8 +54,13 @@ test("sandbox UI includes deterministic scenario presets and perception renderin
   assert.match(moduleScript, /РАУНД/);
   assert.match(moduleScript, /Таймер/);
   assert.match(moduleScript, /ВЫБРАНА/);
-  assert.match(moduleScript, /role==="entry"\?"smg":role==="anchor"\?"sniper":"rifle"/);
+  assert.match(moduleScript, /roles=\["entry","support","anchor","scout","rifle"\]/);
+  assert.match(moduleScript, /width:180,height:110/);
+  assert.match(moduleScript, /explorationRate:\.28/);
   assert.match(moduleScript, /sim\.step\(FIXED_STEP_SECONDS/);
+  assert.match(moduleScript, /interpolatedAgentPosition/);
+  assert.match(moduleScript, /MAX_CATCH_UP_STEPS=8/);
+  assert.match(moduleScript, /draw\(latestSnapshot,interpolationAlpha\)/);
   assert.match(moduleScript, /sim\.setAgentPosition/);
   assert.match(moduleScript, /sim\.removeObstacle/);
   assert.match(moduleScript, /sim\.removeObjective/);
@@ -133,4 +137,4 @@ test("agent roster displays the brain's own strategic goal instead of coordinato
 });
 
 
-test("sandbox render path reuses one snapshot and separates simulation, canvas and DOM cadence",()=>{assert.match(moduleScript,/FIXED_STEP_SECONDS=\.05/);assert.match(moduleScript,/UI_REFRESH_MS=160/);assert.match(moduleScript,/CANVAS_REFRESH_MS=1000\/24/);assert.match(moduleScript,/sim\.step\(FIXED_STEP_SECONDS,\{includeSnapshot:false\}\)/);assert.match(moduleScript,/render\(sim\.snapshot\(\)\)/);const draw=moduleScript.match(/function draw\(snap=latestSnapshot\)\{([\s\S]*?)\n\}/)?.[1];assert.ok(draw,"draw must accept the cached frame snapshot");assert.doesNotMatch(draw,/sim\.snapshot\(|ordnance\.snapshot\(/);assert.match(draw,/snap\.agents/);assert.match(draw,/snap\.world\.obstacles/);assert.match(draw,/snap\.ordnance\.effects/);});
+test("sandbox render interpolates each frame, decouples UI cadence and caches static terrain",()=>{assert.match(moduleScript,/FIXED_STEP_SECONDS=\.05/);assert.match(moduleScript,/UI_REFRESH_MS=160/);assert.match(moduleScript,/MAX_CATCH_UP_STEPS=8/);assert.match(moduleScript,/sim\.step\(FIXED_STEP_SECONDS,\{includeSnapshot:false\}\)/);assert.match(moduleScript,/render\(sim\.snapshot\(\)\)/);assert.match(moduleScript,/function interpolatedAgentPosition/);assert.match(moduleScript,/draw\(latestSnapshot,interpolationAlpha\)/);assert.match(moduleScript,/terrainCanvas=document\.createElement\("canvas"\)/);assert.doesNotMatch(moduleScript,/CANVAS_REFRESH_MS/);});

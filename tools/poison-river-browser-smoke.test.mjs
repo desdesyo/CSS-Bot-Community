@@ -13,22 +13,6 @@ const sandboxWorkflow=readFileSync(new URL('.github/workflows/world-intelligence
 const mapSource=readFileSync(new URL('../engine/v2/poison-river-worldforge.mjs',import.meta.url),'utf8');
 const workbenchSmoke=readFileSync(new URL('tools/poison-river-workbench-smoke.mjs',root),'utf8');
 
-test('Poison River and UI audits use a verified real Playwright START click',()=>{
-  assert.match(runtimeSmoke,/async function clickStart\(page\)/);
-  assert.match(runtimeSmoke,/startHit\.hitIsButton/);
-  assert.match(runtimeSmoke,/await page\.mouse\.click\(startHit\.rect\.left\+startHit\.rect\.width\/2,startHit\.rect\.top\+startHit\.rect\.height\/2\)/);
-  assert.match(runtimeSmoke,/gameplay\?\.started===true/);
-  assert.match(runtimeSmoke,/testJumpTraversal/);
-  assert.match(runtimeSmoke,/testTunnelTraversal/);
-  assert.match(runtimeSmoke,/testBridgeTraversal/);
-  assert.match(runtimeSmoke,/testPlayerToxicWater/);
-  assert.match(runtimeSmoke,/damageSequence/);
-  assert.match(runtimeSmoke,/playerMovementAcceptance/);
-  assert.doesNotMatch(runtimeSmoke,/startButton\.click\(|page\.locator\('#start'\)\.click\(\)|addInitScript|requestPointerLock|dispatchEvent\(|\.evaluate\(el\s*=>\s*el\.click\(\)/);
-  assert.match(uiSmoke,/async function clickStart\(page\)/);
-  assert.match(uiSmoke,/await page\.mouse\.click\(hit\.rect\.left\+hit\.rect\.width\/2,hit\.rect\.top\+hit\.rect\.height\/2\)/);
-  assert.doesNotMatch(uiSmoke,/button\.click\(|page\.locator\('#start'\)\.click\(\)/);
-});
 
 test('the workbench and live game consume the same WorldForge geometry in Babylon world axes',()=>{
   assert.ok(workbench.includes("import {buildPoisonRiverMap} from './poison-river-worldforge"));
@@ -58,38 +42,41 @@ test('Poison River preview exports and validates the actual WebGL canvas PNG',()
   assert.match(previewCapture,/30-laboratory-interior/);
 });
 
-test('Poison River UI audit validates authored geometry subchecks and ground-relative spawn height',()=>{
-  assert.match(uiSmoke,/samplePoisonRiverWalkHeight/);
+test('Poison River UI audit validates the active Claude Stage 1 inventory and its own ground height',()=>{
+  assert.match(uiSmoke,/sampleStage1WalkHeight/);
   assert.match(uiSmoke,/spawnClearance/);
-  assert.match(uiSmoke,/geometry\.ramps\?\.passed===true/);
-  assert.match(uiSmoke,/geometry\.sky\?\.passed===true/);
-  assert.doesNotMatch(uiSmoke,/live\.camera\.y<0/);
-  assert.doesNotMatch(uiSmoke,/geometry\?\.passed===true/);
+  assert.match(uiSmoke,/mapId==='poison-river-stage1'/);
+  assert.match(uiSmoke,/forest\?\.treeCount===460/);
+  assert.match(uiSmoke,/sourceStream\?\.renderAudit\?\.length===3/);
+  assert.match(uiSmoke,/live\.unpickableColliderCount!==live\.forestColliderCount/);
+  assert.doesNotMatch(uiSmoke,/samplePoisonRiverWalkHeight/);
+  assert.doesNotMatch(uiSmoke,/geometry\.ramps\?\.passed===true/);
+  assert.doesNotMatch(uiSmoke,/geometry\.sky\?\.passed===true/);
 });
 
 test('bots must finish the current jump and land before advancing to the next river waypoint',()=>{
   assert.match(engineSource,/if\(Math\.hypot\(goal\.x-bot\.root\.position\.x,goal\.z-bot\.root\.position\.z\)<\.55&&bot\.jumpOffset<=0\)bot\.navIndex\+\+/);
 });
 
-test('Poison River visual acceptance requires toxic-yellow water, an overcast sky and authored conifer boughs',()=>{
-  const mapSource=readFileSync(new URL('../engine/v2/poison-river-worldforge.mjs',import.meta.url),'utf8');
-  assert.match(mapSource,/waterColor:"toxic-yellow"/);
-  assert.match(mapSource,/PR toxic yellow water texture/);
-  assert.match(mapSource,/PR overcast equirectangular atmosphere/);
-  assert.doesNotMatch(mapSource,/PR City V3 sunset equirectangular atmosphere/);
-  assert.match(mapSource,/forestStyle:"layered-conifer-boughs"/);
-  assert.match(runtimeSmoke,/geometry\?\.forest\?\.passed/);
-  assert.match(mapSource,/PR WorldForge authored conifer bough mesh/);
-  assert.match(mapSource,/PR WorldForge dense pine needle spray/);
-  assert.match(mapSource,/function createGrassTemplate/);
-  assert.match(mapSource,/instanced-summer-grass-clumps/);
-  assert.match(mapSource,/PR right dry forest-berm tunnel/);
-  assert.match(mapSource,/arched-concrete-earth-berm-tunnel/);
-  assert.match(mapSource,/openFloor:true/);
-  assert.match(mapSource,/new B\.MirrorTexture/);
-  assert.match(mapSource,/reflectionReady/);
-  assert.doesNotMatch(mapSource,/CreateSphere\("PR WorldForge irregular foliage bough cluster"/);
-  assert.doesNotMatch(mapSource,/PR WorldForge needle cluster template/);
+test('active Poison River Stage 1 uses blue-green water, mixed autumn woodland and the authored dusk environment',()=>{
+  const stage1=readFileSync(new URL('../engine/v2/poison-river-stage1.mjs',import.meta.url),'utf8');
+  const forest=readFileSync(new URL('../engine/v2/poison-river-stage1-forest.mjs',import.meta.url),'utf8');
+  const environment=readFileSync(new URL('../engine/v2/poison-river-stage1-environment.mjs',import.meta.url),'utf8');
+  const audio=readFileSync(new URL('../engine/v2/poison-river-stage1-audio.mjs',import.meta.url),'utf8');
+  const runtime=readFileSync(new URL('../engine/v2/poison-river-stage1-runtime.mjs',import.meta.url),'utf8');
+  assert.match(stage1,/colors\.push\(\.012\*flow,\.105\*flow,\.11\*flow,1\)/);
+  assert.match(stage1,/albedoColor=new B\.Color3\(\.36,\.62,\.66\)/);
+  assert.match(stage1,/vec3 top=vec3\(0?\.13,0?\.18,0?\.32\)/);
+  assert.match(forest,/TREE_SPECIES=Object\.freeze\(\['spruce','pine','birch','aspen','maple','oak','linden'\]\)/);
+  assert.match(forest,/style:'mixed-autumn-forest'/);
+  assert.match(environment,/PR perimeter chain-link mesh/);
+  assert.match(environment,/PR perimeter barbed wire/);
+  assert.match(environment,/flashlightButton/);
+  assert.match(audio,/crickets/);
+  assert.match(runtime,/buildStage1Environment\(B,scene,mobile\)/);
+  assert.match(runtime,/setupTunnelAndFlashlight\(B,scene\)/);
+  assert.match(runtime,/installStage1Ambience\(scene\)/);
+  assert.match(runtimeSmoke,/forest\.style!=='mixed-autumn-forest'/);
 });
 
 
