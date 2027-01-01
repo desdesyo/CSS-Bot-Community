@@ -39,11 +39,16 @@ try{
   if(!startBox)throw new Error('Published START button has no visible hitbox');
   await page.mouse.click(startBox.x+startBox.width/2,startBox.y+startBox.height/2);
   await page.waitForFunction(()=>window.__SOLO_RUNTIME_AUDIT__?.()?.gameplay?.started===true,null,{timeout:30000});
+  await page.waitForFunction(()=>typeof window.__SOLO_FLASHLIGHT_AUDIT__==='function',null,{timeout:5000});
+  const flashlightInitial=await page.evaluate(()=>window.__SOLO_FLASHLIGHT_AUDIT__());
+  if(flashlightInitial.enabled){await page.keyboard.press('f');await page.waitForFunction(()=>window.__SOLO_FLASHLIGHT_AUDIT__?.()?.enabled===false,null,{timeout:5000});}
   await page.keyboard.press('f');
   await page.waitForFunction(()=>window.__SOLO_FLASHLIGHT_AUDIT__?.()?.enabled===true,null,{timeout:5000});
   const flashlightOn=await page.evaluate(()=>window.__SOLO_FLASHLIGHT_AUDIT__?.()||null);
   if(!(flashlightOn?.intensity>0)||flashlightOn.tunnelMeshes.length<2)throw new Error('Published flashlight is not wired to the tunnel surfaces: '+JSON.stringify(flashlightOn));
-  await page.keyboard.press('f');
+  const flashlightButton=await page.locator('#flashlightButton').boundingBox();
+  if(!flashlightButton)throw new Error('Published flashlight touch button is missing');
+  await page.mouse.click(flashlightButton.x+flashlightButton.width/2,flashlightButton.y+flashlightButton.height/2);
   await page.waitForFunction(()=>window.__SOLO_FLASHLIGHT_AUDIT__?.()?.enabled===false,null,{timeout:5000});
   const view=await page.evaluate(()=>{
     const p=window.__SOLO_MAP_STATS__.sourceStream,target={x:(p.source.x+p.riverJoin.x)/2,y:(p.source.y+p.riverJoin.y)/2,z:(p.source.z+p.riverJoin.z)/2};
