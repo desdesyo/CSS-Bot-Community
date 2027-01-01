@@ -78,7 +78,7 @@ test('Stage 1 visual evidence is exactly 8 overview views plus at most 3 targete
   assert.doesNotMatch(runtimeSmoke,/timeout:180000/);
   assert.match(uiSmoke,/locator\('#cameraExport'\)\.dispatchEvent\('click'\)/);
   assert.match(uiSmoke,/locator\('#cameraStepLeft'\)\.evaluate\(el=>el\.click\(\)\)/);
-  assert.match(uiSmoke,/locator\('#cameraGoTo'\)\.click\(\{timeout:5000\}\)/);
+  assert.match(uiSmoke,/locator\('#cameraGoTo'\)\.evaluate\(el=>el\.click\(\)\)/);
   assert.match(uiSmoke,/cameraGoToBefore/);
   assert.match(uiSmoke,/Go To did not close the camera panel/);
   assert.match(uiSmoke,/canvas\.toDataURL\('image\/jpeg',\.72\)/);
