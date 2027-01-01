@@ -185,9 +185,11 @@ export function setupTunnelAndFlashlight(B,scene){
     button.addEventListener('click',()=>{manual=!(beam.intensity>0);});
     window.addEventListener('keydown',e=>{if(e.code==='KeyF'&&!e.repeat)manual=!(beam.intensity>0);});
   }
-  let wasInside=false;
+  let wasInside=false,viewmodelExcluded=false;
   scene.onBeforeRenderObservable.add(()=>{
     const camera=scene.activeCamera;if(!camera)return;
+    // фонарь стоит у глаз: без исключения он выжигает добела оружие и руки перед камерой
+    if(!viewmodelExcluded){const own=scene.meshes.filter(m=>m.renderingGroupId===1);if(own.length){beam.excludedMeshes=own;viewmodelExcluded=true;}}
     const eye=camera.globalPosition,ahead=camera.getForwardRay(1).direction,inside=L.inTunnelCut(eye.x,eye.z);
     if(inside!==wasInside){manual=null;wasInside=inside;}
     beam.position.copyFrom(eye);beam.direction.copyFrom(ahead);

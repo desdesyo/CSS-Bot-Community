@@ -4,18 +4,28 @@ import { createMuzzleFlash } from './weapon-effects.mjs';
 import { reloadPose, createRecoil } from './ak74-animation.mjs';
 import { canBatch, batchKey, mergeParts, groupBy } from './mesh-batching.mjs';
 
-const REST=[.135,-.232,.50];
+const REST=[.22,-.23,.68],YAW=-.30;
+/** Узкий (портретный) экран: оружие придвигается к центру, чтобы не уйти за край. */
+export const restForAspect=aspect=>[REST[0]*Math.max(.32,Math.min(1,(aspect||16/9)/(16/9))),REST[1],REST[2]];
 export function createAK74Viewmodel(B,scene,camera){
   const root=new B.TransformNode('solo-ak74-viewmodel',scene);root.parent=camera;root.position.set(...REST);
   const sway=new B.TransformNode('ak74-sway',scene);sway.parent=root;
-  const gun=new B.TransformNode('ak74-gun',scene);gun.parent=sway;gun.rotation.y=Math.PI/2-.035;gun.scaling.setAll(.86);
+  const gun=new B.TransformNode('ak74-gun',scene);gun.parent=sway;gun.rotation.y=Math.PI/2+YAW;gun.scaling.setAll(.86);
   const model=createAK74Model(B,scene);model.root.parent=gun;
   const dress=mesh=>{mesh.isPickable=false;mesh.renderingGroupId=1;mesh.alwaysSelectAsActiveMesh=true;return mesh;};
   model.meshes.forEach(dress);
 
   const parts=[...model.meshes];
   const material=(name,hex,roughness)=>{const m=new B.PBRMaterial(name,scene);m.albedoColor=B.Color3.FromHexString(hex);m.roughness=roughness;m.metallic=0;m.environmentIntensity=.7;return m;};
-  const skin={sleeve:material('vm sleeve','#46503a',.95),cuff:material('vm cuff','#343c2c',.9),glove:material('vm glove','#24282a',.82),pad:material('vm glove pad','#3a3f40',.7),brass:material('vm brass','#b08a45',.35)};
+  const skin={sleeve:material('vm sleeve','#3a432c',1),cuff:material('vm cuff','#1f2519',1),glove:material('vm glove','#17191a',.95),pad:material('vm glove pad','#2a2d2e',.9),brass:material('vm brass','#b08a45',.35)};
+  // ткань и перчатки не должны белеть бликом неба на скользящих углах
+  for(const m of [skin.sleeve,skin.cuff,skin.glove,skin.pad]){m.specularIntensity=.12;m.environmentIntensity=.35;}
+  if(B.DynamicTexture&&typeof document!=='undefined'){
+    const camo=new B.DynamicTexture('vm sleeve camouflage',{width:256,height:256},scene,true),g=camo.getContext();
+    g.fillStyle='#4a5235';g.fillRect(0,0,256,256);let seed=17;const R=()=>(seed=(seed*48271)%2147483647)/2147483647;
+    for(let i=0;i<190;i++){g.fillStyle=['#2b3120','#5f5a3a','#3a2f22','#69704a'][i%4];g.beginPath();g.ellipse(R()*256,R()*256,6+R()*22,4+R()*11,R()*3.14,0,7);g.fill();}
+    camo.update();skin.sleeve.albedoColor=B.Color3.White();skin.sleeve.albedoTexture=camo;
+  }
   skin.brass.metallic=.8;
   // коническая «конечность» со скруглёнными концами между двумя точками
   const limb=(name,parent,a,b,ra,rb,mat)=>{
@@ -39,7 +49,8 @@ export function createAK74Viewmodel(B,scene,camera){
   chain('right thumb',right,[[.120,.098,.004],[.088,.118,-.030],[.048,.118,-.040]],.0125,skin.glove);
   limb('right wrist',right,[.108,.064,.024],[.160,.040,.046],.029,.032,skin.glove);
   limb('right cuff',right,[.152,.044,.043],[.190,.024,.058],.040,.042,skin.cuff);
-  limb('right forearm',right,[.185,.027,.056],[.430,-.150,.150],.042,.062,skin.sleeve);
+  limb('right forearm',right,[.185,.027,.056],[.390,-.200,.130],.037,.050,skin.sleeve);
+  limb('right elbow fold',right,[.255,-.049,.082],[.275,-.070,.089],.046,.046,skin.sleeve);
 
   // Левая кисть под цевьём; двигается целиком при перезарядке.
   const left=node('ak74-left-hand',gun);
@@ -48,7 +59,8 @@ export function createAK74Viewmodel(B,scene,camera){
   chain('left thumb',left,[[-.238,.118,-.040],[-.268,.158,-.052],[-.305,.186,-.046]],.0125,skin.glove);
   limb('left wrist',left,[-.248,.106,-.030],[-.205,.080,-.070],.029,.032,skin.glove);
   limb('left cuff',left,[-.212,.084,-.064],[-.180,.062,-.092],.040,.042,skin.cuff);
-  limb('left forearm',left,[-.184,.065,-.089],[.060,-.170,-.250],.042,.062,skin.sleeve);
+  limb('left forearm',left,[-.184,.065,-.089],[-.060,-.260,-.240],.034,.048,skin.sleeve);
+  limb('left sleeve fold',left,[-.140,-.050,-.142],[-.130,-.076,-.154],.043,.043,skin.sleeve);
 
   // Магазин отделяется от коробки и качается вокруг переднего зацепа.
   const pivot=new B.Vector3(-.148,.118,0),magazine=node('ak74-magazine-pivot',gun);magazine.position.copyFrom(pivot);
@@ -82,7 +94,7 @@ export function createAK74Viewmodel(B,scene,camera){
     recoil.kick();flashTime=.045;charge=.06;
     flash.isVisible=true;flash.rotation.x=Math.random()*Math.PI*2;flash.scaling.setAll(.8+Math.random()*.5);
     const s=shells[shell++%shells.length];
-    s.mesh.position.set(REST[0]+.035,REST[1]+.17,REST[2]-.04);
+    s.mesh.position.set(root.position.x+.035,root.position.y+.17,root.position.z-.04);
     s.v.set(1.1+Math.random()*.5,.8+Math.random()*.4,-.25+Math.random()*.2);s.life=.7;s.mesh.isVisible=true;
   }
   const beginReload=(seconds,empty)=>{reload={seconds,empty,start:performance.now()};};
@@ -94,6 +106,8 @@ export function createAK74Viewmodel(B,scene,camera){
   }
   function update(dt,{speed=0,grounded=true,vy=0,dip=0}={}){
     const d=Math.max(0,Math.min(.05,dt||0));time+=d;
+    const engine=scene.getEngine?.();
+    if(engine)root.position.set(...restForAspect(engine.getRenderWidth()/engine.getRenderHeight()));
     const target=grounded?Math.min(1.3,speed/4.4):0;move+=(target-move)*Math.min(1,d*8);stride+=d*speed*1.45;
     // ствол отстаёт от поворота головы — ощущается масса оружия
     const rotation=camera.rotation;
