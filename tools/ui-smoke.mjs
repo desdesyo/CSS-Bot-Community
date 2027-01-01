@@ -295,6 +295,8 @@ async function auditSettingsLogsAndToolSeparation(page){
  // standalone Workbench. Do not boot a fourth game instance for these checks.
  await page.keyboard.press('Escape');
  await page.evaluate(()=>{if(document.pointerLockElement)document.exitPointerLock?.();});
+ const menuAlreadyOpen=await page.evaluate(()=>getComputedStyle(document.getElementById('overlay')).display!=='none');
+ if(!menuAlreadyOpen)await page.keyboard.press('Escape');
  await page.waitForFunction(()=>getComputedStyle(document.getElementById('overlay')).display!=='none',null,{timeout:5000});
  await page.locator('[data-menu-tab="settings"]').evaluate(el=>el.click());
  await page.locator('#lookSensitivity').evaluate(el=>{el.value='1.5';el.dispatchEvent(new Event('input',{bubbles:true}));});
