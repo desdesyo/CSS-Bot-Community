@@ -6,7 +6,6 @@ const root=new URL('../',import.meta.url);
 const runtimeSmoke=readFileSync(new URL('tools/poison-river-main-runtime-smoke.mjs',root),'utf8');
 const publishedSmoke=readFileSync(new URL('tools/poison-river-published-game-smoke.mjs',root),'utf8');
 const previewCapture=readFileSync(new URL('tools/poison-river-preview-capture.mjs',root),'utf8');
-const quickPreviewCapture=readFileSync(new URL('tools/poison-river-quick-visual-capture.mjs',root),'utf8');
 const workbench=readFileSync(new URL('engine/v2/poison-river-workbench.html',root),'utf8');
 const uiSmoke=readFileSync(new URL('tools/ui-smoke.mjs',root),'utf8');
 const engineSource=readFileSync(new URL('engine/v2/engine.js',root),'utf8');
@@ -48,36 +47,33 @@ test('Poison River preview exports and validates the actual WebGL canvas PNG',()
 });
 
 
-test('routine Poison River visual review is an 8-view capture; full 30-view review stays manual',()=>{
-  assert.match(quickPreviewCapture,/poison-river-quick-review/);
-  assert.match(quickPreviewCapture,/requiredViews:8/);
-  assert.match(quickPreviewCapture,/fs\.rm\(out,\{recursive:true,force:true\}\)/);
-  assert.match(quickPreviewCapture,/01-map-overview/);
-  assert.match(quickPreviewCapture,/03-gorge-and-bridge/);
-  assert.match(quickPreviewCapture,/05-tunnel-portal/);
-  assert.match(quickPreviewCapture,/canvas\.toDataURL\('image\/png'\)/);
-  assert.match(quickPreviewCapture,/waitForTimeout\(120\)/);
-  assert.doesNotMatch(quickPreviewCapture,/requestAnimationFrame/);
-  const workflow=readFileSync(new URL('.github/workflows/poison-river-map-tests.yml',root),'utf8');
-  assert.match(workflow,/github\.event_name != 'workflow_dispatch'[\s\S]*poison-river-quick-visual-capture\.mjs/);
-  assert.match(workflow,/github\.event_name == 'workflow_dispatch'[\s\S]*poison-river-preview-capture\.mjs/);
+test('Stage 1 visual evidence is exactly 8 overview views plus at most 3 targeted local views',()=>{
   const mountainCapture=readFileSync(new URL('tools/mountain-capture.mjs',root),'utf8');
+  assert.match(mountainCapture,/const coreViews=\[/);
+  assert.match(mountainCapture,/coreViews\.length!==8/);
   assert.match(mountainCapture,/log\.coreViewsCaptured=coreViews\.length/);
   assert.match(mountainCapture,/log\.focusViewsCaptured=focusViews\.length/);
   assert.match(mountainCapture,/At most 3 targeted local capture views/);
+  assert.match(mountainCapture,/const views=\[\.\.\.coreViews,\.\.\.focusViews\]/);
   assert.match(mountainCapture,/canvas\.toDataURL\('image\/jpeg',\.78\)/);
+  assert.match(mountainCapture,/timeout:60000/);
+  assert.doesNotMatch(mountainCapture,/timeout:240000/);
   assert.doesNotMatch(mountainCapture,/page\.screenshot\(/);
-  assert.match(mountainCapture,/fs\.rm\(out,\{recursive:true,force:true\}\)/);
-  assert.match(mountainCapture,/bots=off/);
-  assert.match(mountainCapture,/width:854,height:480/);
+  const mapWorkflow=readFileSync(new URL('.github/workflows/poison-river-map-tests.yml',root),'utf8');
+  assert.match(mapWorkflow,/node tools\/mountain-capture\.mjs/);
+  assert.match(mapWorkflow,/POISON_RIVER_CAPTURE_FOCUS/);
+  assert.doesNotMatch(mapWorkflow,/poison-river-quick-visual-capture\.mjs|poison-river-preview-capture\.mjs/);
+  const uiWorkflow=readFileSync(new URL('.github/workflows/solo-ui-acceptance.yml',root),'utf8');
+  assert.doesNotMatch(uiWorkflow,/mountain-capture\.mjs|poison-river-preview-capture\.mjs/);
+  assert.doesNotMatch(runtimeSmoke,/await setView\(/);
+  assert.doesNotMatch(runtimeSmoke,/poison-river-live-gameplay\.png/);
+  assert.match(runtimeSmoke,/timeout:60000/);
+  assert.doesNotMatch(runtimeSmoke,/timeout:180000/);
   assert.match(uiSmoke,/locator\('#cameraExport'\)\.dispatchEvent\('click'\)/);
   assert.match(uiSmoke,/locator\('#cameraStepLeft'\)\.evaluate\(el=>el\.click\(\)\)/);
   assert.match(uiSmoke,/locator\('#cameraGoTo'\)\.evaluate\(el=>el\.click\(\)\)/);
   assert.match(uiSmoke,/canvas\.toDataURL\('image\/jpeg',\.72\)/);
   assert.match(uiSmoke,/fs\.rm\(out,\{recursive:true,force:true\}\)/);
-  assert.match(previewCapture,/fs\.rm\(out,\{recursive:true,force:true\}\)/);
-  const uiWorkflow=readFileSync(new URL('.github/workflows/solo-ui-acceptance.yml',root),'utf8');
-  assert.match(uiWorkflow,/github\.event_name == 'workflow_dispatch'[\s\S]*poison-river-preview-capture\.mjs/);
 });
 
 test('Poison River forest and source-stream QA cameras stay inside the playable side of the backdrop',()=>{
