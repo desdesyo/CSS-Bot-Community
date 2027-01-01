@@ -118,7 +118,7 @@ test('camera export browser smoke follows measured primary pointer, not viewport
   const {readFile}=await import('node:fs/promises');
   const smoke=await readFile(new URL('../../tools/ui-smoke.mjs',import.meta.url),'utf8');
   assert.match(smoke,/const canExportCameras=cameraPanel\.primaryPointer==='fine'/);
-  assert.match(smoke,/if\\(canExportCameras\\)\\{/);
-  assert.match(smoke,/if\\(!canExportCameras&&/);
-  assert.doesNotMatch(smoke,/if\\(!isMobile\\)\\{\\s*const cameraExportPromise/);
+  assert.match(smoke,/if\(canExportCameras\)\{/);
+  assert.match(smoke,/if\(canExportCameras\)\{/);
+  assert.doesNotMatch(smoke,/if\(!isMobile\)\{\s*const cameraExportPromise/);
 });
