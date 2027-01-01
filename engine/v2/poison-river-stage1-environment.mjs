@@ -177,16 +177,19 @@ function animateWater(B,scene){
 export function setupTunnelAndFlashlight(B,scene){
   const inner=new Set(['PR tunnel aged concrete','PR tunnel worn floor']);
   const dark=scene.meshes.filter(m=>inner.has(m.material?.name)&&m.visibility>0);
-  for(const m of new Set(dark.map(mesh=>mesh.material))){m.directIntensity=.07;m.emissiveColor=new B.Color3(.002,.0025,.004);}
+  for(const m of new Set(dark.map(mesh=>mesh.material))){m.emissiveColor=new B.Color3(.002,.0025,.004);if('maxSimultaneousLights' in m)m.maxSimultaneousLights=8;}
   const beam=new B.SpotLight('PR flashlight',B.Vector3.Zero(),new B.Vector3(0,0,1),.72,18,scene);
   beam.diffuse=new B.Color3(.92,.96,1);beam.specular=new B.Color3(.5,.47,.4);beam.intensity=0;beam.range=34;
-  let manual=null;
+  // Restrict the light to the authored world meshes explicitly; viewmodel remains excluded.
+  beam.includedOnlyMeshes=scene.meshes.filter(m=>m.isVisible&&m.visibility>0&&m.renderingGroupId!==1);
+  for(const material of scene.materials)if('maxSimultaneousLights' in material)material.maxSimultaneousLights=Math.max(material.maxSimultaneousLights||4,8);
+  let manual=null;\n  const onKey=e=>{if(e.code==='KeyF'&&!e.repeat)manual=!(beam.intensity>0);};
   const button=typeof document==='undefined'?null:document.body.appendChild(document.createElement('button'));
   if(button){
     button.id='flashlightButton';button.type='button';button.textContent='ФОНАРЬ · F';
     button.style.cssText='position:fixed;right:12px;top:104px;z-index:41;padding:8px 10px;font-size:10px;background:#101a20d9;border-color:#64736d;touch-action:manipulation';
     button.addEventListener('click',()=>{manual=!(beam.intensity>0);});
-    window.addEventListener('keydown',e=>{if(e.code==='KeyF'&&!e.repeat)manual=!(beam.intensity>0);});
+    window.addEventListener('keydown',onKey);
   }
   let wasInside=false,viewmodelExcluded=false;
   scene.onBeforeRenderObservable.add(()=>{
@@ -199,7 +202,7 @@ export function setupTunnelAndFlashlight(B,scene){
     beam.intensity=(manual??inside)?(inside?34:3):0;
     button?.setAttribute('aria-pressed',String(beam.intensity>0));
   });
-  return{darkMeshes:dark.length,flashlight:beam.name};
+  scene.onDisposeObservable?.addOnce?.(()=>{scene.onBeforeRenderObservable.remove(observer);window.removeEventListener('keydown',onKey);button?.remove();beam.dispose();});\n  return{darkMeshes:dark.length,flashlight:beam.name};
 }
 
 export function buildStage1Environment(B,scene,mobile=false){
