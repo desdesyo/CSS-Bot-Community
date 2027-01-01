@@ -11,15 +11,15 @@
     0.435,
     0.502
   ],
-  "fps": 68,
-  "meshes": 1900,
-  "active": 189,
+  "fps": 49,
+  "meshes": 1899,
+  "active": 186,
   "viewsCaptured": 13,
   "errors": [],
   "consoleDiagnostics": [
     {
       "type": "log",
-      "text": "BJS - [11:27:32]: Babylon.js v7.54.3 - WebGL2",
+      "text": "BJS - [11:51:47]: Babylon.js v7.54.3 - WebGL2",
       "location": {
         "url": "http://127.0.0.1:4173/engine/v2/vendor/babylon.js",
         "line": 0,
