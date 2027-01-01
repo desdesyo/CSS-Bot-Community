@@ -1,0 +1,181 @@
+{
+  "ok": true,
+  "botCount": 1,
+  "shadowCoordination": {
+    "source": "synthetic-fallback",
+    "team": "ally",
+    "leaderId": "bot-qa-ally-2",
+    "assignments": [
+      {
+        "id": "qa-ally-1",
+        "task": "contact-lead",
+        "target": {
+          "x": -51.957978909944515,
+          "z": -134.87363493919776
+        },
+        "position": {
+          "x": -61.957978909944515,
+          "z": -134.87363493919776
+        },
+        "distanceToAssignedTarget": 10,
+        "legacyNavAlignment": null
+      },
+      {
+        "id": "qa-ally-2",
+        "task": "support-cover",
+        "target": {
+          "x": -47.55797890994452,
+          "z": -136.27363493919776
+        },
+        "position": {
+          "x": -59.957978909944515,
+          "z": -132.87363493919776
+        },
+        "distanceToAssignedTarget": 12.86,
+        "legacyNavAlignment": null
+      },
+      {
+        "id": "qa-ally-3",
+        "task": "flank",
+        "target": {
+          "x": -56.75797890994451,
+          "z": -131.27363493919776
+        },
+        "position": {
+          "x": -57.957978909944515,
+          "z": -130.87363493919776
+        },
+        "distanceToAssignedTarget": 1.26,
+        "legacyNavAlignment": null
+      }
+    ],
+    "parity": {
+      "meanDistanceToAssignedTarget": 8.04,
+      "meanLegacyNavAlignment": null,
+      "legacyGoalSamples": 0
+    }
+  },
+  "playerMovementAcceptance": {
+    "distance": 1.17,
+    "start": {
+      "x": 63,
+      "y": 11.72,
+      "z": 137.85,
+      "mode": "player",
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "pointerLocked": true,
+      "maxZ": 650
+    },
+    "end": {
+      "x": 63,
+      "y": 11.725,
+      "z": 139.023,
+      "mode": "player",
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "pointerLocked": true,
+      "maxZ": 650
+    },
+    "inputKeysDuring": [
+      "KeyW"
+    ],
+    "lastMoveDuring": {
+      "requested": {
+        "x": 0,
+        "z": 1
+      },
+      "actual": {
+        "x": 0,
+        "z": 0.22
+      },
+      "blockedX": false,
+      "blockedZ": false,
+      "blockedBy": []
+    },
+    "lastMoveAfter": {
+      "requested": {
+        "x": 0,
+        "z": 0
+      },
+      "actual": {
+        "x": 0,
+        "z": 0.1908
+      },
+      "blockedX": false,
+      "blockedZ": false,
+      "blockedBy": []
+    }
+  },
+  "noclipAcceptance": {
+    "passed": true,
+    "cameraTravel": 1,
+    "cameraRise": 0.8,
+    "returnedToPlayerMode": true
+  },
+  "bridgeSteps": 240,
+  "bridgeTraversal": {
+    "botId": 1,
+    "x": -48.498814044460644,
+    "z": 12.171238985640999,
+    "remainingWaypoints": 0,
+    "navIndex": 3,
+    "navPathLength": 0,
+    "lastWaypoint": null,
+    "navGoal": null,
+    "lastMoveAudit": {
+      "startX": -48.49839992355173,
+      "startZ": 12.05643973257778,
+      "nextX": -48.49881404446065,
+      "nextZ": 12.171238985640999,
+      "moveX": -0.0004141209089212339,
+      "moveZ": 0.11479925306321803,
+      "resolvedX": -48.498814044460644,
+      "resolvedZ": 12.171238985640999,
+      "blockedX": false,
+      "blockedZ": false,
+      "blockedBy": [],
+      "walkable": true,
+      "bridgeBypassApplied": false
+    },
+    "lastBlockedMoveAudit": null,
+    "lastNoProgressMoveAudit": null,
+    "pathFailures": 0,
+    "blocked": false,
+    "finished": true
+  },
+  "damageSequence": [
+    {
+      "hp": 88,
+      "dead": false,
+      "exposureSeconds": 1.2
+    },
+    {
+      "hp": 72,
+      "dead": false,
+      "exposureSeconds": 2.4
+    },
+    {
+      "hp": 52,
+      "dead": false,
+      "exposureSeconds": 3.6
+    },
+    {
+      "hp": 28,
+      "dead": false,
+      "exposureSeconds": 4.8
+    },
+    {
+      "hp": 0,
+      "dead": true,
+      "exposureSeconds": 5.95
+    }
+  ],
+  "report": "/home/runner/work/CSS-Bot-Community/CSS-Bot-Community/artifacts/poison-river-runtime/poison-river-runtime-report.json"
+}
