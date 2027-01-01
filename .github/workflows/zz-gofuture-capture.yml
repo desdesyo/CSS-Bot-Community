@@ -24,10 +24,11 @@ jobs:
           (cd /tmp/base && python3 -m http.server 4100 --bind 127.0.0.1 >/tmp/base.log 2>&1 &)
           python3 -m http.server 4200 --bind 127.0.0.1 >/tmp/head.log 2>&1 &
           sleep 3
-          node tools/gofuture-capture.mjs
+          mkdir -p docs/evidence/gofuture
           sed -i 's/127.0.0.1:4173/127.0.0.1:4200/g' tools/poison-river-main-runtime-smoke.mjs
-          node tools/poison-river-main-runtime-smoke.mjs > docs/evidence/gofuture/runtime-smoke.log 2>&1; echo "runtime $?" >> docs/evidence/gofuture/status.txt
-          SOLO_POISON_RIVER_URL='http://127.0.0.1:4200/engine/v2/index.html?map=poison-river-stage1&qa=1' node tools/poison-river-published-game-smoke.mjs > docs/evidence/gofuture/published-smoke.log 2>&1; echo "published-flow $?" >> docs/evidence/gofuture/status.txt
+          node tools/poison-river-main-runtime-smoke.mjs > docs/evidence/gofuture/runtime-smoke.txt 2>&1; echo "runtime $?" >> docs/evidence/gofuture/status.txt
+          SOLO_POISON_RIVER_URL='http://127.0.0.1:4200/engine/v2/index.html?map=poison-river-stage1&qa=1' node tools/poison-river-published-game-smoke.mjs > docs/evidence/gofuture/published-smoke.txt 2>&1; echo "published-flow $?" >> docs/evidence/gofuture/status.txt
+          cp artifacts/poison-river-published-game/*.json docs/evidence/gofuture/
           git checkout tools/poison-river-main-runtime-smoke.mjs
       - if: always()
         run: |
