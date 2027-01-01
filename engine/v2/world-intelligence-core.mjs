@@ -13,6 +13,7 @@ const THREAT_BELIEF_TTL=30;
 const ALLY_STATUS_TTL=4;
 const NAVIGATION_ONLY_ACTIONS=new Set(["move","team-move","approach","reposition","walk","run","sprint"]);
 const isNavigationOnlyAction=action=>NAVIGATION_ONLY_ACTIONS.has(String(action??"").toLowerCase());
+const NON_CAUSAL_CONSEQUENCE_ACTIONS=new Set(["move","team-move","approach","reposition","walk","run","sprint","retreat","take-cover","investigate","patrol","capture"]);
 const VERIFIED_TEAM_PROPOSAL = Symbol("verified-team-proposal");
 const clamp=(v,min=0,max=1)=>Math.max(min,Math.min(max,v));
 const finite=Number.isFinite;
@@ -195,7 +196,7 @@ export class AgentBrain{
   if(!["damaged","eliminated","ally-eliminated"].includes(type))throw new RangeError("unsupported consequence: "+type);
   if(!finite(now))throw new TypeError("consequence requires finite time");
   const last=this.decisionHistory.at(-1),supportDecision=type==="ally-eliminated"&&relatedAgentId!=null&&last?.goalId==="support:"+String(relatedAgentId);
-  if(!last?.action||(now-last.at>1.5&&!supportDecision)||this.lastConsequenceIntentId===last.intentId)return null;
+  if(!last?.action||(now-last.at>1.5&&!supportDecision)||this.lastConsequenceIntentId===last.intentId||NON_CAUSAL_CONSEQUENCE_ACTIONS.has(String(last.action).toLowerCase()))return null;
   this.lastConsequenceIntentId=last.intentId;
   const reward=type==="eliminated"?-.9:type==="ally-eliminated"?-.75:-.45;
   return this.learnFromFeedback(last.action,reward,"verified-"+type,now,last.learningContext??{});
