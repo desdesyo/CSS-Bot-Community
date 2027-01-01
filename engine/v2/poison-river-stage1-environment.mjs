@@ -183,7 +183,8 @@ export function setupTunnelAndFlashlight(B,scene){
   // Restrict the light to the authored world meshes explicitly; viewmodel remains excluded.
   beam.includedOnlyMeshes=scene.meshes.filter(m=>m.isVisible&&m.visibility>0&&m.renderingGroupId!==1);
   for(const material of scene.materials)if('maxSimultaneousLights' in material)material.maxSimultaneousLights=Math.max(material.maxSimultaneousLights||4,8);
-  let manual=null;\n  const onKey=e=>{if(e.code==='KeyF'&&!e.repeat)manual=!(beam.intensity>0);};
+  let manual=null;
+  const onKey=e=>{if(e.code==='KeyF'&&!e.repeat)manual=!(beam.intensity>0);};
   const button=typeof document==='undefined'?null:document.body.appendChild(document.createElement('button'));
   if(button){
     button.id='flashlightButton';button.type='button';button.textContent='ФОНАРЬ · F';
@@ -192,7 +193,7 @@ export function setupTunnelAndFlashlight(B,scene){
     window.addEventListener('keydown',onKey);
   }
   let wasInside=false,viewmodelExcluded=false;
-  scene.onBeforeRenderObservable.add(()=>{
+  const observer=scene.onBeforeRenderObservable.add(()=>{
     const camera=scene.activeCamera;if(!camera)return;
     // фонарь стоит у глаз: без исключения он выжигает добела оружие и руки перед камерой
     if(!viewmodelExcluded){const own=scene.meshes.filter(m=>m.renderingGroupId===1);if(own.length){beam.excludedMeshes=own;viewmodelExcluded=true;}}
@@ -202,7 +203,8 @@ export function setupTunnelAndFlashlight(B,scene){
     beam.intensity=(manual??inside)?(inside?34:3):0;
     button?.setAttribute('aria-pressed',String(beam.intensity>0));
   });
-  scene.onDisposeObservable?.addOnce?.(()=>{scene.onBeforeRenderObservable.remove(observer);window.removeEventListener('keydown',onKey);button?.remove();beam.dispose();});\n  return{darkMeshes:dark.length,flashlight:beam.name};
+  scene.onDisposeObservable?.addOnce?.(()=>{scene.onBeforeRenderObservable.remove(observer);window.removeEventListener('keydown',onKey);button?.remove();beam.dispose();});
+  return{darkMeshes:dark.length,flashlight:beam.name};
 }
 
 export function buildStage1Environment(B,scene,mobile=false){
