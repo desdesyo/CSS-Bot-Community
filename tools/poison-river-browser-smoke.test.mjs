@@ -30,7 +30,7 @@ test('the workbench and live game consume the same WorldForge geometry in Babylo
 test('Poison River preview exports and validates the actual WebGL canvas PNG',()=>{
   assert.match(workbench,/preserveDrawingBuffer:true/);
   assert.match(previewCapture,/viewport:\{width:854,height:480\}/);
-  assert.match(previewCapture,/requestAnimationFrame\(\(\)=>requestAnimationFrame\(resolve\)\)/);
+  assert.doesNotMatch(previewCapture,/requestAnimationFrame\(\(\)=>requestAnimationFrame\(resolve\)\)/);
   assert.doesNotMatch(previewCapture,/scene\.render\(\)/);
   assert.match(previewCapture,/canvas\.toDataURL\('image\/png'\)/);
   assert.match(previewCapture,/const bytes=Buffer\.from\(dataUrl\.slice\(prefix\.length\),'base64'\)/);
@@ -54,6 +54,8 @@ test('routine Poison River visual review is an 8-view capture; full 30-view revi
   assert.match(quickPreviewCapture,/03-gorge-and-bridge/);
   assert.match(quickPreviewCapture,/05-tunnel-portal/);
   assert.match(quickPreviewCapture,/canvas\.toDataURL\('image\/png'\)/);
+  assert.match(quickPreviewCapture,/waitForTimeout\(120\)/);
+  assert.doesNotMatch(quickPreviewCapture,/requestAnimationFrame/);
   const workflow=readFileSync(new URL('.github/workflows/poison-river-map-tests.yml',root),'utf8');
   assert.match(workflow,/github\.event_name != 'workflow_dispatch'[\s\S]*poison-river-quick-visual-capture\.mjs/);
   assert.match(workflow,/github\.event_name == 'workflow_dispatch'[\s\S]*poison-river-preview-capture\.mjs/);
