@@ -152,7 +152,7 @@ export class SandboxEventAnalytics {
     }catch{}
     return {schema:"solo.wg.event-analytics/v1",roundsObserved:0,noNoveltyRounds:0,
       noveltyRoundLimit:this.noveltyRoundLimit,saturated:false,lastRoundNumber:0,
-      eventTypes:{},signatures:{},catalogObserved:{},categories:{},recentRounds:[],
+      eventTypes:{},signatures:{},motifs:{},catalogObserved:{},categories:{},recentRounds:[],
       firstNoveltyRound:null,lastNoveltyRound:null,totalEvents:0,duplicateEvents:0};
   }
   save(){try{this.storage?.setItem(this.key,JSON.stringify(this.state));return true;}catch{return false;}}
@@ -160,11 +160,11 @@ export class SandboxEventAnalytics {
     if(!event||typeof event.type!=="string")return null;
     const type=clean(event.type),d=event.data??{};
     if(type==="round-started"){
-      this.activeRound={number:roundOf(event)||this.state.lastRoundNumber+1,events:[],signatures:new Set(),types:new Set()};
+      this.activeRound={number:roundOf(event)||this.state.lastRoundNumber+1,events:[],signatures:new Set(),types:new Set(),sequence:[]};
     }
     const round=this.activeRound;
     if(round&&type!=="simulation-tick"&&type!=="round-intermission-tick"){
-      const sig=signatureOf(event);round.events.push(type);round.signatures.add(sig);round.types.add(type);
+      const sig=signatureOf(event);round.events.push(type);round.signatures.add(sig);round.types.add(type);if(!["round-started","round-reset","round-ended","round-intermission-started","simulation-started","simulation-paused"].includes(type)){const atom=sig.split("|").slice(0,3).join("|");if(round.sequence.at(-1)!==atom)round.sequence.push(atom);}
       this.state.totalEvents++;
       this.state.eventTypes[type]=(this.state.eventTypes[type]??0)+1;
       const category=EVENT_CATEGORY.get(type)??"unmapped";
@@ -176,12 +176,16 @@ export class SandboxEventAnalytics {
       this.state.signatures[sig].lastRound=round.number;
     }
     if(type==="round-ended"&&round){
-      const known=new Set(Object.keys(this.state.signatures));
-      // The current round's signatures have already been counted; novelty is determined
-      // against firstRound so identity/time/position cannot manufacture novelty.
+      // Event transitions and three-step motifs capture new situations even when
+      // every individual event type/signature has appeared before.
+      const motifs=new Set();
+      for(let i=1;i<round.sequence.length;i++)motifs.add("2:"+round.sequence[i-1]+">"+round.sequence[i]);
+      for(let i=2;i<round.sequence.length;i++)motifs.add("3:"+round.sequence[i-2]+">"+round.sequence[i-1]+">"+round.sequence[i]);
       const novel=[...round.signatures].filter(sig=>this.state.signatures[sig]?.firstRound===round.number);
       const newTypes=[...round.types].filter(t=>(this.state.eventTypes[t]??0)===1);
-      const isNovel=novel.length>0||newTypes.length>0;
+      const newMotifs=[];
+      for(const motif of motifs){if(!this.state.motifs[motif]){this.state.motifs[motif]={count:0,firstRound:round.number,lastRound:round.number};newMotifs.push(motif);}const record=this.state.motifs[motif];record.count++;record.lastRound=round.number;}
+      const isNovel=novel.length>0||newTypes.length>0||newMotifs.length>0;
       this.state.roundsObserved++;
       this.state.lastRoundNumber=round.number||this.state.roundsObserved;
       if(isNovel){this.state.noNoveltyRounds=0;this.state.lastNoveltyRound=this.state.lastRoundNumber;}
@@ -190,7 +194,7 @@ export class SandboxEventAnalytics {
       this.state.saturated=this.state.noNoveltyRounds>=this.noveltyRoundLimit;
       this.state.recentRounds.push({roundNumber:this.state.lastRoundNumber,eventCount:round.events.length,
         uniqueTypes:round.types.size,uniqueSignatures:round.signatures.size,novelSignatures:novel.length,
-        novelTypes:newTypes.length,novel:isNovel});
+        novelTypes:newTypes.length,novelMotifs:newMotifs.length,uniqueMotifs:motifs.size,novel:isNovel});
       if(this.state.recentRounds.length>100)this.state.recentRounds.shift();
       this.activeRound=null;this.save();
       return this.report();
@@ -206,13 +210,13 @@ export class SandboxEventAnalytics {
       noNoveltyRounds:this.state.noNoveltyRounds,noveltyRoundLimit:this.state.noveltyRoundLimit,
       saturated:this.state.saturated,totalEvents:this.state.totalEvents,
       distinctEventTypes:Object.keys(this.state.eventTypes).length,
-      distinctSignatures:Object.keys(this.state.signatures).length,
+      distinctSignatures:Object.keys(this.state.signatures).length,distinctMotifs:Object.keys(this.state.motifs??{}).length,
       catalogConceptsObserved:covered,catalogConceptsTotal:EVENT_CATALOG.length,
       topEvents:Object.entries(this.state.eventTypes).sort((a,b)=>b[1]-a[1]).slice(0,8).map(([type,count])=>({type,count})),
       recentRounds:this.state.recentRounds.slice(-10),categories};
   }
   reset(){this.state={schema:"solo.wg.event-analytics/v1",roundsObserved:0,noNoveltyRounds:0,
     noveltyRoundLimit:this.noveltyRoundLimit,saturated:false,lastRoundNumber:0,eventTypes:{},
-    signatures:{},catalogObserved:{},categories:{},recentRounds:[],firstNoveltyRound:null,
+    signatures:{},motifs:{},catalogObserved:{},categories:{},recentRounds:[],firstNoveltyRound:null,
     lastNoveltyRound:null,totalEvents:0,duplicateEvents:0};this.activeRound=null;this.save();return this.report();}
 }
