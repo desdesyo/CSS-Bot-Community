@@ -1,4 +1,6 @@
 # SOLO:WG — AK-74 viewmodel, bot weapon animation and hit physics
+
+> **Dedicated trigger: `/ak74` only. Do not start this task with `/go`.** On `/ak74`, stop/park any previous optimization task and do not resume it in this run. Ignore the generic `/go` task pointer for this assignment. Read this file, acknowledge only `понял`, then execute this AK-74 task. If `/go` is received, do not infer that it means this task; ask for the exact task instead.
 **Owner / phase 1:** Kimi  
 **Phase 2:** Claude reviews Kimi's implementation, fixes defects, improves animation quality and completes acceptance.  
 **Target:** the actual playable SOLO:WG game runtime in this repository. This is NOT Tactical Sandbox.
