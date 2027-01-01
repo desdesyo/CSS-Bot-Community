@@ -1,24 +1,18 @@
 {
-  "weapon": {
-    "afterFire": "21 / 180",
-    "afterReload": "30 / 171",
-    "empty": "0 / 171",
-    "afterEmptyReload": "30 / 141"
-  },
   "stage": [
     0.49,
     0.435,
     0.502
   ],
-  "fps": 6,
-  "meshes": 1912,
-  "active": 201,
+  "fps": 63,
+  "meshes": 1900,
+  "active": 189,
   "viewsCaptured": 13,
   "errors": [],
   "consoleDiagnostics": [
     {
       "type": "log",
-      "text": "BJS - [11:13:18]: Babylon.js v7.54.3 - WebGL2",
+      "text": "BJS - [11:19:46]: Babylon.js v7.54.3 - WebGL2",
       "location": {
         "url": "http://127.0.0.1:4173/engine/v2/vendor/babylon.js",
         "line": 0,
