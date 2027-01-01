@@ -36,7 +36,7 @@ export class TeamTacticalCoordinator {
     const key=id(siteId),record=this.strategyMemory.sites[key]??{success:0,failure:0,samples:0};
     const won=String(winner)===this.attackingTeam;
     // A successful plant is useful partial evidence even when the round is later lost.
-    const reward=won?1:plantSucceeded?.35:0;
+    const reward=won?1:(plantSucceeded?0.35:0);
     const bounded=Math.max(0,Math.min(1,reward));
     record.success+=bounded;record.failure+=1-bounded;record.samples++;
     this.strategyMemory.sites[key]=record;this.strategyMemory.lastSiteId=key;this.strategyMemory.rounds++;
