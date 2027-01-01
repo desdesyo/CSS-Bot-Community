@@ -48,6 +48,9 @@ try{
   if(!(flashlightOn?.intensity>0)||flashlightOn.tunnelMeshes.length<2)throw new Error('Published flashlight is not wired to the tunnel surfaces: '+JSON.stringify(flashlightOn));
   const flashlightButton=await page.locator('#flashlightButton').boundingBox();
   if(!flashlightButton)throw new Error('Published flashlight touch button is missing');
+  // While the game holds pointer lock, mouse clicks land on the canvas; the on-screen button is for touch.
+  await page.evaluate(()=>document.exitPointerLock?.());
+  await page.waitForFunction(()=>!document.pointerLockElement,null,{timeout:5000});
   await page.mouse.click(flashlightButton.x+flashlightButton.width/2,flashlightButton.y+flashlightButton.height/2);
   await page.waitForFunction(()=>window.__SOLO_FLASHLIGHT_AUDIT__?.()?.enabled===false,null,{timeout:5000});
   const view=await page.evaluate(()=>{

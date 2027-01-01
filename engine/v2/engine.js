@@ -1143,6 +1143,7 @@ function initInput() {
     if(!state.started)return;
     state.started=false;$('weaponBar').hidden=true;$('weaponBar').setAttribute('aria-hidden','true');state.paused=true;updateBotModeMenu();state.firing=false;$('cameraToolbarToggle').hidden=true;$('cameraPlacementPanel').hidden=true;$('cameraToolbarToggle').setAttribute('aria-expanded','false');window.__SOLO_CAMERA_PANEL_OPEN__=false;
     gameLogEvent('game-paused',{weapon:state.weaponSlot,position:{x:camera.position.x,z:camera.position.z}});
+    scene.metadata?.poisonRiverStage1?.ambience?.setGamePaused?.(true);
     overlay.style.display='flex';status.textContent='ПАУЗА';showMenuTab('play');
     startButton.textContent='ПРОДОЛЖИТЬ';startButton.disabled=false;
   });
@@ -1658,6 +1659,7 @@ function start() {
     catch(error){gameLogEvent('fullscreen-auto-start-blocked',{name:error?.name||'Error',message:String(error?.message||error).slice(0,140)});}
   }
   const resuming=state.paused&&!state.playerDead;
+  scene.metadata?.poisonRiverStage1?.ambience?.setGamePaused?.(false);
   state.roundEnding=false;$('roundEnd').hidden=true;
   if(state.playerDead){
     state.hp=100;state.poisonExposureSeconds=0;state.weaponAmmo={rifle:RIFLE_MAG_SIZE,pistol:12};state.weaponReserve={rifle:RIFLE_START_RESERVE,pistol:48};state.kills=0;state.roundTime=180;state.simTime=0;state.aiAccumulator=0;state.playerDead=false;state.reloading=false;state.spectatorBotId=null;weaponRoot?.setEnabled(true);$('spectatorHud').hidden=true;$('weaponBar').hidden=true;$('weaponBar').setAttribute('aria-hidden','true');$('weaponBar').style.setProperty('display','none','important');for(const p of state.projectiles)p.mesh.dispose();state.projectiles.length=0;

@@ -212,6 +212,7 @@ export function setupTunnelAndFlashlight(B,scene){
 
 export function buildStage1Environment(B,scene,mobile=false){
   if(!B?.DynamicTexture||!B?.VertexData||!B?.SpotLight||typeof document==='undefined')return null;
-  const fence=buildFence(B,scene),surroundings=buildSurroundings(B,scene,mobile),water=animateWater(B,scene),flashlight=setupTunnelAndFlashlight(B,scene);
-  return{fence,surroundings,water,flashlight};
+  const fence=buildFence(B,scene),surroundings=buildSurroundings(B,scene,mobile),water=animateWater(B,scene);
+  // The flashlight is installed once by the runtime, after every world mesh exists.
+  return{fence,surroundings,water};
 }

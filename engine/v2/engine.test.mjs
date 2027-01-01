@@ -1640,11 +1640,12 @@ test('Stage 1 forest grounds spruce trunks and keeps trees visible near site edg
  assert.match(forest,/rankedTreeSamples/);
  assert.match(forest,/rankedRockSamples/);
 });
-test('Stage 1 environment builder installs the flashlight and exposes its audit hook',async()=>{
+test('Stage 1 installs exactly one flashlight and exposes its audit hook',async()=>{
  const runtime=await readFile(new URL('./poison-river-stage1-runtime.mjs',import.meta.url),'utf8');
  const environment=await readFile(new URL('./poison-river-stage1-environment.mjs',import.meta.url),'utf8');
  assert.match(runtime,/poison-river-stage1-environment\.mjs\?v=stage1-flashlight-wired-r4/);
- assert.match(environment,/flashlight=setupTunnelAndFlashlight\(B,scene\)/);
+ // A second call would stack two lights and two buttons, and the touch button would switch only one.
+ assert.equal((runtime+environment).match(/(?<!function )setupTunnelAndFlashlight\(B,scene\)/g).length,1);
  assert.match(environment,/window\.__SOLO_FLASHLIGHT_AUDIT__=flashlightAudit/);
 });
 test('Stage 1 QA camera clears rotation quaternion before applying Euler view angles',async()=>{
