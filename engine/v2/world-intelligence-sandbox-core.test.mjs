@@ -1337,7 +1337,7 @@ test("completed plant and defuse receive verified objective credit; round outcom
  const updates=sim.settleRoundLearning(round);
  assert.equal(updates.length,2);
  const plant=updates.find(update=>update.action==="plant"),defuse=updates.find(update=>update.action==="defuse");
- assert.ok(plant&&plant.credit<0,"T plant is credited with completion but adjusted by the lost round context");
+ assert.ok(plant&&plant.credit>0&&plant.credit<.9,"completed plant receives positive but outcome-adjusted credit");
  assert.ok(defuse&&defuse.credit>0,"CT defuse completion receives positive credit");
  const saved=sim.exportLearningState();
  assert.equal(saved.roundHistory.length,1);assert.equal(saved.roundHistory[0].plantCompleted,true);assert.equal(saved.roundHistory[0].defuseCompleted,true);
