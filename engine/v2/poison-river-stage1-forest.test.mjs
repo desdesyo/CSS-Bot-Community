@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as L from './poison-river-layout.mjs';
-import { planStage1Forest, partitionPointsByCell, refreshSpatialInstanceBounds, planTreeCollisionBoxes, applySpatialThinInstances, rockRadius } from './poison-river-stage1-forest.mjs';
+import { planStage1Forest, partitionPointsByCell, refreshSpatialInstanceBounds, planTreeCollisionBoxes, applySpatialThinInstances, rockRadius, spruceRimPoint } from './poison-river-stage1-forest.mjs';
 
 test('Stage 1 woodland is deterministic, instanced and keeps authored routes clear',()=>{
   const plan=planStage1Forest(),again=planStage1Forest();
@@ -86,4 +86,9 @@ test('rock roughening is bounded and identical for duplicated vertices',()=>{
   const r=rockRadius(.5,.5,.7,7);
   assert.equal(rockRadius(.5,.5,.7,7),r);
   assert.ok(r>=.82&&r<=1.12);
+});
+
+test('spruce tier rim alternates long and short points all the way round',()=>{
+  const reach=Array.from({length:16},(_,i)=>spruceRimPoint(Math.cos(i*Math.PI/8),Math.sin(i*Math.PI/8)).reach);
+  reach.forEach((r,i)=>assert.notEqual(r,reach[(i+1)%16]));
 });

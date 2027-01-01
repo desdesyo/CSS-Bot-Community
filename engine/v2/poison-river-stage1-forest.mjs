@@ -135,6 +135,25 @@ function solidMaterial(B,scene,name,hex){
   m.backFaceCulling=true;
   return m;
 }
+const SPRUCE_SIDES=16;
+/** Alternating long drooping and short rim points turn a smooth cone into a needled bough tier. */
+export function spruceRimPoint(x,z){
+  const step=Math.round(Math.atan2(z,x)/(Math.PI*2)*SPRUCE_SIDES);
+  return((step%2)+2)%2===0?{reach:1.3,droop:.34}:{reach:.72,droop:-.12};
+}
+function jagSpruceTier(B,mesh,height){
+  const positions=mesh.getVerticesData?.(B.VertexBuffer.PositionKind);
+  if(!positions)return;
+  for(let i=0;i<positions.length;i+=3){
+    if(positions[i+1]>-height*.49)continue;
+    const{reach,droop}=spruceRimPoint(positions[i],positions[i+2]);
+    positions[i]*=reach;positions[i+2]*=reach;positions[i+1]-=droop;
+  }
+  const normals=[];
+  B.VertexData.ComputeNormals(positions,mesh.getIndices(),normals);
+  mesh.updateVerticesData(B.VertexBuffer.PositionKind,positions);
+  mesh.updateVerticesData(B.VertexBuffer.NormalKind,normals);
+}
 function createTreeTemplates(B,scene){
   const bark=solidMaterial(B,scene,'PR forest bark','#39291f');
   const foliage=material(B,scene,'PR forest layered spruce','#21452d');
@@ -144,23 +163,12 @@ function createTreeTemplates(B,scene){
   const green=[],dark=[];
   for(let tier=0;tier<7;tier++){
     const bottom=4.1-tier*.49,height=2.35;
-    const core=B.MeshBuilder.CreateCylinder('PR forest spruce dense bough core '+tier,{height,diameterTop:.025,diameterBottom:bottom,tessellation:9,subdivisions:1},scene);
-    core.position.y=1.08+tier*.88;
-    core.rotation.y=tier*.29+(tier%2)*.13;
-    core.bakeCurrentTransformIntoVertices();
-    const target=(tier===0||tier===3||tier===6)?dark:green;
-    target.push(core);
-    const branchCount=12,radius=bottom*.62,drop=.88-tier*.05;
-    for(let branch=0;branch<branchCount;branch++){
-      const angle=(branch/branchCount)*Math.PI*2+tier*.21;
-      const dx=Math.cos(angle)*radius,dz=Math.sin(angle)*radius,dy=-drop;
-      const length=Math.hypot(dx,dy,dz),yaw=Math.atan2(dx,dz),pitch=Math.acos(dy/length);
-      const bough=B.MeshBuilder.CreateCylinder('PR forest spruce drooping bough '+tier+' '+branch,{height:length,diameterTop:.035,diameterBottom:.24-tier*.014,tessellation:5,subdivisions:1,cap:B.Mesh.NO_CAP},scene);
-      bough.position.set(dx*.5,core.position.y+dy*.5,dz*.5);
-      bough.rotationQuaternion=B.Quaternion.RotationYawPitchRoll(yaw,pitch,0);
-      bough.bakeCurrentTransformIntoVertices();
-      target.push(bough);
-    }
+    const bough=B.MeshBuilder.CreateCylinder('PR forest spruce bough tier '+tier,{height,diameterTop:.025,diameterBottom:bottom,tessellation:SPRUCE_SIDES,subdivisions:1,cap:B.Mesh.NO_CAP,updatable:true},scene);
+    jagSpruceTier(B,bough,height);
+    bough.position.y=1.08+tier*.88;
+    bough.rotation.y=tier*.29+(tier%2)*.13;
+    bough.bakeCurrentTransformIntoVertices();
+    (tier===0||tier===3||tier===6?dark:green).push(bough);
   }
   const leader=B.MeshBuilder.CreateCylinder('PR forest spruce terminal leader',{height:1.55,diameterTop:.015,diameterBottom:.72,tessellation:8,subdivisions:1},scene);
   leader.position.y=7.72;leader.bakeCurrentTransformIntoVertices();green.push(leader);
@@ -206,7 +214,7 @@ export function leafCloud(B,scene,name,{cards,size,cx=0,cy,rx,ry,rz=rx,seed},mat
   mesh.name=name;mesh.material=mat;mesh.checkCollisions=false;mesh.isPickable=false;return mesh;
 }
 const BROADLEAF={
-  pine:{trunk:'#7a4a30',height:8.2,girth:.42,leaf:'#2f5136',cards:46,size:1.5,cy:8.1,rx:1.7,ry:1.25},
+  pine:{trunk:'#6e4632',height:8.2,girth:.52,leaf:'#2f5136',cards:72,size:1.65,cy:7.6,rx:2.3,ry:1.9},
   birch:{trunk:'#d8d6cc',height:6.4,girth:.3,leaf:'#e0b22c',cards:60,size:1.45,cy:5.8,rx:1.75,ry:2.6},
   aspen:{trunk:'#8d9481',height:6.6,girth:.34,leaf:'#d98a24',cards:56,size:1.45,cy:6.1,rx:1.65,ry:2.3},
   maple:{trunk:'#4a3629',height:4.8,girth:.46,leaf:'#b8381c',cards:74,size:1.7,cy:5.1,rx:2.6,ry:2.2},

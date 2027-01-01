@@ -18,6 +18,7 @@ const views={
   spruce:near(pick('spruce'),11,3,4),
   maple:near(pick('maple'),11,3,4),
   rock:near(plan.rocks.find(p=>Math.abs(p.x)<70&&Math.abs(p.z)<140),6,2.5,.6),
+  outer:look({x:-68,y:L.walkHeight(-68,20)+9,z:20},{x:-120,y:0,z:35}),
   woods:look({x:50,y:L.walkHeight(50,60)+1.72,z:60},{x:75,y:3,z:100}),
 };
 const browser=await chromium.launch({headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
@@ -34,10 +35,15 @@ for(const [label,port] of [['before',4100],['after',4200]]){
     for(const [name,view] of Object.entries(views)){
       await page.evaluate(v=>window.__SOLO_SET_QA_CAMERA__(v),view);
       await page.waitForTimeout(2500);
-      row.views[name]=await page.evaluate(()=>{
+      row.views[name]=await page.evaluate(async()=>{
         const scene=window.BABYLON.EngineStore.LastCreatedScene,engine=scene.getEngine();
-        return{triangles:Math.round(scene.getActiveIndices()/3),drawCalls:engine._drawCalls?.current??null,activeMeshes:scene.getActiveMeshes().length,
-          heapMB:performance.memory?Math.round(performance.memory.usedJSHeapSize/1048576):null,fpsSwiftShader:Math.round(engine.getFps()*10)/10};
+        const frame=()=>new Promise(done=>scene.onAfterRenderObservable.addOnce(done));
+        await frame();const from=engine._drawCalls.current,started=performance.now();
+        for(let i=0;i<8;i++)await frame();
+        const frameMs=Math.round((performance.now()-started)/8),drawCalls=Math.round((engine._drawCalls.current-from)/8);
+        const outer=scene.meshes.filter(m=>m.metadata?.soloSpatialInstances?.kind?.startsWith('outer-forest')).reduce((n,m)=>n+m.thinInstanceCount,0);
+        return{triangles:Math.round(scene.getActiveIndices()/3),drawCalls,frameMsSwiftShader:frameMs,outerTrees:outer,activeMeshes:scene.getActiveMeshes().length,
+          heapMB:performance.memory?Math.round(performance.memory.usedJSHeapSize/1048576):null};
       });
       const data=await page.evaluate(()=>window.__SOLO_CAPTURE_QA_SCREENSHOT__({mimeType:'image/jpeg'}));
       await writeFile(`${out}/${label}-${name}.jpg`,Buffer.from(data.split(',')[1],'base64'));
