@@ -80,3 +80,15 @@ test("reused round numbers after a match reset do not manufacture novelty",()=>{
  assert.equal(report.noNoveltyRounds,1);
  assert.equal(report.roundsObserved,2);
 });
+
+test("existing learning round history is analyzed separately from live-event novelty",()=>{
+ const analytics=new SandboxEventAnalytics({storage:memoryStorage()});
+ const report=analytics.ingestLearningExport({roundHistory:[
+  {roundNumber:1,actions:[{action:"retreat",context:{role:"scout",task:"survival"},attempts:3,successes:2,failures:1,damage:12}]},
+  {roundNumber:2,actions:[{action:"retreat",context:{role:"scout",task:"survival"},attempts:2,successes:1,failures:1,damage:5},{action:"defuse",context:{role:"support",task:"bomb-response"},attempts:1,successes:1,failures:0,damage:0}]}
+ ]});
+ assert.equal(report.learningHistory.rounds,2);
+ assert.equal(report.learningHistory.actionContexts,2);
+ assert.equal(report.learningHistory.actions.find(item=>item.action==="retreat").attempts,5);
+ assert.equal(report.roundsObserved,0,"learning aggregates must not masquerade as raw event rounds");
+});
