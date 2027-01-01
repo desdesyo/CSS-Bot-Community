@@ -5,7 +5,7 @@ const out='docs/poison-river-knowledge/evidence/mountain';await fs.rm(out,{recur
 const browser=await chromium.launch({headless:true,args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-webgl','--ignore-gpu-blocklist']});
 const errors=[],consoleDiagnostics=[],log={};
 try{
-  const page=await browser.newPage({viewport:{width:1280,height:720}});
+  const page=await browser.newPage({viewport:{width:854,height:480},deviceScaleFactor:1});
   page.on('pageerror',e=>errors.push(String(e?.stack||e)));
   page.on('console',m=>{const entry={type:m.type(),text:m.text().slice(0,600),location:m.location()};if(m.type()==='error')errors.push(entry);else if(/shader|WebGL/i.test(m.text()))consoleDiagnostics.push(entry);});
   await page.goto('http://127.0.0.1:4173/engine/v2/index.html?map=poison-river-stage1&qa=1&assets=skip&bots=off',{waitUntil:'domcontentloaded',timeout:60000});
