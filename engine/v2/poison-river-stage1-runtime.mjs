@@ -54,12 +54,12 @@ export function buildPoisonRiverStage1Map(B,scene,mobile=false){
  const environment=buildStage1Environment(B,scene,mobile);
  const tunnelLighting=environment?setupTunnelAndFlashlight(B,scene):null;
  const ambience=installStage1Ambience(scene);
- root.metadata={mapId:POISON_RIVER_STAGE1_ID,source:'claude/poison-river-build',coordinateSystem:'Babylon XYZ; author plan mapped by poison-river-layout.mjs',meshCount:created.length,batching,forestCollisionBoxes:forest?.treeCollisionBoxes||[],forestColliderCount:forest?.treeCollisionBoxes?.length||0};
+ scene.metadata=scene.metadata||{};
+ root.metadata={mapId:POISON_RIVER_STAGE1_ID,source:'claude/poison-river-build',coordinateSystem:'Babylon XYZ; author plan mapped by poison-river-layout.mjs',meshCount:created.length,batching,forestColliderCount:forest?.treeCollisionBoxes?.length||0};
  // Keep the forest audit attached to the live world root as well as the map summary.
  // Runtime QA reads the same collision source used by the movement solver.
  scene.metadata.poisonRiverStage1Forest=forest;
  scene.metadata.poisonRiverStage1WorldRoot=root;
- scene.metadata=scene.metadata||{};scene.metadata.poisonRiverStage1WorldRoot=root;
  scene.metadata.poisonRiverStage1={mapId:POISON_RIVER_STAGE1_ID,meshCount:created.length,terrain:terrain.name,water:water.name,sky:sky.style,environment,tunnelLighting,ambience,sourceStream,forest,storyProps,spawnAnchors:{T:getStage1Spawn('T'),CT:getStage1Spawn('CT')},objectives:{A:getStage1Objective('A'),B:getStage1Objective('B')},routes:Object.keys(T.ROUTES)};
  return {...scene.metadata.poisonRiverStage1,ready:true};
 }
