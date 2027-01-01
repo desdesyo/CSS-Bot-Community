@@ -1622,7 +1622,7 @@ test('Poison River runtime and geometry imports bust stale browser caches',async
  assert.match(engine,/faction:z<0\?'T':'CT'/);
  assert.match(engine,/headshot\?100:34/);
  assert.match(engine,/right mountain tunnel/);
- assert.match(index,/engine\.js\?v=20270101-stage1-qa-camera-r14/);
+ assert.match(index,/engine\.js\?v=20270101-stage1-flashlight-wired-r15/);
  assert.match(workbench,/poison-river-worldforge\.mjs\?v=blueprint-iteration-01-r7&iteration=01/);
  assert.ok(blueprint.includes('logs/IMG_20261205_193101.jpg'),"the authoritative blueprint register must retain the user's topology reference");
  assert.match(blueprint,/role: 'topology-reference'/);
@@ -1640,13 +1640,20 @@ test('Stage 1 forest grounds spruce trunks and keeps trees visible near site edg
  assert.match(forest,/rankedTreeSamples/);
  assert.match(forest,/rankedRockSamples/);
 });
+test('Stage 1 environment builder installs the flashlight and exposes its audit hook',async()=>{
+ const runtime=await readFile(new URL('./poison-river-stage1-runtime.mjs',import.meta.url),'utf8');
+ const environment=await readFile(new URL('./poison-river-stage1-environment.mjs',import.meta.url),'utf8');
+ assert.match(runtime,/poison-river-stage1-environment\.mjs\?v=stage1-flashlight-wired-r4/);
+ assert.match(environment,/flashlight=setupTunnelAndFlashlight\(B,scene\)/);
+ assert.match(environment,/window\.__SOLO_FLASHLIGHT_AUDIT__=flashlightAudit/);
+});
 test('Stage 1 QA camera clears rotation quaternion before applying Euler view angles',async()=>{
  const engine=await readFile(new URL('./engine.js',import.meta.url),'utf8');
  assert.match(engine,/camera\.rotationQuaternion=null;camera\.rotation\.set\(view\.pitch\|\|0,view\.yaw\|\|0,0\)/);
 });
 test('Stage 1 runtime entry imports the cache-busted forest/flashlight runtime module',async()=>{
  const engine=await readFile(new URL('./engine.js',import.meta.url),'utf8');
- assert.match(engine,/poison-river-stage1-runtime\.mjs\?v=stage1-forest-density-audit-r10/);
+ assert.match(engine,/poison-river-stage1-runtime\.mjs\?v=stage1-flashlight-wired-r11/);
 });
 test('Stage 1 forest audit reads canonical blockers and verifies real spatial render batches', async()=>{
  const engine=await readFile(new URL('./engine.js',import.meta.url),'utf8');
@@ -1843,7 +1850,7 @@ test('HUD repair r2 keeps the FPS rail, ammo counter and weapon controls in thei
   assert.match(css, /#weaponPrev,#weaponNext\{\s*left:22px!important;\s*bottom:/);
   assert.match(css, /#weaponNext\{left:calc\(22px \+ 118px - 34px\)!important\}/);
   assert.match(html, /hud-v3\.css\?v=20261205-noclip-camera-r1/);
-  assert.match(html, /engine\.js\?v=20270101-stage1-qa-camera-r14/);
+  assert.match(html, /engine\.js\?v=20270101-stage1-flashlight-wired-r15/);
 });
 
 
