@@ -6,6 +6,7 @@ const root=new URL('../',import.meta.url);
 const runtimeSmoke=readFileSync(new URL('tools/poison-river-main-runtime-smoke.mjs',root),'utf8');
 const publishedSmoke=readFileSync(new URL('tools/poison-river-published-game-smoke.mjs',root),'utf8');
 const previewCapture=readFileSync(new URL('tools/poison-river-preview-capture.mjs',root),'utf8');
+const quickPreviewCapture=readFileSync(new URL('tools/poison-river-quick-visual-capture.mjs',root),'utf8');
 const workbench=readFileSync(new URL('engine/v2/poison-river-workbench.html',root),'utf8');
 const uiSmoke=readFileSync(new URL('tools/ui-smoke.mjs',root),'utf8');
 const engineSource=readFileSync(new URL('engine/v2/engine.js',root),'utf8');
@@ -42,6 +43,19 @@ test('Poison River preview exports and validates the actual WebGL canvas PNG',()
   assert.match(previewCapture,/requiredViews:30/);
   assert.match(previewCapture,/pending-human-review/);
   assert.match(previewCapture,/30-laboratory-interior/);
+});
+
+
+test('routine Poison River visual review is an 8-view capture; full 30-view review stays manual',()=>{
+  assert.match(quickPreviewCapture,/poison-river-quick-review/);
+  assert.match(quickPreviewCapture,/requiredViews:8/);
+  assert.match(quickPreviewCapture,/01-map-overview/);
+  assert.match(quickPreviewCapture,/03-gorge-and-bridge/);
+  assert.match(quickPreviewCapture,/05-tunnel-portal/);
+  assert.match(quickPreviewCapture,/canvas\.toDataURL\('image\/png'\)/);
+  const workflow=readFileSync(new URL('.github/workflows/poison-river-map-tests.yml',root),'utf8');
+  assert.match(workflow,/github\.event_name != 'workflow_dispatch'[\s\S]*poison-river-quick-visual-capture\.mjs/);
+  assert.match(workflow,/github\.event_name == 'workflow_dispatch'[\s\S]*poison-river-preview-capture\.mjs/);
 });
 
 test('Poison River forest and source-stream QA cameras stay inside the playable side of the backdrop',()=>{
