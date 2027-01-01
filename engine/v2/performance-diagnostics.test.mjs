@@ -127,8 +127,8 @@ test('camera export browser smoke follows measured primary pointer, not viewport
 test('QA RenderTarget screenshot uses minimal Babylon API signature, bounded dimensions and timeout',async()=>{
   const {readFile}=await import('node:fs/promises');
   const engine=await readFile(new URL('./engine.js',import.meta.url),'utf8');
-  assert.match(engine,/CreateScreenshotUsingRenderTargetAsync\\(engine,camera,size,type\\)/);
-  assert.match(engine,/Promise\\.race/);
+  assert.match(engine,/CreateScreenshotUsingRenderTargetAsync\(engine,camera,size,type\)/);
+  assert.match(engine,/Promise\.race/);
   assert.match(engine,/screenshot timed out after 30000ms/);
-  assert.match(engine,/Math\\.min\\(1280/);
+  assert.match(engine,/Math\.min\(1280/);
 });
