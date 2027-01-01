@@ -64,3 +64,11 @@ test("new ordered tactical event motifs count as novelty even when individual ev
  assert.ok(report.distinctMotifs>=4);
  assert.equal(report.roundsObserved,2);
 });
+
+test("generic agent decisions do not falsely mark specific tactics as observed",()=>{
+ const analytics=new SandboxEventAnalytics({storage:memoryStorage()});
+ round(analytics,1,{action:"engage"});
+ assert.ok(analytics.report().unobservedConcepts.some(item=>item.id==="retreat"));
+ round(analytics,2,{action:"retreat"});
+ assert.ok(analytics.report().observedConcepts.some(item=>item.id==="retreat"));
+});
