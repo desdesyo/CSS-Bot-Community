@@ -1363,3 +1363,5 @@
 - **Root cause not confirmed:** likely candidates include map canvas coordinate transform, pointer-to-world conversion, hit testing or editor state persistence. Do not infer which without instrumentation.
 - **Scope isolation:** Tactical Sandbox only. Do not touch Poison River game runtime, forest optimization, or the user's active performance task.
 - **Status:** NEW / REPEATED / NEEDS SEPARATE INVESTIGATION. Record: `WI-SANDBOX-EDITOR-MOVE-EXPORT-001`; incidents: `INC-WI-SANDBOX-EDITOR-MOVE-EXPORT-53151619375`, `INC-WI-SANDBOX-EDITOR-MOVE-EXPORT-53154885433`.
+
+- Follow-up 2027-01-01: the same QA-only RenderTarget helper now replaces `page.screenshot` in `tools/poison-river-main-runtime-smoke.mjs` as well; PNG/JPEG signatures are validated. Published runtime still keeps `preserveDrawingBuffer` disabled. Verification pending the exact map and UI acceptance runs.
