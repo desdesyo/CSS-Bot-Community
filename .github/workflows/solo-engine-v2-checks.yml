@@ -6,6 +6,9 @@ on:
     paths:
       - "engine/v2/world-intelligence-core.mjs"
       - "engine/v2/world-intelligence-core.test.mjs"
+      - "engine/v2/engine.js"
+      - "engine/v2/engine.test.mjs"
+      - "engine/v2/camera-look-input.mjs"
       - ".github/workflows/solo-engine-v2-checks.yml"
   workflow_dispatch:
 
@@ -32,12 +35,14 @@ jobs:
         run: |
           test -s engine/v2/index.html
           test -s engine/v2/engine.js
+          test -s engine/v2/camera-look-input.mjs
           test -s engine/v2/engine-core.mjs
           test -s engine/v2/gameplay-performance-governor.mjs
           test -s engine/v2/surface-grid.mjs
           test -s engine/v2/human-bots.mjs
           test -s engine/v2/weapon-viewmodel.mjs
           node --check engine/v2/engine.js
+          node --check engine/v2/camera-look-input.mjs
           node --check engine/v2/gameplay-performance-governor.mjs
           node --check engine/v2/engine-core.mjs
           node --check engine/v2/bot-tactics.mjs
@@ -56,6 +61,9 @@ jobs:
           node --check engine/v2/audio/audio-assets.mjs
 
       - name: Run engine unit tests
+        run: node --test engine/v2/engine.test.mjs
+
+      - name: Run camera look input regressions
         run: node --test engine/v2/engine.test.mjs
 
       - name: Run World Intelligence core tests
