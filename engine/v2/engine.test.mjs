@@ -1622,7 +1622,7 @@ test('Poison River runtime and geometry imports bust stale browser caches',async
  assert.match(engine,/faction:z<0\?'T':'CT'/);
  assert.match(engine,/headshot\?100:34/);
  assert.match(engine,/right mountain tunnel/);
- assert.match(index,/engine\.js\?v=20270101-stage1-forest-visibility-r8/);
+ assert.match(index,/engine\.js\?v=20270101-stage1-forest-clearance-audit-r9/);
  assert.match(workbench,/poison-river-worldforge\.mjs\?v=blueprint-iteration-01-r7&iteration=01/);
  assert.ok(blueprint.includes('logs/IMG_20261205_193101.jpg'),"the authoritative blueprint register must retain the user's topology reference");
  assert.match(blueprint,/role: 'topology-reference'/);
@@ -1635,6 +1635,7 @@ test('Stage 1 forest grounds spruce trunks and keeps trees visible near site edg
  assert.match(forest,/trunk\.position\.y=3\.9;trunk\.bakeCurrentTransformIntoVertices\(\)/);
  assert.match(forest,/L\.zoneDistance\(n,x,z\)<14/);
  assert.match(forest,/L\.zoneDistance\(n,x,z\)<16/);
+ assert.match(forest,/placementClearance:\{spawn:14,site:16,trail:4\.8,river:9,sourceStream:5\}/);
 });
 test('Stage 1 forest audit reads canonical blockers and verifies real spatial render batches', async()=>{
  const engine=await readFile(new URL('./engine.js',import.meta.url),'utf8');
@@ -1830,7 +1831,7 @@ test('HUD repair r2 keeps the FPS rail, ammo counter and weapon controls in thei
   assert.match(css, /#weaponPrev,#weaponNext\{\s*left:22px!important;\s*bottom:/);
   assert.match(css, /#weaponNext\{left:calc\(22px \+ 118px - 34px\)!important\}/);
   assert.match(html, /hud-v3\.css\?v=20261205-noclip-camera-r1/);
-  assert.match(html, /engine\.js\?v=20270101-stage1-forest-visibility-r8/);
+  assert.match(html, /engine\.js\?v=20270101-stage1-forest-clearance-audit-r9/);
 });
 
 
