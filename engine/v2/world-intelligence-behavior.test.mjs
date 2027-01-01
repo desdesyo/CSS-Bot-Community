@@ -67,22 +67,22 @@ test("commitment is measured in seconds and does not survive into the next round
  assert.equal(fresh.goalCommitment,null);assert.equal(fresh.failureMemory.size,0);
 });
 
-test("verified damage updates a shared policy profile without map-scoped hazard memory",()=>{
+test("verified damage updates a shared combat policy profile without map-scoped hazard memory",()=>{
  const context={role:"entry",task:"advance"};
  const train=(hits,mapKey)=>{
   const runtime=new GameBrainRuntime({config:SECONDS}),brain=runtime.registerAgent({id:"a",team:"t"});
   brain.beginEpisode();
   for(let i=0;i<hits;i++){
-   brain.decide({now:i*2+1,candidates:[{id:"approach",action:"team-move",goalId:"lane",learningContext:context,scores:{objective:.8,route:.8}}],cognitiveContext:{mapKey,self:{position:{x:0,z:0}}}});
+   brain.decide({now:i*2+1,candidates:[{id:"engage",action:"engage",goalId:"lane",learningContext:context,scores:{objective:.8,route:.8}}],cognitiveContext:{mapKey,self:{position:{x:0,z:0}}}});
    brain.recordConsequence({type:"damaged",now:i*2+2});
   }
   return{runtime,brain,state:runtime.exportLearningState()};
  };
  const one=train(1,"map-a"),two=train(2,"map-a");
- assert.ok(one.brain.learningBias("team-move",context)<0);
- assert.ok(two.brain.learningBias("team-move",context)<one.brain.learningBias("team-move",context));
+ assert.ok(one.brain.learningBias("engage",context)<0);
+ assert.ok(two.brain.learningBias("engage",context)<one.brain.learningBias("team-move",context));
  const restored=new GameBrainRuntime({config:SECONDS,learningState:two.state}).registerAgent({id:"a",team:"t"});
- assert.equal(restored.learningBias("team-move",{role:"entry",task:"defend",mode:"different-system"}),0,"map-local navigation risk memory must not transfer as portable intelligence");
+ assert.equal(restored.learningBias("engage",{role:"entry",task:"defend",mode:"different-system"}),0,"map-local navigation risk memory must not transfer as portable intelligence");
  assert.equal(Object.hasOwn(two.state.agents.a.decisionMemory,"hazards"),false);
 });
 
