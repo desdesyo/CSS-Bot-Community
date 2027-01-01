@@ -607,7 +607,7 @@ test('mobile gameplay render preserves native scale and uses shadow-only fallbac
   assert.ok(engine.includes('setHardwareScalingLevel(1/(state.scale*renderPixelRatio))'));
   assert.ok(!engine.includes('minimumMobileRenderScale'));
   assert.ok(!engine.includes('1280/width,720/height'));
-  assert.ok(engine.includes('updateMobileFallback(state,{p95,scale:state.scale,minScale:RESOLUTION_POLICY.floor})'));
+  assert.ok(engine.includes('updateMobileFallback(state,{p95:governorP95,scale:state.scale,minScale:RESOLUTION_POLICY.floor})'));
   assert.ok(engine.includes('nextRenderScale, RESOLUTION_POLICY'));
   assert.ok(!engine.includes('adaptiveScale(p95,state.scale'));
   assert.ok(!engine.includes('state.scale=next'));
@@ -616,12 +616,16 @@ test('mobile gameplay render preserves native scale and uses shadow-only fallbac
   assert.ok(engine.includes('},false);'));
   assert.ok(engine.includes('state.scale=1;refreshViewportAfterRotation();applyRenderScale()'));
 });
-test('frame telemetry excludes browser suspension gaps from FPS and keeps render CPU time separate', async () => {
+test('frame telemetry includes visible stalls, resets on tab visibility changes and keeps render CPU time separate', async () => {
   const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
-  assert.match(engine, /frameIntervalMs>0&&frameIntervalMs<=250/);
+  assert.match(engine, /state\.frameSamples\.push\(frameIntervalMs\)/);
+  assert.doesNotMatch(engine, /frameIntervalMs<=250/);
   assert.match(engine, /browser-frame-stall/);
+  assert.match(engine, /summarizeFrameIntervals\(state\.frameSamples,elapsedMs\)/);
+  assert.match(engine, /state\.fps=Math\.round\(metrics\.averageFps\)/);
+  assert.match(engine, /document\.addEventListener\('visibilitychange',\(\)=>\{/);
+  assert.match(engine, /state\.frameSamples\.length=0/);
   assert.match(engine, /state\.lastRenderMs\.toFixed\(1\)/);
-  assert.match(engine, /const average=state\.frameSamples\.reduce/);
 });
 test('mobile viewport is resynchronized after visual viewport, orientation and page visibility changes', async () => {
   const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
