@@ -4,7 +4,7 @@ const mobile = matchMedia('(pointer:coarse)').matches || /Android|iPhone|iPad|Mo
 const QA_MODE = new URLSearchParams(location.search).get('qa') === '1';
 const AK74_DIAGNOSTIC_OFF = new URLSearchParams(location.search).get('ak74') === 'off';
 import { updateMobileFallback } from './gameplay-performance-governor.mjs?v=20261204-720p-first-r1';
-import { createPerformanceHud } from './performance-diagnostics.mjs?v=mobile-profiler-r1';
+import { createPerformanceHud } from './performance-diagnostics.mjs?v=mobile-profiler-r2';
 import { medianOf, nextRenderScale, RESOLUTION_POLICY } from './mobile-resolution.mjs?v=20261230-r1';
 import { getLatestCartographyPlan, getGeneratedAssetById } from './worldforge-bridge.mjs?v=7';
 import { importWorldForgePlacedAssets } from './worldforge-runtime-assets.mjs?v=2';
@@ -62,7 +62,7 @@ async function initializeGameAudio(){
 }
 
 const RIFLE_MAG_SIZE=POISON_RIVER_STAGE1_MODE?30:24,RIFLE_START_RESERVE=POISON_RIVER_STAGE1_MODE?180:168;
-const state = { started:false, paused:false, playerTeam:'CT', hp:100, ammo:RIFLE_MAG_SIZE, reserve:RIFLE_START_RESERVE, fps:0, scale:mobile?1:1, frameSamples:[], lastP95:null, sampleAt:performance.now(), browserStalls:0, aiAccumulator:0, simTime:0, bots:[], keys:new Set(), joy:{x:0,y:0}, look:{x:0,y:0}, lastShot:0, lastHud:0, firing:false, reloading:false, playerDead:false, kills:0, roundTime:180, projectiles:[], weaponSlot:'rifle', weaponAmmo:{rifle:RIFLE_MAG_SIZE,pistol:12}, weaponReserve:{rifle:RIFLE_START_RESERVE,pistol:48}, lastMove:null, lastMoveWasBlocked:false, lastRenderMs:0, lastUpdateMs:0, aimTargetId:null, fireStick:{x:0,y:0}, gamepadMove:{x:0,y:0}, gamepadLook:{x:0,y:0}, gamepadButtons:[], gamepadIndex:null, gamepadId:null, gamepadFire:false, playerHitbox:null, spawnProtectedUntil:0, minimapAt:0, lookSensitivity:1, roundNumber:1, roundEnding:false, roundEndAt:0, spectatorBotId:null, poisonExposureSeconds:0, cameraMode:false, cameraFlyVertical:0 };
+const state = { started:false, paused:false, playerTeam:'CT', hp:100, ammo:RIFLE_MAG_SIZE, reserve:RIFLE_START_RESERVE, fps:0, scale:mobile?1:1, frameSamples:[], lastP50:null, lastP95:null, lastP99:null, sampleAt:performance.now(), browserStalls:0, aiAccumulator:0, simTime:0, bots:[], keys:new Set(), joy:{x:0,y:0}, look:{x:0,y:0}, lastShot:0, lastHud:0, firing:false, reloading:false, playerDead:false, kills:0, roundTime:180, projectiles:[], weaponSlot:'rifle', weaponAmmo:{rifle:RIFLE_MAG_SIZE,pistol:12}, weaponReserve:{rifle:RIFLE_START_RESERVE,pistol:48}, lastMove:null, lastMoveWasBlocked:false, lastRenderMs:0, lastUpdateMs:0, aimTargetId:null, fireStick:{x:0,y:0}, gamepadMove:{x:0,y:0}, gamepadLook:{x:0,y:0}, gamepadButtons:[], gamepadIndex:null, gamepadId:null, gamepadFire:false, playerHitbox:null, spawnProtectedUntil:0, minimapAt:0, lookSensitivity:1, roundNumber:1, roundEnding:false, roundEndAt:0, spectatorBotId:null, poisonExposureSeconds:0, cameraMode:false, cameraFlyVertical:0 };
 // Durable policy is shared across maps and browser sessions; the storage key intentionally has no map ID.
 const WORLD_INTELLIGENCE_LEARNING_KEY='solo_world_intelligence_learning_v1';
 let savedWorldIntelligenceLearning=null;
@@ -2406,7 +2406,7 @@ async function boot() {
     engine=new B.Engine(canvas,false,{preserveDrawingBuffer:false,stencil:false,antialias:false,powerPreference:'high-performance',audioEngine:false},false);
     state.scale=1;refreshViewportAfterRotation();applyRenderScale();
     setLoadProgress(10,'Графическое ядро готово. Подготовка города…');
-    scene=new B.Scene(engine);const perfHud=createPerformanceHud({engine,scene,state,canvas,map:MAP_SELECTION,weaponMode:AK74_DIAGNOSTIC_OFF?'legacy rifle (AK-74 skipped)':'AK-74'});scene.skipPointerMovePicking=true;scene.clearColor=POISON_RIVER_STAGE1_MODE?new B.Color4(.49,.435,.5,1):new B.Color4(.055,.055,.105,1);scene.ambientColor=new B.Color3(.18,.16,.20);scene.fogMode=POISON_RIVER_STAGE1_MODE?B.Scene.FOGMODE_NONE:B.Scene.FOGMODE_EXP2;scene.fogDensity=mobile?.0025:.0020;scene.fogColor=new B.Color3(.24,.16,.21);
+    scene=new B.Scene(engine);const perfHud=createPerformanceHud({BABYLON:B,engine,scene,state,canvas,map:MAP_SELECTION,weaponMode:AK74_DIAGNOSTIC_OFF?'legacy rifle (AK-74 skipped)':'AK-74'});scene.skipPointerMovePicking=true;scene.clearColor=POISON_RIVER_STAGE1_MODE?new B.Color4(.49,.435,.5,1):new B.Color4(.055,.055,.105,1);scene.ambientColor=new B.Color3(.18,.16,.20);scene.fogMode=POISON_RIVER_STAGE1_MODE?B.Scene.FOGMODE_NONE:B.Scene.FOGMODE_EXP2;scene.fogDensity=mobile?.0025:.0020;scene.fogColor=new B.Color3(.24,.16,.21);
     scene.imageProcessingConfiguration.toneMappingEnabled=true;
     scene.imageProcessingConfiguration.toneMappingType=B.ImageProcessingConfiguration.TONEMAPPING_ACES;
     scene.imageProcessingConfiguration.exposure=POISON_RIVER_MODE?1.08:(mobile?1.02:.94);scene.imageProcessingConfiguration.contrast=POISON_RIVER_MODE?1.04:1.16;
@@ -2648,7 +2648,7 @@ async function boot() {
       if(now-state.sampleAt>=2000){
         if(state.frameSamples.length){
           state.frameSamples.sort((a,b)=>a-b);
-          const p95=state.frameSamples[Math.min(state.frameSamples.length-1,Math.floor(state.frameSamples.length*.95))]||16.7;state.lastP95=p95;
+          const last=state.frameSamples.length-1;state.lastP50=state.frameSamples[Math.floor(last*.50)]||16.7;const p95=state.frameSamples[Math.floor(last*.95)]||16.7;state.lastP95=p95;state.lastP99=state.frameSamples[Math.floor(last*.99)]||p95;
           const fallbackAction=mobile?updateMobileFallback(state,{p95,scale:state.scale,minScale:RESOLUTION_POLICY.floor}):null;if(fallbackAction==='disable-shadows'){scene.shadowsEnabled=false;gameLogEvent('adaptive-shadow-fallback',{action:fallbackAction,p95:+p95.toFixed(2),resolution:renderResolution()});}else if(fallbackAction==='restore-shadows'){scene.shadowsEnabled=true;gameLogEvent('adaptive-shadow-fallback',{action:fallbackAction,p95:+p95.toFixed(2),resolution:renderResolution()});}
           if(DYNAMIC_RESOLUTION&&POISON_RIVER_STAGE1_MODE&&state.started){const scale=nextRenderScale(resolutionMemory,{medianMs:medianOf(state.frameSamples),scale:state.scale});if(scale!==state.scale){state.scale=scale;applyRenderScale();gameLogEvent('adaptive-resolution',{scale,resolution:renderResolution()});}}
           const average=state.frameSamples.reduce((a,b)=>a+b,0)/state.frameSamples.length;
