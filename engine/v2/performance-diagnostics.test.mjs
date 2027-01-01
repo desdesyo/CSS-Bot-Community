@@ -31,3 +31,13 @@ test('performance HUD text clearly labels CPU render time and does not misrepres
   assert.match(text,/draw calls 220/);
   assert.match(text,/not measured GPU execution time/);
 });
+
+test('game exposes profiler only by query flag and provides a legacy-rifle A/B control',async()=>{
+  const {readFile}=await import('node:fs/promises');
+  const engine=await readFile(new URL('./engine.js',import.meta.url),'utf8');
+  assert.match(engine,/createPerformanceHud/);
+  assert.match(engine,/get\('perf'\)/);
+  assert.match(engine,/AK74_DIAGNOSTIC_OFF/);
+  assert.match(engine,/legacy rifle/);
+  assert.match(engine,/perfHud\?\.update\(now\)/);
+});
