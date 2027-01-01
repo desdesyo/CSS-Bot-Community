@@ -1370,3 +1370,26 @@ test("bomb is not handed off in normal conditions, but transfers to a safer near
  assert.equal(pressured.roundController.carrierTransferCount,1);
  assert.ok(pressured.roundController.history.some(event=>event.type==="bomb-carrier-transferred"&&event.data.reason==="carrier-critical-health"));
 });
+
+
+test("planted bomb explosion damages and eliminates nearby bots and increments the attacking team score",()=>{
+ const sim=new TacticalSandbox({seed:71,width:100,height:70,autoEvents:false,roundMode:"demolition",autoRestartRounds:false,
+  agents:[
+   {id:"T-near",team:"T",position:{x:10,z:10},speed:0,ammo:0},
+   {id:"CT-near",team:"CT",position:{x:12,z:10},speed:0,ammo:0},
+   {id:"CT-far",team:"CT",position:{x:90,z:60},speed:0,ammo:0}
+  ],objectives:[{id:"A",position:{x:50,z:8}},{id:"B",position:{x:50,z:56}}]});
+ const site=sim.objectives.find(objective=>objective.id===sim.roundController.siteId),blastPosition={...site.position};
+ sim.agents.get("T-near").position={x:blastPosition.x+1,z:blastPosition.z};
+ sim.agents.get("CT-near").position={x:blastPosition.x+2,z:blastPosition.z};
+ sim.roundController.phase="planted";sim.roundController.device={id:"test-bomb",siteId:site.id,plantedAt:0,position:blastPosition};sim.roundController.remaining=.05;
+ sim.start();sim.step(.1);
+ const snap=sim.snapshot();
+ assert.equal(sim.agents.get("T-near").alive,false,"nearby T bot must die in the blast");
+ assert.equal(sim.agents.get("CT-near").alive,false,"nearby CT bot must die in the blast");
+ assert.equal(sim.agents.get("CT-far").alive,true,"a bot outside the blast radius must survive");
+ assert.equal(snap.round.phase,"exploded");assert.equal(snap.round.winner,"T");
+ assert.equal(snap.score.T,1);assert.equal(snap.score.CT,0);assert.equal(snap.lastRoundResult.winner,"T");
+ const blast=snap.events.findLast(event=>event.type==="bomb-blast");assert.ok(blast,"simulation must publish the visual blast event");
+ assert.deepEqual(new Set(blast.data.eliminatedIds),new Set(["T-near","CT-near"]));
+});
