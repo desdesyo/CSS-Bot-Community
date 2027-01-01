@@ -8,10 +8,10 @@ const moduleScript = html.match(/<script type="module">([\s\S]*?)<\/script>/)?.[
 
 test("public sandbox page exposes the required simulation controls and panels", () => {
   assert.ok(moduleScript, "module script must exist");
-  for (const id of ["start", "pause", "step", "reset", "speed", "map", "agentList", "inspector", "events", "noise", "soundType", "soundEvent", "spawn", "block", "unblock", "gateOpen", "gateClose", "editorTool", "deleteSelected", "exportScenario", "importScenario", "scenarioJson", "editorStatus", "learningSamples", "learningStatus"]) {
+  for (const id of ["start", "pause", "step", "reset", "speed", "map", "agentList", "inspector", "events", "noise", "soundType", "soundEvent", "spawn", "block", "unblock", "gateOpen", "gateClose", "editorTool", "deleteSelected", "exportScenario", "importScenario", "scenarioJson", "editorStatus", "learningSamples", "learningStatus", "eventAnalyticsStatus", "eventAnalyticsProgress", "eventAnalyticsDetails"]) {
     assert.match(html, new RegExp('id="' + id + '"'), "missing #" + id);
   }
-  assert.match(moduleScript, /import\s*\{\s*TacticalSandbox\s*\}\s*from\s*["']\.\/world-intelligence-sandbox-core\.mjs(?:\?[^"']*)?["']/);
+  assert.match(moduleScript, /import\s*\{\s*SandboxEventAnalytics\s*\}\s*from\s*["\']\.\/world-intelligence-event-analytics\.mjs/);\n  assert.match(moduleScript, /import\s*\{\s*TacticalSandbox\s*\}\s*from\s*["']\.\/world-intelligence-sandbox-core\.mjs(?:\?[^"']*)?["']/);
 });
 
 test("browser module script parses as an ES module", () => {
@@ -138,3 +138,13 @@ test("agent roster displays the brain's own strategic goal instead of coordinato
 
 
 test("sandbox render adapts cadence and canvas quality on constrained devices while preserving desktop settings",()=>{assert.match(moduleScript,/CONSTRAINED_DEVICE/);assert.match(moduleScript,/canvas\.width=720;canvas\.height=462/);assert.match(moduleScript,/FIXED_STEP_SECONDS=CONSTRAINED_DEVICE\?\.1:\.05/);assert.match(moduleScript,/UI_REFRESH_MS=CONSTRAINED_DEVICE\?320:160/);assert.match(moduleScript,/CANVAS_RENDER_INTERVAL_MS=CONSTRAINED_DEVICE\?1000\/18:1000\/30/);assert.match(moduleScript,/MAX_CATCH_UP_STEPS=CONSTRAINED_DEVICE\?3:8/);assert.match(moduleScript,/sim\.step\(FIXED_STEP_SECONDS,\{includeSnapshot:false\}\)/);assert.match(moduleScript,/render\(sim\.snapshot\(\),false\)/);assert.match(moduleScript,/if\(drawCanvas\)draw\(snap\)/);assert.match(moduleScript,/function interpolatedAgentPosition/);assert.match(moduleScript,/draw\(latestSnapshot,interpolationAlpha\)/);assert.match(moduleScript,/terrainCanvas=document\.createElement\("canvas"\)/);assert.doesNotMatch(moduleScript,/CANVAS_REFRESH_MS/);});
+
+
+test("sandbox observes emitted events passively and exposes the 50-round novelty threshold",()=>{
+ assert.match(moduleScript,/new SandboxEventAnalytics\\(\\)/);
+ assert.match(moduleScript,/eventAnalytics\\.ingest\\(e\\)/);
+ assert.match(moduleScript,/noNoveltyRounds/);
+ assert.match(moduleScript,/ПОЛИГОН ДОСТИГ ПРЕДВАРИТЕЛЬНОГО НАСЫЩЕНИЯ/);
+ assert.match(moduleScript,/__SOLO_EVENT_ANALYTICS__/);
+ assert.doesNotMatch(moduleScript,/eventAnalytics\\.trigger/);
+});
