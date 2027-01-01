@@ -1,0 +1,104 @@
+{
+ "desktop": {
+  "errors": [],
+  "start": {
+   "buttons": 1,
+   "top": "button",
+   "lock": "CANVAS",
+   "rect": [
+    1338.390625,
+    104,
+    89.609375,
+    29
+   ],
+   "enabled": false
+  },
+  "afterFirst": {
+   "buttons": 1,
+   "top": "button",
+   "lock": "CANVAS",
+   "rect": [
+    1338.390625,
+    104,
+    89.609375,
+    29
+   ],
+   "enabled": false
+  },
+  "afterSecond": {
+   "buttons": 1,
+   "top": "button",
+   "lock": "CANVAS",
+   "rect": [
+    1338.390625,
+    104,
+    89.609375,
+    29
+   ],
+   "enabled": false
+  },
+  "afterKey": {
+   "buttons": 1,
+   "top": "button",
+   "lock": "CANVAS",
+   "rect": [
+    1338.390625,
+    104,
+    89.609375,
+    29
+   ],
+   "enabled": true
+  }
+ },
+ "phone": {
+  "errors": [],
+  "start": {
+   "buttons": 1,
+   "top": "button",
+   "lock": null,
+   "rect": [
+    771.390625,
+    104,
+    89.609375,
+    29
+   ],
+   "enabled": false
+  },
+  "afterFirst": {
+   "buttons": 1,
+   "top": "button",
+   "lock": null,
+   "rect": [
+    771.390625,
+    104,
+    89.609375,
+    29
+   ],
+   "enabled": true
+  },
+  "afterSecond": {
+   "buttons": 1,
+   "top": "button",
+   "lock": null,
+   "rect": [
+    771.390625,
+    104,
+    89.609375,
+    29
+   ],
+   "enabled": false
+  },
+  "afterKey": {
+   "buttons": 1,
+   "top": "button",
+   "lock": null,
+   "rect": [
+    771.390625,
+    104,
+    89.609375,
+    29
+   ],
+   "enabled": true
+  }
+ }
+}
