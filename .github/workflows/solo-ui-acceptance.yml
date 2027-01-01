@@ -67,8 +67,8 @@ jobs:
       - name: Audit desktop/mobile game, manual camera QA and standalone workbench
         run: node tools/ui-smoke.mjs
 
-      - name: Capture diagonal Poison River geometry views
-        if: success() && steps.serve.outcome == 'success'
+      - name: Capture full 30-angle Poison River review (manual only)
+        if: success() && steps.serve.outcome == 'success' && github.event_name == 'workflow_dispatch'
         run: node tools/poison-river-preview-capture.mjs
 
       - name: Upload browser screenshots and report

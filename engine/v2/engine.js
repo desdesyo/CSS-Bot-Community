@@ -42,6 +42,8 @@ const MAP_EDIT_MODE=false; // Map authoring is a separate tool and is never part
 const ACTIVE_BOMB_SITE=POISON_RIVER_STAGE1_MODE?getStage1Objective('B'):POISON_RIVER_MODE?{x:POISON_RIVER_SPEC.objectives.B.x,z:POISON_RIVER_SPEC.objectives.B.z}:BOMB_SITE;
 const PR_JUMP_PADS=POISON_RIVER_JUMP_PLATFORMS.map(p=>[p.x,p.z]);
 let BOT_SYSTEM_ENABLED=POISON_RIVER_STAGE1_MODE?true:(()=>{try{return localStorage.getItem('solo_bots_enabled_v1')!=='false'}catch{return true}})();
+// Visual QA may disable bot simulation to keep software-rendered captures responsive; gameplay defaults are unchanged.
+if(QA_MODE&&new URLSearchParams(location.search).get('bots')==='off')BOT_SYSTEM_ENABLED=false;
 const BOT_VISUALS_ENABLED=true; // Bot characters are rendered when the player enables the bot mode.
 const audioEngine=createAudioEngine({config:{enabled:true,maxVoices:16,maxCacheBytes:8*1024*1024,categoryLimits:{weapon:6,movement:4,environment:2,combat:4},echoDelaySeconds:.115,echoFeedback:.20,echoWet:.17,echoCutoffHz:4600}});
 audioEngine.registerMany(SOLO_AUDIO_ASSETS);

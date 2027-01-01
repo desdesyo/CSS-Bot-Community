@@ -49,6 +49,7 @@ test('Poison River preview exports and validates the actual WebGL canvas PNG',()
 test('routine Poison River visual review is an 8-view capture; full 30-view review stays manual',()=>{
   assert.match(quickPreviewCapture,/poison-river-quick-review/);
   assert.match(quickPreviewCapture,/requiredViews:8/);
+  assert.match(quickPreviewCapture,/fs\\.rm\\(out,\\{recursive:true,force:true\\}\\)/);
   assert.match(quickPreviewCapture,/01-map-overview/);
   assert.match(quickPreviewCapture,/03-gorge-and-bridge/);
   assert.match(quickPreviewCapture,/05-tunnel-portal/);

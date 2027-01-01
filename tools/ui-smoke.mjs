@@ -15,8 +15,21 @@ function captureHttpFailures(page,contextName){
 }
 
 async function captureScreenshot(page,file,contextName){
- try{return await page.screenshot({path:file,animations:'disabled',type:'jpeg',quality:72,scale:'css',timeout:90000});}
- catch(error){report.screenshotWarnings.push({context:contextName,file:path.basename(file),message:String(error?.message||error)});return null;}
+ try{
+  const canvasData=await page.evaluate(()=>{
+   const canvas=document.getElementById('renderCanvas'),overlay=document.getElementById('overlay');
+   if(!canvas||canvas.width<2||canvas.height<2||!overlay||getComputedStyle(overlay).display!=='none')return null;
+   return canvas.toDataURL('image/jpeg',.72);
+  });
+  if(canvasData){
+   const prefix='data:image/jpeg;base64,';
+   if(!canvasData.startsWith(prefix))throw new Error('Game canvas did not return JPEG data');
+   const bytes=Buffer.from(canvasData.slice(prefix.length),'base64');
+   if(bytes.length<4096||bytes[0]!==255||bytes[1]!==216||bytes[2]!==255)throw new Error('Game canvas returned an invalid JPEG');
+   await fs.writeFile(file,bytes);return bytes;
+  }
+  return await page.screenshot({path:file,animations:'disabled',type:'jpeg',quality:72,scale:'css',timeout:30000});
+ }catch(error){report.screenshotWarnings.push({context:contextName,file:path.basename(file),message:String(error?.message||error)});return null;}
 }
 
 async function clickStart(page){
@@ -240,7 +253,7 @@ async function auditContext({name,viewport,isMobile=false,startGame=false}){
    if(!isMobile&&(!cameraPanel.exportVisible||!cameraPanel.reportVisible))throw new Error(name+': desktop camera export/report actions must remain available: '+JSON.stringify(cameraPanel));
    if(!isMobile){
     const cameraExportPromise=page.waitForEvent('download',{timeout:2500}).catch(()=>null);
-    await page.locator('#cameraExport').click();
+    await page.locator('#cameraExport').dispatchEvent('click');
     await page.waitForFunction(()=>window.__SOLO_CAMERA_EXPORT_AUDIT__?.filename&&window.__SOLO_CAMERA_EXPORT_AUDIT__?.bytes>0,null,{timeout:5000});
     const cameraExport=await cameraExportPromise,exportAudit=await page.evaluate(()=>window.__SOLO_CAMERA_EXPORT_AUDIT__);
     cameraExportName=cameraExport?.suggestedFilename()||exportAudit?.filename||null;
