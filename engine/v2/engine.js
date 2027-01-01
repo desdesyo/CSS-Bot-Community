@@ -2533,6 +2533,16 @@ async function boot() {
     if(QA_MODE){
       // Камера для снимков: свободная (по умолчанию) или постановка игрока в точку (walk).
       window.__SOLO_SET_QA_CAMERA__=view=>{state.cameraMode=!!view&&!view.walk;if(view){if(view.x!==undefined)camera.position.set(view.x,view.y,view.z);camera.rotation.set(view.pitch||0,view.yaw||0,0);}weaponViewmodel?.root?.setEnabled?.(!view||!!view.walk);};
+      // Capture the WebGL scene through Babylon's render target; Chromium's compositor screenshot can stall on this canvas.
+      window.__SOLO_CAPTURE_QA_SCREENSHOT__=async({width=960,height=540,mimeType='image/jpeg'}={})=>{
+        const tools=B?.Tools;
+        if(typeof tools?.CreateScreenshotUsingRenderTargetAsync!=='function')throw new Error('Babylon RenderTarget screenshot API is unavailable');
+        const size={width:Math.max(320,Math.min(1280,Math.floor(Number(width)||960))),height:Math.max(320,Math.min(720,Math.floor(Number(height)||540)))};
+        const type=mimeType==='image/png'?'image/png':'image/jpeg';
+        const dataUrl=await Promise.race([tools.CreateScreenshotUsingRenderTargetAsync(engine,camera,size,type),new Promise((_,reject)=>setTimeout(()=>reject(new Error('Babylon RenderTarget screenshot timed out after 30000ms')),30000))]);
+        if(typeof dataUrl!=='string'||!dataUrl.startsWith('data:'+type+';base64,'))throw new Error('Babylon RenderTarget returned an invalid image data URL');
+        return dataUrl;
+      };
       const isolateTraversalTestBot=bot=>{if(bot.jumpTestSavedOthers)return;bot.jumpTestSavedOthers=state.bots.filter(other=>other!==bot).map(other=>({bot:other,alive:other.alive,enabled:other.root.isEnabled()}));for(const saved of bot.jumpTestSavedOthers){saved.bot.alive=false;saved.bot.root.setEnabled(false);}};
       const restoreTraversalTestBot=bot=>{for(const saved of bot.jumpTestSavedOthers||[]){saved.bot.alive=saved.alive;saved.bot.root.setEnabled(saved.enabled);}if(Number.isFinite(bot.jumpTestOriginalSpeed)){bot.speed=bot.jumpTestOriginalSpeed;bot.jumpTestOriginalSpeed=null;}bot.jumpTestSavedOthers=null;};
       window.__SOLO_BOT_TEST_HOOK__={
