@@ -236,9 +236,10 @@ async function auditContext({name,viewport,isMobile=false,startGame=false}){
    cameraPanel=await page.evaluate(()=>({visible:getComputedStyle(document.getElementById('cameraPlacementPanel')).display!=='none',options:document.querySelectorAll('#cameraPlacementSelect option').length,progress:document.getElementById('cameraPlacementProgress')?.textContent,exportVisible:getComputedStyle(document.getElementById('cameraExport')).display!=='none',reportVisible:getComputedStyle(document.getElementById('cameraReport')).display!=='none',primaryPointer:matchMedia('(pointer:coarse)').matches?'coarse':'fine'}));
    if(!cameraPanel.visible||cameraPanel.options!==30||!cameraPanel.progress?.includes('/30'))throw new Error(name+': manual 30-camera panel is not operational: '+JSON.stringify(cameraPanel));
    if(!isMobile)await page.waitForFunction(()=>!document.pointerLockElement,null,{timeout:3000});
-   if(isMobile&&(cameraPanel.exportVisible||cameraPanel.reportVisible))throw new Error(name+': compact touch HUD must hide secondary camera export/report actions: '+JSON.stringify(cameraPanel));
-   if(!isMobile&&(!cameraPanel.exportVisible||!cameraPanel.reportVisible))throw new Error(name+': desktop camera export/report actions must remain available: '+JSON.stringify(cameraPanel));
-   if(!isMobile){
+   const canExportCameras=cameraPanel.primaryPointer==='fine';
+   if(!canExportCameras&&(cameraPanel.exportVisible||cameraPanel.reportVisible))throw new Error(name+': compact coarse-pointer HUD must hide secondary camera export/report actions: '+JSON.stringify(cameraPanel));
+   if(canExportCameras&&(!cameraPanel.exportVisible||!cameraPanel.reportVisible))throw new Error(name+': fine-pointer camera export/report actions must remain available: '+JSON.stringify(cameraPanel));
+   if(canExportCameras){
     const cameraExportPromise=page.waitForEvent('download',{timeout:2500}).catch(()=>null);
     await page.locator('#cameraExport').click();
     await page.waitForFunction(()=>window.__SOLO_CAMERA_EXPORT_AUDIT__?.filename&&window.__SOLO_CAMERA_EXPORT_AUDIT__?.bytes>0,null,{timeout:5000});
