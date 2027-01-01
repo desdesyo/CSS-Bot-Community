@@ -7,6 +7,7 @@ import { updateMobileFallback } from './gameplay-performance-governor.mjs?v=2026
 import { createPerformanceHud } from './performance-diagnostics.mjs?v=mobile-profiler-r2';
 import { medianOf, nextRenderScale, RESOLUTION_POLICY } from './mobile-resolution.mjs?v=20261230-r1';
 import { summarizeFrameIntervals } from './engine-frame-metrics.mjs?v=20270102-r1';
+import { readPointerDelta } from './camera-look-input.mjs?v=20270102-r1';
 import { getLatestCartographyPlan, getGeneratedAssetById } from './worldforge-bridge.mjs?v=7';
 import { importWorldForgePlacedAssets } from './worldforge-runtime-assets.mjs?v=2';
 import { adaptWorldForgeNavigationForRuntime } from './worldforge-runtime-handoff.mjs?v=3';
@@ -1085,9 +1086,9 @@ function initInput() {
   window.addEventListener('pointermove',e=>{if(e.pointerId!==stickId)return;const dx=e.clientX-origin.x,dy=e.clientY-origin.y,len=Math.max(1,Math.hypot(dx,dy)),k=Math.min(1,48/len);state.joy.x=dx/48*k;state.joy.y=dy/48*k;nub.style.transform='translate('+state.joy.x*38+'px,'+state.joy.y*38+'px)';const now=performance.now();if(now-lastStickTrace>120){lastStickTrace=now;gameLogEvent('movement-stick',{pointerType:e.pointerType,pointerId:e.pointerId,dx:+dx.toFixed(1),dy:+dy.toFixed(1),axisX:+state.joy.x.toFixed(2),axisY:+state.joy.y.toFixed(2)})}});
   const resetStick=e=>{if(e&&e.pointerId!==stickId)return;stickId=null;state.joy.x=state.joy.y=0;nub.style.transform=''};
   window.addEventListener('pointerup',resetStick);window.addEventListener('pointercancel',resetStick);
-  const look=$('look');let lookId=null,last=null,lastLookTrace=0;look.addEventListener('pointerdown',e=>{if(lookId!==null)return;lookId=e.pointerId;last={x:e.clientX,y:e.clientY};e.preventDefault();});
-  window.addEventListener('pointermove',e=>{if(state.playerDead||e.pointerId!==lookId)return;const dx=e.clientX-last.x,dy=e.clientY-last.y;last={x:e.clientX,y:e.clientY};camera.rotation.y+=dx*.0095*state.lookSensitivity;camera.rotation.x=Math.max(-1.3,Math.min(1.3,camera.rotation.x+dy*.0095*state.lookSensitivity));const now=performance.now();if(now-lastLookTrace>120){lastLookTrace=now;gameLogEvent('look-swipe',{pointerType:e.pointerType,pointerId:e.pointerId,dx:+dx.toFixed(1),dy:+dy.toFixed(1),yaw:+camera.rotation.y.toFixed(3),pitch:+camera.rotation.x.toFixed(3),sensitivity:state.lookSensitivity})}});
-  const stopLook=e=>{if(e&&e.pointerId!==lookId)return;lookId=null};window.addEventListener('pointerup',stopLook);window.addEventListener('pointercancel',stopLook);
+  const look=$('look');let lookId=null,last=null,lastLookTrace=0;look.addEventListener('pointerdown',e=>{if(lookId!==null)return;lookId=e.pointerId;last={x:e.clientX,y:e.clientY};try{look.setPointerCapture(e.pointerId)}catch{}e.preventDefault();});
+  window.addEventListener('pointermove',e=>{if(state.playerDead||e.pointerId!==lookId)return;const delta=readPointerDelta(e,last),{dx,dy}=delta;last=delta.last;if(!dx&&!dy)return;camera.rotation.y+=dx*.0095*state.lookSensitivity;camera.rotation.x=Math.max(-1.3,Math.min(1.3,camera.rotation.x+dy*.0095*state.lookSensitivity));const now=performance.now();if(now-lastLookTrace>120){lastLookTrace=now;gameLogEvent('look-swipe',{pointerType:e.pointerType,pointerId:e.pointerId,dx:+dx.toFixed(1),dy:+dy.toFixed(1),yaw:+camera.rotation.y.toFixed(3),pitch:+camera.rotation.x.toFixed(3),sensitivity:state.lookSensitivity})}});
+  const stopLook=e=>{if(e&&e.pointerId!==lookId)return;lookId=null;last=null};window.addEventListener('pointerup',stopLook);window.addEventListener('pointercancel',stopLook);look.addEventListener('lostpointercapture',stopLook);
   const fireButton=$('fire'),fireNub=$('fireNub');let fireId=null,fireLast=null;
   fireButton.addEventListener('pointerdown',e=>{
     e.preventDefault();fireId=e.pointerId;fireButton.setPointerCapture(e.pointerId);
@@ -1096,7 +1097,7 @@ function initInput() {
   });
   fireButton.addEventListener('pointermove',e=>{
     if(e.pointerId!==fireId||!fireLast)return;
-    const dx=e.clientX-fireLast.x,dy=e.clientY-fireLast.y;fireLast={x:e.clientX,y:e.clientY};
+    const delta=readPointerDelta(e,fireLast),{dx,dy}=delta;fireLast=delta.last;
     const r=fireButton.getBoundingClientRect(),ox=e.clientX-(r.left+r.width/2),oy=e.clientY-(r.top+r.height/2);
     const len=Math.hypot(ox,oy),k=Math.min(1,38/Math.max(1,len));
     state.fireStick.x=ox/38*k;state.fireStick.y=oy/38*k;
