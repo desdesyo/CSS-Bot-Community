@@ -253,7 +253,7 @@ async function auditContext({name,viewport,isMobile=false,startGame=false}){
    if(!isMobile&&(!cameraPanel.exportVisible||!cameraPanel.reportVisible))throw new Error(name+': desktop camera export/report actions must remain available: '+JSON.stringify(cameraPanel));
    if(!isMobile){
     const cameraExportPromise=page.waitForEvent('download',{timeout:2500}).catch(()=>null);
-    await page.locator('#cameraExport').dispatchEvent('click');
+    await page.locator('#cameraExport').click({timeout:10000});
     await page.waitForFunction(()=>window.__SOLO_CAMERA_EXPORT_AUDIT__?.filename&&window.__SOLO_CAMERA_EXPORT_AUDIT__?.bytes>0,null,{timeout:5000});
     const cameraExport=await cameraExportPromise,exportAudit=await page.evaluate(()=>window.__SOLO_CAMERA_EXPORT_AUDIT__);
     cameraExportName=cameraExport?.suggestedFilename()||exportAudit?.filename||null;
