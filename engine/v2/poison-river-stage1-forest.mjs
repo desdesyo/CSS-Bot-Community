@@ -18,7 +18,8 @@ export function applySpatialThinInstances(template,points,matrixForPoints,kind,c
     const mesh=index===0?template:template.clone(template.name+' cell '+cell.key,template.parent,false);
     if(!mesh)throw new Error('Could not clone spatial instance template '+template.name);
     mesh.thinInstanceSetBuffer('matrix',matrixForPoints(cell.points),16,true);
-    mesh.thinInstanceRefreshBoundingInfo?.(false);
+    mesh.thinInstanceRefreshBoundingInfo?.(true);
+    mesh.computeWorldMatrix(true);
     mesh.isVisible=true;mesh.isPickable=false;mesh.checkCollisions=false;
     mesh.metadata={...(template.metadata||{}),soloSpatialInstances:{kind,cell:cell.key,cellSize,count:cell.points.length}};
   });
@@ -266,6 +267,6 @@ export function buildStage1Forest(B,scene,mobile=false){
   const treeColliders=[];
   plan.trees.forEach((p,i)=>{const collider=B.MeshBuilder.CreateCylinder('PR forest tree collider '+i,{height:p.scale*6.2,diameter:p.scale*.62,tessellation:6},scene);collider.position.set(p.x,p.y+p.scale*3.1,p.z);collider.visibility=0;collider.isVisible=false;collider.checkCollisions=true;collider.isPickable=false;collider.metadata={soloStage1ForestCollider:true,treeIndex:i};treeColliders.push(collider);});
   scene.metadata=scene.metadata||{};
-  scene.metadata.poisonRiverStage1Forest={treeCount:plan.treeCount,shrubCount:plan.shrubCount,rockCount:plan.rockCount,style:'mixed-autumn-forest',speciesCounts,instanced:true,rocksInstanced:true,seed:plan.seed,clearOfAuthoredRoutes:true,spatialCulling:{cellSize:48,...chunkStats},colliders:true,colliderCount:treeColliders.length,rockColliderCount:rockColliders.length,sampleTrees:plan.trees.slice(0,8).map(({x,y,z,scale})=>({x,y,z,scale})),sampleRocks:plan.rocks.slice(0,8).map(({x,y,z,scale})=>({x,y,z,scale}))};
+  scene.metadata.poisonRiverStage1Forest={treeCount:plan.treeCount,shrubCount:plan.shrubCount,rockCount:plan.rockCount,style:'mixed-autumn-forest',speciesCounts,instanced:true,rocksInstanced:true,seed:plan.seed,clearOfAuthoredRoutes:true,spatialCulling:{cellSize:48,...chunkStats,boundsRefreshed:true},colliders:true,colliderCount:treeColliders.length,rockColliderCount:rockColliders.length,sampleTrees:plan.trees.slice(0,8).map(({x,y,z,scale})=>({x,y,z,scale})),sampleRocks:plan.rocks.slice(0,8).map(({x,y,z,scale})=>({x,y,z,scale}))};
   return scene.metadata.poisonRiverStage1Forest;
 }
