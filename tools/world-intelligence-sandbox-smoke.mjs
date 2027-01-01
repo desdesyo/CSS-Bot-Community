@@ -167,7 +167,9 @@ try {
   if (mobile.width < 320 || mobile.height < 250 || mobile.bodyWidth > mobile.viewport + 2) {
     throw new Error("Mobile unified sandbox layout overflow: " + JSON.stringify(mobile));
   }
-  await page.evaluate(() => { const sim=window.__SOLO_TACTICAL_SANDBOX__;sim.autoRestartRounds=false;sim.roundController.phase="eliminated";sim.roundController.winner="T";sim.roundController.reason="test-victory-banner";sim.start();sim.step(.05); });
+  await page.evaluate(() => { const sim=window.__SOLO_TACTICAL_SANDBOX__;sim.autoRestartRounds=false;sim.roundController.phase="eliminated";sim.roundController.winner="T";sim.roundController.reason="test-victory-banner"; });
+  // Use the visible single-step control: it advances the authoritative result, pauses, and synchronously renders the final HUD state.
+  await page.locator("#step").click();
   await page.waitForFunction(() => document.querySelector("#teamVictoryBanner")?.hidden === false && document.querySelector("#victoryTitle")?.textContent.includes("ТЕРРОРИСТОВ") && document.querySelector("#scoreT")?.textContent === "1", null, { timeout: 5000 });
   const victory = await page.evaluate(() => ({ title: document.querySelector("#victoryTitle")?.textContent, scoreT: document.querySelector("#scoreT")?.textContent, bannerVisible: !document.querySelector("#teamVictoryBanner")?.hidden }));
   if (!victory.bannerVisible || victory.scoreT !== "1") throw new Error("Authoritative victory HUD did not update: " + JSON.stringify(victory));
