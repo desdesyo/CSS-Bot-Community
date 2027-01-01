@@ -68,7 +68,9 @@ export function installStage1Ambience(scene){
     const p=scene.activeCamera.globalPosition,mix=ambienceMix(p.x,p.z);
     for(const [name,item] of Object.entries(bed)){
       item.gain.gain.setTargetAtTime(mix[name]*LEVEL[name],ctx.currentTime,.55);
-      const offsets={wind:[-4,4,-10],river:[0,-1,0],waterfall:[0,-.8,13],crickets:[2.5,-1.55,-2.5],hum:[-10,1.8,0]}[name];
+      if(name==='river'){const rx=Math.min(p.x,L.RIVER.endX);setPosition(item.panner,rx,.2,L.riverCentreZ(rx));continue;}
+      if(name==='waterfall'){setPosition(item.panner,L.RIVER.endX,.7,L.riverCentreZ(L.RIVER.endX));continue;}
+      const offsets={wind:[-4,4,-10],crickets:[2.5,-1.55,-2.5],hum:[-10,1.8,0]}[name];
       setPosition(item.panner,p.x+offsets[0],p.y+offsets[1],p.z+offsets[2]);
     }
   };
