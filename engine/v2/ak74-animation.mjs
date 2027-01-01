@@ -5,9 +5,9 @@ const span=(t,a,b)=>smooth((t-a)/(b-a));
 const mix=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t);
 // Ключи в координатах модели АК: -X к дулу, +Y вверх, +Z вправо от стрелка.
 export const HAND_HOME=Object.freeze([0,0,0]);
-const HAND_MAG=Object.freeze([.135,-.085,0]);
+const HAND_MAG=Object.freeze([.105,-.085,0]);
 const HAND_AWAY=Object.freeze([.22,-.40,-.10]);
-const HAND_CHARGE=Object.freeze([.29,.10,.085]);
+const HAND_CHARGE=Object.freeze([.12,.085,.075]);
 export const RELOAD_SECONDS=Object.freeze({tactical:2.2,empty:2.8});
 
 export function reloadPose(t,empty){
@@ -17,19 +17,19 @@ export function reloadPose(t,empty){
   let hand=HAND_HOME,magOffset=[0,0,0],magAngle=0,magVisible=true,charge=0;
   if(t<.22)hand=mix(HAND_HOME,HAND_MAG,span(t,.08,.22));
   else if(t<.34){ // старый магазин откидывается вперёд и вынимается
-    const k=span(t,.22,.34);magAngle=-.55*k;magOffset=[-.03*k,-.035*k,0];hand=mix(HAND_MAG,[.10,-.12,0],k);
+    const k=span(t,.22,.34);magAngle=-.55*k;magOffset=[-.03*k,-.035*k,0];hand=mix(HAND_MAG,[.075,-.12,0],k);
   }else if(t<.46){
-    const k=span(t,.34,.46);magAngle=-.55;magOffset=mix([-.03,-.035,0],[.04,-.38,-.10],k);hand=mix([.10,-.12,0],HAND_AWAY,k);
+    const k=span(t,.34,.46);magAngle=-.55;magOffset=mix([-.03,-.035,0],[.04,-.38,-.10],k);hand=mix([.075,-.12,0],HAND_AWAY,k);
   }else if(t<.52){magVisible=false;hand=HAND_AWAY;}
   else if(t<.66){ // новый магазин подаётся снизу
-    const k=span(t,.52,.66);magAngle=-.55;magOffset=mix([.04,-.38,-.10],[-.03,-.035,0],k);hand=mix(HAND_AWAY,[.10,-.12,0],k);
+    const k=span(t,.52,.66);magAngle=-.55;magOffset=mix([.04,-.38,-.10],[-.03,-.035,0],k);hand=mix(HAND_AWAY,[.075,-.12,0],k);
   }else if(t<.74){
-    const k=span(t,.66,.74);magAngle=-.55*(1-k);magOffset=mix([-.03,-.035,0],[0,0,0],k);hand=mix([.10,-.12,0],HAND_MAG,k);
+    const k=span(t,.66,.74);magAngle=-.55*(1-k);magOffset=mix([-.03,-.035,0],[0,0,0],k);hand=mix([.075,-.12,0],HAND_MAG,k);
   }else if(!empty){hand=mix(HAND_MAG,HAND_HOME,span(t,.74,.90));}
   else{ // пустой магазин: передёрнуть затвор
     if(t<.80)hand=mix(HAND_MAG,HAND_CHARGE,span(t,.74,.80));
-    else if(t<.86){charge=span(t,.80,.86);hand=mix(HAND_CHARGE,[.38,.10,.085],charge);}
-    else{charge=1-span(t,.86,.885);hand=mix([.38,.10,.085],HAND_HOME,span(t,.875,.99));}
+    else if(t<.86){charge=span(t,.80,.86);hand=mix(HAND_CHARGE,[.18,.085,.075],charge);}
+    else{charge=1-span(t,.86,.885);hand=mix([.18,.085,.075],HAND_HOME,span(t,.875,.99));}
   }
   // толчок кистью при защёлкивании магазина
   const slap=Math.sin(clamp((t-.71)/.08)*Math.PI);
