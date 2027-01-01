@@ -150,3 +150,20 @@ test("sandbox observes emitted events passively and exposes the 50-round novelty
  assert.match(moduleScript,/__SOLO_EVENT_ANALYTICS__/);
  assert.doesNotMatch(moduleScript,/eventAnalytics\.trigger/);
 });
+
+
+test("team balance is one win-percentage sinusoid with T on the left and CT on the right",()=>{
+ assert.match(html,/БАЛАНС ПОБЕД · ОДНА СИНУСОИДА/);
+ assert.match(html,/id="waveTPercent"/);
+ assert.match(html,/id="waveCTPercent"/);
+ assert.match(html,/левый конец показывает долю побед T, правый — CT/);
+ const draw=moduleScript.match(/function drawTeamWaveform\(snap\)\{([\s\S]*?)\n\}/);
+ assert.ok(draw,"single team balance waveform renderer must exist");
+ assert.match(draw[1],/tPercent=completed\?winsT\/completed\*100:50/);
+ assert.match(draw[1],/yT=center-\(tPercent-50\)\/50\*range/);
+ assert.match(draw[1],/yCT=center-\(ctPercent-50\)\/50\*range/);
+ assert.match(draw[1],/Math\.sin\(t\*Math\.PI\*2\)/);
+ assert.equal((draw[1].match(/Math\.sin\(/g)||[]).length,1,"only one sinusoidal curve is drawn");
+ assert.doesNotMatch(draw[1],/aliveT|aliveCT|cycles|frequency|tPower|ctPower/);
+ assert.doesNotMatch(html,/T · БАС|CT · ВЫСОКИЕ|НИЗКИЕ ЧАСТОТЫ|ВЫСОКИЕ ЧАСТОТЫ/);
+});
