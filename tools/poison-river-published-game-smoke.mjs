@@ -19,7 +19,7 @@ try{
   if(!response?.ok())throw new Error('Published game returned HTTP '+response?.status());
   await page.waitForFunction(()=>!!window.__SOLO_MAP_STATS__&&!!window.__SOLO_RUNTIME_AUDIT__&&!!window.__SOLO_SET_QA_CAMERA__,null,{timeout:180000});
   const state=await page.evaluate(()=>({mapMode:window.__SOLO_MAP_MODE__,mapStats:window.__SOLO_MAP_STATS__,runtime:window.__SOLO_RUNTIME_AUDIT__()}));
-  if(state.mapMode!=='poison-river'||state.mapStats?.mapId!=='poison-river-stage1')throw new Error('Published URL did not load the expected active Poison River map: '+JSON.stringify({mapMode:state.mapMode,mapId:state.mapStats?.mapId}));
+  if(state.mapMode!=='poison-river-stage1'||state.mapStats?.mapId!=='poison-river-stage1')throw new Error('Published URL did not load the expected active Poison River map: '+JSON.stringify({mapMode:state.mapMode,mapId:state.mapStats?.mapId}));
   const stream=state.mapStats.sourceStream;
   if(!(stream?.source?.y>22&&stream?.outlet?.y>stream?.riverJoin?.y+9&&stream?.drop>9))throw new Error('Published game is missing the mountain source stream/waterfall: '+JSON.stringify(stream));
   const forest=state.mapStats.forest;
