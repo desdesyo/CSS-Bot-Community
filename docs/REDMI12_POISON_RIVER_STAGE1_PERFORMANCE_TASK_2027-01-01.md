@@ -176,3 +176,12 @@ Stage 1 создаёт одного вражеского AI-бойца. `updateB
 Самые сильные статические кандидаты — **(1) глобальные thin-instance группы леса без пространственного разбиения, (2) многоступенчатый natural-ground shader с большим числом texture samples, (3) дорогой per-fragment procedural sky shader, (4) полный DPR и поздний/ограниченный dynamic resolution governor**. AK-74 надо изолировать простым A/B, но его 84 GLB primitives уже агрегируются в несколько mesh slots, поэтому обвинять оружие заранее нельзя.
 
 100% причина будет установлена только после GPU timer + CPU timing и одинаковых A/B прогонов на самом телефоне.
+
+
+## Mandatory Meshy reference gate — added 2027-01-01
+
+Before every AI task in this repository, read `docs/MESHY_BROWSER_GAME_AND_ASSET_OPTIMIZATION_STANDARD.md` and both source tutorials:
+- https://www.meshy.ai/ru/tutorials/make-a-3d-browser-game-with-threejs
+- https://www.meshy.ai/ru/tutorials/game-asset-optimization
+
+The guidance is mandatory, but its code examples are for Three.js. Apply the portable principles through Babylon.js APIs only. The asset-optimization guide's mobile budgets are planning heuristics, not permission to reduce the accepted Poison River scene. Preserve all accepted visual quality; measure before changing; report CPU and GPU separately. Every PR must attest with `[x] Meshy manuals reviewed`; the Meshy Manual Gate workflow checks the attestation.

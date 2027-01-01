@@ -16,3 +16,7 @@ On `/kimi`, do not resume a previous task from chat memory, a prior `/go` comman
 10. If the user gives a new task through ChatGPT, ChatGPT will update `docs/KIMI_ACTIVE_TASK.md` to point to the new task. Until that pointer changes, continue to treat the registered ACTIVE task as current.
 
 **Never interpret `/go` as the Kimi launcher. Only `/kimi` invokes this dispatcher.**
+
+
+## Mandatory Meshy reference gate — every Kimi task
+Before any work, read `AGENTS.md` and `docs/MESHY_BROWSER_GAME_AND_ASSET_OPTIMIZATION_STANDARD.md`, then open and read both Meshy tutorial links in that standard. This applies to every task, including small fixes and handoffs. Translate applicable principles to Babylon.js; never paste Three.js snippets into the game. Preserve approved visual quality. Every PR must include `[x] Meshy manuals reviewed` and a brief gate note; the required Actions check enforces the attestation. Do not skip or weaken this gate.

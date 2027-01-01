@@ -1,0 +1,35 @@
+name: Meshy Manual Gate
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened, ready_for_review]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  meshy-manual-gate:
+    name: Meshy Manual Gate
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout pull request
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+      - name: Verify mandatory manual and repository instructions
+        run: |
+          test -s docs/MESHY_BROWSER_GAME_AND_ASSET_OPTIMIZATION_STANDARD.md
+          grep -Fq 'Meshy browser-game and asset optimization gate — MANDATORY' AGENTS.md
+          grep -Fq 'Meshy manuals reviewed' KIMI.md
+          grep -Fq 'Meshy manuals reviewed' CLAUDE.md
+          grep -Fq 'Meshy manuals reviewed' GEMINI.md
+      - name: Require explicit review attestation in every pull request
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: |
+          if ! grep -Fq '[x] Meshy manuals reviewed' <<< "$PR_BODY"; then
+            echo "::error::Open and read both Meshy manuals, then add [x] Meshy manuals reviewed to the PR description with an applicability note."
+            exit 1
+          fi
+          echo "Meshy manual review attestation found."
