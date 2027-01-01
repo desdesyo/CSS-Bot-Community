@@ -103,16 +103,15 @@ test('published game verification uses QA canvas capture, mouse start, forest ge
  assert.match(publishedSmoke,/page\.mouse\.click\(flashlightButton/);
 });
 
-test('Poison River UI audit validates the active Claude Stage 1 inventory and its own ground height',()=>{
-  assert.match(uiSmoke,/sampleStage1WalkHeight/);
-  assert.match(uiSmoke,/spawnClearance/);
-  assert.match(uiSmoke,/mapId==='poison-river-stage1'/);
-  assert.match(uiSmoke,/forest\?\.treeCount===460/);
-  assert.match(uiSmoke,/sourceStream\?\.renderAudit\?\.length===3/);
-  assert.match(uiSmoke,/live\.unpickableColliderCount!==live\.forestColliderCount/);
-  assert.doesNotMatch(uiSmoke,/samplePoisonRiverWalkHeight/);
-  assert.doesNotMatch(uiSmoke,/geometry\.ramps\?\.passed===true/);
-  assert.doesNotMatch(uiSmoke,/geometry\.sky\?\.passed===true/);
+test('Poison River Stage 1 ground, forest, spring and collider QA stays in the dedicated runtime audit',()=>{
+  assert.match(engineSource,/function activeMapWalkHeight\(x,z\)\{return POISON_RIVER_STAGE1_MODE\?sampleStage1WalkHeight\(x,z\):samplePoisonRiverWalkHeight\(x,z\);\}/);
+  assert.match(runtimeSmoke,/forest\.placementClearance\?\.spawn!==14/);
+  assert.match(runtimeSmoke,/forest\.placementClearance\?\.site!==16/);
+  assert.match(runtimeSmoke,/stream\.renderAudit\?\.length===3/);
+  assert.match(runtimeSmoke,/stage1UnpickableColliderCount<forest\.treeCount/);
+  assert.match(runtimeSmoke,/forest\.colliderCount!==forest\.treeCount/);
+  assert.match(runtimeSmoke,/before\.runtime\.sky\?\.exists/);
+  assert.doesNotMatch(uiSmoke,/auditPoisonRiverRuntime/);
 });
 
 test('bots must finish the current jump and land before advancing to the next river waypoint',()=>{
@@ -173,7 +172,8 @@ test('Poison River uses continuous walkable terrain and exposes a real noclip ca
  assert.match(engineSource,/camera\.position\.y=activeMapWalkHeight\(resolved\.x,resolved\.z\)\+1\.72/);
 });
 
-test('Poison River workbench smoke checks the PR overcast sky mesh by its real scene name',()=>{
-  assert.match(uiSmoke,/sky:!!p\.scene\.getMeshByName\('PR overcast sky'\)/);
-  assert.doesNotMatch(uiSmoke,/getMeshByName\('PR workbench sky'\)/);
+test('Poison River game runtime audit resolves the actual Stage 1 overcast sky mesh',()=>{
+  assert.match(engineSource,/scene\.getMeshByName\('PR overcast sky'\)/);
+  assert.match(runtimeSmoke,/before\.runtime\.sky\?\.exists/);
+  assert.doesNotMatch(uiSmoke,/auditPoisonRiverRuntime/);
 });
