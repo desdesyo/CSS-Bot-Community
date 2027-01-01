@@ -607,7 +607,8 @@ test('mobile gameplay render preserves native scale and uses shadow-only fallbac
   assert.ok(engine.includes('setHardwareScalingLevel(1/(state.scale*renderPixelRatio))'));
   assert.ok(!engine.includes('minimumMobileRenderScale'));
   assert.ok(!engine.includes('1280/width,720/height'));
-  assert.ok(engine.includes('updateMobileFallback(state,{p95,scale:state.scale,minScale:state.scale})'));
+  assert.ok(engine.includes('updateMobileFallback(state,{p95,scale:state.scale,minScale:RESOLUTION_POLICY.floor})'));
+  assert.ok(engine.includes('nextRenderScale, RESOLUTION_POLICY'));
   assert.ok(!engine.includes('adaptiveScale(p95,state.scale'));
   assert.ok(!engine.includes('state.scale=next'));
   assert.ok(engine.includes('const resolution=renderResolution()'));

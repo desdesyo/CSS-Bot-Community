@@ -21,3 +21,11 @@ test('temporary FPS recovery is reset when frame time rises again',()=>{
  updateMobileFallback(state,{p95:36,scale:.72,minScale:.72});
  assert.equal(state.shadowRecoverySamples,0);
 });
+
+test('mobile fallback uses the actual adaptive-resolution floor, not the current scale',()=>{
+ const state={};
+ assert.equal(updateMobileFallback(state,{p95:45,scale:.875,minScale:.75}),null);
+ assert.equal(state.shadowsDisabled,undefined);
+ assert.equal(updateMobileFallback(state,{p95:45,scale:.75,minScale:.75}),'disable-shadows');
+ assert.equal(state.shadowsDisabled,true);
+});
