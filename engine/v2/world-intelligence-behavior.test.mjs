@@ -86,6 +86,19 @@ test("verified damage updates a shared policy profile without map-scoped hazard 
  assert.equal(Object.hasOwn(two.state.agents.a.decisionMemory,"hazards"),false);
 });
 
+test("team strategy memory survives round reset and can be exported",()=>{
+ const sim=new TacticalSandbox({seed:9,width:100,height:64,autoEvents:false,roundMode:"demolition",autoRestartRounds:false,agents:[
+  {id:"t",team:"T",position:{x:8,z:8}},{id:"ct",team:"CT",position:{x:92,z:8}}
+ ],objectives:[{id:"A",position:{x:50,z:8}},{id:"B",position:{x:50,z:56}}]});
+ const siteId=sim.coordinator.siteId;
+ sim.coordinator.recordRoundOutcome({siteId,winner:"CT",now:1,plantSucceeded:false});
+ sim.reset();
+ const memory=sim.exportStrategyMemory();
+ assert.equal(memory.rounds,1);
+ assert.equal(memory.sites[siteId].failure,1);
+ assert.ok(sim.coordinator.strategyMemory===sim.teamStrategyMemory);
+});
+
 test("walking alone does not inflate the learned policy; arrival is credited once",()=>{
  const sim=duo({objectives:[{id:"A",position:{x:30,z:32},captureTime:30}]});run(sim,8);
  assert.ok(sim.runtime.getAgent("b-1").learning.samples<=2);
