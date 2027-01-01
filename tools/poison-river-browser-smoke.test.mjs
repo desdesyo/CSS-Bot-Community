@@ -70,6 +70,8 @@ test('routine Poison River visual review is an 8-view capture; full 30-view revi
   assert.match(mountainCapture,/fs\.rm\(out,\{recursive:true,force:true\}\)/);
   assert.match(mountainCapture,/bots=off/);
   assert.match(uiSmoke,/locator\('#cameraExport'\)\.dispatchEvent\('click'\)/);
+  assert.match(uiSmoke,/locator\('#cameraStepLeft'\)\.evaluate\(el=>el\.click\(\)\)/);
+  assert.match(uiSmoke,/locator\('#cameraGoTo'\)\.evaluate\(el=>el\.click\(\)\)/);
   assert.match(uiSmoke,/canvas\.toDataURL\('image\/jpeg',\.72\)/);
   assert.match(uiSmoke,/fs\.rm\(out,\{recursive:true,force:true\}\)/);
   assert.match(previewCapture,/fs\.rm\(out,\{recursive:true,force:true\}\)/);
