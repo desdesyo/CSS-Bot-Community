@@ -703,13 +703,13 @@ export class TacticalSandbox {
         const feedback=this.runtime.learnFromFeedback(agentId,entry.action,reward,"verified-round-outcome",this.time,entry.context);if(feedback?.agentId){const update={...feedback,context:{...entry.context},roundNumber:this.coordinator?.roundNumber??null,attempts:entry.attempts,successes:entry.successes,failures:entry.failures,localOutcome:Number(local.toFixed(4)),roundOutcome,contribution:Number(contribution.toFixed(4)),credit:Number(reward.toFixed(4))};updates.push(update);this.emit("agent-learning-updated",update);}
       }
     }
-    const roundRecord={roundNumber:this.coordinator?.roundNumber??null,winner:round.winner,reason:round.reason??null,siteId:round.siteId??null,plantCompleted:Boolean(planted),defuseCompleted:Boolean(defused),credits:updates.map(({agentId,action,context,attempts,credit,localOutcome,roundOutcome,contribution})=>({agentId,action,context,attempts,credit,localOutcome,roundOutcome,contribution}))};this.roundLearningHistory.push(roundRecord);if(this.roundLearningHistory.length>100)this.roundLearningHistory.splice(0,this.roundLearningHistory.length-100);
+    const roundRecord={roundNumber:this.coordinator?.roundNumber??null,winner:round.winner,reason:round.reason??null,siteId:round.siteId??null,plantCompleted:Boolean(planted),defuseCompleted:Boolean(defused),actions:[...this.roundExperience.entries()].flatMap(([agentId,actions])=>[...actions.values()].map(entry=>({agentId,action:entry.action,context:{...entry.context},attempts:entry.attempts,successes:entry.successes,failures:entry.failures,rewardSamples:entry.rewardSamples,localReward:entry.rewardSamples?Number((entry.rewardTotal/entry.rewardSamples).toFixed(4)):null,damage:entry.damage,lastGoal:entry.lastGoal}))),credits:updates.map(({agentId,action,context,attempts,credit,localOutcome,roundOutcome,contribution})=>({agentId,action,context,attempts,credit,localOutcome,roundOutcome,contribution}))};this.roundLearningHistory.push(roundRecord);if(this.roundLearningHistory.length>100)this.roundLearningHistory.splice(0,this.roundLearningHistory.length-100);
     this.lastRoundCredit=updates;this.roundExperience.clear();return updates;
   }
   learningReward(agent,intent,result,beforePosition,dt) {
     const navigationOnly=["move","team-move","approach","reposition","walk","run","sprint"].includes(String(intent?.action??"").toLowerCase());
     if(navigationOnly)return null;
-    if(!result.success){const reason=String(result.failureReason??result.actualResult?.reason??"");if(["unsupported-action","invalid-target","plant-not-authorized","defuse-not-available"].includes(reason))return -.15;return null;}
+    if(!result.success){const reason=String(result.failureReason??result.actualResult?.reason??"");if(["unsupported-action","invalid-target","plant-not-authorized"].includes(reason))return -.15;return null;}
     const actual=result.actualResult??{};
     if(intent.action==="engage"&&actual.fired)return actual.hit?0.75:-0.12;
     if(intent.action==="plant"||intent.action==="defuse"||intent.action==="throw-grenade")return null;
