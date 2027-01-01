@@ -112,3 +112,13 @@ test('Poison River runtime smoke screenshots use Babylon RenderTarget with valid
   assert.match(smoke,/bytes\[0\]===137/);
   assert.doesNotMatch(smoke,/page\.screenshot/);
 });
+
+
+test('camera export browser smoke follows measured primary pointer, not viewport mobile flag',async()=>{
+  const {readFile}=await import('node:fs/promises');
+  const smoke=await readFile(new URL('../../tools/ui-smoke.mjs',import.meta.url),'utf8');
+  assert.match(smoke,/const canExportCameras=cameraPanel\\.primaryPointer==='fine'/);
+  assert.match(smoke,/if\\(canExportCameras\\)\\{/);
+  assert.match(smoke,/if\\(!canExportCameras&&/);
+  assert.doesNotMatch(smoke,/if\\(!isMobile\\)\\{\\s*const cameraExportPromise/);
+});
