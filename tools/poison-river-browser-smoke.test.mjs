@@ -58,8 +58,8 @@ test('routine Poison River visual review is an 8-view capture; full 30-view revi
   assert.match(workflow,/github\.event_name != 'workflow_dispatch'[\s\S]*poison-river-quick-visual-capture\.mjs/);
   assert.match(workflow,/github\.event_name == 'workflow_dispatch'[\s\S]*poison-river-preview-capture\.mjs/);
   const mountainCapture=readFileSync(new URL('tools/mountain-capture.mjs',root),'utf8');
-  assert.match(mountainCapture,/coreViewsCaptured:coreViews\.length/);
-  assert.match(mountainCapture,/focusViewsCaptured:focusViews\.length/);
+  assert.match(mountainCapture,/log\.coreViewsCaptured=coreViews\.length/);
+  assert.match(mountainCapture,/log\.focusViewsCaptured=focusViews\.length/);
   assert.match(mountainCapture,/At most 3 targeted local capture views/);
   assert.match(mountainCapture,/canvas\.toDataURL\('image\/jpeg',\.78\)/);
   assert.doesNotMatch(mountainCapture,/page\.screenshot\(/);
