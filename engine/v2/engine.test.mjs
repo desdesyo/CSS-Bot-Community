@@ -1630,6 +1630,24 @@ test('Poison River runtime and geometry imports bust stale browser caches',async
  assert.match(blueprint,/role: 'primary-top-down-grid-plan'/);
  assert.match(workbench,/iteration=01/);
 });
+test('Stage 1 forest audit reads canonical blockers and verifies real spatial render batches', async()=>{
+ const engine=await readFile(new URL('./engine.js',import.meta.url),'utf8');
+ const forest=await readFile(new URL('./poison-river-stage1-forest.mjs',import.meta.url),'utf8');
+ assert.match(engine,/poisonRiverStage1Forest\?\.treeCollisionBoxes\?\.length\|\|scene\.metadata\?\.poisonRiverStage1\?\.forest\?\.treeCollisionBoxes\?\.length/);
+ assert.match(forest,/renderTotals/);
+ assert.match(forest,/treeInstances:/);
+ assert.match(forest,/shrubInstances:/);
+ assert.match(forest,/rockInstances:/);
+ assert.match(forest,/visibleMeshes:/);
+ assert.match(forest,/thinInstanceCount/);
+});
+test('Stage 1 flashlight exposes a runtime audit and removes it on scene disposal',async()=>{
+ const environment=await readFile(new URL('./poison-river-stage1-environment.mjs',import.meta.url),'utf8');
+ assert.match(environment,/window\.__SOLO_FLASHLIGHT_AUDIT__=flashlightAudit/);
+ assert.match(environment,/includedMeshCount/);
+ assert.match(environment,/tunnelMeshes/);
+ assert.match(environment,/delete window\.__SOLO_FLASHLIGHT_AUDIT__/);
+});
 test('camera save records eye height and keeps the selected slot active for replacement', async () => {
  const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
  const save=engine.slice(engine.indexOf('function saveCurrentManualCamera'),engine.indexOf('function skipManualCamera'));
