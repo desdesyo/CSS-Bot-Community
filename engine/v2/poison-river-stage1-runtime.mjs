@@ -7,7 +7,7 @@ import { applyNaturalGround } from './poison-river-ground.mjs?v=stage1-autumn-r6
 import { buildBackdrop } from './poison-river-backdrop.mjs';
 import { buildBuildings } from './poison-river-buildings-view.mjs';
 import { buildStage1Forest } from './poison-river-stage1-forest.mjs?v=stage1-spatial-cull-r2';
-import { buildStage1Environment, setupTunnelAndFlashlight } from './poison-river-stage1-environment.mjs?v=stage1-spatial-cull-r1';
+import { buildStage1Environment, setupTunnelAndFlashlight } from './poison-river-stage1-environment.mjs?v=stage1-spatial-cull-r2';
 import { installStage1Ambience } from './poison-river-stage1-audio.mjs?v=stage1-autumn-r6';
 import { buildStage1StoryProps } from './poison-river-stage1-story-props.mjs';
 import { batchStage1Map, drawGroundLast } from './poison-river-batching.mjs';
