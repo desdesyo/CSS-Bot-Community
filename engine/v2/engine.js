@@ -29,7 +29,7 @@ import { RELOAD_SECONDS } from './ak74-animation.mjs';
 import { createPlayerMotor } from './player-physics.mjs?v=weight-r1';
 import { addTracerStreak, spawnBulletMark } from './weapon-effects.mjs';
 import { buildPoisonRiverMap, samplePoisonRiverWalkHeight, POISON_RIVER_JUMP_PLATFORMS, findPoisonRiverJumpPadAt, POISON_RIVER_JUMP_LINKS, POISON_RIVER_SPEC, isPoisonRiverWalkableAt, isPoisonRiverChannelAt, isPoisonRiverWaterAt, isPoisonRiverTunnelAt, poisonRiverChannelToWorld, advancePoisonRiverExposure } from './poison-river-worldforge.mjs?v=worldforge-iteration-01-r53';
-// Both Poison River menu entries now resolve to Claude's integrated Stage 1 game map.
+// Only Poison River Stage 1 is exposed by the release runtime.
 const MAP_OPTIONS=['poison-river-stage1'];
 // Release scope: only the authored Poison River Stage 1 world is selectable or bootable.
 // Legacy map builders remain in source history, but query strings and stale localStorage
