@@ -1,0 +1,28 @@
+name: Temporary gofuture render capture
+on:
+  push:
+    branches: [fix/poison-river-map-pass-20270102]
+permissions:
+  contents: write
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+      - run: |
+          python3 -m http.server 4200 --bind 127.0.0.1 >/tmp/head.log 2>&1 &
+          sleep 3
+          node tools/gofuture-capture.mjs
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/evidence/pass
+          git commit -m "Temporary render evidence [skip ci]"
+          git push
