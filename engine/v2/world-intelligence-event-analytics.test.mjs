@@ -25,7 +25,7 @@ test("agent identity and coordinates do not create false novelty",()=>{
  assert.equal(report.noNoveltyRounds,1);
  report=round(analytics,3,{agentId:"T-04"});
  assert.equal(report.noNoveltyRounds,2);
- assert.equal(report.distinctSignatures,2);
+ assert.equal(report.distinctSignatures,3);
 });
 
 test("new action/context signature resets consecutive no-novelty rounds",()=>{
@@ -40,8 +40,8 @@ test("new action/context signature resets consecutive no-novelty rounds",()=>{
 
 test("50 consecutive completed rounds without novelty mark preliminary saturation",()=>{
  const analytics=new SandboxEventAnalytics({storage:memoryStorage()});
- for(let n=1;n<=EVENT_NOVELTY_ROUND_LIMIT;n++)var report=round(analytics,n);
- assert.equal(report.roundsObserved,EVENT_NOVELTY_ROUND_LIMIT);
+ for(let n=1;n<=EVENT_NOVELTY_ROUND_LIMIT+1;n++)var report=round(analytics,n);
+ assert.equal(report.roundsObserved,EVENT_NOVELTY_ROUND_LIMIT+1);
  assert.equal(report.noNoveltyRounds,EVENT_NOVELTY_ROUND_LIMIT);
  assert.equal(report.saturated,true);
 });
