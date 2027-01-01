@@ -77,12 +77,13 @@ Tests cover pause/start, isolated observations, obstacle occlusion, noise eviden
 Open `engine/v2/world-intelligence-sandbox.html` on the repository's GitHub Pages deployment (same `engine/v2/` directory as the game). The page is an independent development tool and does not start or modify the live game.
 
 The page currently provides:
-- a map-authored Poison River 5v5 demolition scenario as the default, plus three repeatable training presets (street contact, crossfire and warehouse lanes);
+- one permanent evolving large tactical training polygon; do not rotate maps or generate scenario presets as substitutes for richer situations on this same polygon;
 - live canvas tactical map with five T and five CT agents, authored A/B sites, river barrier and bridge/container/tunnel crossings, sight-radius halos, squad targets, observer-specific contact markers and a planted-bomb marker;
 - start, pause, single-step, reset and simulation-speed controls;
 - selected-agent inspector with role, team assignment, squad target, position, navigation progress/failures, last action, decision reason codes and received evidence;
 - event feed with chosen action, goal and reason codes, plus manual noise, typed sound, enemy-spawn, obstacle block/unblock and gate open/close triggers;
-- responsive layout for desktop and mobile browsers.
+- responsive layout for desktop and mobile browsers;
+- passive event analytics: broad catalog of observed/potential event concepts, normalized event signatures, two-/three-step sequence motifs, category coverage and a preliminary saturation signal after 50 consecutive completed rounds without novelty. The catalog never injects or requires events.
 
 The browser page imports the same `TacticalSandbox` kernel and `GameBrainRuntime`; it does not contain a second decision engine. UI contract and module syntax are checked in CI by `world-intelligence-sandbox-ui.test.mjs`.
 
@@ -301,3 +302,8 @@ A planted bomb reaching detonation resolves a radial blast in the simulation cor
 - The smoke test now drives the terminal result through the visible single-step control, which advances the authoritative result, pauses, and synchronously renders the HUD before checking the winner banner and score.
 - Syntax and all World Intelligence / sandbox Node test suites passed on main commit 0a96111. Chromium installation and public-browser acceptance were still running when this note was prepared.
 - This is a test synchronization correction; no production simulation, map geometry, or blast logic changed.
+
+
+## One evolving polygon and passive event analytics
+
+The director decision is to keep **one** Tactical Sandbox map until its useful event and behavior space has been explored. The analytics collector observes the actual event stream only. It must not force actions, inject triggers or create situations to fill catalog gaps. Catalog concepts without matching telemetry remain unobserved. Novelty is evaluated across event types, stable event signatures and ordered two-/three-step motifs; bot IDs, coordinates and timestamps do not manufacture novelty. Fifty consecutive completed rounds without new novelty marks only preliminary saturation. It does not automatically create or switch to another map. See [WORLD_INTELLIGENCE_EVENT_ANALYTICS.md](WORLD_INTELLIGENCE_EVENT_ANALYTICS.md) for the broad event taxonomy and review criteria.
