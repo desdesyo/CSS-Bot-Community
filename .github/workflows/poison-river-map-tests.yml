@@ -72,7 +72,11 @@ jobs:
           done
           cat /tmp/poison-river-server.log
           exit 1
-      - name: Capture Poison River visual review angles
+      - name: Capture fast Poison River visual review (8 views)
+        if: github.event_name != 'workflow_dispatch'
+        run: node tools/poison-river-quick-visual-capture.mjs
+      - name: Capture full 30-angle Poison River visual review (manual deep review)
+        if: github.event_name == 'workflow_dispatch'
         run: node tools/poison-river-preview-capture.mjs
       - name: Run live Poison River gameplay, noclip and traversal smoke
         run: node tools/poison-river-main-runtime-smoke.mjs
