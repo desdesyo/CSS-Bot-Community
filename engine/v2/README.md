@@ -93,4 +93,4 @@ Only Poison River · Stage 1 is exposed by the live game selector. City V3, Stab
 
 ## Poison River (main runtime integration)
 
-Poison River is selectable from the current map browser. It uses the same player, weapons, combat and round runtime as City V3. The current integration includes terrain-aware player and bot movement, 11 authored CT/T bot spawns, A/B site routes, bridge and underwater tunnel crossings, and a four-cube central jump route with jump-aware A* links. Release acceptance remains blocked until the Playwright live-bot traversal test and same-run full-match evidence pass.
+Poison River · Stage 1 is the only selectable game world. It uses the shared player, weapon, combat and round runtime with terrain-aware movement, one authored hostile bot, A/B objectives, bridge/tunnel crossings and the central jump route. The legacy Poison River WorldForge builder remains in the repository but is not selected or built by the active release runtime.
