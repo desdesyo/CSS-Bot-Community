@@ -150,7 +150,7 @@ const ACTION_CONCEPTS = Object.freeze({
   "objective-retake": event => event?.type==="objective-captured"&&Boolean(event?.data?.previousOwner),
   "follow-trust": event => (event?.data?.intent?.reasonCodes??[]).includes("team-proposal-accepted"),
   "flash-effect": event => (event?.data?.ordnanceType??event?.data?.ordnance)==="flash",
-  "flash-blind": event => (event?.data?.ordnanceType??event?.data?.ordnance)==="flash",
+  "flash-blind": event => (event?.data?.ordnanceType??event?.data?.ordnance)==="flash"&&(event?.data?.hits?.length??0)>0,
   "smoke-screen": event => (event?.data?.ordnanceType??event?.data?.ordnance)==="smoke",
   "he-damage": event => (event?.data?.ordnanceType??event?.data?.ordnance)==="he"&&(event?.data?.hits?.length??0)>0,
   "incendiary-zone": event => (event?.data?.ordnanceType??event?.data?.ordnance)==="incendiary",
@@ -190,6 +190,7 @@ export class SandboxEventAnalytics {
       const category=EVENT_CATEGORY.get(type)??"unmapped";
       this.state.categories[category]=(this.state.categories[category]??0)+1;
       const catalogItems=EVENT_CATALOG.filter(item=>item.aliases.includes(type)&&(!ACTION_CONCEPTS[item.id]||ACTION_CONCEPTS[item.id](event)));
+      if(catalogItems.length===0)this.state.catalogObserved["unknown-event"]=(this.state.catalogObserved["unknown-event"]??0)+1;
       for(const item of catalogItems)this.state.catalogObserved[item.id]=(this.state.catalogObserved[item.id]??0)+1;
       if(this.state.signatures[sig])this.state.signatures[sig].count++;
       else this.state.signatures[sig]={count:1,firstRound:round.number,lastRound:round.number};
