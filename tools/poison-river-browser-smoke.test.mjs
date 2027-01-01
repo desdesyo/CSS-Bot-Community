@@ -49,7 +49,7 @@ test('Poison River preview exports and validates the actual WebGL canvas PNG',()
 test('routine Poison River visual review is an 8-view capture; full 30-view review stays manual',()=>{
   assert.match(quickPreviewCapture,/poison-river-quick-review/);
   assert.match(quickPreviewCapture,/requiredViews:8/);
-  assert.match(quickPreviewCapture,/fs\\.rm\\(out,\\{recursive:true,force:true\\}\\)/);
+  assert.match(quickPreviewCapture,/fs\.rm\(out,\{recursive:true,force:true\}\)/);
   assert.match(quickPreviewCapture,/01-map-overview/);
   assert.match(quickPreviewCapture,/03-gorge-and-bridge/);
   assert.match(quickPreviewCapture,/05-tunnel-portal/);
@@ -57,6 +57,18 @@ test('routine Poison River visual review is an 8-view capture; full 30-view revi
   const workflow=readFileSync(new URL('.github/workflows/poison-river-map-tests.yml',root),'utf8');
   assert.match(workflow,/github\.event_name != 'workflow_dispatch'[\s\S]*poison-river-quick-visual-capture\.mjs/);
   assert.match(workflow,/github\.event_name == 'workflow_dispatch'[\s\S]*poison-river-preview-capture\.mjs/);
+  const mountainCapture=readFileSync(new URL('tools/mountain-capture.mjs',root),'utf8');
+  assert.match(mountainCapture,/coreViewsCaptured:coreViews\.length/);
+  assert.match(mountainCapture,/focusViewsCaptured:focusViews\.length/);
+  assert.match(mountainCapture,/At most 3 targeted local capture views/);
+  assert.match(mountainCapture,/canvas\.toDataURL\('image\/jpeg',\.78\)/);
+  assert.doesNotMatch(mountainCapture,/page\.screenshot\(/);
+  assert.match(mountainCapture,/fs\.rm\(out,\{recursive:true,force:true\}\)/);
+  assert.match(mountainCapture,/bots=off/);
+  assert.match(uiSmoke,/dispatchEvent\('click'\)/);
+  assert.match(uiSmoke,/canvas\.toDataURL\('image\/jpeg',\.72\)/);
+  const uiWorkflow=readFileSync(new URL('.github/workflows/solo-ui-acceptance.yml',root),'utf8');
+  assert.match(uiWorkflow,/github\.event_name == 'workflow_dispatch'[\s\S]*poison-river-preview-capture\.mjs/);
 });
 
 test('Poison River forest and source-stream QA cameras stay inside the playable side of the backdrop',()=>{
