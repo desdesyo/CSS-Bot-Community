@@ -58,6 +58,7 @@ async function clickStart(page){
 async function auditContext({name,viewport,isMobile=false,startGame=false}){
  const context=await browser.newContext({viewport,deviceScaleFactor:1,isMobile,hasTouch:isMobile,acceptDownloads:true});
  const page=await context.newPage();
+  page.setDefaultTimeout(15000);page.setDefaultNavigationTimeout(60000);
  captureHttpFailures(page,name);
   await context.addInitScript(()=>{localStorage.setItem('solo_bots_enabled_v1','false');localStorage.setItem('solo_manual_camera_layout_poison-river-stage1_v1',JSON.stringify({format:4,map:'poison-river-stage1',mapLabel:'Poison River · Stage 1',layout:'ui-acceptance-seed',slots:[{id:1,x:0,y:1.72,z:0,yaw:0,pitch:0,source:'manual',updatedAt:'2027-01-01T00:00:00.000Z'}]}));});
  page.on('pageerror',error=>report.fatalErrors.push({context:name,source:'pageerror',message:String(error?.stack||error)}));
