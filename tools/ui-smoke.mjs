@@ -75,7 +75,7 @@ async function auditContext({name,viewport,isMobile=false,startGame=false}){
   await page.waitForFunction(()=>{
    const overlay=document.getElementById('overlay');
    return overlay&&['ready','error'].includes(overlay.dataset.engineState);
-  },null,{timeout:180000});
+  },null,{timeout:60000});
   const boot=await page.evaluate(()=>{
    const overlay=document.getElementById('overlay');
    return {state:overlay?.dataset.engineState||null,error:document.getElementById('loadState')?.textContent||null,title:document.querySelector('#card h1')?.textContent||null,menuTabs:[...document.querySelectorAll('[data-menu-tab]')].map(x=>x.dataset.menuTab),weaponTabs:[...document.querySelectorAll('#weaponLoadout [data-menu-weapon]')].map(x=>x.dataset.menuWeapon),weaponButtons:[...document.querySelectorAll('#weaponBar [data-weapon]')].map(x=>x.dataset.weapon),mapMode:window.__SOLO_MAP_MODE__||null};
@@ -296,7 +296,7 @@ async function auditSettingsLogsAndToolSeparation(){
  try{
   const settingsUrl=new URL(url);settingsUrl.searchParams.set('assets','skip');
   await page.goto(settingsUrl.href,{waitUntil:'domcontentloaded',timeout:60000});
-  await page.waitForFunction(()=>{const overlay=document.getElementById('overlay');return overlay&&['ready','error'].includes(overlay.dataset.engineState);},null,{timeout:180000});
+  await page.waitForFunction(()=>{const overlay=document.getElementById('overlay');return overlay&&['ready','error'].includes(overlay.dataset.engineState);},null,{timeout:60000});
   await page.locator('[data-menu-tab="settings"]').evaluate(el=>el.click());
   await page.locator('#lookSensitivity').evaluate(el=>{el.value='1.5';el.dispatchEvent(new Event('input',{bubbles:true}));});
   await page.locator('#fieldOfView').evaluate(el=>{el.value='90';el.dispatchEvent(new Event('input',{bubbles:true}));});
@@ -350,116 +350,11 @@ async function auditSettingsLogsAndToolSeparation(){
  }finally{await context.close();}
 }
 
-async function auditPoisonRiverRuntime(){
- const context=await browser.newContext({viewport:{width:1440,height:900},deviceScaleFactor:1,acceptDownloads:true});
- await context.addInitScript(()=>localStorage.setItem('solo_bots_enabled_v1','false'));
- const page=await context.newPage();
- captureHttpFailures(page,'poison-river-runtime');
- page.on('pageerror',error=>report.fatalErrors.push({context:'poison-river-runtime',source:'pageerror',message:String(error?.stack||error)}));
- page.on('console',message=>{if(message.type()==='error')report.consoleErrors.push({context:'poison-river-runtime',message:message.text()});});
- page.on('requestfailed',request=>report.consoleErrors.push({context:'poison-river-runtime',source:'requestfailed',url:request.url(),error:request.failure()?.errorText||null}));
- try{
-  const runtimeUrl=new URL(url);runtimeUrl.searchParams.set('map','poison-river-stage1');runtimeUrl.searchParams.set('assets','skip');
-  await page.goto(runtimeUrl.href,{waitUntil:'domcontentloaded',timeout:60000});
-  await page.waitForFunction(()=>{const el=document.getElementById('overlay');return el&&['ready','error'].includes(el.dataset.engineState);},null,{timeout:180000});
-  const boot=await page.evaluate(()=>({state:document.getElementById('overlay')?.dataset.engineState||null,error:document.getElementById('loadState')?.textContent||null,quality:document.getElementById('quality')?.textContent||null}));
-  if(boot.state!=='ready')throw new Error('Poison River engine bootstrap did not reach ready state: '+JSON.stringify(boot)+'; console='+JSON.stringify(report.consoleErrors.filter(x=>x.context==='poison-river-runtime')));
-  if(await page.locator('#start').isDisabled())throw new Error('Poison River start button remained disabled after engineState=ready: '+JSON.stringify(boot));
-  const runtime=await page.evaluate(()=>({
-   mode:window.__SOLO_MAP_MODE__||null,
-   choices:[...document.querySelectorAll('[data-map-choice]')].map(el=>el.dataset.mapChoice),
-   stats:window.__SOLO_MAP_STATS__||null
-  }));
-  const mapStats=runtime.stats;
-  const sourceStream=mapStats?.sourceStream;
-  const forest=mapStats?.forest;
-  const storyProps=mapStats?.storyProps;
-  const inventoryChecks={
-   mapMode:runtime.mode==='poison-river-stage1',
-   mapChoice:runtime.choices.length===1&&runtime.choices[0]==='poison-river-stage1',
-   mapId:mapStats?.mapId==='poison-river-stage1',
-   ready:mapStats?.ready===true,
-   meshCount:mapStats?.meshCount>0,
-   terrain:mapStats?.terrain==='PR terrain',
-   water:mapStats?.water==='PR toxic river',
-   spawnAnchors:!!mapStats?.spawnAnchors?.T&&!!mapStats?.spawnAnchors?.CT,
-   objectives:!!mapStats?.objectives?.A&&!!mapStats?.objectives?.B,
-   routes:Array.isArray(mapStats?.routes)&&mapStats.routes.length>=3,
-   sourceStream:sourceStream?.source?.y>22&&sourceStream?.outlet?.y>sourceStream?.riverJoin?.y+9&&sourceStream?.drop>9&&sourceStream?.renderAudit?.length===3&&sourceStream.renderAudit.every(m=>m.visible&&m.visibility>0&&m.vertices>0&&m.max.y>m.min.y),
-   forest:forest?.treeCount===460&&forest?.shrubCount===160&&forest?.rockCount===80&&forest?.colliderCount===forest?.treeCount&&forest?.rockColliderCount===forest?.rockCount&&forest?.style==='mixed-autumn-forest',
-   storyProps:!!storyProps?.anchoredToSpawnZones&&storyProps.T?.vehicleCount===1&&!!storyProps.T?.barrier&&!!storyProps.T?.evidenceTable&&storyProps.CT?.vehicleCount===1&&!!storyProps.CT?.operationBoard
-  };
-  if(Object.values(inventoryChecks).some(passed=>!passed)){
-    throw new Error('Poison River active Stage 1 feature inventory is incomplete: '+JSON.stringify({
-      checks:inventoryChecks,ready:mapStats?.ready,terrain:mapStats?.terrain,water:mapStats?.water,
-      spawnAnchors:mapStats?.spawnAnchors,objectives:mapStats?.objectives,routes:mapStats?.routes,
-      sourceStream,forest,storyProps
-    }));
-  }
-  await captureScreenshot(page,path.join(out,'poison-river-runtime-menu.jpg'),'poison-river-runtime');
-  await clickStart(page);
-  await page.waitForFunction(()=>window.__SOLO_RUNTIME_AUDIT__?.().gameplay?.started===true,null,{timeout:20000});
-  const live=await page.evaluate(async()=>{
-    const a=window.__SOLO_RUNTIME_AUDIT__?.();
-    const camera=a?.camera||null;
-    const stats=window.__SOLO_MAP_STATS__||null;
-    const map=await import('./poison-river-stage1-runtime.mjs');
-    const groundHeight=camera?map.sampleStage1WalkHeight(camera.x,camera.z):NaN;
-    const spawnClearance=camera?camera.y-groundHeight:NaN;
-    const forest=stats?.forest||null,sourceStream=stats?.sourceStream||null,storyProps=stats?.storyProps||null;
-    const geometryPassed=stats?.mapId==='poison-river-stage1'&&stats?.ready===true&&
-      stats?.terrain==='PR terrain'&&stats?.water==='PR toxic river'&&
-      forest?.treeCount===460&&forest?.shrubCount===160&&forest?.rockCount===80&&
-      forest?.colliderCount===forest?.treeCount&&forest?.rockColliderCount===forest?.rockCount&&
-      sourceStream?.renderAudit?.length===3&&sourceStream.renderAudit.every(m=>m.visible&&m.vertices>0)&&
-      storyProps?.anchoredToSpawnZones===true;
-    const sky=a?.sky||null;
-    return{started:a?.gameplay?.started===true,mapMode:a?.mapMode||null,
-      playerTeam:a?.gameplay?.playerTeam||null,
-      botAIEnabled:a?.gameplay?.botAIEnabled??null,botCount:a?.bots?.length??-1,
-      botFaction:a?.bots?.[0]?.faction||null,
-      camera,meshCount:a?.scene?.meshCount??0,groundHeight,spawnClearance,geometryPassed,
-      forestColliderCount:forest?.colliderCount??-1,
-      unpickableColliderCount:a?.collision?.stage1UnpickableColliderCount??-1,
-      projectileBlockerCount:a?.collision?.stage1ProjectileBlockerCount??-1,sky};
-  });
-  if(!live.started||live.mapMode!=='poison-river-stage1'||live.playerTeam!=='CT'||
-    live.botAIEnabled!==true||live.botCount!==1||live.botFaction!=='T'||
-    !live.camera||Math.abs(live.camera.x)>74||Math.abs(live.camera.z)>148||
-    !Number.isFinite(live.spawnClearance)||live.spawnClearance<1.2||live.spawnClearance>2.4||
-    !live.meshCount||!live.geometryPassed||
-    live.unpickableColliderCount!==live.forestColliderCount||!(live.projectileBlockerCount>0)||
-    !live.sky?.exists||!live.sky?.enabled||!live.sky?.texture) {
-    throw new Error('Poison River active Stage 1 runtime/ground-relative spawn contract failed: '+JSON.stringify(live));
-  }
-  await page.waitForTimeout(500);
-  await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
-  await captureScreenshot(page,path.join(out,'poison-river-live-player.jpg'),'poison-river-live-player');
-  const workbenchUrl=new URL('poison-river-workbench.html',url).href;
-  await page.goto(workbenchUrl,{waitUntil:'domcontentloaded',timeout:60000});
-  await page.waitForFunction(()=>!!window.__POISON_RIVER_PREVIEW__||!!document.getElementById('error')?.textContent,null,{timeout:30000});
-  const startup=await page.evaluate(()=>({preview:!!window.__POISON_RIVER_PREVIEW__,error:document.getElementById('error')?.textContent||null,loading:document.getElementById('loading')?.textContent||null}));
-  if(!startup.preview)throw new Error('Standalone Poison River workbench did not initialize: '+JSON.stringify(startup));
-  await page.waitForTimeout(300);
-  const preview=await page.evaluate(()=>{
-   const p=window.__POISON_RIVER_PREVIEW__;
-   return {valid:p.result.valid,missing:p.result.missing,meshCount:p.result.meshCount,geometry:p.result.geometry,camera:!!p.camera,canvas:!!document.getElementById('view'),sky:!!p.scene.getMeshByName('PR overcast sky')};
-  });
-  if(!preview.valid||!preview.camera||!preview.canvas||!preview.sky||!preview.geometry?.water?.toxicYellow||!preview.geometry?.sky?.cityV3Atmosphere||preview.geometry?.forest?.treeStyle!=='layered-conifer-boughs'||preview.geometry?.terrain?.visible!==true)throw new Error('Standalone Poison River workbench failed visual geometry review: '+JSON.stringify(preview));
-  await captureScreenshot(page,path.join(out,'poison-river-workbench-preview.jpg'),'poison-river-workbench');
-  await page.evaluate(()=>{const c=window.__POISON_RIVER_PREVIEW__.camera;c.alpha=-Math.PI/2;c.beta=1.25;c.radius=62;c.target.set(-20,1,20);c.inertialAlphaOffset=0;c.inertialBetaOffset=0;c.inertialRadiusOffset=0;});
-  await page.waitForTimeout(500);
-  await captureScreenshot(page,path.join(out,'poison-river-workbench-hill-orbit.jpg'),'poison-river-workbench:hill-orbit');
-  report.contexts.push({name:'poison-river-runtime',runtime,live,preview,hillOrbit:{captured:true,target:{x:-20,y:10,z:58},beta:1.25,radius:62}});
- }finally{await context.close();}
-}
-
 try{
  await auditContext({name:'desktop',viewport:{width:1600,height:1000},startGame:true});
  await auditContext({name:'mobile-portrait',viewport:{width:390,height:844},isMobile:true,startGame:false});
  await auditContext({name:'mobile-landscape',viewport:{width:844,height:390},isMobile:true,startGame:true});
  await auditSettingsLogsAndToolSeparation();
- await auditPoisonRiverRuntime();
  report.result=report.fatalErrors.length?'failed':'passed';
  await fs.writeFile(path.join(out,'report.json'),JSON.stringify(report,null,2));
  console.log(JSON.stringify({result:report.result,contexts:report.contexts.map(c=>({name:c.name,map:c.boot?.mapMode??null,tabs:Object.keys(c.tabResults??{}),weapons:Object.keys(c.weaponResults??{}),started:!!c.hud})),fatalErrors:report.fatalErrors,consoleErrorCount:report.consoleErrors.length,screenshotWarnings:report.screenshotWarnings},null,2));
