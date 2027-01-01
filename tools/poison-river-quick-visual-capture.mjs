@@ -38,7 +38,8 @@ try{
       const camera=window.__POISON_RIVER_PREVIEW__.camera;
       camera.alpha=v.alpha;camera.beta=v.beta;camera.radius=v.radius;camera.target.set(...v.target);
     },view);
-    await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+    // Avoid waiting on RAF: headless SwiftShader can stall compositor callbacks while the canvas remains readable.
+    await page.waitForTimeout(120);
     const dataUrl=await page.evaluate(()=>{
       const canvas=document.querySelector('#view');
       if(!canvas?.toDataURL)throw new Error('Workbench canvas capture unavailable');
