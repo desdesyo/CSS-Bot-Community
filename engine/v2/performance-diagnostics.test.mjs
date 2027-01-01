@@ -27,7 +27,7 @@ test('performance HUD text labels JavaScript render wall time and does not misre
     devicePixelRatio:2.75,hardwareScaling:1,scale:1
   });
   assert.match(text,/FPS 4/);
-  assert.match(text,/CPU render 19\.0 ms/);
+  assert.match(text,/render JS wall 19\.0 ms/);
   assert.match(text,/draw calls 220/);
   assert.match(text,/not GPU execution time; GPU timing is not available/);
 });
