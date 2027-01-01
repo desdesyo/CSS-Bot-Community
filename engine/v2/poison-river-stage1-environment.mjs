@@ -182,6 +182,8 @@ export function setupTunnelAndFlashlight(B,scene){
   beam.diffuse=new B.Color3(.92,.96,1);beam.specular=new B.Color3(.5,.47,.4);beam.intensity=0;beam.range=34;
   // Restrict the light to the authored world meshes explicitly; viewmodel remains excluded.
   beam.includedOnlyMeshes=scene.meshes.filter(m=>m.isVisible&&m.visibility>0&&m.renderingGroupId!==1);
+  const flashlightAudit=()=>({name:beam.name,intensity:beam.intensity,position:{x:beam.position.x,y:beam.position.y,z:beam.position.z},direction:{x:beam.direction.x,y:beam.direction.y,z:beam.direction.z},includedMeshCount:beam.includedOnlyMeshes?.length||0,tunnelMeshes:(beam.includedOnlyMeshes||[]).filter(m=>['PR tunnel aged concrete','PR tunnel worn floor'].includes(m.material?.name)).map(m=>m.name),enabled:beam.intensity>0});
+  if(typeof window!=='undefined')window.__SOLO_FLASHLIGHT_AUDIT__=flashlightAudit;
   const requiredLights=Math.min(8,scene.lights.length);
   for(const material of scene.materials)if('maxSimultaneousLights' in material)material.maxSimultaneousLights=Math.max(material.maxSimultaneousLights||4,requiredLights);
   let manual=null;
@@ -204,7 +206,7 @@ export function setupTunnelAndFlashlight(B,scene){
     beam.intensity=(manual??inside)?(inside?34:3):0;
     button?.setAttribute('aria-pressed',String(beam.intensity>0));
   });
-  scene.onDisposeObservable?.addOnce?.(()=>{scene.onBeforeRenderObservable.remove(observer);window.removeEventListener('keydown',onKey);button?.remove();beam.dispose();});
+  scene.onDisposeObservable?.addOnce?.(()=>{scene.onBeforeRenderObservable.remove(observer);window.removeEventListener('keydown',onKey);button?.remove();if(typeof window!=='undefined'&&window.__SOLO_FLASHLIGHT_AUDIT__===flashlightAudit)delete window.__SOLO_FLASHLIGHT_AUDIT__;beam.dispose();});
   return{darkMeshes:dark.length,flashlight:beam.name};
 }
 
