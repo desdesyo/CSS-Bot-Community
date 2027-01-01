@@ -134,12 +134,31 @@ for (const item of EVENT_CATALOG) for (const alias of item.aliases) {
 const clean = value => String(value ?? "").toLowerCase().replace(/[^a-z0-9:_-]+/g,"-").slice(0,80);
 const roundOf = event => Number(event?.data?.roundNumber ?? event?.data?.round?.roundNumber ?? 0) || 0;
 const signatureOf = event => {
-  const d=event?.data??{}, intent=d.intent??{};
+  const d=event?.data??{}, intent=d.intent??{}, context=intent.learningContext??{};
   const parts=[clean(event?.type),clean(intent.action??d.action),clean(intent.goalId??d.goalId).split(":")[0],
     clean(d.reason??d.failureReason??(intent.reasonCodes??[]).slice(0,2).join("+")),clean(d.ordnanceType??intent.ordnanceType??d.ordnance),clean(d.soundType),
-    clean(d.weapon),clean(d.phase),clean(d.winner),clean(d.success===true?"success":d.success===false?"failure":"")];
+    clean(d.weapon),clean(d.phase),clean(d.winner),clean(d.siteId??d.objectiveId),clean(d.team??d.attackingTeam),
+    clean(context.role),clean(context.task),clean(d.success===true?"success":d.success===false?"failure":"")];
   return parts.filter(Boolean).join("|");
 };
+
+const ACTION_CONCEPTS = Object.freeze({
+  retreat: event => ["retreat"].includes(event?.data?.intent?.action??event?.data?.action),
+  "combat-retreat": event => (event?.data?.intent?.action??event?.data?.action)==="retreat",
+  "take-cover": event => ["take-cover","cover"].includes(event?.data?.intent?.action??event?.data?.action),
+  "objective-search": event => (event?.data?.intent?.action??event?.data?.action)==="investigate",
+  "objective-retake": event => event?.type==="objective-captured"&&Boolean(event?.data?.previousOwner),
+  "follow-trust": event => (event?.data?.intent?.reasonCodes??[]).includes("team-proposal-accepted"),
+  "flash-effect": event => (event?.data?.ordnanceType??event?.data?.ordnance)==="flash",
+  "flash-blind": event => (event?.data?.ordnanceType??event?.data?.ordnance)==="flash",
+  "smoke-screen": event => (event?.data?.ordnanceType??event?.data?.ordnance)==="smoke",
+  "he-damage": event => (event?.data?.ordnanceType??event?.data?.ordnance)==="he"&&(event?.data?.hits?.length??0)>0,
+  "incendiary-zone": event => (event?.data?.ordnanceType??event?.data?.ordnance)==="incendiary",
+  "friendly-fire-risk": event => /friendly|ally|teammate/i.test(String(event?.data?.failureReason??event?.data?.reason??""))&&(event?.data?.intent?.action??event?.data?.action)==="throw-grenade",
+  "uncertain-contact": event => event?.type==="noise-heard"&&(Number(event?.data?.confidence??0)<.65||String(event?.data?.claim??"").startsWith("possible-")),
+  "carrier-succession": event => event?.type==="bomb-carrier-transferred"&&String(event?.data?.reason??"").includes("eliminated"),
+  "carrier-handoff": event => event?.type==="bomb-carrier-transferred"&&!String(event?.data?.reason??"").includes("eliminated")
+});
 
 export class SandboxEventAnalytics {
   constructor({storage=globalThis.localStorage??null,key=EVENT_ANALYTICS_STORAGE_KEY,noveltyRoundLimit=EVENT_NOVELTY_ROUND_LIMIT}={}) {
@@ -170,7 +189,7 @@ export class SandboxEventAnalytics {
       this.state.eventTypes[type]=(this.state.eventTypes[type]??0)+1;
       const category=EVENT_CATEGORY.get(type)??"unmapped";
       this.state.categories[category]=(this.state.categories[category]??0)+1;
-      const catalogItems=EVENT_CATALOG.filter(item=>item.aliases.includes(type));
+      const catalogItems=EVENT_CATALOG.filter(item=>item.aliases.includes(type)&&(!ACTION_CONCEPTS[item.id]||ACTION_CONCEPTS[item.id](event)));
       for(const item of catalogItems)this.state.catalogObserved[item.id]=(this.state.catalogObserved[item.id]??0)+1;
       if(this.state.signatures[sig])this.state.signatures[sig].count++;
       else this.state.signatures[sig]={count:1,firstRound:round.number,lastRound:round.number};
@@ -213,6 +232,8 @@ export class SandboxEventAnalytics {
       distinctEventTypes:Object.keys(this.state.eventTypes).length,
       distinctSignatures:Object.keys(this.state.signatures).length,distinctMotifs:Object.keys(this.state.motifs??{}).length,
       catalogConceptsObserved:covered,catalogConceptsTotal:EVENT_CATALOG.length,
+      observedConcepts:EVENT_CATALOG.filter(item=>(this.state.catalogObserved[item.id]??0)>0).map(item=>({id:item.id,category:item.category,name:item.name,count:this.state.catalogObserved[item.id]})),
+      unobservedConcepts:EVENT_CATALOG.filter(item=>(this.state.catalogObserved[item.id]??0)===0).map(item=>({id:item.id,category:item.category,name:item.name})),
       topEvents:Object.entries(this.state.eventTypes).sort((a,b)=>b[1]-a[1]).slice(0,8).map(([type,count])=>({type,count})),
       recentRounds:this.state.recentRounds.slice(-10),categories};
   }
