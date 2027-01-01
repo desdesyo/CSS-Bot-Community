@@ -1342,3 +1342,14 @@
 - **Проверка исходного исправления:** PR #337, commit `7c2d54da3e215531197a03f9f26bbcff65ba0c52`; World Intelligence tests, deterministic behavior/round batches и Chromium sandbox acceptance прошли в run [52902666749](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/52902666749).
 - **Ограничение:** реальный FPS на Redmi 12 не измерен; live Pages публикация ожидает merge PR #337.
 - **Статус:** source fix verified; merge/publish and physical-device performance measurement pending. Record: `SOLO-WI-SANDBOX-SNAPSHOT-FANOUT-001`; incident: `INC-SOLO-WI-SANDBOX-SNAPSHOT-FANOUT-20261231`.
+
+
+### ERR-087 — 2027-01-01 — Stage 1 runtime visual capture times out in Chromium WebGL compositor
+
+- Run [53154114647](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/53154114647), job [164599743362](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/53154114647/job/164599743362), PR #401, head `8388679e7f07524521fcc0d9d7b1b44b8ab66601`.
+- Exact failure: `page.screenshot: Timeout 30000ms exceeded` at `tools/mountain-capture.mjs:30`, after Playwright reported fonts loaded.
+- Runtime report: `errors=[]`; Babylon.js v7.54.3 WebGL2 started; two `INVALID_OPERATION: texParameter: no texture bound to target` warnings appeared. No page exception or failed request was reported.
+- **Diagnosis boundary:** screenshot compositor timeout in the test harness; not proof that the published game runtime failed. Related to ERR-049, but this is the playable Stage 1 runtime visual audit, not the standalone workbench.
+- **Planned fix:** expose a QA-only capture hook using Babylon `Tools.CreateScreenshotUsingRenderTargetAsync(engine,camera,...)`; save and validate the returned JPEG. Keep all 15 views and all runtime assertions.
+- **Do not:** remove views, merely increase timeout, enable `preserveDrawingBuffer` in the published game, disable WebGL or degrade map visuals.
+- **Status:** NEW / FIX PENDING EXACT 15-VIEW VERIFICATION. Record: `PR-STAGE1-VISUAL-CAPTURE-RENDERTARGET-001`; incident: `INC-PR-STAGE1-VISUAL-CAPTURE-53154114647`.
