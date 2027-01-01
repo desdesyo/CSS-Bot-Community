@@ -285,3 +285,10 @@ Support-failure feedback remains valid when an agent explicitly committed to hel
 Emergency carrier succession is permitted even if a voluntary handoff already occurred; the one-per-round cap applies only to voluntary handoffs.
 
 Regression tests treat combat consequences as attributable to engagement, while movement/search/protective actions stay neutral unless a named support commitment fails.
+
+
+## Tactical Sandbox match HUD and bomb blast
+
+The Tactical Sandbox HUD displays an authoritative T/CT round score and a visible round-winner banner. The team activity strip is a live two-curve sinusoidal motif: T is represented by a slower, low-frequency bass wave, while CT uses a faster high-frequency wave; amplitude follows the number of living agents.
+
+A planted bomb reaching detonation resolves a radial blast in the simulation core. Agents inside the configured/default radius receive distance-falloff damage; solid geometry attenuates blast damage. Actual eliminations are emitted as simulation events and included in the visual blast payload, so the canvas can show the expanding shockwave and brief death markers. The round score increments once when the authoritative round result settles and survives automatic intermission/restart.
