@@ -41,3 +41,8 @@ test('both hands hold the rifle: right one on the pistol grip, left one under th
 test('portrait screens pull the weapon towards the centre',()=>{
   assert.match(source,/restForAspect\(engine\.getRenderWidth\(\)\/engine\.getRenderHeight\(\)\)/);
 });
+
+test('AK-74 opaque geometry keeps back-face culling enabled to avoid drawing hidden surfaces twice',()=>{
+  assert.match(source,/m\.backFaceCulling=true/);
+  assert.doesNotMatch(source,/m\.backFaceCulling=false/);
+});
