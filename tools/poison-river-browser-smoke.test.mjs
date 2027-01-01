@@ -4,6 +4,7 @@ import {readFileSync} from 'node:fs';
 
 const root=new URL('../',import.meta.url);
 const runtimeSmoke=readFileSync(new URL('tools/poison-river-main-runtime-smoke.mjs',root),'utf8');
+const publishedSmoke=readFileSync(new URL('tools/poison-river-published-game-smoke.mjs',root),'utf8');
 const previewCapture=readFileSync(new URL('tools/poison-river-preview-capture.mjs',root),'utf8');
 const workbench=readFileSync(new URL('engine/v2/poison-river-workbench.html',root),'utf8');
 const uiSmoke=readFileSync(new URL('tools/ui-smoke.mjs',root),'utf8');
@@ -41,6 +42,16 @@ test('Poison River preview exports and validates the actual WebGL canvas PNG',()
   assert.match(previewCapture,/requiredViews:30/);
   assert.match(previewCapture,/pending-human-review/);
   assert.match(previewCapture,/30-laboratory-interior/);
+});
+
+test('published game verification uses QA canvas capture, mouse start, forest geometry and flashlight checks',()=>{
+ assert.match(publishedSmoke,/capturePublishedScreenshot/);
+ assert.match(publishedSmoke,/canvas screenshot missing/);
+ assert.doesNotMatch(publishedSmoke,/page\.screenshot\(/);
+ assert.match(publishedSmoke,/page\.mouse\.click/);
+ assert.doesNotMatch(publishedSmoke,/locator\('#start'\)\.click/);
+ assert.match(publishedSmoke,/forest\.renderTotals/);
+ assert.match(publishedSmoke,/__SOLO_FLASHLIGHT_AUDIT__/);
 });
 
 test('Poison River UI audit validates the active Claude Stage 1 inventory and its own ground height',()=>{
