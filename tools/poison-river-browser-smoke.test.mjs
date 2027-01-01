@@ -57,6 +57,9 @@ test('Stage 1 visual evidence is exactly 8 overview views plus at most 3 targete
   assert.match(mountainCapture,/const views=\[\.\.\.coreViews,\.\.\.focusViews\]/);
   assert.match(mountainCapture,/canvas\.toDataURL\('image\/jpeg',\.78\)/);
   assert.match(mountainCapture,/timeout:60000/);
+  assert.match(mountainCapture,/page\.setDefaultTimeout\(15000\)/);
+  assert.match(mountainCapture,/page\.setDefaultNavigationTimeout\(60000\)/);
+  assert.match(mountainCapture,/withTimeout/);
   assert.doesNotMatch(mountainCapture,/timeout:240000/);
   assert.doesNotMatch(mountainCapture,/page\.screenshot\(/);
   const mapWorkflow=readFileSync(new URL('.github/workflows/poison-river-map-tests.yml',root),'utf8');
@@ -70,6 +73,8 @@ test('Stage 1 visual evidence is exactly 8 overview views plus at most 3 targete
   assert.match(runtimeSmoke,/poison-river-runtime-failure\.png/);
   assert.match(mapWorkflow,/node tools\/poison-river-main-runtime-smoke\.mjs/);
   assert.match(runtimeSmoke,/timeout:60000/);
+  assert.match(runtimeSmoke,/page\.setDefaultTimeout\(15000\)/);
+  assert.match(runtimeSmoke,/page\.setDefaultNavigationTimeout\(60000\)/);
   assert.doesNotMatch(runtimeSmoke,/timeout:180000/);
   assert.match(uiSmoke,/locator\('#cameraExport'\)\.dispatchEvent\('click'\)/);
   assert.match(uiSmoke,/locator\('#cameraStepLeft'\)\.evaluate\(el=>el\.click\(\)\)/);
