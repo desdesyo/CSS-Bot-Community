@@ -55,8 +55,8 @@ canvas{display:block;width:100%;height:auto;aspect-ratio:1.55;touch-action:manip
 </div>
 <script type="module">
 import { TacticalSandbox } from "./world-intelligence-sandbox-core.mjs?v=20261231-useful-learning-r1";
-const $=id=>document.getElementById(id),canvas=$("map"),ctx=canvas.getContext("2d");
-let sim,selected="CT-01",lastFrame=0,spawnIndex=0,selectedObstacle="block-a",eventUnsub=null,selectedObject={type:"agent",id:"CT-01"},editorSequence=0,roundSeed=20261230,latestSnapshot=null,simulationAccumulator=0,lastUiRender=0,lastCanvasDraw=0,lastLearningPersistAt=0,pendingEvents=[],lastDecisionSummary=new Map(),previousAgentPositions=new Map(),currentAgentPositions=new Map(),interpolationAlpha=1,renderFrameCount=0,renderFps=0,renderFpsWindowStart=0,renderFpsWindowFrames=0,terrainCanvas=null,terrainSignature="";
+const $=id=>document.getElementById(id),canvas=$("map");let ctx=canvas.getContext("2d");
+let sim,selected="CT-01",lastFrame=0,spawnIndex=0,selectedObstacle="block-a",eventUnsub=null,selectedObject={type:"agent",id:"CT-01"},editorSequence=0,roundSeed=20261230,latestSnapshot=null,simulationAccumulator=0,lastUiRender=0,lastCanvasDraw=0,lastLearningPersistAt=0,pendingEvents=[],lastDecisionSummary=new Map(),previousAgentPositions=new Map(),currentAgentPositions=new Map(),interpolationAlpha=1,renderFrameCount=0,renderFps=0,renderFpsWindowStart=0,renderFpsWindowFrames=0,terrainCanvas=null,projectedSceneCanvas=null,terrainSignature="";
 const LEARNING_STORAGE_KEY="solo.wg.tactical-learning.v1";
 const TRAINING_LEARNING_CONFIG=Object.freeze({explorationRate:.28,explorationMinSamples:1200,explorationScoreWindow:1.25});
 let learningDirty=false,learningWriteCount=0;
@@ -237,13 +237,16 @@ function draw(snap=latestSnapshot,alpha=interpolationAlpha){if(!snap)return;rend
    terrain.strokeStyle="rgba(235,232,218,.08)";terrain.lineWidth=1;
    for(let x=0;x<w;x+=32){terrain.beginPath();terrain.moveTo(x,0);terrain.lineTo(x,h);terrain.stroke();}
    for(let y=0;y<h;y+=32){terrain.beginPath();terrain.moveTo(0,y);terrain.lineTo(w,y);terrain.stroke();}
+   // Project the static city scene once. Re-projecting 18×11 terrain tiles and all
+   // building volumes on every animation frame was overwhelming mobile GPUs/CPUs.
+   projectedSceneCanvas=document.createElement("canvas");projectedSceneCanvas.width=w;projectedSceneCanvas.height=h;
+   const mainContext=ctx;ctx=projectedSceneCanvas.getContext("2d");ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,w,h);
+   drawObliqueGround(terrainCanvas);drawBuildingVolumes(snap.world.obstacles);ctx=mainContext;
    terrainSignature=terrainKey;
   }
   ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,w,h);
-  // Real oblique world projection: raster terrain is subdivided into world-space tiles;
-  // each tile is projected separately instead of transforming the finished canvas.
-  drawObliqueGround(terrainCanvas);
-  drawBuildingVolumes(snap.world.obstacles);
+  // Static ground, roads, rooftops and extruded building faces are a cached layer.
+  if(projectedSceneCanvas)ctx.drawImage(projectedSceneCanvas,0,0);
   if(selectedObject?.type==="obstacle"){
    const selectedObstacleState=snap.world.obstacles.find(o=>o.id===selectedObject.id);
    if(selectedObstacleState){const o=selectedObstacleState,a=mapPoint({x:o.x,z:o.z}),b=mapPoint({x:o.x+o.width,z:o.z}),c=mapPoint({x:o.x+o.width,z:o.z+o.depth}),d=mapPoint({x:o.x,z:o.z+o.depth});ctx.strokeStyle="#f5d36a";ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.lineTo(c.x,c.y);ctx.lineTo(d.x,d.y);ctx.closePath();ctx.stroke();}
@@ -332,7 +335,7 @@ function render(snap=sim.snapshot()){latestSnapshot=snap;if(!sim.running){previo
  $("inspector").innerHTML='<dl class="kv"><dt>ID / команда</dt><dd>'+a.id+' / '+a.team+'</dd><dt>Роль</dt><dd>'+a.role+'</dd><dt>Здоровье</dt><dd>'+a.health+' / '+a.maxHealth+'</dd><dt>Оружие</dt><dd>'+a.weapon+' · '+a.ammo+'</dd><dt>Гранаты HE / дым / flash / зажигательная</dt><dd>'+(a.ordnance?.he??0)+' / '+(a.ordnance?.smoke??0)+' / '+(a.ordnance?.flash??0)+' / '+(a.ordnance?.incendiary??0)+'</dd><dt>Ослепление</dt><dd>'+(a.flashRemaining>0?a.flashRemaining.toFixed(1)+'s':"нет")+'</dd><dt>Подавление</dt><dd>'+Math.round(a.suppression*100)+'%</dd><dt>Позиция</dt><dd>'+a.position.x.toFixed(1)+', '+a.position.z.toFixed(1)+'</dd><dt>Служебная метка координатора</dt><dd>'+(a.teamTask||"—")+' · точка '+(a.assignedSiteId||"—")+'</dd><dt>Цель координатора (диагностика)</dt><dd>'+(a.teamTarget?a.teamTarget.x.toFixed(1)+", "+a.teamTarget.z.toFixed(1):"—")+'</dd><dt>Действие</dt><dd>'+a.lastAction+'</dd><dt>Навигация</dt><dd>'+(a.navStuckTime??0).toFixed(1)+'s без прогресса · '+(a.navFailureCount??0)+' сбоев</dd><dt>Цель</dt><dd>'+String(a.goal??"—")+'</dd><dt>Обзор</dt><dd>'+a.sightRadius+' м условно</dd><dt>Наблюдения</dt><dd>'+evidence+'</dd><dt>Личная модель мира</dt><dd>здоровье '+Math.round((worldModel.healthRatio??1)*100)+'% · подавление '+Math.round((worldModel.suppression??0)*100)+'% · патроны '+(worldModel.ammo??"—")+' · союзники в поле восприятия '+(worldModel.allies??[]).length+' · видимые угрозы '+(worldModel.visibleThreatIds??[]).length+'</dd><dt>Знания агента (только его)</dt><dd data-knowledge>'+knowledgeRows+'</dd><dt>Радиообмен</dt><dd data-radio>'+radio+'</dd><dt>Гипотезы целей</dt><dd>'+rankedGoals+'</dd><dt>Решение</dt><dd>'+(a.perception.intent?.action||"ожидание")+'</dd><dt>Причины</dt><dd>'+(a.perception.intent?.reasonCodes?.join(", ")||"—")+'</dd><dt>Стратегическая цель</dt><dd>'+(a.perception.intent?.goalKey||"—")+' · '+(a.perception.intent?.commitment?.held?"удерживается":"может пересматриваться")+'</dd><dt>План / этап</dt><dd>'+(plan?(plan.id+" · "+(plan.currentStep+1)+"/"+plan.steps.length+" · "+(planStep?.id||"—")):"нет активного плана")+'</dd><dt>Сбои действий</dt><dd>'+Object.keys(decisionMemory.failures??{}).length+'</dd><dt>Выученные повторные ошибки</dt><dd>'+Object.entries(decisionMemory.lessons??{}).map(([key,item])=>key+" ×"+item.count+" · "+(item.lastReason||"причина не указана")).join("; ")+(Object.keys(decisionMemory.lessons??{}).length?"":"нет")+'</dd><dt>Смены стратегической цели</dt><dd>'+(decisionMemory.diagnostics?.goalSwitches??0)+' / '+(decisionMemory.diagnostics?.decisions??0)+' · '+Math.round((decisionMemory.diagnostics?.goalSwitchRate??0)*100)+'%</dd><dt>Накопленный опыт</dt><dd>'+(Object.entries(a.learning?.actions??{}).map(([action,item])=>action+" "+(item.value>=0?"+":"")+item.value.toFixed(2)+" ("+item.samples+")").join(" · ")||"пока нет данных")+'</dd></dl>';}
  else $("inspector").textContent="Выбери бойца, препятствие или цель на карте.";
  draw(snap);}
-const FIXED_STEP_SECONDS=.05,UI_REFRESH_MS=160,MAX_CATCH_UP_STEPS=8;
+const FIXED_STEP_SECONDS=.05,UI_REFRESH_MS=160,CANVAS_RENDER_INTERVAL_MS=1000/30,MAX_CATCH_UP_STEPS=8;
 function frame(now){
  if(!lastFrame)lastFrame=now;
  const dt=Math.min(.1,Math.max(0,(now-lastFrame)/1000));lastFrame=now;
@@ -348,7 +351,7 @@ function frame(now){
   interpolationAlpha=Math.min(1,simulationAccumulator/FIXED_STEP_SECONDS);
   if(learningDirty&&now-lastLearningPersistAt>=5000)persistLearningState();
   if(!latestSnapshot||now-lastUiRender>=UI_REFRESH_MS){render(sim.snapshot());lastUiRender=now;}
-  draw(latestSnapshot,interpolationAlpha);
+  if(now-lastCanvasDraw>=CANVAS_RENDER_INTERVAL_MS){draw(latestSnapshot,interpolationAlpha);lastCanvasDraw=now;}
  }
  requestAnimationFrame(frame);
 }
@@ -372,6 +375,8 @@ window.addEventListener("keydown",e=>{
   e.preventDefault();setSimulationSpeed(Number($("speed").value)-.25);
  }
 });
+// Mobile defaults keep expensive diagnostic overlays opt-in; the full view remains available from the toggles.
+if(matchMedia("(pointer:coarse)").matches){$("halos").checked=false;$("paths").checked=false;}
 $("halos").onchange=()=>draw(latestSnapshot,interpolationAlpha);$("paths").onchange=()=>draw(latestSnapshot,interpolationAlpha);
 $("noise").onclick=()=>{sim.trigger("noise",{position:{x:90,z:55},radius:38,sourceId:"unknown-noise"});render()};
 $("soundEvent").onclick=()=>{sim.trigger("sound-event",{soundType:$("soundType").value,position:{x:90,z:55}});render()};
