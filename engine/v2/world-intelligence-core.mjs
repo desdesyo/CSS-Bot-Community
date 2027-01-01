@@ -13,6 +13,7 @@ const THREAT_BELIEF_TTL=30;
 const ALLY_STATUS_TTL=4;
 const NAVIGATION_ONLY_ACTIONS=new Set(["move","team-move","approach","reposition","walk","run","sprint"]);
 const isNavigationOnlyAction=action=>NAVIGATION_ONLY_ACTIONS.has(String(action??"").toLowerCase());
+const NON_CAUSAL_CONSEQUENCE_ACTIONS=new Set(["move","team-move","approach","reposition","walk","run","sprint","retreat","take-cover","investigate","patrol","capture"]);
 const VERIFIED_TEAM_PROPOSAL = Symbol("verified-team-proposal");
 const clamp=(v,min=0,max=1)=>Math.max(min,Math.min(max,v));
 const finite=Number.isFinite;
@@ -108,7 +109,7 @@ function normalizeAgentLearningState(input){
  for(const [action,item] of Object.entries(input.actions)){
   if(!action||!item||!finite(item.value)||item.value< -1||item.value>1||!Number.isInteger(item.samples)||item.samples<1)throw new TypeError("invalid learned action profile");
   const rawAction=action.startsWith("feature::")?action.split("::")[1]:action.split("::")[0];if(isNavigationOnlyAction(rawAction)){if(!action.includes("::"))samples=Math.max(0,samples-item.samples);continue;}hasEligibleActions=true;
-  const contextParts=action.split("::"),key=contextParts.length===4||contextParts.length===3?contextParts.slice(0,2).join("::"):action,entry={value:item.value,samples:item.samples,lastReward:finite(item.lastReward)?item.lastReward:0,lastUpdatedAt:finite(item.lastUpdatedAt)?item.lastUpdatedAt:null},prior=actions.get(key);
+  const contextParts=action.split("::"),key=contextParts.length===4||contextParts.length===3?contextParts.slice(0,2).join("::"):action,entry={value:NON_CAUSAL_CONSEQUENCE_ACTIONS.has(rawAction)?Math.max(0,item.value):item.value,samples:item.samples,lastReward:finite(item.lastReward)?item.lastReward:0,lastUpdatedAt:finite(item.lastUpdatedAt)?item.lastUpdatedAt:null},prior=actions.get(key);
   if(prior){const total=prior.samples+entry.samples;actions.set(key,{value:(prior.value*prior.samples+entry.value*entry.samples)/total,samples:total,lastReward:(entry.lastUpdatedAt??0)>=(prior.lastUpdatedAt??0)?entry.lastReward:prior.lastReward,lastUpdatedAt:Math.max(prior.lastUpdatedAt??0,entry.lastUpdatedAt??0)});}else actions.set(key,entry);
  }
  if(!hasEligibleActions)samples=0;
@@ -195,7 +196,7 @@ export class AgentBrain{
   if(!["damaged","eliminated","ally-eliminated"].includes(type))throw new RangeError("unsupported consequence: "+type);
   if(!finite(now))throw new TypeError("consequence requires finite time");
   const last=this.decisionHistory.at(-1),supportDecision=type==="ally-eliminated"&&relatedAgentId!=null&&last?.goalId==="support:"+String(relatedAgentId);
-  if(!last?.action||(now-last.at>1.5&&!supportDecision)||this.lastConsequenceIntentId===last.intentId)return null;
+  if(!last?.action||(now-last.at>1.5&&!supportDecision)||this.lastConsequenceIntentId===last.intentId||(NON_CAUSAL_CONSEQUENCE_ACTIONS.has(String(last.action).toLowerCase())&&!supportDecision))return null;
   this.lastConsequenceIntentId=last.intentId;
   const reward=type==="eliminated"?-.9:type==="ally-eliminated"?-.75:-.45;
   return this.learnFromFeedback(last.action,reward,"verified-"+type,now,last.learningContext??{});

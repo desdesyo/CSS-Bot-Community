@@ -266,3 +266,22 @@ Validation on the public sandbox: World Intelligence Core unit/regression suites
 - The same contact can generate left/right flank routes around the observed threat. Flanking is a deliberate repositioning goal, not a teleport or an omniscient route; geometry and map bounds are checked before the candidate is offered. Critical bomb/objective commitments suppress these optional stealth goals.
 - The sandbox emits one transition event when a bot newly commits to a covered firing position or flank route. Repeated ticks on the same goal do not spam the event feed.
 - The UI groups events from the same simulation tick and local map cell into one scene row. Individual event types and counts remain available in the row tooltip; the simulation event stream itself is not deleted or rewritten. This keeps causality inspectable while preventing several simultaneous markers/rows from visually flooding one location.
+
+
+## Learning repair and bomb-carrier handoff — 2027-01-02
+
+The real browser export `solo-wg-localstorage.json` exposed a reward-attribution bias: investigation, retreat, cover and movement profiles had accumulated strong negative values. Those values were not evidence that these actions are intrinsically bad; generic failure penalties and damage/death attribution could punish an action because of a later unrelated consequence.
+
+The core now excludes navigation, retreat, cover, investigation, patrol and capture actions from generic damage/elimination punishment. Loading legacy profiles also clamps negative values for these protective/information actions to neutral while preserving their sample counts and all unrelated learned values. The sandbox no longer applies a blanket negative reward to transient action failures. Verified completed plant/defuse events receive objective credit; a successful start alone does not. Round win/loss is a small contextual term applied only to actions with attributable local feedback, never a blanket team reward.
+
+The LocalStorage payload retains the existing `solo.wg.policy-learning/v1` schema and now additionally exports `strategyMemory` (A/B site outcome history) and a bounded `roundHistory` (last 100 completed rounds with outcome and per-agent credited action aggregates). Old exports remain loadable; existing learned profiles are not reset.
+
+Bomb handoff is optional: a living T carrier can transfer to a nearby, materially healthier teammate only while still in the attack phase, under clear carrier pressure, and while the teammate is suitably positioned. Voluntary handoff is limited to once per round to prevent oscillation. It never occurs during planting or after planting and never transfers to CT. Carrier death succession remains a separate emergency path and can interrupt planting so a living T teammate can inherit the device. The round snapshot and event log expose transfer count and reason.
+
+The browser smoke must validate that the exported JSON reloads both profile data and the A/B strategic memory without clearing the pre-existing learning samples.
+
+Support-failure feedback remains valid when an agent explicitly committed to helping a named living ally; this attributable case is retained even though generic navigation damage penalties are disabled.
+
+Emergency carrier succession is permitted even if a voluntary handoff already occurred; the one-per-round cap applies only to voluntary handoffs.
+
+Regression tests treat combat consequences as attributable to engagement, while movement/search/protective actions stay neutral unless a named support commitment fails.
