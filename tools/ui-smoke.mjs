@@ -285,59 +285,53 @@ async function auditContext({name,viewport,isMobile=false,startGame=false}){
    }else runtime.visualCapture='skipped-compositor-timeout';
   }
   const result={name,viewport,isMobile,boot,tabResults,weaponResults,layout,hud,runtime,cameraPanel,cameraGoto,cameraExportName};
-  if(name==='desktop'){console.log('[ui-smoke] desktop: gameplay audit complete; closing game page before lightweight menu QA');await withTimeout(page.close(),10000,'desktop gameplay page close');result.settingsLogsWorkbench=await withTimeout(auditSettingsLogsAndToolSeparation(context),90000,'desktop settings/logs/Workbench QA');console.log('[ui-smoke] desktop: settings/logs/Workbench QA complete');}
+  if(name==='desktop'){console.log('[ui-smoke] desktop: gameplay audit complete; reusing page for lightweight menu QA');result.settingsLogsWorkbench=await withTimeout(auditSettingsLogsAndToolSeparation(page),90000,'desktop settings/logs/Workbench QA');console.log('[ui-smoke] desktop: settings/logs/Workbench QA complete');}
   report.contexts.push(result);
   return result;
  }finally{await withTimeout(context.close(),10000,name+' browser context close');}
 }
 
-async function auditSettingsLogsAndToolSeparation(context){
- const page=await context.newPage();
- page.setDefaultTimeout(15000);page.setDefaultNavigationTimeout(60000);
- captureHttpFailures(page,'settings-logs-workbench');
- page.on('pageerror',error=>report.fatalErrors.push({context:'settings-logs-workbench',source:'pageerror',message:String(error?.stack||error)}));
- try{
-  console.log('[ui-smoke] desktop: opening lightweight menu-only page');
-  const settingsUrl=new URL(url);settingsUrl.searchParams.set('assets','skip');
-  await page.goto(settingsUrl.href,{waitUntil:'domcontentloaded',timeout:60000});
-  await page.waitForFunction(()=>{const overlay=document.getElementById('overlay');return overlay&&['ready','error'].includes(overlay.dataset.engineState);},null,{timeout:60000});
-  await page.locator('[data-menu-tab="settings"]').evaluate(el=>el.click());
-  await page.locator('#lookSensitivity').evaluate(el=>{el.value='1.5';el.dispatchEvent(new Event('input',{bubbles:true}));});
-  await page.locator('#fieldOfView').evaluate(el=>{el.value='90';el.dispatchEvent(new Event('input',{bubbles:true}));});
-  await page.locator('#showMinimap').uncheck();
-  const settings=await page.evaluate(()=>({sensitivity:document.getElementById('lookSensitivityValue').textContent,fov:document.getElementById('fieldOfViewValue').textContent,minimapDisplay:getComputedStyle(document.getElementById('minimap')).display}));
-  if(settings.sensitivity!=='1.50×'||settings.fov!=='90°'||settings.minimapDisplay!=='none')throw new Error('Settings controls did not apply: '+JSON.stringify(settings));
-  await page.locator('#showMinimap').check();
-  await page.locator('[data-menu-tab="logs"]').evaluate(el=>el.click());
-  const problemTools=await page.evaluate(()=>({
-   quick:!!document.getElementById('problemPointQuick'),
-   listButton:!!document.getElementById('problemPointsOpen'),
-   panel:!!document.getElementById('problemPointsPanel'),
-   limit:document.getElementById('problemPointsPanel')?.textContent.includes('МАКСИМУМ 5')||false,
-   cameraToolbar:!!document.getElementById('cameraToolbarToggle'),
-   cameraPanel:!!document.getElementById('cameraPlacementPanel'),
-   reportButtons:['mapOverviewQuick','logsQuick','issueQuick','problemPointQuick','manualScreensQuick'].every(id=>!!document.getElementById(id))
-  }));
-  if(!problemTools.quick||!problemTools.listButton||!problemTools.panel||!problemTools.limit||!problemTools.reportButtons)throw new Error('Five-point problem marker controls are missing: '+JSON.stringify(problemTools));
-  if(!problemTools.cameraToolbar||!problemTools.cameraPanel)throw new Error('Independent manual camera tools are missing: '+JSON.stringify(problemTools));
-  await page.locator('#logsStart').click();
-  const logging=await page.locator('#logsStatus').textContent();
-  if(!logging.includes('ЗАПИСЬ ИДЁТ'))throw new Error('Log recording did not start');
-  const logDownloadPromise=page.waitForEvent('download',{timeout:10000});
-  await page.locator('#logsDownload').click();
-  const logDownload=await logDownloadPromise;
-  await page.locator('#logsStart').click();
-  if(!logDownload.suggestedFilename().endsWith('.json'))throw new Error('Log export did not produce JSON');
-  const embeddedEditor=await page.evaluate(()=>['mapEditLaunch','mapEditorPanel','mapEditorTool','mapEditorPlace'].filter(id=>document.getElementById(id)));
-  if(embeddedEditor.length)throw new Error('Game runtime contains embedded map editor controls: '+embeddedEditor.join(','));
-  console.log('[ui-smoke] desktop: opening standalone Workbench');
-  const workbenchUrl=new URL('map-workbench.html',url).href;
-  await page.goto(workbenchUrl,{waitUntil:'domcontentloaded',timeout:60000});
-  const workbench=await page.evaluate(()=>({title:document.title,canvas:!!document.getElementById('view'),editor:!!document.getElementById('editor')}));
-  if(!workbench.title.includes('Map Workbench')||!workbench.canvas||!workbench.editor)throw new Error('Standalone map workbench is missing or not isolated: '+JSON.stringify(workbench));
-  console.log('[ui-smoke] desktop: menu-only settings/logs and Workbench QA complete');
-  return {settings,problemTools,logging,logDownload:logDownload.suggestedFilename(),embeddedEditor,workbench};
- }finally{await withTimeout(page.close(),10000,'settings/logs/Workbench page close');}
+async function auditSettingsLogsAndToolSeparation(page){
+ console.log('[ui-smoke] desktop: opening lightweight menu-only page');
+ const settingsUrl=new URL(url);settingsUrl.searchParams.set('assets','skip');
+ await page.goto(settingsUrl.href,{waitUntil:'domcontentloaded',timeout:60000});
+ await page.waitForFunction(()=>{const overlay=document.getElementById('overlay');return overlay&&['ready','error'].includes(overlay.dataset.engineState);},null,{timeout:60000});
+ await page.locator('[data-menu-tab="settings"]').evaluate(el=>el.click());
+ await page.locator('#lookSensitivity').evaluate(el=>{el.value='1.5';el.dispatchEvent(new Event('input',{bubbles:true}));});
+ await page.locator('#fieldOfView').evaluate(el=>{el.value='90';el.dispatchEvent(new Event('input',{bubbles:true}));});
+ await page.locator('#showMinimap').uncheck();
+ const settings=await page.evaluate(()=>({sensitivity:document.getElementById('lookSensitivityValue').textContent,fov:document.getElementById('fieldOfViewValue').textContent,minimapDisplay:getComputedStyle(document.getElementById('minimap')).display}));
+ if(settings.sensitivity!=='1.50×'||settings.fov!=='90°'||settings.minimapDisplay!=='none')throw new Error('Settings controls did not apply: '+JSON.stringify(settings));
+ await page.locator('#showMinimap').check();
+ await page.locator('[data-menu-tab="logs"]').evaluate(el=>el.click());
+ const problemTools=await page.evaluate(()=>({
+  quick:!!document.getElementById('problemPointQuick'),
+  listButton:!!document.getElementById('problemPointsOpen'),
+  panel:!!document.getElementById('problemPointsPanel'),
+  limit:document.getElementById('problemPointsPanel')?.textContent.includes('МАКСИМУМ 5')||false,
+  cameraToolbar:!!document.getElementById('cameraToolbarToggle'),
+  cameraPanel:!!document.getElementById('cameraPlacementPanel'),
+  reportButtons:['mapOverviewQuick','logsQuick','issueQuick','problemPointQuick','manualScreensQuick'].every(id=>!!document.getElementById(id))
+ }));
+ if(!problemTools.quick||!problemTools.listButton||!problemTools.panel||!problemTools.limit||!problemTools.reportButtons)throw new Error('Five-point problem marker controls are missing: '+JSON.stringify(problemTools));
+ if(!problemTools.cameraToolbar||!problemTools.cameraPanel)throw new Error('Independent manual camera tools are missing: '+JSON.stringify(problemTools));
+ await page.locator('#logsStart').click();
+ const logging=await page.locator('#logsStatus').textContent();
+ if(!logging.includes('ЗАПИСЬ ИДЁТ'))throw new Error('Log recording did not start');
+ const logDownloadPromise=page.waitForEvent('download',{timeout:10000});
+ await page.locator('#logsDownload').click();
+ const logDownload=await logDownloadPromise;
+ await page.locator('#logsStart').click();
+ if(!logDownload.suggestedFilename().endsWith('.json'))throw new Error('Log export did not produce JSON');
+ const embeddedEditor=await page.evaluate(()=>['mapEditLaunch','mapEditorPanel','mapEditorTool','mapEditorPlace'].filter(id=>document.getElementById(id)));
+ if(embeddedEditor.length)throw new Error('Game runtime contains embedded map editor controls: '+embeddedEditor.join(','));
+ console.log('[ui-smoke] desktop: opening standalone Workbench');
+ const workbenchUrl=new URL('map-workbench.html',url).href;
+ await page.goto(workbenchUrl,{waitUntil:'domcontentloaded',timeout:60000});
+ const workbench=await page.evaluate(()=>({title:document.title,canvas:!!document.getElementById('view'),editor:!!document.getElementById('editor')}));
+ if(!workbench.title.includes('Map Workbench')||!workbench.canvas||!workbench.editor)throw new Error('Standalone map workbench is missing or not isolated: '+JSON.stringify(workbench));
+ console.log('[ui-smoke] desktop: menu-only settings/logs and Workbench QA complete');
+ return {settings,problemTools,logging,logDownload:logDownload.suggestedFilename(),embeddedEditor,workbench};
 }
 
 try{
