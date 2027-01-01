@@ -211,5 +211,5 @@ export class BombRoundController {
   }
   cancelDefuse(reason="interrupted"){if(this.phase!=="defusing")return false;this.phase="planted";this.defuserId=null;this.defuseProgress=0;this.record("defuse-cancelled",{reason});return true;}
   record(type,data={}){this.history.push({time:this.time,type,data:{...data}});}
-  snapshot(){return Object.freeze({phase:this.phase,time:this.time,siteId:this.siteId,device:this.device?Object.freeze({...this.device}):null,carrierId:this.carrierId,plantProgress:this.plantProgress,defuserId:this.defuserId,defuseProgress:this.defuseProgress,remaining:this.remaining,winner:this.winner,reason:this.reason,history:Object.freeze(this.history.slice(-100))});}
+  snapshot(){return Object.freeze({phase:this.phase,time:this.time,siteId:this.siteId,device:this.device?Object.freeze({...this.device}):null,carrierId:this.carrierId,carrierTransferCount:this.carrierTransferCount,lastCarrierTransferAt:this.lastCarrierTransferAt,plantProgress:this.plantProgress,defuserId:this.defuserId,defuseProgress:this.defuseProgress,remaining:this.remaining,winner:this.winner,reason:this.reason,history:Object.freeze(this.history.slice(-100))});}
 }
