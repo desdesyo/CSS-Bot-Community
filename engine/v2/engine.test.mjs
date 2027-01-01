@@ -1622,7 +1622,7 @@ test('Poison River runtime and geometry imports bust stale browser caches',async
  assert.match(engine,/faction:z<0\?'T':'CT'/);
  assert.match(engine,/headshot\?100:34/);
  assert.match(engine,/right mountain tunnel/);
- assert.match(index,/engine\.js\?v=20270101-stage1-audio-lifecycle-r1/);
+ assert.match(index,/engine\.js\?v=20270101-stage1-audio-lifecycle-r2/);
  assert.match(workbench,/poison-river-worldforge\.mjs\?v=blueprint-iteration-01-r7&iteration=01/);
  assert.ok(blueprint.includes('logs/IMG_20261205_193101.jpg'),"the authoritative blueprint register must retain the user's topology reference");
  assert.match(blueprint,/role: 'topology-reference'/);
@@ -1797,7 +1797,7 @@ test('HUD repair r2 keeps the FPS rail, ammo counter and weapon controls in thei
   assert.match(css, /#weaponPrev,#weaponNext\{\s*left:22px!important;\s*bottom:/);
   assert.match(css, /#weaponNext\{left:calc\(22px \+ 118px - 34px\)!important\}/);
   assert.match(html, /hud-v3\.css\?v=20261205-noclip-camera-r1/);
-  assert.match(html, /engine\.js\?v=20270101-stage1-audio-lifecycle-r1/);
+  assert.match(html, /engine\.js\?v=20270101-stage1-audio-lifecycle-r2/);
 });
 
 
@@ -1958,6 +1958,7 @@ test('Stage 1 solid meshes stay pickable while tree trunks use compact collision
  assert.match(engine,/scene\.metadata\?\.soloCollisionBoxes\|\|scene\.meshes\.filter/);
  assert.match(engine,/m\.metadata\?\.soloProjectileBlocker===true/);
  assert.match(engine,/stage1UnpickableColliderCount/);
+ assert.match(engine,/poisonRiverStage1Forest\?\.treeCollisionBoxes\?\.length\|\|0/);
 });
 
 test('Claude Stage 1 is wired into the live game with one hostile bot and the authored AK-74 viewmodel',async()=>{
