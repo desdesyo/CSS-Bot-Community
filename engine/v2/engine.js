@@ -1263,7 +1263,8 @@ function goToManualCamera(){
  const panel=$('cameraPlacementPanel');if(panel)panel.hidden=true;
  $('cameraToolbarToggle')?.setAttribute('aria-expanded','false');window.__SOLO_CAMERA_PANEL_OPEN__=false;
  setManualCameraStatus('Переход к камере №'+selectedManualCameraId+'. Панель закрыта, обзор свободен.','success');
- drawMinimap();return true;
+ // Let the panel close and the click return before redrawing every map feature.
+ requestAnimationFrame(()=>drawMinimap());return true;
 }
 function exportManualCameraSlots(){
  const payload={format:4,map:MAP_SELECTION,mapLabel:ACTIVE_MAP_LABEL,createdAt:new Date().toISOString(),rules:{nominalPlayerEyeHeightMeters:1.72,placement:'user-selected-world-position-and-direction'},slots:manualCameraSlots.map((slot,index)=>slot?{id:index+1,...slot}:null)};
