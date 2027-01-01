@@ -88,3 +88,16 @@ test('game exposes profiler only by query flag and provides a legacy-rifle A/B c
   assert.match(profiler,/getActiveIndices/);
   assert.match(profiler,/estimateTextureMemory/);
 });
+
+
+test('Stage 1 visual audit captures WebGL through Babylon RenderTarget instead of Playwright page screenshot',async()=>{
+  const {readFile}=await import('node:fs/promises');
+  const engine=await readFile(new URL('./engine.js',import.meta.url),'utf8');
+  const capture=await readFile(new URL('../../tools/mountain-capture.mjs',import.meta.url),'utf8');
+  assert.match(engine,/__SOLO_CAPTURE_QA_SCREENSHOT__/);
+  assert.match(engine,/CreateScreenshotUsingRenderTargetAsync/);
+  assert.match(capture,/__SOLO_CAPTURE_QA_SCREENSHOT__/);
+  assert.match(capture,/data:image\\/jpeg;base64,/);
+  assert.match(capture,/bytes\\[0\\]!==0xff/);
+  assert.doesNotMatch(capture,/page\\.screenshot/);
+});
