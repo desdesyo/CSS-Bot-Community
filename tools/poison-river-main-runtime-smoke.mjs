@@ -57,7 +57,7 @@ async function clickStart(page){
   await page.mouse.click(startHit.rect.left+startHit.rect.width/2,startHit.rect.top+startHit.rect.height/2);
 }
 try{
-  const url=process.env.SOLO_POISON_RIVER_URL||'http://127.0.0.1:4173/engine/v2/index.html?map=poison-river&qa=1';
+  const url=process.env.SOLO_POISON_RIVER_URL||'http://127.0.0.1:4173/engine/v2/index.html?map=poison-river-stage1&qa=1';
   await page.goto(url,{waitUntil:'domcontentloaded',timeout:120000});
   await page.waitForFunction(()=>{
     const ready=!!window.__SOLO_RUNTIME_AUDIT__&&!!window.__SOLO_BOT_TEST_HOOK__;
@@ -67,7 +67,7 @@ try{
   const startup=await page.evaluate(()=>({ready:!!window.__SOLO_RUNTIME_AUDIT__&&!!window.__SOLO_BOT_TEST_HOOK__,engineState:document.querySelector('#overlay')?.dataset.engineState||'',loadState:document.querySelector('#loadState')?.textContent||'',quality:document.querySelector('#quality')?.textContent||''}));
   if(!startup.ready)throw new Error('Poison River engine bootstrap failed: '+JSON.stringify(startup)+'; pageErrors='+pageErrors.join('\\n'));
   let before;try{before=await page.evaluate(()=>({runtime:window.__SOLO_RUNTIME_AUDIT__(),mapStats:window.__SOLO_MAP_STATS__||null}));}catch(error){throw new Error('Runtime audit snapshot failed; pageErrors='+pageErrors.join(' | ')+'; cause='+String(error?.stack||error));}
-  if(before.runtime.mapMode!=='poison-river')throw new Error('Poison River was not selected: '+JSON.stringify(before.runtime.mapMode));
+  if(before.runtime.mapMode!=='poison-river-stage1')throw new Error('Poison River was not selected: '+JSON.stringify(before.runtime.mapMode));
   const claudeStage1=before.mapStats?.mapId==='poison-river-stage1';
    const forest=before.mapStats?.forest||null;
    const storyProps=before.mapStats?.storyProps||null;
