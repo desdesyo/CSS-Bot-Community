@@ -391,7 +391,7 @@ body.control-layout-editing #controlLayoutQuick{background:#24614a!important}
 #cameraPlacementPanel .camera-select-row,#cameraPlacementPanel .camera-step-row,#cameraPlacementPanel .camera-action-row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin:7px 0}
 #cameraPlacementPanel select,#cameraPlacementPanel button{min-width:0;width:100%;padding:9px 6px;border:1px solid #66877e;border-radius:6px;background:#1b3035;color:#e9f3ee;font:700 10px system-ui;letter-spacing:0;touch-action:manipulation}
 #cameraPlacementPanel .camera-save{background:linear-gradient(#236f55,#124a38);border:2px solid #9af0bb;font-size:16px}
-#cameraPlacementPanel .camera-action-row{grid-template-columns:1fr 1fr}#cameraPlacementPanel .camera-export-row{position:sticky;bottom:-11px;z-index:6;background:#0c1920f2;padding:6px 0;border-top:1px solid #66877e}
+#cameraPlacementPanel .camera-action-row{grid-template-columns:1fr 1fr}
 #cameraPlacementPanel #cameraPlacementProgress{font:10px ui-monospace,monospace;color:#a8f0b5;text-align:right;padding:4px 0}
 #cameraPlacementPanel #cameraPlacementStatus{position:sticky;top:0;z-index:5;min-height:42px;padding:7px 8px;border-radius:6px;background:#14252c;color:#c6d7d0;font:10px/1.4 system-ui;overflow-wrap:anywhere}
 #cameraPlacementPanel #cameraPlacementStatus[data-state="warning"]{color:#ffd18a}
@@ -442,7 +442,7 @@ body.is-portrait-touch::after{content:"ПОВЕРНИТЕ УСТРОЙСТВО\A
   <button id="cameraGoTo" type="button" title="Переместиться к сохранённой точке и восстановить её направление">К ТОЧКЕ</button>
   <button id="cameraSkip" type="button" title="Очистить выбранный номер камеры, чтобы назначить ему новую точку">ОЧИСТИТЬ СЛОТ</button>
  </div>
- <div class="camera-action-row camera-export-row">
+ <div class="camera-action-row">
   <button id="cameraExport" type="button" title="Скачать координаты, высоту и направление всех 30 слотов в JSON">СКАЧАТЬ ТОЧКИ</button>
   <button id="cameraReport" type="button" title="Сделать 30 отдельных снимков из сохранённых точек и отправить полный отчёт">ФОТООТЧЁТ · 30</button>
  </div>
