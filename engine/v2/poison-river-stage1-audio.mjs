@@ -14,7 +14,7 @@ const LEVEL={wind:.035,crickets:.0022,river:.035,waterfall:.055,hum:.009};
 export function installStage1Ambience(scene){
   const Audio=typeof window==='undefined'?null:window.AudioContext||window.webkitAudioContext;
   if(!Audio)return null;
-  let ctx=null,bed=null,frame=0,disposed=false,nextStepAt=0,lastMove=0,noiseBuffer=null;
+  let ctx=null,bed=null,frame=0,disposed=false,nextStepAt=0,noiseBuffer=null;
   const nodes=new Set(),listeners=[];
   const listen=(target,type,fn,opts)=>{target.addEventListener(type,fn,opts);listeners.push(()=>target.removeEventListener(type,fn,opts));};
   const remember=node=>{nodes.add(node);return node;};
