@@ -67,6 +67,8 @@ test('Stage 1 visual evidence is exactly 8 overview views plus at most 3 targete
   assert.doesNotMatch(uiWorkflow,/mountain-capture\.mjs|poison-river-preview-capture\.mjs/);
   assert.doesNotMatch(runtimeSmoke,/await setView\(/);
   assert.doesNotMatch(runtimeSmoke,/poison-river-live-gameplay\.png/);
+  assert.match(runtimeSmoke,/poison-river-runtime-failure\.png/);
+  assert.match(mapWorkflow,/node tools\/poison-river-main-runtime-smoke\.mjs/);
   assert.match(runtimeSmoke,/timeout:60000/);
   assert.doesNotMatch(runtimeSmoke,/timeout:180000/);
   assert.match(uiSmoke,/locator\('#cameraExport'\)\.dispatchEvent\('click'\)/);
