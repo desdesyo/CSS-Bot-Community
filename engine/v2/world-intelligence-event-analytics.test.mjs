@@ -1,0 +1,56 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {SandboxEventAnalytics,EVENT_CATALOG,EVENT_NOVELTY_ROUND_LIMIT} from "./world-intelligence-event-analytics.mjs";
+
+function memoryStorage(){const data=new Map();return{getItem:key=>data.get(key)??null,setItem:(key,value)=>data.set(key,value),removeItem:key=>data.delete(key)};}
+function round(analytics,n,{action="engage",agentId="T-01",reason="visible-contact",winner="T"}={}){
+ analytics.ingest({type:"round-started",time:n*100,data:{roundNumber:n}});
+ analytics.ingest({type:"agent-decision",time:n*100,data:{agentId,success:true,intent:{action,goalId:"attack-position:T-01",reasonCodes:[reason]}}});
+ return analytics.ingest({type:"round-ended",time:n*100+10,data:{roundNumber:n,winner,reason:"eliminated"}});
+}
+
+test("catalog is broad and descriptive but never generates or executes events",()=>{
+ assert.ok(EVENT_CATALOG.length>=70);
+ assert.ok(EVENT_CATALOG.some(item=>item.id==="carrier-handoff"));
+ assert.ok(EVENT_CATALOG.some(item=>item.id==="knowledge-boundary"));
+ const analytics=new SandboxEventAnalytics({storage:memoryStorage()});
+ assert.equal(analytics.report().totalEvents,0);
+ assert.equal(analytics.report().roundsObserved,0);
+});
+
+test("agent identity and coordinates do not create false novelty",()=>{
+ const analytics=new SandboxEventAnalytics({storage:memoryStorage()});
+ round(analytics,1,{agentId:"T-01"});
+ let report=round(analytics,2,{agentId:"T-07"});
+ assert.equal(report.noNoveltyRounds,1);
+ report=round(analytics,3,{agentId:"T-04"});
+ assert.equal(report.noNoveltyRounds,2);
+ assert.equal(report.distinctSignatures,2);
+});
+
+test("new action/context signature resets consecutive no-novelty rounds",()=>{
+ const analytics=new SandboxEventAnalytics({storage:memoryStorage()});
+ round(analytics,1);
+ let report=round(analytics,2);
+ assert.equal(report.noNoveltyRounds,1);
+ report=round(analytics,3,{action:"retreat",reason:"self-preservation-priority"});
+ assert.equal(report.noNoveltyRounds,0);
+ assert.equal(report.saturated,false);
+});
+
+test("50 consecutive completed rounds without novelty mark preliminary saturation",()=>{
+ const analytics=new SandboxEventAnalytics({storage:memoryStorage()});
+ for(let n=1;n<=EVENT_NOVELTY_ROUND_LIMIT;n++)var report=round(analytics,n);
+ assert.equal(report.roundsObserved,EVENT_NOVELTY_ROUND_LIMIT);
+ assert.equal(report.noNoveltyRounds,EVENT_NOVELTY_ROUND_LIMIT);
+ assert.equal(report.saturated,true);
+});
+
+test("analytics aggregates persist and reload without changing the learning store",()=>{
+ const storage=memoryStorage(),analytics=new SandboxEventAnalytics({storage});
+ const report=round(analytics,1);
+ const restored=new SandboxEventAnalytics({storage});
+ assert.equal(restored.report().roundsObserved,1);
+ assert.equal(restored.report().distinctSignatures,report.distinctSignatures);
+ assert.equal(storage.getItem("solo.wg.policy-learning.v1"),null);
+});
