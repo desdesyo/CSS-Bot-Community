@@ -1,31 +1,53 @@
 {
-  "walk": [
-    {
-      "name": "south-to-north",
-      "x": 52.65,
-      "y": 1.711,
-      "z": 17.269,
-      "passed": false
-    },
-    {
-      "name": "north-to-south",
-      "x": 52.65,
-      "y": 1.732,
-      "z": -11.715,
-      "passed": false
-    }
-  ],
+  "weapon": {
+    "afterFire": "21 / 180",
+    "afterReload": "30 / 171",
+    "empty": "0 / 171",
+    "afterEmptyReload": "30 / 141"
+  },
   "stage": [
     0.49,
     0.435,
     0.502
   ],
-  "fps": 16,
-  "meshes": 1900,
-  "active": 185,
-  "errors": [
-    "BJS - [09:47:39]: Babylon.js v7.54.3 - WebGL2",
-    "WebGL: INVALID_OPERATION: texParameter: no texture bound to target",
-    "WebGL: INVALID_OPERATION: texParameter: no texture bound to target"
+  "fps": 6,
+  "meshes": 1912,
+  "active": 201,
+  "viewsCaptured": 13,
+  "errors": [],
+  "consoleDiagnostics": [
+    {
+      "type": "log",
+      "text": "BJS - [11:13:18]: Babylon.js v7.54.3 - WebGL2",
+      "location": {
+        "url": "http://127.0.0.1:4173/engine/v2/vendor/babylon.js",
+        "line": 0,
+        "column": 83735,
+        "lineNumber": 0,
+        "columnNumber": 83735
+      }
+    },
+    {
+      "type": "warning",
+      "text": "WebGL: INVALID_OPERATION: texParameter: no texture bound to target",
+      "location": {
+        "url": "http://127.0.0.1:4173/engine/v2/vendor/babylon.js",
+        "line": 0,
+        "column": 0,
+        "lineNumber": 0,
+        "columnNumber": 0
+      }
+    },
+    {
+      "type": "warning",
+      "text": "WebGL: INVALID_OPERATION: texParameter: no texture bound to target",
+      "location": {
+        "url": "http://127.0.0.1:4173/engine/v2/vendor/babylon.js",
+        "line": 0,
+        "column": 0,
+        "lineNumber": 0,
+        "columnNumber": 0
+      }
+    }
   ]
 }
