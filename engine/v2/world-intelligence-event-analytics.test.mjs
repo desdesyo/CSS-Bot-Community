@@ -54,3 +54,13 @@ test("analytics aggregates persist and reload without changing the learning stor
  assert.equal(restored.report().distinctSignatures,report.distinctSignatures);
  assert.equal(storage.getItem("solo.wg.policy-learning.v1"),null);
 });
+
+test("new ordered tactical event motifs count as novelty even when individual events are familiar",()=>{
+ const analytics=new SandboxEventAnalytics({storage:memoryStorage()});
+ const send=(n,types)=>{analytics.ingest({type:"round-started",data:{roundNumber:n}});for(const type of types)analytics.ingest({type,data:{agentId:"T-01",success:true,intent:{action:"engage",goalId:"contact"}}});return analytics.ingest({type:"round-ended",data:{roundNumber:n,winner:"T",reason:"eliminated"}});};
+ send(1,["agent-decision","weapon-fired","weapon-hit"]);
+ const report=send(2,["agent-decision","weapon-hit","weapon-fired"]);
+ assert.equal(report.noNoveltyRounds,0);
+ assert.ok(report.distinctMotifs>=4);
+ assert.equal(report.roundsObserved,2);
+});
