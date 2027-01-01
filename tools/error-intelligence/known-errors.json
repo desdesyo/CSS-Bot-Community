@@ -737,13 +737,13 @@
       "severity": "medium",
       "status": "fix-applied-pending-verification",
       "rootCause": "The HUD v3 stylesheet hid #cameraExport and #cameraReport unconditionally. The desktop Playwright audit still waited for a download from #cameraExport, so the wait timed out. The compact action is appropriate for coarse touch pointers, but not for desktop mouse/trackpad users.",
-      "diagnosis": "Compare computed display state of #cameraExport with the audit branch that waits for the download. This is a responsive CSS/test contract mismatch, not a broken Blob download handler.",
+      "diagnosis": "The responsive stylesheet hides #cameraExport/#cameraReport when the primary pointer is coarse. The smoke script's export branch was selected by its isMobile viewport flag, which can disagree with matchMedia('(pointer:coarse)'). In this run the script entered the desktop branch while the primary pointer was coarse, so Playwright waited to click a CSS-hidden button. This is a test classification mismatch, not a broken Blob download handler.",
       "safeNextSteps": [
-        "Scope the hide rule for camera export/report to @media (pointer: coarse)",
-        "Keep the controls visible for fine-pointer desktop contexts",
-        "Assert hidden controls on touch and visible controls on desktop",
-        "Wait for and assert the JSON download only in the desktop context",
-        "Run the full desktop/mobile Playwright audit"
+        "Use the measured cameraPanel.primaryPointer value (matchMedia('(pointer:coarse)')) as the single source of truth for export/report visibility assertions and whether to click/download",
+        "Keep isMobile only for viewport-specific navigation and touch interactions; do not use it to infer pointer capabilities",
+        "On coarse pointer, assert export/report are hidden and do not click them",
+        "On fine pointer, assert controls are visible and verify the JSON download",
+        "Run desktop, mobile viewport and coarse-pointer desktop-emulation cases"
       ],
       "doNotDo": [
         "Do not remove or disable camera export to silence the test",
@@ -764,10 +764,22 @@
           "step": "Audit desktop/mobile game, manual camera QA and standalone workbench",
           "error": "page.waitForEvent: Timeout 10000ms exceeded while waiting for event \"download\" at tools/ui-smoke.mjs:138",
           "resolution": "Pending CI verification: scope hide rule to coarse pointer and assert/export only in desktop audit."
+        },
+        {
+          "runId": 53155672536,
+          "jobId": 164605391142,
+          "url": "https://github.com/desdesyo/CSS-Bot-Community/actions/runs/53155672536/job/164605391142",
+          "commit": "5ad7aaff77d1aedd89cea042babc664ba5443c59",
+          "branch": "perf/babylon-scene-telemetry-meshy-20270101",
+          "workflow": "SOLO UI Acceptance",
+          "step": "Audit desktop/mobile game, manual camera QA and standalone workbench",
+          "error": "locator.click: Timeout 30000ms exceeded waiting for #cameraExport; isMobile branch selected desktop path while matchMedia('(pointer:coarse)') kept export hidden."
         }
       ],
       "successfulResolutions": 0,
-      "updatedAt": "2026-12-01T00:57:00+07:00"
+      "updatedAt": "2027-01-01T15:06:00+07:00",
+      "occurrences": 2,
+      "attempts": 2
     },
     {
       "id": "WEB-HUD-DUPLICATE-EYE-TOGGLE-001",
