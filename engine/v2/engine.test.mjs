@@ -1619,7 +1619,7 @@ test('Poison River runtime and geometry imports bust stale browser caches',async
  assert.match(engine,/faction:z<0\?'T':'CT'/);
  assert.match(engine,/headshot\?100:34/);
  assert.match(engine,/right mountain tunnel/);
- assert.match(index,/engine\.js\?v=20261231-autumn-r6/);
+ assert.match(index,/engine\.js\?v=20270101-ak74-r8/);
  assert.match(workbench,/poison-river-worldforge\.mjs\?v=blueprint-iteration-01-r7&iteration=01/);
  assert.ok(blueprint.includes('logs/IMG_20261205_193101.jpg'),"the authoritative blueprint register must retain the user's topology reference");
  assert.match(blueprint,/role: 'topology-reference'/);
@@ -1794,7 +1794,7 @@ test('HUD repair r2 keeps the FPS rail, ammo counter and weapon controls in thei
   assert.match(css, /#weaponPrev,#weaponNext\{\s*left:22px!important;\s*bottom:/);
   assert.match(css, /#weaponNext\{left:calc\(22px \+ 118px - 34px\)!important\}/);
   assert.match(html, /hud-v3\.css\?v=20261205-noclip-camera-r1/);
-  assert.match(html, /engine\.js\?v=20261231-autumn-r6/);
+  assert.match(html, /engine\.js\?v=20270101-ak74-r8/);
 });
 
 
@@ -1957,14 +1957,14 @@ test('Stage 1 solid meshes stay pickable while forest trunk proxies remain invis
 test('Claude Stage 1 is wired into the live game with one hostile bot and the authored AK-74 viewmodel',async()=>{
  const engine=await readFile(new URL('./engine.js',import.meta.url),'utf8');
  const runtime=await import('./poison-river-stage1-runtime.mjs');
- const ak=await import('./worldforge-ak74.mjs');
+ const ak=await import('./ak74-asset.mjs');
  const html=await readFile(new URL('./index.html',import.meta.url),'utf8');
  assert.match(engine,/POISON_RIVER_STAGE1_MODE\?buildPoisonRiverStage1Map/);
  assert.match(engine,/makeBot\(1,'enemy',spawn\.x,spawn\.z,route\);return/);
  assert.match(engine,/createAK74Viewmodel\(BABYLON,scene,camera\)/);
  const viewmodel=await readFile(new URL('./ak74-viewmodel.mjs',import.meta.url),'utf8');
- assert.match(viewmodel,/createAK74Model\(B,scene\)/);
- assert.match(viewmodel,/flash\.position\.set\(-\.515,\.171,0\)/);
+ assert.match(viewmodel,/assets\/ak74\/ak74-classic-01\.glb/);
+ assert.match(viewmodel,/flash\.position\.set\(\.\.\.MUZZLE\)/);
  assert.match(engine,/AK-74 · 5\.45×39/);
  assert.match(engine,/POISON_RIVER_STAGE1_MODE\s*&&\s*team!=='CT'/);
  assert.match(engine,/tButton\.disabled=true/);
@@ -1983,7 +1983,7 @@ test('Claude Stage 1 is wired into the live game with one hostile bot and the au
  assert.ok(runtime.findStage1Route('T','CT',['bridge'])?.length>1);
  const jump=runtime.getStage1JumpRoute();assert.equal(jump.platforms.length,4);assert.equal(jump.links.length,5);assert.ok(runtime.findStage1JumpPadAt(jump.platforms[0].x,jump.platforms[0].z)>=0);
  assert.ok(runtime.isStage1WaterAt(runtime.getStage1WaterProbe().x,runtime.getStage1WaterProbe().z,runtime.getStage1WaterProbe().y));
- assert.equal(typeof ak.createAK74Model,'function');
+ assert.equal(typeof ak.parseAK74Glb,'function');
  assert.match(html,/data-map-choice="poison-river-stage1"/);
 });
 
