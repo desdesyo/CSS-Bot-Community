@@ -31,7 +31,9 @@ jobs:
           node --check engine/v2/engine-core.mjs
           node --check engine/v2/wg2-map.mjs
           node --check engine/v2/engine.test.mjs
+          node --check engine/v2/performance-diagnostics.mjs
+          node --check engine/v2/performance-diagnostics.test.mjs
       - name: Run engine regression suite
-        run: node --test engine/v2/engine.test.mjs
+        run: node --test engine/v2/engine.test.mjs engine/v2/performance-diagnostics.test.mjs
       - name: Run map report regression suite
         run: node --test engine/v2/map-report-pipeline.test.mjs

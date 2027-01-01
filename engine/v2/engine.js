@@ -2,7 +2,9 @@ const $ = (id) => document.getElementById(id);
 const canvas = $('renderCanvas');
 const mobile = matchMedia('(pointer:coarse)').matches || /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);
 const QA_MODE = new URLSearchParams(location.search).get('qa') === '1';
+const AK74_DIAGNOSTIC_OFF = new URLSearchParams(location.search).get('ak74') === 'off';
 import { updateMobileFallback } from './gameplay-performance-governor.mjs?v=20261204-720p-first-r1';
+import { createPerformanceHud } from './performance-diagnostics.mjs?v=mobile-profiler-r1';
 import { medianOf, nextRenderScale } from './mobile-resolution.mjs?v=20261230-r1';
 import { getLatestCartographyPlan, getGeneratedAssetById } from './worldforge-bridge.mjs?v=7';
 import { importWorldForgePlacedAssets } from './worldforge-runtime-assets.mjs?v=2';
@@ -391,7 +393,7 @@ function buildPlayerWeapon(){
   weaponViewmodel=createWeaponViewmodel(BABYLON,scene,camera,mobile);
   weaponRoot=weaponViewmodel.root;
   muzzleFlash=weaponViewmodel.muzzleFlash;
-  if(POISON_RIVER_STAGE1_MODE){ak74Viewmodel=createAK74Viewmodel(BABYLON,scene,camera);muzzleFlash=ak74Viewmodel.muzzle;rifleRoot=ak74Viewmodel.root;stowedWeaponRoot=new BABYLON.TransformNode('stowed-weapon-root',scene);stowedWeaponRoot.setEnabled(false);syncStage1Weapon();}else rifleRoot=weaponViewmodel.rifle;
+  if(POISON_RIVER_STAGE1_MODE&&!AK74_DIAGNOSTIC_OFF){ak74Viewmodel=createAK74Viewmodel(BABYLON,scene,camera);muzzleFlash=ak74Viewmodel.muzzle;rifleRoot=ak74Viewmodel.root;stowedWeaponRoot=new BABYLON.TransformNode('stowed-weapon-root',scene);stowedWeaponRoot.setEnabled(false);syncStage1Weapon();}else rifleRoot=weaponViewmodel.rifle;
   pistolRoot=weaponViewmodel.pistol;
   knifeRoot=weaponViewmodel.knife;
   const oldWeaponBar=$('weaponBar');
@@ -2403,7 +2405,7 @@ async function boot() {
     engine=new B.Engine(canvas,false,{preserveDrawingBuffer:false,stencil:false,antialias:false,powerPreference:'high-performance',audioEngine:false},false);
     state.scale=1;refreshViewportAfterRotation();applyRenderScale();
     setLoadProgress(10,'Графическое ядро готово. Подготовка города…');
-    scene=new B.Scene(engine);scene.skipPointerMovePicking=true;scene.clearColor=POISON_RIVER_STAGE1_MODE?new B.Color4(.49,.435,.5,1):new B.Color4(.055,.055,.105,1);scene.ambientColor=new B.Color3(.18,.16,.20);scene.fogMode=POISON_RIVER_STAGE1_MODE?B.Scene.FOGMODE_NONE:B.Scene.FOGMODE_EXP2;scene.fogDensity=mobile?.0025:.0020;scene.fogColor=new B.Color3(.24,.16,.21);
+    scene=new B.Scene(engine);const perfHud=createPerformanceHud({engine,scene,state,canvas,map:MAP_SELECTION,weaponMode:AK74_DIAGNOSTIC_OFF?'legacy rifle (AK-74 skipped)':'AK-74'});scene.skipPointerMovePicking=true;scene.clearColor=POISON_RIVER_STAGE1_MODE?new B.Color4(.49,.435,.5,1):new B.Color4(.055,.055,.105,1);scene.ambientColor=new B.Color3(.18,.16,.20);scene.fogMode=POISON_RIVER_STAGE1_MODE?B.Scene.FOGMODE_NONE:B.Scene.FOGMODE_EXP2;scene.fogDensity=mobile?.0025:.0020;scene.fogColor=new B.Color3(.24,.16,.21);
     scene.imageProcessingConfiguration.toneMappingEnabled=true;
     scene.imageProcessingConfiguration.toneMappingType=B.ImageProcessingConfiguration.TONEMAPPING_ACES;
     scene.imageProcessingConfiguration.exposure=POISON_RIVER_MODE?1.08:(mobile?1.02:.94);scene.imageProcessingConfiguration.contrast=POISON_RIVER_MODE?1.04:1.16;
@@ -2655,7 +2657,7 @@ async function boot() {
         }
         state.frameSamples.length=0;state.sampleAt=now;
       }
-      const renderStarted=performance.now();scene.render();state.lastRenderMs=performance.now()-renderStarted;
+      const renderStarted=performance.now();scene.render();state.lastRenderMs=performance.now()-renderStarted;perfHud?.update(now);
     });
   } catch(error) { console.error(error);const failedOverlay=$('overlay');if(failedOverlay){failedOverlay.dataset.engineState='error';failedOverlay.classList.remove('is-loading');failedOverlay.classList.add('is-error');}status.textContent='Ошибка запуска: '+error.message;$('quality').textContent='ENGINE ERROR'; }
 }

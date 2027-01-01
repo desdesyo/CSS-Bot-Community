@@ -21,6 +21,8 @@ on:
       - "engine/v2/ak74-hands.mjs"
       - "engine/v2/assets/ak74/**"
       - "engine/v2/ak74-viewmodel.test.mjs"
+      - "engine/v2/performance-diagnostics.mjs"
+      - "engine/v2/performance-diagnostics.test.mjs"
       - "engine/v2/ak74-animation.mjs"
       - "engine/v2/poison-river-stage1-environment.test.mjs"
       - "engine/v2/poison-river-buildings.mjs"
@@ -76,7 +78,7 @@ jobs:
         with:
           node-version: 22
       - name: Poison River game geometry, runtime handoff and AI regressions
-        run: node --test engine/v2/engine.test.mjs engine/v2/poison-river-layout.test.mjs engine/v2/poison-river-source-stream.test.mjs engine/v2/poison-river-stage1-forest.test.mjs engine/v2/poison-river-stage1-environment.test.mjs engine/v2/poison-river-stage1-story-props.test.mjs engine/v2/poison-river-blueprint-contract.test.mjs engine/v2/worldforge-runtime-handoff.test.mjs engine/v2/world-intelligence-core.test.mjs engine/v2/world-intelligence-game-adapter.test.mjs engine/v2/world-intelligence-tactical-round.test.mjs
+        run: node --test engine/v2/performance-diagnostics.test.mjs engine/v2/engine.test.mjs engine/v2/poison-river-layout.test.mjs engine/v2/poison-river-source-stream.test.mjs engine/v2/poison-river-stage1-forest.test.mjs engine/v2/poison-river-stage1-environment.test.mjs engine/v2/poison-river-stage1-story-props.test.mjs engine/v2/poison-river-blueprint-contract.test.mjs engine/v2/worldforge-runtime-handoff.test.mjs engine/v2/world-intelligence-core.test.mjs engine/v2/world-intelligence-game-adapter.test.mjs engine/v2/world-intelligence-tactical-round.test.mjs
       - name: Prepare static Pages release
         run: |
           rm -rf dist
@@ -139,7 +141,7 @@ jobs:
 
   deploy:
     needs: [build, runtime-qa]
-    if: ${{ !cancelled() && needs.build.result == 'success' && needs.runtime-qa.result == 'success' }}
+    if: ${{ github.event_name != 'pull_request' && !cancelled() && needs.build.result == 'success' && needs.runtime-qa.result == 'success' }}
     runs-on: ubuntu-latest
     environment:
       name: github-pages
@@ -151,7 +153,7 @@ jobs:
 
   verify-live:
     needs: [build, deploy]
-    if: ${{ !cancelled() && needs.build.result == 'success' && needs.deploy.result == 'success' }}
+    if: ${{ github.event_name != 'pull_request' && !cancelled() && needs.build.result == 'success' && needs.deploy.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
