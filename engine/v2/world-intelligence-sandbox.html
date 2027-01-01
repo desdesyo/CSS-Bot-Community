@@ -55,8 +55,8 @@ canvas{display:block;width:100%;height:auto;aspect-ratio:1.55;touch-action:manip
 </div>
 <script type="module">
 import { TacticalSandbox } from "./world-intelligence-sandbox-core.mjs?v=20261231-useful-learning-r1";
-const $=id=>document.getElementById(id),canvas=$("map"),ctx=canvas.getContext("2d");
-let sim,selected="CT-01",lastFrame=0,spawnIndex=0,selectedObstacle="block-a",eventUnsub=null,selectedObject={type:"agent",id:"CT-01"},editorSequence=0,roundSeed=20261230,latestSnapshot=null,simulationAccumulator=0,lastUiRender=0,lastCanvasDraw=0,lastLearningPersistAt=0,pendingEvents=[],lastDecisionSummary=new Map(),previousAgentPositions=new Map(),currentAgentPositions=new Map(),interpolationAlpha=1,renderFrameCount=0,renderFps=0,renderFpsWindowStart=0,renderFpsWindowFrames=0,terrainCanvas=null,terrainSignature="";
+const $=id=>document.getElementById(id),canvas=$("map");let ctx=canvas.getContext("2d");
+let sim,selected="CT-01",lastFrame=0,spawnIndex=0,selectedObstacle="block-a",eventUnsub=null,selectedObject={type:"agent",id:"CT-01"},editorSequence=0,roundSeed=20261230,latestSnapshot=null,simulationAccumulator=0,lastUiRender=0,lastCanvasDraw=0,lastLearningPersistAt=0,pendingEvents=[],lastDecisionSummary=new Map(),previousAgentPositions=new Map(),currentAgentPositions=new Map(),interpolationAlpha=1,renderFrameCount=0,renderFps=0,renderFpsWindowStart=0,renderFpsWindowFrames=0,terrainCanvas=null,projectedSceneCanvas=null,terrainSignature="";
 const LEARNING_STORAGE_KEY="solo.wg.tactical-learning.v1";
 const TRAINING_LEARNING_CONFIG=Object.freeze({explorationRate:.28,explorationMinSamples:1200,explorationScoreWindow:1.25});
 let learningDirty=false,learningWriteCount=0;
@@ -237,13 +237,16 @@ function draw(snap=latestSnapshot,alpha=interpolationAlpha){if(!snap)return;rend
    terrain.strokeStyle="rgba(235,232,218,.08)";terrain.lineWidth=1;
    for(let x=0;x<w;x+=32){terrain.beginPath();terrain.moveTo(x,0);terrain.lineTo(x,h);terrain.stroke();}
    for(let y=0;y<h;y+=32){terrain.beginPath();terrain.moveTo(0,y);terrain.lineTo(w,y);terrain.stroke();}
+   // Project the static city scene once. Re-projecting 18×11 terrain tiles and all
+   // building volumes on every animation frame was overwhelming mobile GPUs/CPUs.
+   projectedSceneCanvas=document.createElement("canvas");projectedSceneCanvas.width=w;projectedSceneCanvas.height=h;
+   const mainContext=ctx;ctx=projectedSceneCanvas.getContext("2d");ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,w,h);
+   drawObliqueGround(terrainCanvas);drawBuildingVolumes(snap.world.obstacles);ctx=mainContext;
    terrainSignature=terrainKey;
   }
   ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,w,h);
-  // Real oblique world projection: raster terrain is subdivided into world-space tiles;
-  // each tile is projected separately instead of transforming the finished canvas.
-  drawObliqueGround(terrainCanvas);
-  drawBuildingVolumes(snap.world.obstacles);
+  // Static ground, roads, rooftops and extruded building faces are a cached layer.
+  if(projectedSceneCanvas)ctx.drawImage(projectedSceneCanvas,0,0);
   if(selectedObject?.type==="obstacle"){
    const selectedObstacleState=snap.world.obstacles.find(o=>o.id===selectedObject.id);
    if(selectedObstacleState){const o=selectedObstacleState,a=mapPoint({x:o.x,z:o.z}),b=mapPoint({x:o.x+o.width,z:o.z}),c=mapPoint({x:o.x+o.width,z:o.z+o.depth}),d=mapPoint({x:o.x,z:o.z+o.depth});ctx.strokeStyle="#f5d36a";ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.lineTo(c.x,c.y);ctx.lineTo(d.x,d.y);ctx.closePath();ctx.stroke();}
