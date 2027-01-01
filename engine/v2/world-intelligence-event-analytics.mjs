@@ -171,7 +171,7 @@ export class SandboxEventAnalytics {
     }catch{}
     return {schema:"solo.wg.event-analytics/v1",roundsObserved:0,noNoveltyRounds:0,
       noveltyRoundLimit:this.noveltyRoundLimit,saturated:false,lastRoundNumber:0,
-      eventTypes:{},signatures:{},motifs:{},catalogObserved:{},categories:{},recentRounds:[],
+      eventTypes:{},signatures:{},motifs:{},catalogObserved:{},categories:{},recentRounds:[],learningHistory:{rounds:0,actionContexts:0,actions:[]},
       firstNoveltyRound:null,lastNoveltyRound:null,totalEvents:0,duplicateEvents:0};
   }
   save(){try{this.storage?.setItem(this.key,JSON.stringify(this.state));return true;}catch{return false;}}
@@ -222,6 +222,22 @@ export class SandboxEventAnalytics {
     }
     return null;
   }
+  ingestLearningExport(exported){
+    const history=Array.isArray(exported?.roundHistory)?exported.roundHistory:[];
+    const aggregate=new Map();
+    for(const round of history)for(const entry of Array.isArray(round?.actions)?round.actions:[]){
+      const action=clean(entry.action),role=clean(entry.context?.role??"unknown"),task=clean(entry.context?.task??"general");
+      if(!action)continue;
+      const key=[action,role,task].join("|");
+      const item=aggregate.get(key)??{action,role,task,attempts:0,successes:0,failures:0,rounds:0,damage:0};
+      item.attempts+=Number(entry.attempts)||0;item.successes+=Number(entry.successes)||0;
+      item.failures+=Number(entry.failures)||0;item.rounds++;item.damage+=Number(entry.damage)||0;
+      aggregate.set(key,item);
+    }
+    this.state.learningHistory={rounds:history.length,actionContexts:aggregate.size,
+      actions:[...aggregate.values()].sort((a,b)=>b.attempts-a.attempts).slice(0,40)};
+    this.save();return this.report();
+  }
   report(){
     const covered=EVENT_CATALOG.filter(item=>(this.state.catalogObserved[item.id]??0)>0).length;
     const categories=GROUPS.map(([id,label])=>({id,label,count:this.state.categories[id]??0,
@@ -236,10 +252,10 @@ export class SandboxEventAnalytics {
       observedConcepts:EVENT_CATALOG.filter(item=>(this.state.catalogObserved[item.id]??0)>0).map(item=>({id:item.id,category:item.category,name:item.name,count:this.state.catalogObserved[item.id]})),
       unobservedConcepts:EVENT_CATALOG.filter(item=>(this.state.catalogObserved[item.id]??0)===0).map(item=>({id:item.id,category:item.category,name:item.name})),
       topEvents:Object.entries(this.state.eventTypes).sort((a,b)=>b[1]-a[1]).slice(0,8).map(([type,count])=>({type,count})),
-      recentRounds:this.state.recentRounds.slice(-10),categories};
+      recentRounds:this.state.recentRounds.slice(-10),learningHistory:this.state.learningHistory??{rounds:0,actionContexts:0,actions:[]},categories};
   }
   reset(){this.state={schema:"solo.wg.event-analytics/v1",roundsObserved:0,noNoveltyRounds:0,
     noveltyRoundLimit:this.noveltyRoundLimit,saturated:false,lastRoundNumber:0,eventTypes:{},
-    signatures:{},motifs:{},catalogObserved:{},categories:{},recentRounds:[],firstNoveltyRound:null,
+    signatures:{},motifs:{},catalogObserved:{},categories:{},recentRounds:[],learningHistory:{rounds:0,actionContexts:0,actions:[]},firstNoveltyRound:null,
     lastNoveltyRound:null,totalEvents:0,duplicateEvents:0};this.activeRound=null;this.save();return this.report();}
 }
