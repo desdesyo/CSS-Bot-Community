@@ -66,7 +66,7 @@ try{
   const dataUrl=await page.evaluate(async()=>{
    const preview=window.__POISON_RIVER_PREVIEW__,capture=window.BABYLON?.Tools?.CreateScreenshotUsingRenderTargetAsync;
    if(!preview?.engine||!preview?.camera||typeof capture!=='function')throw new Error('Workbench Babylon RenderTarget capture API is unavailable');
-   return capture(preview.engine,preview.camera,{width:960,height:540},'image/png');
+   return Promise.race([capture(preview.engine,preview.camera,{width:960,height:540},'image/png'),new Promise((_,reject)=>setTimeout(()=>reject(new Error('Workbench RenderTarget screenshot timed out after 30000ms')),30000))]);
   });
   const prefix='data:image/png;base64,';
   if(typeof dataUrl!=='string'||!dataUrl.startsWith(prefix))throw new Error('Workbench RenderTarget returned no PNG for '+file);
