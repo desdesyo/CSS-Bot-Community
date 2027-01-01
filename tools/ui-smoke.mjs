@@ -267,8 +267,13 @@ async function auditContext({name,viewport,isMobile=false,startGame=false}){
    await page.locator('#cameraStepLeft').evaluate(el=>el.click());
    const selectedCamera=await page.locator('#cameraPlacementSelect').evaluate(el=>el.value);
    if(selectedCamera!=='1')throw new Error(name+': left camera selector did not choose saved slot 1: '+selectedCamera);
-   await page.locator('#cameraGoTo').evaluate(el=>el.click());
-   await page.waitForFunction(()=>document.getElementById('cameraPlacementPanel')?.hidden===true,null,{timeout:3000});
+   const cameraGoToBefore=await page.evaluate(()=>({hidden:document.getElementById('cameraPlacementPanel')?.hidden,disabled:document.getElementById('cameraGoTo')?.disabled,selected:document.getElementById('cameraPlacementSelect')?.value,status:document.getElementById('cameraPlacementStatus')?.textContent,open:window.__SOLO_CAMERA_PANEL_OPEN__}));
+   if(cameraGoToBefore.hidden||cameraGoToBefore.disabled||cameraGoToBefore.selected!=='1'||!cameraGoToBefore.status?.includes('сохранена'))throw new Error(name+': Go To prerequisites failed: '+JSON.stringify(cameraGoToBefore));
+   await page.locator('#cameraGoTo').click({timeout:5000});
+   await page.waitForFunction(()=>document.getElementById('cameraPlacementPanel')?.hidden===true,null,{timeout:5000}).catch(async error=>{
+    const after=await page.evaluate(()=>({hidden:document.getElementById('cameraPlacementPanel')?.hidden,disabled:document.getElementById('cameraGoTo')?.disabled,selected:document.getElementById('cameraPlacementSelect')?.value,status:document.getElementById('cameraPlacementStatus')?.textContent,aria:document.getElementById('cameraToolbarToggle')?.getAttribute('aria-expanded'),open:window.__SOLO_CAMERA_PANEL_OPEN__,position:window.__SOLO_RUNTIME_AUDIT__?.().camera||null}));
+    throw new Error(name+': Go To did not close the camera panel: before '+JSON.stringify(cameraGoToBefore)+' after '+JSON.stringify(after)+'; '+error.message);
+   });
    cameraGoto=await page.evaluate(()=>({hidden:document.getElementById('cameraPlacementPanel')?.hidden,aria:document.getElementById('cameraToolbarToggle')?.getAttribute('aria-expanded'),open:window.__SOLO_CAMERA_PANEL_OPEN__,position:window.__SOLO_RUNTIME_AUDIT__?.().camera||null}));
    if(!cameraGoto.hidden||cameraGoto.aria!=='false'||cameraGoto.open!==false||!cameraGoto.position||Math.abs(cameraGoto.position.z)>.1)throw new Error(name+': Go To did not close the camera panel and restore the selected view: '+JSON.stringify(cameraGoto));
    if(await page.locator('#cameraPlacementPanel').isVisible())await page.locator('#cameraPanelClose').evaluate(el=>el.click());
