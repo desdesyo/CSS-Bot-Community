@@ -71,12 +71,12 @@ function normalizeAgent(input) {
 }
 
 export class TacticalSandbox {
-  constructor({seed=1,width=100,height=70,agents=[],obstacles=[],objectives=[],eventInterval=12,autoEvents=false,roundMode="none",roundOptions={},learningState=null,learningConfig={},autoRestartRounds=true,roundIntermissionSeconds=2.5}={}) {
+  constructor({seed=1,width=100,height=70,agents=[],obstacles=[],objectives=[],eventInterval=12,autoEvents=false,roundMode="none",roundOptions={},learningState=null,learningConfig={},strategyMemory=null,autoRestartRounds=true,roundIntermissionSeconds=2.5}={}) {
     if(!finite(width)||!finite(height)||width<=0||height<=0)throw new RangeError("world dimensions must be positive");
     if(!finite(eventInterval)||eventInterval<=0)throw new RangeError("eventInterval must be positive");
     if(!finite(roundIntermissionSeconds)||roundIntermissionSeconds<0)throw new RangeError("roundIntermissionSeconds must be non-negative");
     // Production sandboxes auto-restart; one-round smoke harnesses opt out explicitly.
-    this.seed=seed;this.random=new DeterministicRandom(seed);this.teamStrategyMemory={sites:{},lastSiteId:null,rounds:0};this.roundSequence=0;this.width=width;this.height=height;this.roundMode=roundMode;this.roundOptions={...roundOptions};this.learningConfig={...learningConfig};this.autoRestartRounds=autoRestartRounds!==false;this.roundIntermissionSeconds=roundIntermissionSeconds;this.roundRestartAt=null;
+    this.seed=seed;this.random=new DeterministicRandom(seed);this.teamStrategyMemory=strategyMemory?clone(strategyMemory):{sites:{},lastSiteId:null,rounds:0};this.roundSequence=0;this.width=width;this.height=height;this.roundMode=roundMode;this.roundOptions={...roundOptions};this.learningConfig={...learningConfig};this.autoRestartRounds=autoRestartRounds!==false;this.roundIntermissionSeconds=roundIntermissionSeconds;this.roundRestartAt=null;
     this.time=0;this.tick=0;this.running=false;this.speed=1;this.eventInterval=eventInterval;this.nextAutoEvent=eventInterval;this.autoEvents=autoEvents;this.navigationRevision=0;
     this.agents=new Map();this.obstacles=[];this.objectives=[];this.events=[];this.consumedNoise=new Set();this.eventSequence=0;this.evidenceSequence=0;this.listeners=new Set();
     this.runtime=new GameBrainRuntime({seed,learningState,config:{...SECONDS_CONFIG,learning:this.learningConfig}});this.lastStatus=new Map();this.lastGunshot=new Map();this.damagedAt=new Map();this.ordnance=new TacticalOrdnance({friendlyFire:false});this.lastShared=new Map();this.roundExperience=new Map();this.lastRoundCredit=[];this.creditedReports=new Set();this.creditedSupport=new Set();
@@ -131,6 +131,7 @@ export class TacticalSandbox {
       else {agent.teamTask=null;agent.teamTarget=null;agent.assignedSiteId=null;}
     }
   }
+  exportStrategyMemory() { return clone(this.teamStrategyMemory); }
   roundSnapshot() {
     return this.roundController?Object.freeze({...this.roundController.snapshot(),assignments:this.coordinator.snapshot().assignments,leaders:this.coordinator.snapshot().leaders,roundNumber:this.coordinator.roundNumber,attackingTeam:this.coordinator.attackingTeam,defendingTeam:this.coordinator.defendingTeam}):null;
   }
