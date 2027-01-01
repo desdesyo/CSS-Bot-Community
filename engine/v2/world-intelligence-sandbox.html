@@ -344,7 +344,7 @@ function frame(now){
   const availableSteps=Math.min(Math.floor(simulationAccumulator/FIXED_STEP_SECONDS),MAX_CATCH_UP_STEPS);
   let steps=0;
   while(simulationAccumulator>=FIXED_STEP_SECONDS&&steps<MAX_CATCH_UP_STEPS&&sim.running){
-   if(steps+1===availableSteps)previousAgentPositions=currentAgentPositions;
+   if(steps+1===availableSteps){if(steps>0)currentAgentPositions=captureAgentPositions();previousAgentPositions=currentAgentPositions;}
    sim.step(FIXED_STEP_SECONDS,{includeSnapshot:false});
    simulationAccumulator-=FIXED_STEP_SECONDS;steps++;
   }
