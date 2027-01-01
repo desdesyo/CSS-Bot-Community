@@ -557,7 +557,7 @@ test("movement failure updates only local route memory, not cognitive policy",()
   assert.equal(brain.mistakeMemory.size,1,"route-specific failure memory remains available during the scenario");
 });
 
-test("verified damage can still teach about the immediately preceding tactical movement",()=>{
+test("verified damage can teach about the immediately preceding combat decision",()=>{
   const runtime=new GameBrainRuntime({seed:20});
   const brain=runtime.registerAgent({id:"risky",team:"T"});
   runtime.decide("risky",{now:1,candidates:[{id:"advance-under-fire",action:"engage",goalId:"contact",target:{x:10,z:10},scores:{objective:.8,threat:.8},learningContext:{role:"entry",task:"combat"}}]});
