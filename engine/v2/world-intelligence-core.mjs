@@ -196,7 +196,7 @@ export class AgentBrain{
   if(!["damaged","eliminated","ally-eliminated"].includes(type))throw new RangeError("unsupported consequence: "+type);
   if(!finite(now))throw new TypeError("consequence requires finite time");
   const last=this.decisionHistory.at(-1),supportDecision=type==="ally-eliminated"&&relatedAgentId!=null&&last?.goalId==="support:"+String(relatedAgentId);
-  if(!last?.action||(now-last.at>1.5&&!supportDecision)||this.lastConsequenceIntentId===last.intentId||NON_CAUSAL_CONSEQUENCE_ACTIONS.has(String(last.action).toLowerCase()))return null;
+  if(!last?.action||(now-last.at>1.5&&!supportDecision)||this.lastConsequenceIntentId===last.intentId||(NON_CAUSAL_CONSEQUENCE_ACTIONS.has(String(last.action).toLowerCase())&&!supportDecision))return null;
   this.lastConsequenceIntentId=last.intentId;
   const reward=type==="eliminated"?-.9:type==="ally-eliminated"?-.75:-.45;
   return this.learnFromFeedback(last.action,reward,"verified-"+type,now,last.learningContext??{});
