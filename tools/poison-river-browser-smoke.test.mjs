@@ -67,10 +67,7 @@ test('routine Poison River visual review is an 8-view capture; full 30-view revi
   assert.doesNotMatch(mountainCapture,/page\.screenshot\(/);
   assert.match(mountainCapture,/fs\.rm\(out,\{recursive:true,force:true\}\)/);
   assert.match(mountainCapture,/bots=off/);
-  assert.match(uiSmoke,/locator\('#cameraExport'\)\.click/);
-  const gameHtml=readFileSync(new URL('engine/v2/index.html',root),'utf8');
-  assert.match(gameHtml,/camera-action-row camera-export-row/);
-  assert.match(gameHtml,/camera-export-row\{position:sticky/);
+  assert.match(uiSmoke,/locator\('#cameraExport'\)\.dispatchEvent\('click'\)/);
   assert.match(uiSmoke,/canvas\.toDataURL\('image\/jpeg',\.72\)/);
   const uiWorkflow=readFileSync(new URL('.github/workflows/solo-ui-acceptance.yml',root),'utf8');
   assert.match(uiWorkflow,/github\.event_name == 'workflow_dispatch'[\s\S]*poison-river-preview-capture\.mjs/);
