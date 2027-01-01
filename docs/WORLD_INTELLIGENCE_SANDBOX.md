@@ -292,3 +292,12 @@ Regression tests treat combat consequences as attributable to engagement, while 
 The Tactical Sandbox HUD displays an authoritative T/CT round score and a visible round-winner banner. The team activity strip is a live two-curve sinusoidal motif: T is represented by a slower, low-frequency bass wave, while CT uses a faster high-frequency wave; amplitude follows the number of living agents.
 
 A planted bomb reaching detonation resolves a radial blast in the simulation core. Agents inside the configured/default radius receive distance-falloff damage; solid geometry attenuates blast damage. Actual eliminations are emitted as simulation events and included in the visual blast payload, so the canvas can show the expanding shockwave and brief death markers. The round score increments once when the authoritative round result settles and survives automatic intermission/restart.
+
+
+## 2027-01-02 — Victory HUD acceptance synchronization fix
+
+- Follow-up PR #438 merged to main as 0a96111baae6006e6e12b19613e0df794642312c.
+- Root cause of the earlier browser timeout: the smoke test directly advanced the simulation after injecting a terminal round state, bypassing the UI's synchronous render path. The simulation correctly settled the score, but the test assumed a RAF render would occur after the round stopped.
+- The smoke test now drives the terminal result through the visible single-step control, which advances the authoritative result, pauses, and synchronously renders the HUD before checking the winner banner and score.
+- Syntax and all World Intelligence / sandbox Node test suites passed on main commit 0a96111. Chromium installation and public-browser acceptance were still running when this note was prepared.
+- This is a test synchronization correction; no production simulation, map geometry, or blast logic changed.
