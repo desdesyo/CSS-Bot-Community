@@ -62,11 +62,11 @@ test('performance HUD distinguishes GPU unavailability and explains estimated te
     renderWidth:1080,renderHeight:2400,canvasWidth:1080,canvasHeight:2400,
     devicePixelRatio:2.75,hardwareScaling:1,scale:1
   });
-  assert.match(available,/GPU 8\\.4 ms/);
-  assert.match(available,/p50\\/p95\\/p99 240\\.0\\/260\\.0\\/280\\.0 ms/);
+  assert.match(available,/GPU 8\.4 ms/);
+  assert.match(available,/p50\/p95\/p99 240\.0\/260\.0\/280\.0 ms/);
   assert.match(available,/browser stalls >250ms 3/);
   assert.match(available,/125000 tris/);
-  assert.match(available,/RGBA8 estimate 48\\.2 MB/);
+  assert.match(available,/RGBA8 estimate 48\.2 MB/);
   assert.match(available,/not actual GPU allocation/);
   const unavailable=formatPerformanceSnapshot({map:'x',weaponMode:'x',gpuMs:null,gpuTimerStatus:'unavailable'});
   assert.match(unavailable,/GPU unavailable/);
@@ -79,11 +79,11 @@ test('game exposes profiler only by query flag and provides a legacy-rifle A/B c
   const entry=await readFile(new URL('./index.html',import.meta.url),'utf8');
   assert.match(engine,/createPerformanceHud/);
   assert.match(engine,/mobile-profiler-r3/);
-  assert.match(entry,/engine\\.js\\?v=20270101-meshy-scene-metrics-r1/);
+  assert.match(entry,/engine\.js\?v=20270101-meshy-scene-metrics-r1/);
   assert.match(engine,/BABYLON:B,engine,scene,state,canvas/);
   assert.match(engine,/AK74_DIAGNOSTIC_OFF/);
   assert.match(engine,/legacy rifle/);
-  assert.match(engine,/perfHud\\?\\.update\\(now\\)/);
+  assert.match(engine,/perfHud\?\.update\(now\)/);
   assert.match(profiler,/EngineInstrumentation/);
   assert.match(profiler,/getActiveIndices/);
   assert.match(profiler,/estimateTextureMemory/);
