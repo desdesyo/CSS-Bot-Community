@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as L from './poison-river-layout.mjs';
-import { planStage1Forest, partitionPointsByCell, refreshSpatialInstanceBounds, planTreeCollisionBoxes } from './poison-river-stage1-forest.mjs';
+import { planStage1Forest, partitionPointsByCell, refreshSpatialInstanceBounds, planTreeCollisionBoxes, applySpatialThinInstances, rockRadius } from './poison-river-stage1-forest.mjs';
 
 test('Stage 1 woodland is deterministic, instanced and keeps authored routes clear',()=>{
   const plan=planStage1Forest(),again=planStage1Forest();
@@ -67,4 +67,23 @@ test('tree collision AABBs preserve every trunk blocker without scene meshes',()
   assert.equal(boxes.length,2);
   assert.deepEqual(boxes[0],{name:'PR forest tree collider 0',minX:1.38,maxX:2.62,minY:3,maxY:15.4,minZ:3.38,maxZ:4.62});
   assert.ok(boxes[1].minY===0&&boxes[1].maxY===6.2);
+});
+
+test('every spatial cell owns its geometry, so one cell cannot overwrite another cell matrices',()=>{
+  // Mirrors Babylon: clone() shares geometry and thin-instance buffers are stored on the geometry.
+  const make=geometry=>({name:'t',geometry,metadata:null,
+    clone(){return make(this.geometry);},
+    makeGeometryUnique(){this.geometry={...this.geometry};},
+    thinInstanceSetBuffer(kind,data){this.geometry[kind]=data;}});
+  const meshes=[],template=make({});
+  template.clone=function(){const m=make(this.geometry);meshes.push(m);return m;};
+  const points=[{x:1,z:1},{x:101,z:1},{x:201,z:1}];
+  applySpatialThinInstances(template,points,group=>group.map(p=>p.x),'test',48);
+  assert.deepEqual([template,...meshes].map(m=>m.geometry.matrix),[[1],[101],[201]]);
+});
+
+test('rock roughening is bounded and identical for duplicated vertices',()=>{
+  const r=rockRadius(.5,.5,.7,7);
+  assert.equal(rockRadius(.5,.5,.7,7),r);
+  assert.ok(r>=.82&&r<=1.12);
 });

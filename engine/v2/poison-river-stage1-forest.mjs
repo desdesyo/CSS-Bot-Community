@@ -20,9 +20,18 @@ export function refreshSpatialInstanceBounds(mesh){
 export function applySpatialThinInstances(template,points,matrixForPoints,kind,cellSize=48){
   const cells=partitionPointsByCell(points,cellSize);
   if(!cells.length){template.isVisible=false;return{cells:0,instances:0};}
-  cells.forEach((cell,index)=>{
-    const mesh=index===0?template:template.clone(template.name+' cell '+cell.key,template.parent,false);
+  // Clones share one geometry, and Babylon keeps thin-instance buffers on the geometry: without
+  // a private copy every cell draws the last cell's matrices and the rest of the forest vanishes.
+  // All clones are detached before the first buffer is written.
+  const meshes=cells.map((cell,index)=>{
+    if(index===0)return template;
+    const mesh=template.clone(template.name+' cell '+cell.key,template.parent,false);
     if(!mesh)throw new Error('Could not clone spatial instance template '+template.name);
+    mesh.makeGeometryUnique();
+    return mesh;
+  });
+  cells.forEach((cell,index)=>{
+    const mesh=meshes[index];
     mesh.thinInstanceSetBuffer('matrix',matrixForPoints(cell.points),16,true);
     refreshSpatialInstanceBounds(mesh);
     mesh.isVisible=true;mesh.isPickable=false;mesh.checkCollisions=false;
@@ -121,8 +130,13 @@ function material(B,scene,name,hex){
   m.backFaceCulling=false;
   return m;
 }
+function solidMaterial(B,scene,name,hex){
+  const m=material(B,scene,name,hex);
+  m.backFaceCulling=true;
+  return m;
+}
 function createTreeTemplates(B,scene){
-  const bark=material(B,scene,'PR forest bark','#39291f');
+  const bark=solidMaterial(B,scene,'PR forest bark','#39291f');
   const foliage=material(B,scene,'PR forest layered spruce','#21452d');
   const foliageDark=material(B,scene,'PR forest spruce shadow','#173523');
   const trunk=B.MeshBuilder.CreateCylinder('PR forest instanced conifer trunk',{height:7.8,diameterTop:.16,diameterBottom:.46,tessellation:8,subdivisions:1},scene);
@@ -141,7 +155,7 @@ function createTreeTemplates(B,scene){
       const angle=(branch/branchCount)*Math.PI*2+tier*.21;
       const dx=Math.cos(angle)*radius,dz=Math.sin(angle)*radius,dy=-drop;
       const length=Math.hypot(dx,dy,dz),yaw=Math.atan2(dx,dz),pitch=Math.acos(dy/length);
-      const bough=B.MeshBuilder.CreateCylinder('PR forest spruce drooping bough '+tier+' '+branch,{height:length,diameterTop:.035,diameterBottom:.24-tier*.014,tessellation:5,subdivisions:1},scene);
+      const bough=B.MeshBuilder.CreateCylinder('PR forest spruce drooping bough '+tier+' '+branch,{height:length,diameterTop:.035,diameterBottom:.24-tier*.014,tessellation:5,subdivisions:1,cap:B.Mesh.NO_CAP},scene);
       bough.position.set(dx*.5,core.position.y+dy*.5,dz*.5);
       bough.rotationQuaternion=B.Quaternion.RotationYawPitchRoll(yaw,pitch,0);
       bough.bakeCurrentTransformIntoVertices();
@@ -199,12 +213,38 @@ const BROADLEAF={
   oak:{trunk:'#43342a',height:4.4,girth:.62,leaf:'#a5661f',cards:76,size:1.8,cy:4.9,rx:2.9,ry:2.1},
   linden:{trunk:'#4d3d30',height:4.9,girth:.48,leaf:'#c99a1e',cards:68,size:1.7,cy:5.3,rx:2.3,ry:2.4},
 };
+/** Boughs leaving the upper trunk; open cylinders keep them at ten triangles each. */
+function createLimbs(B,scene,name,s,seed){
+  const R=random(seed),count=name==='pine'?6:5;
+  return Array.from({length:count},(_,k)=>{
+    const angle=k/count*Math.PI*2+R()*.6,from=s.height*(.62+.34*k/count),reach=s.rx*(.55+R()*.25),rise=name==='birch'||name==='aspen'?reach*.9:reach*.45;
+    const dx=Math.cos(angle)*reach,dz=Math.sin(angle)*reach,length=Math.hypot(dx,rise,dz);
+    const limb=B.MeshBuilder.CreateCylinder('PR forest '+name+' limb '+k,{height:length,diameterTop:.03,diameterBottom:s.girth*.34,tessellation:5,cap:B.Mesh.NO_CAP},scene);
+    limb.position.set(dx*.5,from+rise*.5,dz*.5);
+    limb.rotationQuaternion=B.Quaternion.RotationYawPitchRoll(Math.atan2(dx,dz),Math.acos(rise/length),0);
+    limb.bakeCurrentTransformIntoVertices();
+    return limb;
+  });
+}
+/** Birch bark: pale trunk with short dark lenticels; without a DOM the flat colour stays. */
+function birchTexture(B,scene){
+  if(!B.DynamicTexture||typeof document==='undefined')return null;
+  const t=new B.DynamicTexture('PR birch bark',{width:128,height:256},scene,true),g=t.getContext(),R=random(4411);
+  g.fillStyle='#d9d7cd';g.fillRect(0,0,128,256);
+  for(let i=0;i<90;i++){g.fillStyle=R()<.75?'#3d3b36':'#9d9a90';g.fillRect(R()*128,R()*256,7+R()*30,1.5+R()*4);}
+  t.update();return t;
+}
 function createBroadleafTemplates(B,scene,texture){
   return Object.fromEntries(Object.entries(BROADLEAF).map(([name,s],i)=>{
     const trunk=B.MeshBuilder.CreateCylinder('PR forest instanced '+name+' trunk',{height:s.height,diameterTop:s.girth*.42,diameterBottom:s.girth,tessellation:8},scene);
-    trunk.position.y=s.height/2;trunk.bakeCurrentTransformIntoVertices();trunk.material=material(B,scene,'PR forest '+name+' bark',s.trunk);
+    trunk.position.y=s.height/2;trunk.bakeCurrentTransformIntoVertices();
+    const limbs=createLimbs(B,scene,name,s,911+i*37),wood=B.Mesh.MergeMeshes([trunk,...limbs],true,true);
+    if(!wood)throw new Error('Could not merge '+name+' trunk');
+    wood.name='PR forest instanced '+name+' trunk';wood.isPickable=false;wood.checkCollisions=false;
+    wood.material=solidMaterial(B,scene,'PR forest '+name+' bark',s.trunk);
+    if(name==='birch'){const bands=birchTexture(B,scene);if(bands){wood.material.diffuseColor=new B.Color3(1,1,1);wood.material.diffuseTexture=bands;}}
     const crown=leafCloud(B,scene,'PR forest instanced '+name+' canopy',{...s,seed:311+i*53},leafMaterial(B,scene,'PR forest '+name+' autumn leaves',s.leaf,texture));
-    return[name,[trunk,crown]];
+    return[name,[wood,crown]];
   }));
 }
 function matrices(B,points){
@@ -215,11 +255,29 @@ function matrices(B,points){
   }
   return new Float32Array(out);
 }
+/** Radial factor depends only on direction, so duplicated flat-shading vertices stay welded. */
+export function rockRadius(x,y,z,seed){
+  const n=Math.sin(Math.round(x*50)*12.9898+Math.round(y*50)*78.233+Math.round(z*50)*37.719+seed)*43758.5453;
+  return .82+(n-Math.floor(n))*.3;
+}
+function roughenRock(B,mesh,seed){
+  const positions=mesh.getVerticesData?.(B.VertexBuffer.PositionKind);
+  if(!positions)return;
+  for(let i=0;i<positions.length;i+=3){
+    const k=rockRadius(positions[i],positions[i+1],positions[i+2],seed);
+    positions[i]*=k;positions[i+1]*=k;positions[i+2]*=k;
+  }
+  const normals=[];
+  B.VertexData.ComputeNormals(positions,mesh.getIndices(),normals);
+  mesh.updateVerticesData(B.VertexBuffer.PositionKind,positions);
+  mesh.updateVerticesData(B.VertexBuffer.NormalKind,normals);
+}
 function createRockTemplates(B,scene){
   const specs=[['granite','#777a73'],['dark slate','#505958'],['moss stone','#666f4d']];
   return specs.map(([name,color])=>{
-    const mesh=B.MeshBuilder.CreateIcoSphere('PR forest rock '+name,{radius:1,subdivisions:1,flat:true},scene);
-    mesh.material=material(B,scene,'PR forest rock material '+name,color);
+    const mesh=B.MeshBuilder.CreateIcoSphere('PR forest rock '+name,{radius:1,subdivisions:2,flat:true,updatable:true},scene);
+    roughenRock(B,mesh,name.length);
+    mesh.material=solidMaterial(B,scene,'PR forest rock material '+name,color);
     mesh.isPickable=false;mesh.checkCollisions=false;return mesh;
   });
 }
