@@ -54,7 +54,7 @@ canvas{display:block;width:100%;height:auto;aspect-ratio:1.55;touch-action:manip
 </aside>
 </div>
 <script type="module">
-import { TacticalSandbox } from "./world-intelligence-sandbox-core.mjs?v=20261231-useful-learning-r1";
+import { TacticalSandbox } from "./world-intelligence-sandbox-core.mjs?v=20270102-learning-repair-r1";
 const $=id=>document.getElementById(id),canvas=$("map");
 const CONSTRAINED_DEVICE=matchMedia("(max-width: 700px), (pointer: coarse)").matches||(navigator.deviceMemory&&navigator.deviceMemory<=4);
 if(CONSTRAINED_DEVICE){canvas.width=720;canvas.height=462;$("halos").checked=false;$("paths").checked=false;}
