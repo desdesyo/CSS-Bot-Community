@@ -1,6 +1,6 @@
 /** Stage 1: сетчатый периметр с воротами, лес за оградой, течение воды, тёмный тоннель и фонарь. Только вид. */
 import * as L from './poison-river-layout.mjs?v=stage1-mountain-r5';
-import { leafTexture, leafMaterial, leafCloud } from './poison-river-stage1-forest.mjs?v=stage1-autumn-r6';
+import { leafTexture, leafMaterial, leafCloud, applySpatialThinInstances } from './poison-river-stage1-forest.mjs?v=stage1-spatial-cull-r1';
 
 export const FENCE=Object.freeze({halfX:76,halfZ:151.5,height:2.3,post:3,
   gates:Object.freeze([
@@ -139,9 +139,12 @@ function buildSurroundings(B,scene,mobile){
       crown=B.MeshBuilder.CreateCylinder('PR outer spruce',{height:8,diameterTop:0,diameterBottom:3.6,tessellation:7},scene);
       crown.position.y=4.6;crown.bakeCurrentTransformIntoVertices();crown.material=flat(B,scene,'PR outer spruce needles',[.08,.17,.11],.12);
     }else crown=leafCloud(B,scene,'PR outer broadleaf '+kind,{cards:52,size:1.8,cy:4.4,rx:2.3,ry:2.8,seed:501+kind},leafMaterial(B,scene,'PR outer foliage '+kind,hex,texture));
-    const list=plan.filter(p=>p.kind===kind),matrices=new Float32Array(list.length*16);
-    list.forEach((p,i)=>matrices.set([Math.cos(p.a)*p.s,0,-Math.sin(p.a)*p.s,0,0,p.s,0,0,Math.sin(p.a)*p.s,0,Math.cos(p.a)*p.s,0,p.x,p.y-.5,p.z,1],i*16));
-    crown.thinInstanceSetBuffer('matrix',matrices,16,true);crown.thinInstanceRefreshBoundingInfo(false);crown.isPickable=false;
+    const list=plan.filter(p=>p.kind===kind);
+    applySpatialThinInstances(crown,list,group=>{
+      const matrices=new Float32Array(group.length*16);
+      group.forEach((p,i)=>matrices.set([Math.cos(p.a)*p.s,0,-Math.sin(p.a)*p.s,0,0,p.s,0,0,Math.sin(p.a)*p.s,0,Math.cos(p.a)*p.s,0,p.x,p.y-.5,p.z,1],i*16));
+      return matrices;
+    },'outer-forest-'+kind,48);
   });
   return{trees:plan.length};
 }
