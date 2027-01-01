@@ -101,3 +101,14 @@ test('Stage 1 visual audit captures WebGL through Babylon RenderTarget instead o
   assert.match(capture,/bytes\[0\]!==0xff/);
   assert.doesNotMatch(capture,/page\.screenshot/);
 });
+
+
+test('Poison River runtime smoke screenshots use Babylon RenderTarget with validated PNG bytes',async()=>{
+  const {readFile}=await import('node:fs/promises');
+  const engine=await readFile(new URL('./engine.js',import.meta.url),'utf8');
+  const smoke=await readFile(new URL('../../tools/poison-river-main-runtime-smoke.mjs',import.meta.url),'utf8');
+  assert.match(engine,/mimeType==='image\\/png'/);
+  assert.match(smoke,/__SOLO_CAPTURE_QA_SCREENSHOT__/);
+  assert.match(smoke,/bytes\\[0\\]===137/);
+  assert.doesNotMatch(smoke,/page\\.screenshot/);
+});
