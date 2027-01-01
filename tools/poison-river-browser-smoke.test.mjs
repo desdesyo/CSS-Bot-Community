@@ -107,7 +107,7 @@ test('Poison River Stage 1 ground, forest, spring and collider QA stays in the d
   assert.match(engineSource,/function activeMapWalkHeight\(x,z\)\{return POISON_RIVER_STAGE1_MODE\?sampleStage1WalkHeight\(x,z\):samplePoisonRiverWalkHeight\(x,z\);\}/);
   assert.match(runtimeSmoke,/forest\.placementClearance\?\.spawn!==14/);
   assert.match(runtimeSmoke,/forest\.placementClearance\?\.site!==16/);
-  assert.match(runtimeSmoke,/stream\\?\\.renderAudit\\?\\.length===3/);
+  assert.match(runtimeSmoke,/stream\?\.renderAudit\?\.length===3/);
   assert.match(runtimeSmoke,/stage1UnpickableColliderCount<forest\.treeCount/);
   assert.match(runtimeSmoke,/forest\.colliderCount!==forest\.treeCount/);
   assert.match(runtimeSmoke,/before\.runtime\.sky\?\.exists/);
