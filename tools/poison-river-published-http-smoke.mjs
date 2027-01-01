@@ -1,0 +1,14 @@
+const base=process.env.SOLO_POISON_RIVER_URL||'https://desdesyo.github.io/CSS-Bot-Community/engine/v2/index.html?map=poison-river-stage1';
+const sha=process.env.SOLO_RELEASE_SHA;
+if(!/^[a-f0-9]{40}$/i.test(sha||''))throw new Error('Missing or invalid SOLO_RELEASE_SHA');
+const url=new URL(base);url.searchParams.set('release',sha);
+const page=await fetch(url,{redirect:'follow',cache:'no-store',signal:AbortSignal.timeout(20000)});
+if(!page.ok)throw new Error('Published game returned HTTP '+page.status);
+const html=await page.text();
+if(!html.includes(`engine.js?v=${sha}`))throw new Error('Published HTML does not contain expected release fingerprint '+sha);
+const engineUrl=new URL('./engine.js?v='+sha,url);
+const engine=await fetch(engineUrl,{cache:'no-store',signal:AbortSignal.timeout(20000)});
+if(!engine.ok)throw new Error('Published engine.js returned HTTP '+engine.status);
+const source=await engine.text();
+if(!source.includes('?v='+sha))throw new Error('Published engine module graph is missing expected release fingerprint '+sha);
+console.log(JSON.stringify({ok:true,pageStatus:page.status,engineStatus:engine.status,releaseSha:sha,finalUrl:page.url},null,2));
