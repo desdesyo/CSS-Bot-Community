@@ -52,6 +52,9 @@ test('published game verification uses QA canvas capture, mouse start, forest ge
  assert.doesNotMatch(publishedSmoke,/locator\('#start'\)\.click/);
  assert.match(publishedSmoke,/forest\.renderTotals/);
  assert.match(publishedSmoke,/__SOLO_FLASHLIGHT_AUDIT__/);
+ assert.match(publishedSmoke,/flashlightInitial\.enabled/);
+ assert.match(publishedSmoke,/flashlightButton/);
+ assert.match(publishedSmoke,/page\.mouse\.click\(flashlightButton/);
 });
 
 test('Poison River UI audit validates the active Claude Stage 1 inventory and its own ground height',()=>{
