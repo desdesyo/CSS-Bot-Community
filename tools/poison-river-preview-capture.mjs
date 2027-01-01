@@ -83,7 +83,8 @@ try{
    const c=window.__POISON_RIVER_PREVIEW__.camera;
    c.alpha=v.alpha;c.beta=v.beta;c.radius=v.radius;c.target.set(...v.target);
   },view);
-  await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+  // Avoid compositor RAF stalls in headless SwiftShader; camera updates are synchronous and the canvas buffer is preserved.
+  await page.waitForTimeout(120);
   const file=path.join(out,view.label+'.png');
   const bytes=await capturePreviewPng(file);
   captures.push({label:view.label,path:file,bytes,camera:view});
