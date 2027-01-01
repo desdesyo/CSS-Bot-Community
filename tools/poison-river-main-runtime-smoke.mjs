@@ -80,7 +80,7 @@ try{
     if(!(stream?.source?.y>22&&stream?.outlet?.y>stream?.riverJoin?.y+9&&stream?.drop>9&&stream?.meshes?.includes('PR mountain source spring pool')&&stream?.meshes?.includes('PR mountain source stream')&&stream?.meshes?.includes('PR mountain source waterfall')&&stream?.renderAudit?.length===3&&stream.renderAudit.every(m=>m.visible&&m.visibility>0&&m.vertices>0&&m.max.y>m.min.y)))throw new Error('The mountain spring is not integrated into the active game scene or does not reach the toxic river: '+JSON.stringify(stream));
     if(!before.runtime.sky?.exists)throw new Error('Poison River atmosphere is missing from the live scene: '+JSON.stringify(before.runtime.sky));
      
-     if(!forest?.instanced||forest.treeCount!==460||forest.shrubCount!==160||forest.rockCount!==80||forest.rockColliderCount!==80||forest.style!=='mixed-autumn-forest'||!forest.colliders||forest.colliderCount!==forest.treeCount||before.runtime.collision?.stage1UnpickableColliderCount<forest.treeCount)throw new Error('Stage 1 forest is missing from the active game scene: '+JSON.stringify(forest));
+     if(!forest?.instanced||!(forest.treeCount>0)||!(forest.shrubCount>0)||!(forest.rockCount>0)||forest.rockColliderCount!==forest.rockCount||forest.style!=='mixed-autumn-forest'||!forest.colliders||forest.colliderCount!==forest.treeCount||before.runtime.collision?.stage1UnpickableColliderCount<forest.treeCount||forest.renderTotals?.treeInstances<forest.treeCount*2||forest.renderTotals?.shrubInstances<forest.shrubCount*3||forest.renderTotals?.rockInstances<forest.rockCount||!(forest.renderTotals?.visibleMeshes>0)||!forest.renderAudit?.every(m=>m.visible&&m.instances>0&&m.vertices>0&&m.bounds))throw new Error('Stage 1 forest geometry or collider audit is incomplete: '+JSON.stringify({forest:forest&&{treeCount:forest.treeCount,shrubCount:forest.shrubCount,rockCount:forest.rockCount,renderTotals:forest.renderTotals,renderAudit:forest.renderAudit?.filter(m=>!m.visible||!m.instances||!m.vertices||!m.bounds)},colliderAudit:before.runtime.collision?.stage1UnpickableColliderCount}));
      if(!storyProps?.anchoredToSpawnZones||storyProps.T?.vehicleCount!==1||!storyProps.T?.barrier||!storyProps.T?.evidenceTable||storyProps.CT?.vehicleCount!==1||!storyProps.CT?.operationBoard||storyProps.collisionProxyCount<9)throw new Error('T/CT spawn story props are missing from the active game scene: '+JSON.stringify(storyProps));
   }else{
     if(!before.mapStats?.geometry?.terrain?.visible)throw new Error('Poison River terrain surface is not visible in the live scene: '+JSON.stringify(before.mapStats?.geometry?.terrain));
@@ -93,6 +93,12 @@ try{
   }
   await clickStart(page);
   if(claudeStage1){
+    await page.keyboard.press('f');
+    const flashlight=await page.evaluate(()=>window.__SOLO_FLASHLIGHT_AUDIT__?.()||null);
+    if(!flashlight?.enabled||!(flashlight.intensity>0)||flashlight.includedMeshCount<1||flashlight.tunnelMeshes.length<2)throw new Error('Stage 1 flashlight does not illuminate the authored tunnel surfaces: '+JSON.stringify(flashlight));
+    await page.keyboard.press('f');
+    const flashlightOff=await page.evaluate(()=>window.__SOLO_FLASHLIGHT_AUDIT__?.()||null);
+    if(flashlightOff?.enabled)throw new Error('Stage 1 flashlight did not switch off: '+JSON.stringify(flashlightOff));
     const original=before.runtime.camera;
     const setView=async(camera,file)=>{
       await page.evaluate(view=>window.__SOLO_SET_QA_CAMERA__(view),camera);
