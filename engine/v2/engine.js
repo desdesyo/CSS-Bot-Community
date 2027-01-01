@@ -6,6 +6,7 @@ const AK74_DIAGNOSTIC_OFF = new URLSearchParams(location.search).get('ak74') ===
 import { updateMobileFallback } from './gameplay-performance-governor.mjs?v=20261204-720p-first-r1';
 import { createPerformanceHud } from './performance-diagnostics.mjs?v=mobile-profiler-r2';
 import { medianOf, nextRenderScale, RESOLUTION_POLICY } from './mobile-resolution.mjs?v=20261230-r1';
+import { summarizeFrameIntervals } from './engine-frame-metrics.mjs?v=20270102-r1';
 import { getLatestCartographyPlan, getGeneratedAssetById } from './worldforge-bridge.mjs?v=7';
 import { importWorldForgePlacedAssets } from './worldforge-runtime-assets.mjs?v=2';
 import { adaptWorldForgeNavigationForRuntime } from './worldforge-runtime-handoff.mjs?v=3';
@@ -2658,19 +2659,29 @@ async function boot() {
       if(state.started&&now-state.minimapAt>=120){drawMinimap();state.minimapAt=now;}
       captureGameplayLog(rawDt,now);
       const frameIntervalMs=rawDt*1000;
-      if(frameIntervalMs>0&&frameIntervalMs<=250)state.frameSamples.push(frameIntervalMs);
-      else if(frameIntervalMs>250){state.browserStalls++;if(frameIntervalMs>=1000)gameLogEvent('browser-frame-stall',{gapMs:Math.round(frameIntervalMs),visibility:document.visibilityState});}
-      if(now-state.sampleAt>=2000){
-        if(state.frameSamples.length){
-          state.frameSamples.sort((a,b)=>a-b);
-          const last=state.frameSamples.length-1;state.lastP50=state.frameSamples[Math.floor(last*.50)]||16.7;const p95=state.frameSamples[Math.floor(last*.95)]||16.7;state.lastP95=p95;state.lastP99=state.frameSamples[Math.floor(last*.99)]||p95;
-          const fallbackAction=mobile?updateMobileFallback(state,{p95,scale:state.scale,minScale:RESOLUTION_POLICY.floor}):null;if(fallbackAction==='disable-shadows'){scene.shadowsEnabled=false;gameLogEvent('adaptive-shadow-fallback',{action:fallbackAction,p95:+p95.toFixed(2),resolution:renderResolution()});}else if(fallbackAction==='restore-shadows'){scene.shadowsEnabled=true;gameLogEvent('adaptive-shadow-fallback',{action:fallbackAction,p95:+p95.toFixed(2),resolution:renderResolution()});}
-          if(DYNAMIC_RESOLUTION&&POISON_RIVER_STAGE1_MODE&&state.started){const scale=nextRenderScale(resolutionMemory,{medianMs:medianOf(state.frameSamples),scale:state.scale});if(scale!==state.scale){state.scale=scale;applyRenderScale();gameLogEvent('adaptive-resolution',{scale,resolution:renderResolution()});}}
-          const average=state.frameSamples.reduce((a,b)=>a+b,0)/state.frameSamples.length;
-          state.fps=Math.round(1000/average);
+      if(document.visibilityState==='visible'&&frameIntervalMs>0&&Number.isFinite(frameIntervalMs)){
+        // Keep long visible-tab gaps in the measurement: dropping them inflated FPS.
+        state.frameSamples.push(frameIntervalMs);
+        if(frameIntervalMs>250){state.browserStalls++;if(frameIntervalMs>=1000)gameLogEvent('browser-frame-stall',{gapMs:Math.round(frameIntervalMs),visibility:document.visibilityState});}
+      }else if(document.visibilityState!=='visible'){
+        // A background-tab throttle is not gameplay FPS. Never leave a stale value on screen.
+        state.frameSamples.length=0;state.sampleAt=now;$('fps').textContent='— FPS';
+      }
+      if(document.visibilityState==='visible'&&now-state.sampleAt>=2000){
+        const elapsedMs=now-state.sampleAt;
+        const metrics=summarizeFrameIntervals(state.frameSamples,elapsedMs);
+        if(metrics){
+          state.lastP50=metrics.p50Ms;state.lastP95=metrics.p95Ms;state.lastP99=metrics.p99Ms;
+          const steadySamples=state.frameSamples.filter(value=>value<=250);
+          const steadyMetrics=summarizeFrameIntervals(steadySamples,steadySamples.reduce((sum,value)=>sum+value,0));
+          // Adaptive quality responds to ordinary frame cadence, not a tab-resume hitch.
+          const governorP95=steadyMetrics?.p95Ms??metrics.p95Ms;
+          const fallbackAction=mobile?updateMobileFallback(state,{p95:governorP95,scale:state.scale,minScale:RESOLUTION_POLICY.floor}):null;if(fallbackAction==='disable-shadows'){scene.shadowsEnabled=false;gameLogEvent('adaptive-shadow-fallback',{action:fallbackAction,p95:+governorP95.toFixed(2),resolution:renderResolution()});}else if(fallbackAction==='restore-shadows'){scene.shadowsEnabled=true;gameLogEvent('adaptive-shadow-fallback',{action:fallbackAction,p95:+governorP95.toFixed(2),resolution:renderResolution()});}
+          if(DYNAMIC_RESOLUTION&&POISON_RIVER_STAGE1_MODE&&state.started&&steadySamples.length){const scale=nextRenderScale(resolutionMemory,{medianMs:medianOf(steadySamples),scale:state.scale});if(scale!==state.scale){state.scale=scale;applyRenderScale();gameLogEvent('adaptive-resolution',{scale,resolution:renderResolution()});}}
+          state.fps=Math.round(metrics.averageFps);
           $('fps').textContent=state.fps+' FPS';
-          const resolution=renderResolution();$('quality').textContent=(mobile?'MOBILE':'DESKTOP')+' · '+resolution.width+'×'+resolution.height+' · SCALE '+Math.round(state.scale*100)+'% · P95 '+Math.round(p95)+'ms · update '+state.lastUpdateMs.toFixed(1)+'ms / render JS '+state.lastRenderMs.toFixed(1)+'ms'+(state.shadowsDisabled?' · SHADOWS OFF':'');
-        }
+          const resolution=renderResolution();$('quality').textContent=(mobile?'MOBILE':'DESKTOP')+' · '+resolution.width+'×'+resolution.height+' · SCALE '+Math.round(state.scale*100)+'% · P95 '+Math.round(metrics.p95Ms)+'ms · 1% low '+Math.round(metrics.onePercentLowFps)+' FPS · update '+state.lastUpdateMs.toFixed(1)+'ms / render JS '+state.lastRenderMs.toFixed(1)+'ms'+(state.shadowsDisabled?' · SHADOWS OFF':'');
+        }else $('fps').textContent='— FPS';
         state.frameSamples.length=0;state.sampleAt=now;
       }
       const renderStarted=performance.now();scene.render();state.lastRenderMs=performance.now()-renderStarted;perfHud?.update(now);
