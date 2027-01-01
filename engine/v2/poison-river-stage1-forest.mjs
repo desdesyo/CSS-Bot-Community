@@ -71,10 +71,10 @@ export function speciesAt(x,z,index){
 }
 function woodlandBand(x,z,r){
   const edge=Math.min(84-Math.abs(x),158-Math.abs(z));
-  const edgeWood=edge<28;
-  const sideWood=x< -43||x>49;
-  const endWood=Math.abs(z)>72;
-  return edgeWood||sideWood||endWood||r()<.18;
+  const edgeWood=edge<20;
+  const sideWood=x< -58||x>60;
+  const endWood=Math.abs(z)>118;
+  return edgeWood||sideWood||endWood||r()<.07;
 }
 
 /** Pure AABB blockers for trunks; avoids allocating hundreds of invisible Babylon meshes. */
@@ -90,7 +90,7 @@ export function planStage1Forest({mobile=false,seed=0x51f15e}={}){
   for(let tries=0;tries<60000&&trees.length<treeCount;tries++){
     const x=-84+rng()*168,z=-158+rng()*316;
     if(!woodlandBand(x,z,rng)||!treeSiteAllowed(x,z))continue;
-    if(trees.some(p=>Math.hypot(p.x-x,p.z-z)<5.0))continue;
+    if(trees.some(p=>Math.hypot(p.x-x,p.z-z)<4.2))continue;
     trees.push({x,z,y:L.renderTerrainHeight(x,z),scale:.68+rng()*.48,yaw:rng()*Math.PI*2,species:speciesAt(x,z,trees.length)});
   }
   if(trees.length!==treeCount)throw new Error('Poison River forest placement failed: '+trees.length+'/'+treeCount+' conifers');
@@ -108,7 +108,7 @@ export function planStage1Forest({mobile=false,seed=0x51f15e}={}){
     if(!woodlandBand(x,z,rng)||!treeSiteAllowed(x,z)||L.trailDistance(x,z)<7.5)continue;
     if(trees.some(p=>Math.hypot(p.x-x,p.z-z)<2.4))continue;
     if(rocks.some(p=>Math.hypot(p.x-x,p.z-z)<3.2))continue;
-    rocks.push({x,z,y:L.renderTerrainHeight(x,z),scale:.55+rng()*1.05,yaw:rng()*Math.PI*2,pitch:(rng()-.5)*.32,roll:(rng()-.5)*.32,material:rocks.length%3});
+    rocks.push({x,z,y:L.renderTerrainHeight(x,z),scale:.75+rng()*1.15,yaw:rng()*Math.PI*2,pitch:(rng()-.5)*.32,roll:(rng()-.5)*.32,material:rocks.length%3});
   }
   if(rocks.length!==rockCount)throw new Error('Poison River rock placement failed: '+rocks.length+'/'+rockCount+' rocks');
   return{seed,trees,shrubs,rocks,treeCount,shrubCount,rockCount,style:'mixed-autumn-forest',instanced:true};
@@ -277,7 +277,9 @@ export function buildStage1Forest(B,scene,mobile=false){
   const treeCollisionBoxes=planTreeCollisionBoxes(plan.trees);
   scene.metadata=scene.metadata||{};
   const renderAudit=scene.meshes.filter(mesh=>mesh.metadata?.soloSpatialInstances).map(mesh=>({name:mesh.name,kind:mesh.metadata.soloSpatialInstances.kind,visible:mesh.isVisible&&mesh.visibility>0,instances:mesh.thinInstanceCount||0,vertices:mesh.getTotalVertices?.()||0,bounds:!!mesh.getBoundingInfo?.()}));
+  const rankedTreeSamples=plan.trees.map((p,i)=>({p,neighbors:plan.trees.reduce((n,q,j)=>n+(i!==j&&Math.hypot(p.x-q.x,p.z-q.z)<18?1:0),0)})).sort((a,b)=>b.neighbors-a.neighbors).slice(0,8).map(({p})=>({x:p.x,y:p.y,z:p.z,scale:p.scale}));
+  const rankedRockSamples=plan.rocks.map(p=>({p,neighbors:plan.trees.reduce((n,q)=>n+(Math.hypot(p.x-q.x,p.z-q.z)<18?1:0),0)})).sort((a,b)=>b.neighbors-a.neighbors).slice(0,8).map(({p})=>({x:p.x,y:p.y,z:p.z,scale:p.scale}));
   const renderTotals={treeInstances:renderAudit.filter(m=>m.kind.startsWith('autumn-tree-')).reduce((n,m)=>n+m.instances,0),shrubInstances:renderAudit.filter(m=>m.kind.startsWith('understory-shrub-')).reduce((n,m)=>n+m.instances,0),rockInstances:renderAudit.filter(m=>m.kind.startsWith('low-poly-rock-')).reduce((n,m)=>n+m.instances,0),visibleMeshes:renderAudit.filter(m=>m.visible&&m.instances>0&&m.vertices>0&&m.bounds).length};
-  scene.metadata.poisonRiverStage1Forest={treeCount:plan.treeCount,shrubCount:plan.shrubCount,rockCount:plan.rockCount,placementClearance:{spawn:14,site:16,trail:4.8,river:9,sourceStream:5},style:'mixed-autumn-forest',speciesCounts,instanced:true,rocksInstanced:true,seed:plan.seed,clearOfAuthoredRoutes:true,spatialCulling:{cellSize:forestCellSize,...chunkStats,boundsRefreshed:true},renderAudit,renderTotals,colliders:true,colliderCount:treeCollisionBoxes.length,treeCollisionBoxes,rockColliderCount:rockColliders.length,sampleTrees:plan.trees.slice(0,8).map(({x,y,z,scale})=>({x,y,z,scale})),sampleRocks:plan.rocks.slice(0,8).map(({x,y,z,scale})=>({x,y,z,scale}))};
+  scene.metadata.poisonRiverStage1Forest={treeCount:plan.treeCount,shrubCount:plan.shrubCount,rockCount:plan.rockCount,placementClearance:{spawn:14,site:16,trail:4.8,river:9,sourceStream:5},woodlandDistribution:{edgeBand:20,sideBoundary:58,endBoundary:118,randomScatter:.07,minTreeSpacing:4.2,rockScaleMin:.75,rockScaleRange:1.15},style:'mixed-autumn-forest',speciesCounts,instanced:true,rocksInstanced:true,seed:plan.seed,clearOfAuthoredRoutes:true,spatialCulling:{cellSize:forestCellSize,...chunkStats,boundsRefreshed:true},renderAudit,renderTotals,colliders:true,colliderCount:treeCollisionBoxes.length,treeCollisionBoxes,rockColliderCount:rockColliders.length,sampleTrees:rankedTreeSamples,sampleRocks:rankedRockSamples};
   return scene.metadata.poisonRiverStage1Forest;
 }
