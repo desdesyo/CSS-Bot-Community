@@ -50,7 +50,7 @@ Replace the current crude weapon presentation with a coherent, convincing AK-74 
 2. Write a short evidence-based implementation plan with file paths and risks; then implement a coherent first vertical slice. Prioritize a correct player AK-74 + hands + firing/reload, then bot AK-74 attachment/fire, then locomotion/hit/death/ragdoll.
 3. Add focused regression tests for asset loading/attachment, muzzle origin, ammo/reload synchronization, hit-region mapping, lethal/non-lethal event routing, ragdoll bounds and cleanup.
 4. Validate in the actual playable game browser runtime, not a sandbox or preview. Capture screenshots/video evidence for first-person idle, firing, reload, bot firing with muzzle origin, bot walking, regional hit reactions and death/ragdoll.
-5. Keep the patch isolated, create one feature branch and PR. Do not merge or publish. Report exact commit, PR, tests, live/runtime evidence, known limitations and remaining work.
+5. Kimi keeps the patch isolated on the feature branch and opens/updates the PR; Kimi must not merge it. Claude reviews and completes the same PR. After all focused checks and real-runtime acceptance pass, Claude MUST merge the PR into main and complete the existing game publication/deployment path. Publication is a required deliverable, not an optional recommendation. Verify the published game URL/version actually serves the new build and include that URL plus commit/merge SHA in the final report. If publication is blocked by a concrete external failure, report the exact blocker and keep working on the fix; do not mark the task complete.
 
 ## Hard prohibitions
 - Do not touch Tactical Sandbox / World Intelligence in any way — including its map, code, tests, UI, workflow or deployment.
@@ -58,8 +58,9 @@ Replace the current crude weapon presentation with a coherent, convincing AK-74 
 - Do not integrate WorldForge Modeler into the game. No editor, UI, bridge, services, dependencies or runtime imports.
 - Do not change unrelated game systems, bot decision-making/AgentBrain, round rules, other weapons or other maps unless a minimal compatibility change is strictly required and documented.
 - Do not delete, skip or weaken tests to get green CI. Do not claim visual acceptance without actual runtime evidence.
-- Do not write directly to main, merge, deploy or publish. Use a separate feature branch and PR.
-- Preserve at least 10% of available model quota as an untouched reserve. Avoid broad refactors and repeated unrelated test suites.
+- Kimi must not write directly to main, merge, deploy or publish; it must hand off a reviewable PR. Claude is responsible for final merge and mandatory publication after acceptance.
+- Strict quota economy applies to BOTH agents: inspect only relevant files, use targeted searches, avoid rereading unchanged files, avoid broad refactors and repeated unrelated test suites, batch GitHub operations, and prioritize working implementation over long explanations. Keep at least 10% of available quota untouched as a reserve; stop optional polishing before consuming that reserve.
+- Publication is mandatory: a PR alone, local completion, or an unpublished main-branch commit does NOT satisfy completion. Claude must verify the live published game build.
 
 ## Phase handoff to Claude
 When Kimi finishes, leave a concise handoff in the PR description or a dedicated report containing:
@@ -68,7 +69,7 @@ When Kimi finishes, leave a concise handoff in the PR description or a dedicated
 - tests and actual browser evidence;
 - unresolved defects ranked by severity;
 - exact head SHA.
-Claude must first inspect Kimi's diff and evidence, then independently review animation quality, attachment alignment, hitbox mapping, ragdoll stability and performance. Claude should fix/refine only within this same scope, add missing focused tests, and update the handoff. No new unrelated work.
+Claude must first inspect Kimi's diff and evidence, then independently review animation quality, attachment alignment, hitbox mapping, ragdoll stability and performance. Claude should fix/refine only within this same scope, add missing focused tests, update the handoff, then merge and publish the accepted result. Claude must follow the same strict quota economy and preserve at least 10% reserve. No new unrelated work.
 
 ## Completion standard
-A feature is complete only when it is visibly demonstrated in the real playable game and its focused tests pass. A static weapon mesh is not a viewmodel; a weapon placed near a bot is not a held weapon; a death animation without physical settling is not ragdoll; and an unverified screenshot is not runtime acceptance.
+A feature is complete only when it is visibly demonstrated in the real playable game, its focused tests pass, and the accepted build is merged to main and verified live after mandatory publication. A static weapon mesh is not a viewmodel; a weapon placed near a bot is not a held weapon; a death animation without physical settling is not ragdoll; and an unverified screenshot is not runtime acceptance.
