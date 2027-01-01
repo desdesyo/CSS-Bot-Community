@@ -136,7 +136,7 @@ const roundOf = event => Number(event?.data?.roundNumber ?? event?.data?.round?.
 const signatureOf = event => {
   const d=event?.data??{}, intent=d.intent??{};
   const parts=[clean(event?.type),clean(intent.action??d.action),clean(intent.goalId??d.goalId).split(":")[0],
-    clean(d.reason??d.failureReason),clean(d.ordnanceType??d.ordnance),clean(d.soundType),
+    clean(d.reason??d.failureReason??(intent.reasonCodes??[]).slice(0,2).join("+")),clean(d.ordnanceType??intent.ordnanceType??d.ordnance),clean(d.soundType),
     clean(d.weapon),clean(d.phase),clean(d.winner),clean(d.success===true?"success":d.success===false?"failure":"")];
   return parts.filter(Boolean).join("|");
 };
@@ -163,6 +163,7 @@ export class SandboxEventAnalytics {
       this.activeRound={number:roundOf(event)||this.state.lastRoundNumber+1,events:[],signatures:new Set(),types:new Set(),sequence:[]};
     }
     const round=this.activeRound;
+    if(!this.state.motifs)this.state.motifs={};
     if(round&&type!=="simulation-tick"&&type!=="round-intermission-tick"){
       const sig=signatureOf(event);round.events.push(type);round.signatures.add(sig);round.types.add(type);if(!["round-started","round-reset","round-ended","round-intermission-started","simulation-started","simulation-paused"].includes(type)){const atom=sig.split("|").slice(0,3).join("|");if(round.sequence.at(-1)!==atom)round.sequence.push(atom);}
       this.state.totalEvents++;
