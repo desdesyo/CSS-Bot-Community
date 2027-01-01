@@ -2531,12 +2531,13 @@ async function boot() {
       window.__SOLO_SET_QA_CAMERA__=view=>{state.cameraMode=!!view&&!view.walk;if(view){if(view.x!==undefined)camera.position.set(view.x,view.y,view.z);camera.rotation.set(view.pitch||0,view.yaw||0,0);}weaponViewmodel?.root?.setEnabled?.(!view||!!view.walk);};
       // Use Babylon's render-target capture path for QA screenshots; page.screenshot can
       // stall Chromium's compositor on the live WebGL canvas. This hook exists only in QA mode.
-      window.__SOLO_CAPTURE_QA_SCREENSHOT__=async({width=1280,height=720,quality=.78,mimeType='image/jpeg'}={})=>{
+      window.__SOLO_CAPTURE_QA_SCREENSHOT__=async({width=960,height=540,mimeType='image/jpeg'}={})=>{
         const tools=B?.Tools;
         if(typeof tools?.CreateScreenshotUsingRenderTargetAsync!=='function')throw new Error('Babylon RenderTarget screenshot API is unavailable');
-        const size={width:Math.max(320,Math.min(1920,Math.floor(Number(width)||1280))),height:Math.max(320,Math.min(1080,Math.floor(Number(height)||720)))};
-        const type=mimeType==='image/png'?'image/png':'image/jpeg',q=Math.max(.5,Math.min(.95,Number(quality)||.78));
-        const dataUrl=await tools.CreateScreenshotUsingRenderTargetAsync(engine,camera,size,type,1,false,undefined,false,false,true,q);
+        const size={width:Math.max(320,Math.min(1280,Math.floor(Number(width)||960))),height:Math.max(320,Math.min(720,Math.floor(Number(height)||540)))};
+        const type=mimeType==='image/png'?'image/png':'image/jpeg';
+        const capture=tools.CreateScreenshotUsingRenderTargetAsync(engine,camera,size,type);
+        const dataUrl=await Promise.race([capture,new Promise((_,reject)=>setTimeout(()=>reject(new Error('Babylon RenderTarget screenshot timed out after 30000ms')),30000))]);
         if(typeof dataUrl!=='string'||!dataUrl.startsWith('data:'+type+';base64,'))throw new Error('Babylon RenderTarget did not return the requested image data URL');
         return dataUrl;
       };
