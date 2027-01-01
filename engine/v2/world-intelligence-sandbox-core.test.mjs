@@ -1326,7 +1326,7 @@ test("failed investigation and movement attempts without attributable policy err
 test("completed plant and defuse receive verified objective credit; round outcome stays a small contextual signal",()=>{
  const sim=new TacticalSandbox({seed:17,width:100,height:70,autoEvents:false,roundMode:"demolition",autoRestartRounds:false,
   agents:[{id:"T-carrier",team:"T",role:"entry",position:{x:10,z:10}},{id:"CT-defuser",team:"CT",role:"support",position:{x:90,z:10}}],
-  objectives:[{id:"A",position:{x:50,z:8}},{id:"B",position:{x:50,z:56}]});
+  objectives:[{id:"A",position:{x:50,z:8}},{id:"B",position:{x:50,z:56}}]});
  const context={role:"entry",task:"objective"};
  sim.recordRoundExperience(sim.agents.get("T-carrier"),{action:"plant",learningContext:context},{success:true,actualResult:{started:true}},null);
  sim.recordRoundExperience(sim.agents.get("CT-defuser"),{action:"defuse",learningContext:{role:"support",task:"bomb-response"}},{success:true,actualResult:{started:true}},null);
@@ -1345,12 +1345,12 @@ test("completed plant and defuse receive verified objective credit; round outcom
 });
 
 test("strategic site memory and bounded round history survive export and reload",()=>{
- const sim=fixture({roundMode:"demolition",agents:[{id:"T-1",team:"T",role:"entry",position:{x:10,z:10}},{id:"CT-1",team:"CT",role:"support",position:{x:90,z:10}}],objectives:[{id:"A",position:{x:50,z:8}},{id:"B",position:{x:50,z:56}]});
+ const sim=fixture({roundMode:"demolition",agents:[{id:"T-1",team:"T",role:"entry",position:{x:10,z:10}},{id:"CT-1",team:"CT",role:"support",position:{x:90,z:10}}],objectives:[{id:"A",position:{x:50,z:8}},{id:"B",position:{x:50,z:56}}]});
  sim.coordinator.recordRoundOutcome({siteId:"A",winner:"T",now:10,plantSucceeded:true});
  sim.roundLearningHistory.push({roundNumber:1,winner:"T",reason:"test",siteId:"A",credits:[]});
  const exported=sim.exportLearningState();
  assert.equal(exported.strategyMemory.rounds,1);assert.equal(exported.roundHistory.length,1);
- const restored=fixture({learningState:exported,roundMode:"demolition",agents:[{id:"T-2",team:"T",role:"entry",position:{x:10,z:10}},{id:"CT-2",team:"CT",role:"support",position:{x:90,z:10}}],objectives:[{id:"A",position:{x:50,z:8}},{id:"B",position:{x:50,z:56}]});
+ const restored=fixture({learningState:exported,roundMode:"demolition",agents:[{id:"T-2",team:"T",role:"entry",position:{x:10,z:10}},{id:"CT-2",team:"CT",role:"support",position:{x:90,z:10}}],objectives:[{id:"A",position:{x:50,z:8}},{id:"B",position:{x:50,z:56}}]});
  assert.deepEqual(restored.exportStrategyMemory(),exported.strategyMemory);
  assert.deepEqual(restored.exportLearningState().roundHistory,exported.roundHistory);
 });
@@ -1358,7 +1358,7 @@ test("strategic site memory and bounded round history survive export and reload"
 test("bomb is not handed off in normal conditions, but transfers to a safer nearby T teammate under pressure",()=>{
  const create=()=>new TacticalSandbox({seed:23,width:100,height:70,autoEvents:false,roundMode:"demolition",autoRestartRounds:false,
   agents:[{id:"T-one",team:"T",role:"entry",position:{x:10,z:10}},{id:"T-two",team:"T",role:"support",position:{x:12,z:10}},{id:"CT-one",team:"CT",role:"support",position:{x:90,z:10}}],
-  objectives:[{id:"A",position:{x:50,z:8}},{id:"B",position:{x:50,z:56}]});
+  objectives:[{id:"A",position:{x:50,z:8}},{id:"B",position:{x:50,z:56}}]});
  const normal=create(),normalCarrier=normal.agents.get(normal.roundController.carrierId);
  normal.refreshTeamAssignments(true);
  assert.equal(normal.roundController.carrierTransferCount,0,"a healthy carrier keeps the bomb");
