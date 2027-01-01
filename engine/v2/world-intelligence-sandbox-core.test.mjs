@@ -1310,3 +1310,62 @@ test("real observation-to-decision-to-fire pipeline produces a firefight without
  assert.ok(sim.events.some(event=>event.type==="weapon-hit"),"combat must resolve through hit, damage and consequence adapters");
  assert.ok(sim.events.some(event=>event.type==="agent-decision"&&event.data.intent?.action==="engage"),"engagement must come from the agent brain decision pipeline");
 });
+
+
+test("failed investigation and movement attempts without attributable policy error do not create negative learning",()=>{
+ const sim=fixture();
+ const agent=sim.agents.get("blue-1");
+ const before={...agent.position};
+ for(const action of ["investigate","capture","retreat","team-move"]){
+  const reward=sim.learningReward(agent,{action,target:{x:40,z:40}},{success:false,failureReason:"no-route",actualResult:{reason:"blocked"}},before,.25);
+  assert.equal(reward,null,action+" should not be penalized for a transient route failure");
+ }
+ assert.equal(sim.learningReward(agent,{action:"engage"},{success:false,failureReason:"unsupported-action"},before,.25),-.15);
+});
+
+test("completed plant and defuse receive verified objective credit; round outcome stays a small contextual signal",()=>{
+ const sim=new TacticalSandbox({seed:17,width:100,height:70,autoEvents:false,roundMode:"demolition",autoRestartRounds:false,
+  agents:[{id:"T-carrier",team:"T",role:"entry",position:{x:10,z:10}},{id:"CT-defuser",team:"CT",role:"support",position:{x:90,z:10}}],
+  objectives:[{id:"A",position:{x:50,z:8}},{id:"B",position:{x:50,z:56}]});
+ const context={role:"entry",task:"objective"};
+ sim.recordRoundExperience(sim.agents.get("T-carrier"),{action:"plant",learningContext:context},{success:true,actualResult:{started:true}},null);
+ sim.recordRoundExperience(sim.agents.get("CT-defuser"),{action:"defuse",learningContext:{role:"support",task:"bomb-response"}},{success:true,actualResult:{started:true}},null);
+ const round={winner:"CT",reason:"bomb-defused",siteId:"A",history:[
+  {type:"plant-started",data:{agentId:"T-carrier"}},{type:"bomb-planted",data:{siteId:"A"}},
+  {type:"defuse-started",data:{agentId:"CT-defuser"}},{type:"bomb-defused",data:{defuserId:"CT-defuser"}}
+ ]};
+ const updates=sim.settleRoundLearning(round);
+ assert.equal(updates.length,2);
+ const plant=updates.find(update=>update.action==="plant"),defuse=updates.find(update=>update.action==="defuse");
+ assert.ok(plant&&plant.credit<0,"T plant is credited with completion but adjusted by the lost round context");
+ assert.ok(defuse&&defuse.credit>0,"CT defuse completion receives positive credit");
+ const saved=sim.exportLearningState();
+ assert.equal(saved.roundHistory.length,1);assert.equal(saved.roundHistory[0].plantCompleted,true);assert.equal(saved.roundHistory[0].defuseCompleted,true);
+});
+
+test("strategic site memory and bounded round history survive export and reload",()=>{
+ const sim=fixture({roundMode:"demolition",agents:[{id:"T-1",team:"T",role:"entry",position:{x:10,z:10}},{id:"CT-1",team:"CT",role:"support",position:{x:90,z:10}}],objectives:[{id:"A",position:{x:50,z:8}},{id:"B",position:{x:50,z:56}]});
+ sim.coordinator.recordRoundOutcome({siteId:"A",winner:"T",now:10,plantSucceeded:true});
+ sim.roundLearningHistory.push({roundNumber:1,winner:"T",reason:"test",siteId:"A",credits:[]});
+ const exported=sim.exportLearningState();
+ assert.equal(exported.strategyMemory.rounds,1);assert.equal(exported.roundHistory.length,1);
+ const restored=fixture({learningState:exported,roundMode:"demolition",agents:[{id:"T-2",team:"T",role:"entry",position:{x:10,z:10}},{id:"CT-2",team:"CT",role:"support",position:{x:90,z:10}}],objectives:[{id:"A",position:{x:50,z:8}},{id:"B",position:{x:50,z:56}]});
+ assert.deepEqual(restored.exportStrategyMemory(),exported.strategyMemory);
+ assert.deepEqual(restored.exportLearningState().roundHistory,exported.roundHistory);
+});
+
+test("bomb is not handed off in normal conditions, but transfers to a safer nearby T teammate under pressure",()=>{
+ const create=()=>new TacticalSandbox({seed:23,width:100,height:70,autoEvents:false,roundMode:"demolition",autoRestartRounds:false,
+  agents:[{id:"T-one",team:"T",role:"entry",position:{x:10,z:10}},{id:"T-two",team:"T",role:"support",position:{x:12,z:10}},{id:"CT-one",team:"CT",role:"support",position:{x:90,z:10}}],
+  objectives:[{id:"A",position:{x:50,z:8}},{id:"B",position:{x:50,z:56}]});
+ const normal=create(),normalCarrier=normal.agents.get(normal.roundController.carrierId);
+ normal.refreshTeamAssignments(true);
+ assert.equal(normal.roundController.carrierTransferCount,0,"a healthy carrier keeps the bomb");
+ const pressured=create(),carrier=pressured.agents.get(pressured.roundController.carrierId),mate=[...pressured.agents.values()].find(agent=>agent.team==="T"&&agent.id!==carrier.id);
+ carrier.position={x:10,z:10};mate.position={x:12,z:10};carrier.health=25;mate.health=100;
+ pressured.damagedAt.set(carrier.id,pressured.time);
+ pressured.refreshTeamAssignments(true);
+ assert.equal(pressured.roundController.carrierId,mate.id);
+ assert.equal(pressured.roundController.carrierTransferCount,1);
+ assert.ok(pressured.roundController.history.some(event=>event.type==="bomb-carrier-transferred"&&event.data.reason==="carrier-critical-health"));
+});
