@@ -12,11 +12,13 @@ import { selectSquadSuppressionTarget } from './bot-suppression.mjs';
 
 
 
-test('City V3 is the release default and the legacy Wet Ground map is not loaded by the runtime', async () => {
+test('Poison River Stage 1 is the only selectable and bootable release map', async () => {
   const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
   assert.match(engine, /import \{ buildWG2CityV3 \} from '\.\/wg2-city-v3\.mjs/);
-  assert.match(engine, /const MAP_OPTIONS=\['city-v3','stable-wg2','poison-river','poison-river-stage1'\]/);
-  assert.match(engine, /const POISON_RIVER_MODE=MAP_SELECTION==='poison-river'\|\|POISON_RIVER_STAGE1_MODE/);
+  assert.match(engine, /const MAP_OPTIONS=\['poison-river-stage1'\]/);
+  assert.match(engine, /const MAP_SELECTION='poison-river-stage1'/);
+  assert.doesNotMatch(engine, /const requestedMap=/);
+  assert.match(engine, /const POISON_RIVER_MODE=POISON_RIVER_STAGE1_MODE/);
   assert.match(engine, /const MAP_EDIT_MODE=false/);
   assert.match(engine, /const CITY_V3_MODE=MAP_SELECTION==='city-v3'/);
   assert.match(engine, /POISON_RIVER_MODE\?buildPoisonRiverMap/);
@@ -1619,7 +1621,7 @@ test('Poison River runtime and geometry imports bust stale browser caches',async
  assert.match(engine,/faction:z<0\?'T':'CT'/);
  assert.match(engine,/headshot\?100:34/);
  assert.match(engine,/right mountain tunnel/);
- assert.match(index,/engine\.js\?v=20270101-ak74-r8/);
+ assert.match(index,/engine\.js\?v=20270101-stage1-only-perf-r1/);
  assert.match(workbench,/poison-river-worldforge\.mjs\?v=blueprint-iteration-01-r7&iteration=01/);
  assert.ok(blueprint.includes('logs/IMG_20261205_193101.jpg'),"the authoritative blueprint register must retain the user's topology reference");
  assert.match(blueprint,/role: 'topology-reference'/);
@@ -1794,7 +1796,7 @@ test('HUD repair r2 keeps the FPS rail, ammo counter and weapon controls in thei
   assert.match(css, /#weaponPrev,#weaponNext\{\s*left:22px!important;\s*bottom:/);
   assert.match(css, /#weaponNext\{left:calc\(22px \+ 118px - 34px\)!important\}/);
   assert.match(html, /hud-v3\.css\?v=20261205-noclip-camera-r1/);
-  assert.match(html, /engine\.js\?v=20270101-ak74-r8/);
+  assert.match(html, /engine\.js\?v=20270101-stage1-only-perf-r1/);
 });
 
 
@@ -1885,15 +1887,16 @@ test('squad suppression uses only recent allied damage reports and emits a bound
 });
 
 
-test('Poison River is selectable in the current main Babylon runtime with four jump platforms',async()=>{
+test('Legacy Poison River geometry stays covered but is no longer a selectable release map',async()=>{
  const engine=await readFile(new URL('./engine.js',import.meta.url),'utf8');
  const html=await readFile(new URL('./index.html',import.meta.url),'utf8');
  const map=await readFile(new URL('./poison-river-worldforge.mjs',import.meta.url),'utf8');
  assert.match(engine,/buildPoisonRiverMap/);
- assert.match(engine,/const POISON_RIVER_MODE=MAP_SELECTION==='poison-river'/);
+ assert.match(engine,/const POISON_RIVER_MODE=POISON_RIVER_STAGE1_MODE/);
  assert.match(engine,/samplePoisonRiverWalkHeight/);
  assert.match(engine,/jumpPadAt\(goal\.x,goal\.z\)/);
- assert.match(html,/data-map-choice="poison-river"/);
+ assert.match(html,/data-map-choice="poison-river-stage1"/);
+  assert.doesNotMatch(html,/data-map-choice="(?:city-v3|stable-wg2|poison-river)"/);
  assert.match(map,/molded plastic crossing container/);
  assert.match(map,/buildSweepGeometry/);
  assert.match(map,/PR molded plastic crossing container/);

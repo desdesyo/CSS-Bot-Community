@@ -18,18 +18,17 @@ test('city v3 has separate urban blocks, frontage systems and street hierarchy',
  const source=await readFile(new URL('./wg2-city-v3.mjs',import.meta.url),'utf8');
  for(const feature of ['main avenue','west connector','east connector','north cross street','south cross street','recessed window bay','return facade window surround','skyline illuminated window','shopfront glass','roof parapet','linear storm drain','irregular rain puddle','parked vehicle','bench seat timber slat','west market loading court','service yard north fence','apartment mailbox bank','transformer cooling fin','freight crate stencil plate'])assert.ok(source.includes(feature),feature);
 });
-test('map browser keeps City V3 default, Stable WG2 available and Poison River integrated',async()=>{
+test('map browser exposes only Poison River Stage 1 and ignores legacy map selection',async()=>{
  const source=await readFile(new URL('./engine.js',import.meta.url),'utf8');
- assert.match(source,/const MAP_OPTIONS=\['city-v3','stable-wg2','poison-river','poison-river-stage1'\]/);
- assert.match(source,/buildPoisonRiverMap/);
- assert.match(source,/buildPoisonRiverStage1Map/);
- assert.match(source,/const POISON_RIVER_MODE=MAP_SELECTION==='poison-river'\|\|POISON_RIVER_STAGE1_MODE/);
- assert.match(source,/const POISON_RIVER_STAGE1_MODE=MAP_SELECTION==='poison-river'\|\|MAP_SELECTION==='poison-river-stage1'/);
+ const html=await readFile(new URL('./index.html',import.meta.url),'utf8');
+ assert.match(source,/const MAP_OPTIONS=\['poison-river-stage1'\]/);
+ assert.match(source,/const MAP_SELECTION='poison-river-stage1'/);
+ assert.match(source,/const POISON_RIVER_MODE=POISON_RIVER_STAGE1_MODE/);
+ assert.match(source,/const POISON_RIVER_STAGE1_MODE=MAP_SELECTION==='poison-river-stage1'/);
  assert.match(source,/const MAP_EDIT_MODE=false/);
- assert.match(source,/const CITY_V3_MODE=MAP_SELECTION==='city-v3'/);
- assert.match(source,/CITY_V3_MODE\?await buildWG2CityV3/);
- assert.match(source,/:await buildWG2Map/);
  assert.match(source,/solo_selected_map_v1/);
+ assert.match(html,/data-map-choice="poison-river-stage1"/);
+ assert.doesNotMatch(html,/data-map-choice="(?:city-v3|stable-wg2|poison-river)"/);
 });
 test('mobile edge smoothing is FXAA only and does not change native scale',async()=>{
  const source=await readFile(new URL('./engine.js',import.meta.url),'utf8');

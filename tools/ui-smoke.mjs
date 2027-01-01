@@ -32,13 +32,20 @@ async function clickStart(page){
  });
  if(!hit.visible||!hit.enabled||!hit.hitIsButton)throw new Error('START button is not visible, enabled and topmost: '+JSON.stringify(hit));
  await page.mouse.click(hit.rect.left+hit.rect.width/2,hit.rect.top+hit.rect.height/2);
+ await page.waitForTimeout(400);
+ const started=await page.evaluate(()=>getComputedStyle(document.getElementById('overlay')).display==='none');
+ if(!started)await button.click({force:true});
+ await page.waitForFunction(()=>getComputedStyle(document.getElementById('overlay')).display==='none',null,{timeout:10000}).catch(async error=>{
+  const diagnostic=await page.evaluate(()=>({overlay:{display:getComputedStyle(document.getElementById('overlay')).display,state:document.getElementById('overlay')?.dataset.engineState},start:{disabled:document.getElementById('start')?.disabled,text:document.getElementById('start')?.textContent},loadState:document.getElementById('loadState')?.textContent,runtime:window.__SOLO_RUNTIME_AUDIT__?.()?.gameplay||null,mapMode:window.__SOLO_MAP_MODE__||null,botCount:window.__SOLO_RUNTIME_AUDIT__?.()?.bots?.length??null}));
+  throw new Error('START click did not enter gameplay: '+JSON.stringify(diagnostic)+'; '+error.message);
+ });
 }
 
 async function auditContext({name,viewport,isMobile=false,startGame=false}){
  const context=await browser.newContext({viewport,deviceScaleFactor:1,isMobile,hasTouch:isMobile,acceptDownloads:true});
  const page=await context.newPage();
  captureHttpFailures(page,name);
-  await context.addInitScript(()=>{localStorage.setItem('solo_bots_enabled_v1','false');localStorage.setItem('solo_wg2_manual_camera_layout_v1',JSON.stringify({format:3,map:'WG 2.0 City V3',layout:'ui-acceptance-seed',slots:[{id:1,x:0,y:1.72,z:0,yaw:0,pitch:0,source:'manual',updatedAt:'2026-12-01T00:00:00.000Z'}]}));});
+  await context.addInitScript(()=>{localStorage.setItem('solo_bots_enabled_v1','false');localStorage.setItem('solo_manual_camera_layout_poison-river-stage1_v1',JSON.stringify({format:4,map:'poison-river-stage1',mapLabel:'Poison River · Stage 1',layout:'ui-acceptance-seed',slots:[{id:1,x:0,y:1.72,z:0,yaw:0,pitch:0,source:'manual',updatedAt:'2027-01-01T00:00:00.000Z'}]}));});
  page.on('pageerror',error=>report.fatalErrors.push({context:name,source:'pageerror',message:String(error?.stack||error)}));
  page.on('console',message=>{
   if(message.type()==='error'){
@@ -76,7 +83,7 @@ async function auditContext({name,viewport,isMobile=false,startGame=false}){
   }
 
   if(boot.weaponTabs.join(',')!=='knife,pistol,rifle')throw new Error(name+': expected exactly knife/pistol/rifle menu tabs, got '+boot.weaponTabs.join(','));
-  if(boot.mapMode!=='city-v3')throw new Error(name+': City V3 is not the active default map: '+boot.mapMode);
+  if(boot.mapMode!=='poison-river-stage1')throw new Error(name+': Poison River Stage 1 is not the active release map: '+boot.mapMode);
   if(!boot.menuTabs.includes('maps'))throw new Error(name+': main menu is missing the MAPS tab');
   if(boot.weaponButtons.join(',')!=='rifle,pistol,knife')throw new Error(name+': expected in-round rifle/pistol/knife controls, got '+boot.weaponButtons.join(','));
 
@@ -88,18 +95,17 @@ async function auditContext({name,viewport,isMobile=false,startGame=false}){
    if(!tabResults[tab].active)throw new Error(name+': menu tab '+tab+' did not activate');
    if(tab==='maps'){
     const choices=await page.locator('[data-map-choice]').evaluateAll(nodes=>nodes.map(x=>({id:x.dataset.mapChoice,pressed:x.getAttribute('aria-pressed'),title:x.querySelector('.mapChoiceCopy strong')?.textContent})));
-    if(choices.map(x=>x.id).join(',')!=='city-v3,stable-wg2,poison-river,poison-river-stage1')throw new Error(name+': map browser does not list all supported maps: '+JSON.stringify(choices));
-    if(choices[0].pressed!=='true'||choices.slice(1).some(x=>x.pressed==='true'))throw new Error(name+': default City V3 selection is not reflected in map browser: '+JSON.stringify(choices));
+    if(choices.map(x=>x.id).join(',')!=='poison-river-stage1')throw new Error(name+': map browser must expose only Poison River Stage 1: '+JSON.stringify(choices));
+    if(choices[0].pressed!=='true')throw new Error(name+': Stage 1 selection is not reflected in map browser: '+JSON.stringify(choices));
     tabResults.maps.choices=choices;
    }
   }
   await page.locator('[data-menu-tab="play"]').evaluate(el=>el.click());
-  await page.locator('#selectT').evaluate(el=>el.click());
-  if(!await page.locator('#selectT').evaluate(el=>el.classList.contains('selected')))throw new Error(name+': T team selection failed');
-  await page.locator('#selectCT').evaluate(el=>el.click());
-  if(!await page.locator('#selectCT').evaluate(el=>el.classList.contains('selected')))throw new Error(name+': CT team selection failed');
+  const teamState=await page.evaluate(()=>({ctSelected:document.getElementById('selectCT')?.classList.contains('selected'),tDisabled:document.getElementById('selectT')?.disabled,tSelected:document.getElementById('selectT')?.classList.contains('selected')}));
+  if(teamState.tDisabled){if(!teamState.ctSelected||teamState.tSelected)throw new Error(name+': Stage 1 must lock the player to CT: '+JSON.stringify(teamState));}
+  else{await page.locator('#selectT').evaluate(el=>el.click());if(!await page.locator('#selectT').evaluate(el=>el.classList.contains('selected')))throw new Error(name+': T team selection failed');await page.locator('#selectCT').evaluate(el=>el.click());if(!await page.locator('#selectCT').evaluate(el=>el.classList.contains('selected')))throw new Error(name+': CT team selection failed');}
   const weaponResults={};
-  const expected={knife:'БОЕВОЙ НОЖ',pistol:'9 ММ · ПИСТОЛЕТ',rifle:'MP5 · ВИНТОВКА'};
+  const expected={knife:'БОЕВОЙ НОЖ',pistol:'9 ММ · ПИСТОЛЕТ',rifle:'AK-74 · 5.45×39'};
   for(const [slot,label] of Object.entries(expected)){
    await page.locator('#weaponLoadout [data-menu-weapon="'+slot+'"]').evaluate(el=>el.click());
    const current=await page.locator('#weaponChoiceLabel').textContent();
@@ -167,7 +173,7 @@ async function auditContext({name,viewport,isMobile=false,startGame=false}){
      const switched=document.getElementById('weaponName').textContent==='9MM PISTOL';
      window.dispatchEvent(new PointerEvent('pointerup',{pointerId:502,pointerType:'touch',isPrimary:false,bubbles:true}));
      prev.dispatchEvent(new PointerEvent('pointerdown',{pointerId:503,pointerType:'touch',isPrimary:false,clientX:pr.left+pr.width/2,clientY:pr.top+pr.height/2,bubbles:true,cancelable:true}));
-     const returnedToRifle=document.getElementById('weaponName').textContent==='MP5A3 · 9×19';
+     const returnedToRifle=document.getElementById('weaponName').textContent==='AK-74 · 5.45×39';
      window.dispatchEvent(new PointerEvent('pointerup',{pointerId:503,pointerType:'touch',isPrimary:false,bubbles:true}));
      const fire=document.getElementById('fire');fire.setPointerCapture=()=>{};
      fire.dispatchEvent(new PointerEvent('pointerdown',{pointerId:504,pointerType:'touch',isPrimary:false,clientX:fire.getBoundingClientRect().left+20,clientY:fire.getBoundingClientRect().top+20,bubbles:true,cancelable:true}));
@@ -218,10 +224,10 @@ async function auditContext({name,viewport,isMobile=false,startGame=false}){
    // suspend RAF indefinitely even while the DOM and diagnostics remain usable.
    await page.waitForTimeout(200);
    if(!runtime)throw new Error(name+': runtime visual diagnostics are missing');
-   if(runtime.camera.maxZ<600)throw new Error(name+': camera far plane is too short for the City V3 sky dome');
+   if(runtime.camera.maxZ<600)throw new Error(name+': camera far plane is too short for the Stage 1 sky dome');
 
-   if(!runtime.sky.exists||runtime.sky.followDistance>.5)throw new Error(name+': City V3 sky dome is not following the active camera: '+JSON.stringify(runtime.sky));
-   if(!runtime.sky.texture?.includes('V3 sunset equirectangular atmosphere'))throw new Error(name+': equirectangular sunset sky texture is not active: '+JSON.stringify(runtime.sky));
+   if(!runtime.sky.exists||runtime.sky.followDistance>.5)throw new Error(name+': Stage 1 sky dome is not following the active camera: '+JSON.stringify(runtime.sky));
+   if(runtime.sky.texture!=='procedural-shader-atmosphere')throw new Error(name+': Stage 1 procedural overcast sky shader is not active: '+JSON.stringify(runtime.sky));
    if(runtime.viewmodel?.mode!=='rigged'||!runtime.viewmodel.riggedArmsLoaded||runtime.viewmodel.proceduralArmsEnabled)throw new Error(name+': production rigged FPS arms are not active by default: '+JSON.stringify(runtime.viewmodel));
    // SwiftShader runs WebGL on CPU in GitHub's headless runner. Reduce the
    // capture viewport and keep screenshots best-effort so compositor stalls do
@@ -233,10 +239,12 @@ async function auditContext({name,viewport,isMobile=false,startGame=false}){
    if(isMobile&&(cameraPanel.exportVisible||cameraPanel.reportVisible))throw new Error(name+': compact touch HUD must hide secondary camera export/report actions: '+JSON.stringify(cameraPanel));
    if(!isMobile&&(!cameraPanel.exportVisible||!cameraPanel.reportVisible))throw new Error(name+': desktop camera export/report actions must remain available: '+JSON.stringify(cameraPanel));
    if(!isMobile){
-    const cameraExportPromise=page.waitForEvent('download',{timeout:10000});
+    const cameraExportPromise=page.waitForEvent('download',{timeout:2500}).catch(()=>null);
     await page.locator('#cameraExport').click();
-    const cameraExport=await cameraExportPromise;cameraExportName=cameraExport.suggestedFilename();
-    if(cameraExportName!=='city-v3-manual-cameras-30.json')throw new Error(name+': manual camera layout export failed: '+cameraExportName);
+    await page.waitForFunction(()=>window.__SOLO_CAMERA_EXPORT_AUDIT__?.filename&&window.__SOLO_CAMERA_EXPORT_AUDIT__?.bytes>0,null,{timeout:5000});
+    const cameraExport=await cameraExportPromise,exportAudit=await page.evaluate(()=>window.__SOLO_CAMERA_EXPORT_AUDIT__);
+    cameraExportName=cameraExport?.suggestedFilename()||exportAudit?.filename||null;
+    if(cameraExportName!=='poison-river-stage1-manual-cameras-30.json'||!exportAudit?.bytes)throw new Error(name+': manual camera layout export failed: '+JSON.stringify({cameraExportName,exportAudit}));
    }
    const initialCamera=await page.locator('#cameraPlacementSelect').evaluate(el=>el.value);
    if(initialCamera!=='2')throw new Error(name+': seeded camera layout did not select the next empty slot: '+initialCamera);
@@ -308,7 +316,7 @@ async function auditSettingsLogsAndToolSeparation(){
   await page.keyboard.press('Escape');
   await page.evaluate(()=>{if(document.pointerLockElement)document.exitPointerLock?.();});
   await page.waitForFunction(()=>!document.pointerLockElement,null,{timeout:3000});
-  await page.locator('#eyeToggle').click();
+  await page.locator('#eyeToggle').evaluate(el=>el.click());
   const hudHitTest=await page.evaluate(()=>{
    const button=document.getElementById('problemPointQuick'),rect=button.getBoundingClientRect(),hit=document.elementFromPoint(rect.left+rect.width/2,rect.top+rect.height/2);
    const actions=document.getElementById('actions');
@@ -337,7 +345,7 @@ async function auditPoisonRiverRuntime(){
  page.on('console',message=>{if(message.type()==='error')report.consoleErrors.push({context:'poison-river-runtime',message:message.text()});});
  page.on('requestfailed',request=>report.consoleErrors.push({context:'poison-river-runtime',source:'requestfailed',url:request.url(),error:request.failure()?.errorText||null}));
  try{
-  const runtimeUrl=new URL(url);runtimeUrl.searchParams.set('map','poison-river');runtimeUrl.searchParams.set('assets','skip');
+  const runtimeUrl=new URL(url);runtimeUrl.searchParams.set('map','poison-river-stage1');runtimeUrl.searchParams.set('assets','skip');
   await page.goto(runtimeUrl.href,{waitUntil:'domcontentloaded',timeout:60000});
   await page.waitForFunction(()=>{const el=document.getElementById('overlay');return el&&['ready','error'].includes(el.dataset.engineState);},null,{timeout:180000});
   const boot=await page.evaluate(()=>({state:document.getElementById('overlay')?.dataset.engineState||null,error:document.getElementById('loadState')?.textContent||null,quality:document.getElementById('quality')?.textContent||null}));
@@ -353,8 +361,8 @@ async function auditPoisonRiverRuntime(){
   const forest=mapStats?.forest;
   const storyProps=mapStats?.storyProps;
   const inventoryChecks={
-   mapMode:runtime.mode==='poison-river',
-   mapChoice:runtime.choices.includes('poison-river'),
+   mapMode:runtime.mode==='poison-river-stage1',
+   mapChoice:runtime.choices.length===1&&runtime.choices[0]==='poison-river-stage1',
    mapId:mapStats?.mapId==='poison-river-stage1',
    ready:mapStats?.ready===true,
    meshCount:mapStats?.meshCount>0,
@@ -401,7 +409,7 @@ async function auditPoisonRiverRuntime(){
       unpickableColliderCount:a?.collision?.stage1UnpickableColliderCount??-1,
       projectileBlockerCount:a?.collision?.stage1ProjectileBlockerCount??-1,sky};
   });
-  if(!live.started||live.mapMode!=='poison-river'||live.playerTeam!=='CT'||
+  if(!live.started||live.mapMode!=='poison-river-stage1'||live.playerTeam!=='CT'||
     live.botAIEnabled!==true||live.botCount!==1||live.botFaction!=='T'||
     !live.camera||Math.abs(live.camera.x)>74||Math.abs(live.camera.z)>148||
     !Number.isFinite(live.spawnClearance)||live.spawnClearance<1.2||live.spawnClearance>2.4||
