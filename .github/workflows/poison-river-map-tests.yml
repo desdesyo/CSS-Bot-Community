@@ -6,6 +6,11 @@ concurrency:
 
 on:
   workflow_dispatch:
+    inputs:
+      capture_focus:
+        description: Optional comma-separated local focus views (max 3: river, forest, tunnel, waterfall, bridge, ct)
+        required: false
+        type: string
   pull_request:
     branches: [main]
     paths:
@@ -35,12 +40,13 @@ on:
       - "engine/v2/poison-river-stage1-blueprint.mjs"
       - "engine/v2/poison-river-workbench.html"
       - "tools/poison-river-main-runtime-smoke.mjs"
-      - "tools/poison-river-preview-capture.mjs"
+      - "tools/mountain-capture.mjs"
       - ".github/workflows/poison-river-map-tests.yml"
 
 jobs:
   map-runtime-tests:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -72,14 +78,12 @@ jobs:
           done
           cat /tmp/poison-river-server.log
           exit 1
-      - name: Capture fast Poison River visual review (8 views)
-        if: github.event_name != 'workflow_dispatch'
-        run: node tools/poison-river-quick-visual-capture.mjs
-      - name: Capture full 30-angle Poison River visual review (manual deep review)
-        if: github.event_name == 'workflow_dispatch'
-        run: node tools/poison-river-preview-capture.mjs
       - name: Run live Poison River gameplay, noclip and traversal smoke
         run: node tools/poison-river-main-runtime-smoke.mjs
+      - name: Capture 8 Stage 1 overview views and up to 3 optional local views
+        env:
+          POISON_RIVER_CAPTURE_FOCUS: ${{ github.event.inputs.capture_focus || '' }}
+        run: node tools/mountain-capture.mjs
       - name: Preserve primary author drawings with map review evidence
         if: always()
         run: |
@@ -92,6 +96,8 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: poison-river-browser-evidence-${{ github.run_number }}
-          path: artifacts/poison-river-*/
+          path: |
+            artifacts/poison-river-*/
+            docs/poison-river-knowledge/evidence/mountain/
           if-no-files-found: warn
           retention-days: 14
