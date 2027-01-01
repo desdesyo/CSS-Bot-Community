@@ -97,7 +97,7 @@ test('Stage 1 visual audit captures WebGL through Babylon RenderTarget instead o
   assert.match(engine,/__SOLO_CAPTURE_QA_SCREENSHOT__/);
   assert.match(engine,/CreateScreenshotUsingRenderTargetAsync/);
   assert.match(capture,/__SOLO_CAPTURE_QA_SCREENSHOT__/);
-  assert.match(capture,/data:image\\/jpeg;base64,/);
-  assert.match(capture,/bytes\\[0\\]!==0xff/);
-  assert.doesNotMatch(capture,/page\\.screenshot/);
+  assert.match(capture,/data:image\/jpeg;base64,/);
+  assert.match(capture,/bytes\[0\]!==0xff/);
+  assert.doesNotMatch(capture,/page\.screenshot/);
 });
