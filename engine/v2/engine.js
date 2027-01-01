@@ -2529,6 +2529,17 @@ async function boot() {
     if(QA_MODE){
       // Камера для снимков: свободная (по умолчанию) или постановка игрока в точку (walk).
       window.__SOLO_SET_QA_CAMERA__=view=>{state.cameraMode=!!view&&!view.walk;if(view){if(view.x!==undefined)camera.position.set(view.x,view.y,view.z);camera.rotation.set(view.pitch||0,view.yaw||0,0);}weaponViewmodel?.root?.setEnabled?.(!view||!!view.walk);};
+      // Use Babylon's render-target capture path for QA screenshots; page.screenshot can
+      // stall Chromium's compositor on the live WebGL canvas. This hook exists only in QA mode.
+      window.__SOLO_CAPTURE_QA_SCREENSHOT__=async({width=1280,height=720,quality=.78}={})=>{
+        const tools=B?.Tools;
+        if(typeof tools?.CreateScreenshotUsingRenderTargetAsync!=='function')throw new Error('Babylon RenderTarget screenshot API is unavailable');
+        const size={width:Math.max(320,Math.min(1920,Math.floor(Number(width)||1280))),height:Math.max(320,Math.min(1080,Math.floor(Number(height)||720)))};
+        const q=Math.max(.5,Math.min(.95,Number(quality)||.78));
+        const dataUrl=await tools.CreateScreenshotUsingRenderTargetAsync(engine,camera,size,'image/jpeg',1,false,undefined,false,false,true,q);
+        if(typeof dataUrl!=='string'||!dataUrl.startsWith('data:image/jpeg;base64,'))throw new Error('Babylon RenderTarget did not return a JPEG data URL');
+        return dataUrl;
+      };
       const isolateTraversalTestBot=bot=>{if(bot.jumpTestSavedOthers)return;bot.jumpTestSavedOthers=state.bots.filter(other=>other!==bot).map(other=>({bot:other,alive:other.alive,enabled:other.root.isEnabled()}));for(const saved of bot.jumpTestSavedOthers){saved.bot.alive=false;saved.bot.root.setEnabled(false);}};
       const restoreTraversalTestBot=bot=>{for(const saved of bot.jumpTestSavedOthers||[]){saved.bot.alive=saved.alive;saved.bot.root.setEnabled(saved.enabled);}if(Number.isFinite(bot.jumpTestOriginalSpeed)){bot.speed=bot.jumpTestOriginalSpeed;bot.jumpTestOriginalSpeed=null;}bot.jumpTestSavedOthers=null;};
       window.__SOLO_BOT_TEST_HOOK__={
