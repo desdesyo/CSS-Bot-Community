@@ -1353,3 +1353,13 @@
 - **Planned fix:** expose a QA-only capture hook using Babylon `Tools.CreateScreenshotUsingRenderTargetAsync(engine,camera,...)`; save and validate the returned JPEG. Keep all 15 views and all runtime assertions.
 - **Do not:** remove views, merely increase timeout, enable `preserveDrawingBuffer` in the published game, disable WebGL or degrade map visuals.
 - **Status:** NEW / FIX PENDING EXACT 15-VIEW VERIFICATION. Record: `PR-STAGE1-VISUAL-CAPTURE-RENDERTARGET-001`; incident: `INC-PR-STAGE1-VISUAL-CAPTURE-53154114647`.
+
+
+### ERR-088 — 2027-01-01 — Tactical Sandbox move tool does not persist custom-agent position in exported scenario
+
+- Повтор: run [53151619375](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/53151619375), job [164591870131](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/53151619375/job/164591870131); run [53154885433](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/53154885433), job [164602160079](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/53154885433/job/164602160079).
+- Exact failure at `tools/world-intelligence-sandbox-smoke.mjs:90`: after adding a CT agent, using move tool at `x=24,z=50`, then exporting, `custom-agent-1` remains at `x=0.8698225955933339,z=63.60767272347398`.
+- Both runs report identical exported coordinates. Browser loaded the sandbox with 17 agent elements and no page errors or failed requests.
+- **Root cause not confirmed:** likely candidates include map canvas coordinate transform, pointer-to-world conversion, hit testing or editor state persistence. Do not infer which without instrumentation.
+- **Scope isolation:** Tactical Sandbox only. Do not touch Poison River game runtime, forest optimization, or the user's active performance task.
+- **Status:** NEW / REPEATED / NEEDS SEPARATE INVESTIGATION. Record: `WI-SANDBOX-EDITOR-MOVE-EXPORT-001`; incidents: `INC-WI-SANDBOX-EDITOR-MOVE-EXPORT-53151619375`, `INC-WI-SANDBOX-EDITOR-MOVE-EXPORT-53154885433`.
