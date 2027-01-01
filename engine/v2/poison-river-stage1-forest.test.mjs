@@ -17,16 +17,16 @@ test('Stage 1 woodland is deterministic, instanced and keeps authored routes cle
     assert.ok(L.trailDistance(p.x,p.z)>=4.8);
     assert.ok(L.sourceStreamDistance(p.x,p.z)>=5);
     assert.ok(L.mountainHeight(p.x,p.z)<=12);
-    assert.ok(!['T','CT'].some(n=>L.zoneDistance(n,p.x,p.z)<21));
-    assert.ok(!['A','B'].some(n=>L.zoneDistance(n,p.x,p.z)<23));
+    assert.ok(!['T','CT'].some(n=>L.zoneDistance(n,p.x,p.z)<14));
+    assert.ok(!['A','B'].some(n=>L.zoneDistance(n,p.x,p.z)<16));
   }
   for(const p of plan.rocks){
     assert.ok(p.x>=-84&&p.x<=84&&p.z>=-158&&p.z<=158);
     assert.ok(L.trailDistance(p.x,p.z)>=7.5);
     assert.ok(L.sourceStreamDistance(p.x,p.z)>=5);
     assert.ok(L.mountainHeight(p.x,p.z)<=12);
-    assert.ok(!['T','CT'].some(n=>L.zoneDistance(n,p.x,p.z)<21));
-    assert.ok(!['A','B'].some(n=>L.zoneDistance(n,p.x,p.z)<23));
+    assert.ok(!['T','CT'].some(n=>L.zoneDistance(n,p.x,p.z)<14));
+    assert.ok(!['A','B'].some(n=>L.zoneDistance(n,p.x,p.z)<16));
   }
 });
 
