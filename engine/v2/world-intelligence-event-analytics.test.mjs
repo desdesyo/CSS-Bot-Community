@@ -72,3 +72,11 @@ test("generic agent decisions do not falsely mark specific tactics as observed",
  round(analytics,2,{action:"retreat"});
  assert.ok(analytics.report().observedConcepts.some(item=>item.id==="retreat"));
 });
+
+test("reused round numbers after a match reset do not manufacture novelty",()=>{
+ const analytics=new SandboxEventAnalytics({storage:memoryStorage()});
+ round(analytics,1);
+ const report=round(analytics,1);
+ assert.equal(report.noNoveltyRounds,1);
+ assert.equal(report.roundsObserved,2);
+});
