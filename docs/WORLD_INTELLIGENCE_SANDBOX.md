@@ -277,3 +277,5 @@ The core now excludes navigation, retreat, cover, investigation, patrol and capt
 The LocalStorage payload retains the existing `solo.wg.policy-learning/v1` schema and now additionally exports `strategyMemory` (A/B site outcome history) and a bounded `roundHistory` (last 100 completed rounds with outcome and per-agent credited action aggregates). Old exports remain loadable; existing learned profiles are not reset.
 
 Bomb handoff is optional: a living T carrier can transfer to a nearby, materially healthier teammate only while still in the attack phase, under clear carrier pressure, and while the teammate is suitably positioned. Voluntary handoff is limited to once per round to prevent oscillation. It never occurs during planting or after planting and never transfers to CT. Carrier death succession remains a separate emergency path and can interrupt planting so a living T teammate can inherit the device. The round snapshot and event log expose transfer count and reason.
+
+The browser smoke must validate that the exported JSON reloads both profile data and the A/B strategic memory without clearing the pre-existing learning samples.
