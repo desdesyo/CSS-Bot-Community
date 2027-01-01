@@ -42,6 +42,13 @@ export function buildPoisonRiverStage1Map(B,scene,mobile=false){
  const projectileSolid=/PR (?:bridge (?:deck plank|end threshold|rail post|upper handrail|lower handrail|longitudinal bearer|cross bearer|timber pile)|tunnel (?:walk floor|side wall|portal pier|inner concrete vault|earth-covered crown|arched portal|portal footing)|chemical cube (?:body|corner rib|front band|rear band|left band|right band|lid|filler ring|filler cap)|cover |building collider |forest rock collider)/i;
  for(const mesh of created){mesh.parent=root;mesh.checkCollisions=solid.test(mesh.name);mesh.isPickable=(mesh.checkCollisions&&!mesh.metadata?.soloStage1ForestCollider)||projectileSolid.test(mesh.name);if(mesh.isPickable)mesh.metadata={...(mesh.metadata||{}),soloProjectileBlocker:true};if(mesh!==terrain&&mesh!==water)mesh.receiveShadows=!mobile;}
  storyProps.collisionProxyCount=created.filter(m=>m.checkCollisions&&/PR (?:T damaged arrival pickup|CT assault preparation van|T evidence equipment crate|CT assault equipment crate|T evidence briefing table top|T checkpoint concrete footing)/i.test(m.name)).length;
+ // Snapshot visible collision meshes once; forest trunk blockers stay as data, not hundreds of invisible scene meshes.
+ scene.metadata=scene.metadata||{};
+ const meshCollisionBoxes=scene.meshes.filter(m=>m&&m.checkCollisions&&m.isEnabled()&&m.isVisible).map(m=>{
+  m.computeWorldMatrix(true);const b=m.getBoundingInfo().boundingBox;
+  return{name:m.name,minX:b.minimumWorld.x,maxX:b.maximumWorld.x,minY:b.minimumWorld.y,maxY:b.maximumWorld.y,minZ:b.minimumWorld.z,maxZ:b.maximumWorld.z};
+ });
+ scene.metadata.soloCollisionBoxes=[...meshCollisionBoxes,...(forest?.treeCollisionBoxes||[])];
  for(const mesh of created)mesh.freezeWorldMatrix?.();
  const batching=batchStage1Map(B,scene,created,root);drawGroundLast(B,scene);
  const environment=buildStage1Environment(B,scene,mobile);
