@@ -11,7 +11,8 @@ test("public sandbox page exposes the required simulation controls and panels", 
   for (const id of ["start", "pause", "step", "reset", "speed", "map", "agentList", "inspector", "events", "noise", "soundType", "soundEvent", "spawn", "block", "unblock", "gateOpen", "gateClose", "editorTool", "deleteSelected", "exportScenario", "importScenario", "scenarioJson", "editorStatus", "learningSamples", "learningStatus", "eventAnalyticsStatus", "eventAnalyticsProgress", "eventAnalyticsDetails"]) {
     assert.match(html, new RegExp('id="' + id + '"'), "missing #" + id);
   }
-  assert.match(moduleScript, /import\s*\{\s*SandboxEventAnalytics\s*\}\s*from\s*["\']\.\/world-intelligence-event-analytics\.mjs/);\n  assert.match(moduleScript, /import\s*\{\s*TacticalSandbox\s*\}\s*from\s*["']\.\/world-intelligence-sandbox-core\.mjs(?:\?[^"']*)?["']/);
+  assert.match(moduleScript, /import\s*\{\s*SandboxEventAnalytics\s*\}\s*from\s*["\']\.\/world-intelligence-event-analytics\.mjs/);
+  assert.match(moduleScript, /import\s*\{\s*TacticalSandbox\s*\}\s*from\s*["']\.\/world-intelligence-sandbox-core\.mjs(?:\?[^"']*)?["']/);
 });
 
 test("browser module script parses as an ES module", () => {
@@ -141,10 +142,10 @@ test("sandbox render adapts cadence and canvas quality on constrained devices wh
 
 
 test("sandbox observes emitted events passively and exposes the 50-round novelty threshold",()=>{
- assert.match(moduleScript,/new SandboxEventAnalytics\\(\\)/);
- assert.match(moduleScript,/eventAnalytics\\.ingest\\(e\\)/);
+ assert.match(moduleScript,/new SandboxEventAnalytics\(\)/);
+ assert.match(moduleScript,/eventAnalytics\.ingest\(e\)/);
  assert.match(moduleScript,/noNoveltyRounds/);
  assert.match(moduleScript,/ПОЛИГОН ДОСТИГ ПРЕДВАРИТЕЛЬНОГО НАСЫЩЕНИЯ/);
  assert.match(moduleScript,/__SOLO_EVENT_ANALYTICS__/);
- assert.doesNotMatch(moduleScript,/eventAnalytics\\.trigger/);
+ assert.doesNotMatch(moduleScript,/eventAnalytics\.trigger/);
 });
