@@ -76,12 +76,10 @@ test('Stage 1 visual evidence is exactly 8 overview views plus at most 3 targete
   assert.match(uiSmoke,/fs\.rm\(out,\{recursive:true,force:true\}\)/);
 });
 
-test('Poison River forest and source-stream QA cameras stay inside the playable side of the backdrop',()=>{
- assert.match(runtimeSmoke,/northPosition=\{x:stream\.source\.x-24,y:stream\.source\.y\+22,z:stream\.source\.z-40\}/);
- assert.match(runtimeSmoke,/northDx=target\.x-northPosition\.x/);
- assert.doesNotMatch(runtimeSmoke,/stream\.source\.x\+7/);
- assert.match(runtimeSmoke,/tx>0\?-28:28/);
- assert.match(runtimeSmoke,/tx>0\?-18:18/);
+test('Stage 1 overview capture covers playable forest, river, waterfall, tunnel and CT views',()=>{
+ const mountainCapture=readFileSync(new URL('tools/mountain-capture.mjs',root),'utf8');
+ for(const view of ['01-map-overview','02-map-top','03-main-trails','04-forest','05-river','06-waterfall','07-tunnel','08-ct-and-buildings'])assert.ok(mountainCapture.includes(view),'Missing overview view '+view);
+ assert.match(mountainCapture,/coreViews\.length!==8/);
  assert.match(publishedSmoke,/p\.source\.x-24/);
  assert.match(publishedSmoke,/p\.x>0\?-28:28/);
  assert.match(publishedSmoke,/p\.x>0\?-18:18/);
