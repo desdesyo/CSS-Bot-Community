@@ -612,7 +612,7 @@ test('mobile gameplay render preserves native scale and uses shadow-only fallbac
   assert.ok(!engine.includes('adaptiveScale(p95,state.scale'));
   assert.ok(!engine.includes('state.scale=next'));
   assert.ok(engine.includes('const resolution=renderResolution()'));
-  assert.match(engine, /new B\.Engine\(canvas,false,\{preserveDrawingBuffer:false,stencil:false,antialias:false/);
+  assert.match(engine, /new B\.Engine\(canvas,false,\{preserveDrawingBuffer:QA_MODE,stencil:false,antialias:false/);
   assert.ok(engine.includes('},false);'));
   assert.ok(engine.includes('state.scale=1;refreshViewportAfterRotation();applyRenderScale()'));
 });
