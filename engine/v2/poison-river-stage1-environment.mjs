@@ -1,6 +1,6 @@
 /** Stage 1: сетчатый периметр с воротами, лес за оградой, течение воды, тёмный тоннель и фонарь. Только вид. */
 import * as L from './poison-river-layout.mjs?v=stage1-mountain-r5';
-import { leafTexture, leafMaterial, leafCloud, applySpatialThinInstances } from './poison-river-stage1-forest.mjs?v=stage1-spatial-cull-r1';
+import { leafTexture, leafMaterial, leafCloud, applySpatialThinInstances } from './poison-river-stage1-forest.mjs?v=stage1-spatial-cull-r2';
 
 export const FENCE=Object.freeze({halfX:76,halfZ:151.5,height:2.3,post:3,
   gates:Object.freeze([
