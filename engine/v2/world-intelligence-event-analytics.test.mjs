@@ -84,11 +84,14 @@ test("reused round numbers after a match reset do not manufacture novelty",()=>{
 test("existing learning round history is analyzed separately from live-event novelty",()=>{
  const analytics=new SandboxEventAnalytics({storage:memoryStorage()});
  const report=analytics.ingestLearningExport({roundHistory:[
-  {roundNumber:1,actions:[{action:"retreat",context:{role:"scout",task:"survival"},attempts:3,successes:2,failures:1,damage:12}]},
-  {roundNumber:2,actions:[{action:"retreat",context:{role:"scout",task:"survival"},attempts:2,successes:1,failures:1,damage:5},{action:"defuse",context:{role:"support",task:"bomb-response"},attempts:1,successes:1,failures:0,damage:0}]}
- ]});
+  {roundNumber:1,winner:"CT",reason:"eliminated",siteId:"A",plantCompleted:false,defuseCompleted:false,actions:[{action:"retreat",context:{role:"scout",task:"survival"},attempts:3,successes:2,failures:1,damage:12}]},
+  {roundNumber:2,winner:"T",reason:"bomb-exploded",siteId:"B",plantCompleted:true,defuseCompleted:false,actions:[{action:"retreat",context:{role:"scout",task:"survival"},attempts:2,successes:1,failures:1,damage:5},{action:"defuse",context:{role:"support",task:"bomb-response"},attempts:1,successes:1,failures:0,damage:0}]}
+ ],strategyMemory:{rounds:2,lastSiteId:"B",sites:{A:{success:0,failure:1,samples:1},B:{success:1,failure:0,samples:1}}}});
  assert.equal(report.learningHistory.rounds,2);
  assert.equal(report.learningHistory.actionContexts,2);
  assert.equal(report.learningHistory.actions.find(item=>item.action==="retreat").attempts,5);
+ assert.equal(report.learningHistory.outcomes.plantsCompleted,1);
+ assert.equal(report.learningHistory.outcomes.sites.B,1);
+ assert.equal(report.learningHistory.strategyMemory.sites.find(item=>item.siteId==="B").samples,1);
  assert.equal(report.roundsObserved,0,"learning aggregates must not masquerade as raw event rounds");
 });
