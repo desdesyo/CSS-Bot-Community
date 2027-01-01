@@ -5,6 +5,7 @@ import { readFile } from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import { buildIssueLogAttachment } from './gameplay-log-session.mjs';
 import { summarizeFrameIntervals } from './engine-frame-metrics.mjs';
+import { readPointerDelta } from './camera-look-input.mjs';
 import { partitionSurfaceRects } from './surface-grid.mjs';
 import { adaptiveScale, moveToward, createTeamRoster, cameraRelativeMovement, minimapArrowCanvasAngle, findPathAStar, TEAM_SPAWNS, BOMB_SITE, aimCandidateScore, getPlayerSpawn, advancePatrolIndex, selectNextLivingBot, configureBotVisuals, buildCollisionSpatialIndex, queryCollisionSpatialIndex, buildNavigationGrid } from './engine-core.mjs';
 import { createSiteHoldRoute, getBotTacticalRole, getBotCombatPlan } from './bot-tactics.mjs';
@@ -78,6 +79,38 @@ test('issue report prioritizes nearby collision geometry and captures AI/gamepad
   assert.match(engine, /textures:collectRuntimeTextureAudit\(\)/);
 });
 
+
+
+test('camera look preserves all coalesced touch samples without dropping movement', () => {
+  const previous = { x: 10, y: 20 };
+  const event = {
+    clientX: 18, clientY: 26,
+    getCoalescedEvents: () => [
+      { clientX: 12, clientY: 21 },
+      { clientX: 15, clientY: 24 },
+      { clientX: 18, clientY: 26 }
+    ]
+  };
+  assert.deepEqual(readPointerDelta(event, previous), {
+    dx: 8, dy: 6, last: { x: 18, y: 26 }
+  });
+});
+
+test('camera look falls back to the parent pointer event when coalescing is unavailable', () => {
+  assert.deepEqual(readPointerDelta({ clientX: 7, clientY: 4 }, { x: 2, y: 9 }), {
+    dx: 5, dy: -5, last: { x: 7, y: 4 }
+  });
+});
+
+test('camera look ignores malformed samples and still reaches the final pointer position', () => {
+  const event = {
+    clientX: 9, clientY: 3,
+    getCoalescedEvents: () => [{ clientX: NaN, clientY: 2 }, { clientX: 5, clientY: 5 }]
+  };
+  assert.deepEqual(readPointerDelta(event, { x: 1, y: 1 }), {
+    dx: 8, dy: 2, last: { x: 9, y: 3 }
+  });
+});
 
 test('issue diagnostics record touch movement and camera swipe deltas with throttling', async () => {
   const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
