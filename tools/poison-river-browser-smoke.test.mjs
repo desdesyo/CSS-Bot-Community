@@ -30,7 +30,7 @@ test('the workbench and live game consume the same WorldForge geometry in Babylo
 test('Poison River preview exports and validates the actual WebGL canvas PNG',()=>{
   assert.match(workbench,/preserveDrawingBuffer:true/);
   assert.match(previewCapture,/viewport:\{width:854,height:480\}/);
-  assert.doesNotMatch(previewCapture,/requestAnimationFrame\(\(\)=>requestAnimationFrame\(resolve\)\)/);
+  assert.match(previewCapture,/requestAnimationFrame\(\(\)=>requestAnimationFrame\(resolve\)\)/);
   assert.doesNotMatch(previewCapture,/scene\.render\(\)/);
   assert.match(previewCapture,/canvas\.toDataURL\('image\/png'\)/);
   assert.match(previewCapture,/const bytes=Buffer\.from\(dataUrl\.slice\(prefix\.length\),'base64'\)/);
