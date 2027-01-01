@@ -113,9 +113,16 @@ jobs:
         with:
           path: ~/.cache/ms-playwright
           key: ${{ runner.os }}-playwright-chromium-v1
+      - name: Cache npm packages for Playwright
+        uses: actions/cache@v4
+        with:
+          path: ~/.npm
+          key: ${{ runner.os }}-npm-playwright-v1
+          restore-keys: |
+            ${{ runner.os }}-npm-playwright-
       - name: Install browser for runtime QA
         run: |
-          npm install --no-save playwright
+          npm install --no-save --prefer-offline --no-audit --no-fund playwright
           npx playwright install --with-deps chromium
       - name: Serve the game runtime for local browser QA
         run: |
