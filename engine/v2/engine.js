@@ -47,7 +47,7 @@ const audioEngine=createAudioEngine({config:{enabled:true,maxVoices:16,maxCacheB
 audioEngine.registerMany(SOLO_AUDIO_ASSETS);
 let gameAudioReady=false,gameAudioLoading=false;
 // Stop all active voices when the game is backgrounded; never leave ambience running off-screen.
-document.addEventListener('visibilitychange',()=>audioEngine.setEnabled(!document.hidden&&gameAudioReady));
+document.addEventListener('visibilitychange',()=>{audioEngine.setEnabled(!document.hidden&&gameAudioReady);if(!document.hidden&&gameAudioReady)audioEngine.context?.resume?.().catch?.(()=>{});});
 window.addEventListener('pagehide',()=>audioEngine.setEnabled(false));
 async function initializeGameAudio(){
   if(gameAudioReady||gameAudioLoading||MAP_EDIT_MODE)return;
