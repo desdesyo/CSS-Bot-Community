@@ -35,13 +35,13 @@ export function formatPerformanceSnapshot(s) {
   return [
     'SOLO PERF · '+s.map,
     'FPS '+(s.fps||'—')+' · frame '+n(s.frameMs)+' ms · P95 '+n(s.p95Ms)+' ms',
-    'CPU render '+n(s.renderCpuMs)+' ms · update '+n(s.updateCpuMs)+' ms',
+    'render JS wall '+n(s.renderCpuMs)+' ms · update '+n(s.updateCpuMs)+' ms',
     'draw calls '+(s.drawCalls??'—')+' · meshes '+s.activeMeshes+'/'+s.totalMeshes,
     'materials '+s.materials+' · textures '+s.textures,
     'render '+s.renderWidth+'×'+s.renderHeight+' · canvas '+s.canvasWidth+'×'+s.canvasHeight,
     'DPR '+n(s.devicePixelRatio,2)+' · hardware scale '+n(s.hardwareScaling,2)+' · scale '+n(s.scale,2),
     'weapon '+s.weaponMode,
-    'CPU render is submission time, not measured GPU execution time.'
+    'Render JS wall time is not GPU execution time; GPU timing is not available in this HUD.'
   ].join('\\n');
 }
 
