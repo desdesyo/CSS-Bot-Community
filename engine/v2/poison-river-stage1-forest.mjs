@@ -77,6 +77,10 @@ function woodlandBand(x,z,r){
   return edgeWood||sideWood||endWood||r()<.18;
 }
 
+/** Pure AABB blockers for trunks; avoids allocating hundreds of invisible Babylon meshes. */
+export function planTreeCollisionBoxes(trees){
+  return trees.map((p,i)=>{const half=p.scale*.62/2,height=p.scale*6.2;return{name:'PR forest tree collider '+i,minX:p.x-half,maxX:p.x+half,minY:p.y,maxY:p.y+height,minZ:p.z-half,maxZ:p.z+half};});
+}
 /** Pure deterministic placement plan; authored routes/objective clearances are preserved. */
 export function planStage1Forest({mobile=false,seed=0x51f15e}={}){
   const rng=random(seed),treeCount=mobile?TREE_COUNT_MOBILE:TREE_COUNT_DESKTOP;
@@ -270,7 +274,7 @@ export function buildStage1Forest(B,scene,mobile=false){
     collider.position.set(p.x,p.y+p.scale*.42,p.z);collider.visibility=0;collider.isVisible=false;collider.checkCollisions=true;collider.isPickable=true;collider.metadata={soloStage1RockCollider:true,rockIndex:i};rockColliders.push(collider);
   });
   // Keep the 320 trunk blockers as lightweight AABBs instead of 320 invisible Babylon meshes.
-  const treeCollisionBoxes=plan.trees.map((p,i)=>{const half=p.scale*.62/2,height=p.scale*6.2;return{name:'PR forest tree collider '+i,minX:p.x-half,maxX:p.x+half,minY:p.y,maxY:p.y+height,minZ:p.z-half,maxZ:p.z+half};});
+  const treeCollisionBoxes=planTreeCollisionBoxes(plan.trees);
   scene.metadata=scene.metadata||{};
   scene.metadata.poisonRiverStage1Forest={treeCount:plan.treeCount,shrubCount:plan.shrubCount,rockCount:plan.rockCount,style:'mixed-autumn-forest',speciesCounts,instanced:true,rocksInstanced:true,seed:plan.seed,clearOfAuthoredRoutes:true,spatialCulling:{cellSize:forestCellSize,...chunkStats,boundsRefreshed:true},colliders:true,colliderCount:treeCollisionBoxes.length,treeCollisionBoxes,rockColliderCount:rockColliders.length,sampleTrees:plan.trees.slice(0,8).map(({x,y,z,scale})=>({x,y,z,scale})),sampleRocks:plan.rocks.slice(0,8).map(({x,y,z,scale})=>({x,y,z,scale}))};
   return scene.metadata.poisonRiverStage1Forest;
