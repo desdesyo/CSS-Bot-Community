@@ -51,8 +51,10 @@ test('game exposes profiler only by query flag and provides a legacy-rifle A/B c
   const {readFile}=await import('node:fs/promises');
   const engine=await readFile(new URL('./engine.js',import.meta.url),'utf8');
   const profiler=await readFile(new URL('./performance-diagnostics.mjs',import.meta.url),'utf8');
+  const entry=await readFile(new URL('./index.html',import.meta.url),'utf8');
   assert.match(engine,/createPerformanceHud/);
   assert.match(engine,/mobile-profiler-r2/);
+  assert.match(entry,/engine\.js\?v=20270101-gpu-profiler-r2/);
   assert.match(engine,/BABYLON:B,engine,scene,state,canvas/);
   assert.match(engine,/AK74_DIAGNOSTIC_OFF/);
   assert.match(engine,/legacy rifle/);
