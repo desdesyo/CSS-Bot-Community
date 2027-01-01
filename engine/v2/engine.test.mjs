@@ -1641,6 +1641,7 @@ test('Stage 1 forest audit reads canonical blockers and verifies real spatial re
  const engine=await readFile(new URL('./engine.js',import.meta.url),'utf8');
  const forest=await readFile(new URL('./poison-river-stage1-forest.mjs',import.meta.url),'utf8');
  assert.match(engine,/poisonRiverStage1Forest\?\.treeCollisionBoxes\?\.length\|\|scene\.metadata\?\.poisonRiverStage1\?\.forest\?\.treeCollisionBoxes\?\.length/);
+ assert.match(engine,/soloCollisionBoxes\|\|\[\]\)\.filter\(box=>box\.name\?\.startsWith\('PR forest tree collider '\)\)\.length/);
  assert.match(forest,/renderTotals/);
  assert.match(forest,/treeInstances:/);
  assert.match(forest,/shrubInstances:/);
