@@ -224,7 +224,8 @@ export class SandboxEventAnalytics {
   }
   ingestLearningExport(exported){
     const history=Array.isArray(exported?.roundHistory)?exported.roundHistory:[];
-    const aggregate=new Map();
+    const aggregate=new Map(),winners={},reasons={},sites={},outcomes={plantsCompleted:0,defusesCompleted:0};
+    for(const round of history){const winner=clean(round?.winner??"unknown"),reason=clean(round?.reason??"unknown"),site=clean(round?.siteId??"unknown");winners[winner]=(winners[winner]??0)+1;reasons[reason]=(reasons[reason]??0)+1;sites[site]=(sites[site]??0)+1;if(round?.plantCompleted)outcomes.plantsCompleted++;if(round?.defuseCompleted)outcomes.defusesCompleted++;}
     for(const round of history)for(const entry of Array.isArray(round?.actions)?round.actions:[]){
       const action=clean(entry.action),role=clean(entry.context?.role??"unknown"),task=clean(entry.context?.task??"general");
       if(!action)continue;
@@ -234,8 +235,12 @@ export class SandboxEventAnalytics {
       item.failures+=Number(entry.failures)||0;item.rounds++;item.damage+=Number(entry.damage)||0;
       aggregate.set(key,item);
     }
+    const strategy=exported?.strategyMemory??null;
     this.state.learningHistory={rounds:history.length,actionContexts:aggregate.size,
-      actions:[...aggregate.values()].sort((a,b)=>b.attempts-a.attempts).slice(0,40)};
+      actions:[...aggregate.values()].sort((a,b)=>b.attempts-a.attempts).slice(0,40),
+      outcomes:{winners,reasons,sites,...outcomes},
+      strategyMemory:strategy?{rounds:Number(strategy.rounds)||0,lastSiteId:strategy.lastSiteId??null,
+        sites:Object.entries(strategy.sites??{}).map(([siteId,value])=>({siteId,success:Number(value.success)||0,failure:Number(value.failure)||0,samples:Number(value.samples)||0}))}:null};
     this.save();return this.report();
   }
   report(){
