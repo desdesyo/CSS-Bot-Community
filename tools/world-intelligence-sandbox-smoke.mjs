@@ -69,8 +69,14 @@ try {
 
   const clickWorld = async (x, z) => {
     const point = await page.locator("#map").evaluate((el, p) => {
-      const r = el.getBoundingClientRect();
-      return { x: r.left + p.x / 180 * r.width, y: r.top + p.z / 110 * r.height };
+      const r = el.getBoundingClientRect(), w = el.width, h = el.height;
+      // Match the sandbox's oblique world-to-screen camera projection.
+      const cx = w * .5, cy = h * .47;
+      const sx = w / 180 * .72, sz = w / 180 * -.22;
+      const tx = w / 180 * .08, ty = h / 110 * .58;
+      const screenX = cx + (p.x - 90) * sx + (p.z - 55) * sz;
+      const screenY = cy + (p.x - 90) * tx + (p.z - 55) * ty;
+      return { x: r.left + screenX / w * r.width, y: r.top + screenY / h * r.height };
     }, { x, z });
     await page.mouse.click(point.x, point.y);
   };
