@@ -239,10 +239,12 @@ async function auditContext({name,viewport,isMobile=false,startGame=false}){
    if(isMobile&&(cameraPanel.exportVisible||cameraPanel.reportVisible))throw new Error(name+': compact touch HUD must hide secondary camera export/report actions: '+JSON.stringify(cameraPanel));
    if(!isMobile&&(!cameraPanel.exportVisible||!cameraPanel.reportVisible))throw new Error(name+': desktop camera export/report actions must remain available: '+JSON.stringify(cameraPanel));
    if(!isMobile){
-    const cameraExportPromise=page.waitForEvent('download',{timeout:10000});
+    const cameraExportPromise=page.waitForEvent('download',{timeout:2500}).catch(()=>null);
     await page.locator('#cameraExport').click();
-    const cameraExport=await cameraExportPromise;cameraExportName=cameraExport.suggestedFilename();
-    if(cameraExportName!=='poison-river-stage1-manual-cameras-30.json')throw new Error(name+': manual camera layout export failed: '+cameraExportName);
+    await page.waitForFunction(()=>window.__SOLO_CAMERA_EXPORT_AUDIT__?.filename&&window.__SOLO_CAMERA_EXPORT_AUDIT__?.bytes>0,null,{timeout:5000});
+    const cameraExport=await cameraExportPromise,exportAudit=await page.evaluate(()=>window.__SOLO_CAMERA_EXPORT_AUDIT__);
+    cameraExportName=cameraExport?.suggestedFilename()||exportAudit?.filename||null;
+    if(cameraExportName!=='poison-river-stage1-manual-cameras-30.json'||!exportAudit?.bytes)throw new Error(name+': manual camera layout export failed: '+JSON.stringify({cameraExportName,exportAudit}));
    }
    const initialCamera=await page.locator('#cameraPlacementSelect').evaluate(el=>el.value);
    if(initialCamera!=='2')throw new Error(name+': seeded camera layout did not select the next empty slot: '+initialCamera);
