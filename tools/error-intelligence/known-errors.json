@@ -4494,6 +4494,62 @@
       ],
       "updatedAt": "2027-01-01T14:50:00+07:00",
       "verification": "Fix pending exact 15-view rerun."
+    },
+    {
+      "id": "WI-SANDBOX-EDITOR-MOVE-EXPORT-001",
+      "category": "testing/tactical-sandbox/editor",
+      "fingerprint": "tactical-sandbox:editor-move-tool-does-not-persist-custom-agent-position",
+      "title": "Tactical Sandbox training-ground editor move action is not reflected in exported custom agent",
+      "signature": [
+        "Training-ground editor export lost edits",
+        "custom-agent-1 position does not match the move-tool target",
+        "world-intelligence-sandbox-smoke.mjs:90"
+      ],
+      "severity": "medium",
+      "status": "new-needs-research",
+      "rootCause": null,
+      "diagnosis": "The browser smoke adds a custom CT agent, activates the move tool, clicks the intended target at x=24,z=50, and exports the scenario. The export still contains the custom agent at x=0.8698,z=63.6077 rather than x≈24. The exact same failure and exported coordinates occurred in two separate runs. Browser diagnostics show the sandbox loaded, 17 agent elements and no page errors/failed requests. Root cause is not established: coordinate mapping, hit testing or editor state persistence may be involved.",
+      "safeNextSteps": [
+        "Investigate only in the Tactical Sandbox workstream, starting with canvas coordinate transforms, map bounds, pointer-to-world conversion and move-tool state",
+        "Compare the clicked screen coordinates, computed world coordinates, selected agent ID and exported scenario object at each stage",
+        "Add a focused editor interaction regression test and verify import/export round-trip after the move"
+      ],
+      "doNotDo": [
+        "Do not modify Poison River or the playable FPS runtime to address this failure",
+        "Do not weaken the expected target position or delete the export assertion",
+        "Do not claim the editor move is fixed without the exact browser test passing"
+      ],
+      "sources": [
+        "tools/world-intelligence-sandbox-smoke.mjs",
+        "engine/v2/world-intelligence-sandbox.html"
+      ],
+      "occurrences": 2,
+      "attempts": 2,
+      "successfulResolutions": 0,
+      "observedCases": [
+        {
+          "runId": 53151619375,
+          "jobId": 164591870131,
+          "commit": "5093dca0116cd64b1de31ec652613e829c9b8afa",
+          "url": "https://github.com/desdesyo/CSS-Bot-Community/actions/runs/53151619375/job/164591870131",
+          "branch": "perf/babylon-scene-telemetry-meshy-20270101",
+          "workflow": "SOLO World Intelligence Core",
+          "step": "Exercise public sandbox in Chromium",
+          "error": "Training-ground editor export lost edits; exported custom-agent-1 position remained x=0.8698225955933339,z=63.60767272347398 instead of x≈24."
+        },
+        {
+          "runId": 53154885433,
+          "jobId": 164602160079,
+          "commit": "66024b1aab02f6cda96de1ae573a531a0b5f8a57",
+          "url": "https://github.com/desdesyo/CSS-Bot-Community/actions/runs/53154885433/job/164602160079",
+          "branch": "perf/babylon-scene-telemetry-meshy-20270101",
+          "workflow": "SOLO World Intelligence Core",
+          "step": "Exercise public sandbox in Chromium",
+          "error": "Training-ground editor export lost edits; exported custom-agent-1 position remained x=0.8698225955933339,z=63.60767272347398 instead of x≈24."
+        }
+      ],
+      "updatedAt": "2027-01-01T14:56:30+07:00",
+      "verification": "Two repeated failures; isolated from active game optimization; needs separate Tactical Sandbox task."
     }
   ]
 }
