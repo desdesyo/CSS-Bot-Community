@@ -52,6 +52,8 @@ on:
       - "tools/poison-river-main-runtime-smoke.mjs"
       - "tools/poison-river-published-game-smoke.mjs"
       - "tools/version-engine-modules.mjs"
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
