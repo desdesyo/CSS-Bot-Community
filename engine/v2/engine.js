@@ -2407,7 +2407,7 @@ async function boot() {
     if(!window.BABYLON)throw new Error('Babylon.js CDN недоступен');
     const B=window.BABYLON;
     setLoadProgress(3,'Подготовка графического ядра…');
-    engine=new B.Engine(canvas,false,{preserveDrawingBuffer:false,stencil:false,antialias:false,powerPreference:'high-performance',audioEngine:false},false);
+    engine=new B.Engine(canvas,false,{preserveDrawingBuffer:QA_MODE,stencil:false,antialias:false,powerPreference:'high-performance',audioEngine:false},false);
     state.scale=1;refreshViewportAfterRotation();applyRenderScale();
     setLoadProgress(10,'Графическое ядро готово. Подготовка города…');
     scene=new B.Scene(engine);const perfHud=createPerformanceHud({BABYLON:B,engine,scene,state,canvas,map:MAP_SELECTION,weaponMode:AK74_DIAGNOSTIC_OFF?'legacy rifle (AK-74 skipped)':'AK-74'});scene.skipPointerMovePicking=true;scene.clearColor=POISON_RIVER_STAGE1_MODE?new B.Color4(.49,.435,.5,1):new B.Color4(.055,.055,.105,1);scene.ambientColor=new B.Color3(.18,.16,.20);scene.fogMode=POISON_RIVER_STAGE1_MODE?B.Scene.FOGMODE_NONE:B.Scene.FOGMODE_EXP2;scene.fogDensity=mobile?.0025:.0020;scene.fogColor=new B.Color3(.24,.16,.21);
@@ -2533,14 +2533,13 @@ async function boot() {
     if(QA_MODE){
       // Камера для снимков: свободная (по умолчанию) или постановка игрока в точку (walk).
       window.__SOLO_SET_QA_CAMERA__=view=>{state.cameraMode=!!view&&!view.walk;if(view){if(view.x!==undefined)camera.position.set(view.x,view.y,view.z);camera.rotation.set(view.pitch||0,view.yaw||0,0);}weaponViewmodel?.root?.setEnabled?.(!view||!!view.walk);};
-      // Capture the WebGL scene through Babylon's render target; Chromium's compositor screenshot can stall on this canvas.
-      window.__SOLO_CAPTURE_QA_SCREENSHOT__=async({width=960,height=540,mimeType='image/jpeg'}={})=>{
-        const tools=B?.Tools;
-        if(typeof tools?.CreateScreenshotUsingRenderTargetAsync!=='function')throw new Error('Babylon RenderTarget screenshot API is unavailable');
-        const size={width:Math.max(320,Math.min(1280,Math.floor(Number(width)||960))),height:Math.max(320,Math.min(720,Math.floor(Number(height)||540)))};
+      // QA-only buffer preservation lets the test read the latest WebGL frame directly without Chromium's compositor.
+      window.__SOLO_CAPTURE_QA_SCREENSHOT__=async({mimeType='image/jpeg'}={})=>{
+        if(!QA_MODE||!engine.getRenderingCanvas()?.toDataURL)throw new Error('QA canvas capture is unavailable');
+        await new Promise(resolve=>requestAnimationFrame(()=>resolve()));
         const type=mimeType==='image/png'?'image/png':'image/jpeg';
-        const dataUrl=await Promise.race([tools.CreateScreenshotUsingRenderTargetAsync(engine,camera,size,type),new Promise((_,reject)=>setTimeout(()=>reject(new Error('Babylon RenderTarget screenshot timed out after 30000ms')),30000))]);
-        if(typeof dataUrl!=='string'||!dataUrl.startsWith('data:'+type+';base64,'))throw new Error('Babylon RenderTarget returned an invalid image data URL');
+        const dataUrl=canvas.toDataURL(type);
+        if(typeof dataUrl!=='string'||!dataUrl.startsWith('data:'+type+';base64,'))throw new Error('QA canvas returned an invalid image data URL');
         return dataUrl;
       };
       const isolateTraversalTestBot=bot=>{if(bot.jumpTestSavedOthers)return;bot.jumpTestSavedOthers=state.bots.filter(other=>other!==bot).map(other=>({bot:other,alive:other.alive,enabled:other.root.isEnabled()}));for(const saved of bot.jumpTestSavedOthers){saved.bot.alive=false;saved.bot.root.setEnabled(false);}};
