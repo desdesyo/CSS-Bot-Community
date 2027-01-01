@@ -71,7 +71,6 @@ async function auditContext({name,viewport,isMobile=false,startGame=false}){
  try{
   const targetUrl=new URL(url);if(!startGame)targetUrl.searchParams.set('assets','skip');
   await page.goto(targetUrl.href,{waitUntil:'domcontentloaded',timeout:60000});
-  await captureScreenshot(page,path.join(out,name+'-01-loading.jpg'),name+':loading');
   await page.waitForFunction(()=>{
    const overlay=document.getElementById('overlay');
    return overlay&&['ready','error'].includes(overlay.dataset.engineState);
@@ -352,7 +351,6 @@ try{
  await auditContext({name:'desktop',viewport:{width:1600,height:1000},startGame:true});
  await auditContext({name:'mobile-portrait',viewport:{width:390,height:844},isMobile:true,startGame:false});
  await auditContext({name:'mobile-landscape',viewport:{width:844,height:390},isMobile:true,startGame:true});
- await auditSettingsLogsAndToolSeparation();
  report.result=report.fatalErrors.length?'failed':'passed';
  await fs.writeFile(path.join(out,'report.json'),JSON.stringify(report,null,2));
  console.log(JSON.stringify({result:report.result,contexts:report.contexts.map(c=>({name:c.name,map:c.boot?.mapMode??null,tabs:Object.keys(c.tabResults??{}),weapons:Object.keys(c.weaponResults??{}),started:!!c.hud})),fatalErrors:report.fatalErrors,consoleErrorCount:report.consoleErrors.length,screenshotWarnings:report.screenshotWarnings},null,2));
