@@ -11,6 +11,7 @@ page.setDefaultTimeout(15000);page.setDefaultNavigationTimeout(60000);
 const pageErrors=[];
 page.on('pageerror',error=>pageErrors.push(String(error?.stack||error)));
 
+// Failure-only diagnostic capture. Successful map overview images are centralized in mountain-capture.mjs (8 overview + at most 3 focus views).
 async function captureRuntimeScreenshot(page,file,mimeType='image/png'){
  const dataUrl=await page.evaluate(async type=>window.__SOLO_CAPTURE_QA_SCREENSHOT__?.({mimeType:type}),mimeType);
  const prefix='data:'+mimeType+';base64,';
