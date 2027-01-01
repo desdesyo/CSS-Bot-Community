@@ -4,7 +4,7 @@ export function summarizeFrameIntervals(intervals, elapsedMs) {
   const samples = intervals.filter(value => Number.isFinite(value) && value > 0);
   if (!samples.length) return null;
   const sorted = [...samples].sort((a, b) => a - b);
-  const percentile = fraction => sorted[Math.min(sorted.length - 1, Math.floor((sorted.length - 1) * fraction))];
+  const percentile = fraction => sorted[Math.min(sorted.length - 1, Math.max(0, Math.ceil(sorted.length * fraction) - 1))];
   const p50Ms = percentile(.50);
   const p95Ms = percentile(.95);
   const p99Ms = percentile(.99);
