@@ -4473,10 +4473,11 @@
       "rootCause": null,
       "diagnosis": "The Stage 1 game loaded and reported no page errors. After fonts loaded, Playwright's page compositor timed out while capturing the WebGL page. Two WebGL texParameter warnings were recorded, but no runtime exceptions or failed requests were shown. This is currently a visual-capture harness failure, not proof of a game-runtime failure. It resembles ERR-049 but occurs in the playable runtime visual audit rather than the standalone workbench.",
       "safeNextSteps": [
-        "Use the QA-only window.__SOLO_CAPTURE_QA_SCREENSHOT__ hook backed by Babylon Tools.CreateScreenshotUsingRenderTargetAsync(engine,camera,size,mimeType,...) for both mountain-capture and main-runtime-smoke screenshots",
+        "Use the QA-only window.__SOLO_CAPTURE_QA_SCREENSHOT__ hook backed by the same four-argument Babylon Tools.CreateScreenshotUsingRenderTargetAsync(engine,camera,size,mimeType) signature already used by the in-game issue screenshot path",
+        "Cap QA capture resolution to 960x540/960x600 and add a 30-second explicit timeout so capture cannot stall the workflow indefinitely",
         "Validate MIME prefix and decoded image signatures before writing evidence",
         "Keep preserveDrawingBuffer disabled in the published game runtime",
-        "Retain all targeted camera views and runtime/page-error assertions"
+        "Retain targeted camera views and runtime/page-error assertions"
       ],
       "doNotDo": [
         "Do not remove camera views or mark visual acceptance complete without valid images",
@@ -4505,7 +4506,7 @@
           "error": "page.screenshot: Timeout 30000ms exceeded at tools/mountain-capture.mjs:30 after fonts loaded; page errors=[]; WebGL2 reported two texParameter warnings."
         }
       ],
-      "updatedAt": "2027-01-01T15:02:00+07:00",
+      "updatedAt": "2027-01-01T15:10:00+07:00",
       "verification": "Fix pending exact 15-view rerun."
     },
     {
