@@ -560,9 +560,19 @@ test("movement failure updates only local route memory, not cognitive policy",()
 test("verified damage can still teach about the immediately preceding tactical movement",()=>{
   const runtime=new GameBrainRuntime({seed:20});
   const brain=runtime.registerAgent({id:"risky",team:"T"});
-  runtime.decide("risky",{now:1,candidates:[{id:"advance-under-fire",action:"team-move",goalId:"contact",target:{x:10,z:10},scores:{objective:.8,route:.8},learningContext:{role:"entry",task:"combat"}}]});
+  runtime.decide("risky",{now:1,candidates:[{id:"advance-under-fire",action:"engage",goalId:"contact",target:{x:10,z:10},scores:{objective:.8,threat:.8},learningContext:{role:"entry",task:"combat"}}]});
   const feedback=brain.recordConsequence({type:"damaged",now:1.4});
   assert.ok(feedback);
   assert.equal(feedback.reward,-.45);
   assert.equal(brain.learning.samples,1);
+});
+
+
+test("damage and elimination do not automatically punish retreat, cover, investigation or movement",()=>{
+ for(const action of ["retreat","take-cover","investigate","team-move"]){
+  const runtime=new GameBrainRuntime({seed:91});const brain=runtime.registerAgent({id:"safe-"+action,team:"T"});
+  runtime.decide("safe-"+action,{now:1,candidates:[{action,goalId:"survive",target:{x:5,z:5},scores:{objective:.8,survival:.9,route:.8}}]});
+  assert.equal(brain.recordConsequence({type:"damaged",now:1.2}),null,action+" must not inherit unrelated damage as a negative action reward");
+  assert.equal(brain.learning.samples,0);
+ }
 });
