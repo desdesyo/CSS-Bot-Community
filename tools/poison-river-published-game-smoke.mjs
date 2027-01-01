@@ -52,16 +52,16 @@ try{
   await page.waitForFunction(()=>window.__SOLO_FLASHLIGHT_AUDIT__?.()?.enabled===false,null,{timeout:5000});
   const view=await page.evaluate(()=>{
     const p=window.__SOLO_MAP_STATS__.sourceStream,target={x:(p.source.x+p.riverJoin.x)/2,y:(p.source.y+p.riverJoin.y)/2,z:(p.source.z+p.riverJoin.z)/2};
-    const camera={x:p.source.x-18,y:p.source.y+18,z:p.source.z-32},dx=target.x-camera.x,dy=target.y-camera.y,dz=target.z-camera.z;
+    const camera={x:p.source.x-24,y:p.source.y+22,z:p.source.z-40},dx=target.x-camera.x,dy=target.y-camera.y,dz=target.z-camera.z;
     window.__SOLO_SET_QA_CAMERA__({...camera,pitch:Math.atan2(-dy,Math.hypot(dx,dz)),yaw:Math.atan2(dx,dz)});
     return{camera,target,source:p.source,outlet:p.outlet,riverJoin:p.riverJoin,drop:p.drop};
   });
   await page.waitForTimeout(900);
   await capturePublishedScreenshot(page,join(out,'published-poison-river-source-stream.png'));
   const forestSample=forest.sampleTrees?.[0];
-  if(forestSample){await page.evaluate(p=>{const target={x:p.x,y:p.y+4,z:p.z},camera={x:p.x+(p.x>0?-14:14),y:p.y+8,z:p.z+(p.z>0?-14:14)},dx=target.x-camera.x,dy=target.y-camera.y,dz=target.z-camera.z;window.__SOLO_SET_QA_CAMERA__({...camera,pitch:Math.atan2(-dy,Math.hypot(dx,dz)),yaw:Math.atan2(dx,dz)});},forestSample);await page.waitForTimeout(900);await capturePublishedScreenshot(page,join(out,'published-poison-river-forest.png'));}
+  if(forestSample){await page.evaluate(p=>{const target={x:p.x,y:p.y+4,z:p.z},camera={x:p.x+(p.x>0?-28:28),y:p.y+16,z:p.z+(p.z>0?-28:28)},dx=target.x-camera.x,dy=target.y-camera.y,dz=target.z-camera.z;window.__SOLO_SET_QA_CAMERA__({...camera,pitch:Math.atan2(-dy,Math.hypot(dx,dz)),yaw:Math.atan2(dx,dz)});},forestSample);await page.waitForTimeout(900);await capturePublishedScreenshot(page,join(out,'published-poison-river-forest.png'));}
   const rockSample=forest.sampleRocks?.[0];
-  if(rockSample){await page.evaluate(p=>{const target={x:p.x,y:p.y+p.scale*.6,z:p.z},camera={x:p.x+(p.x>0?-8:8),y:p.y+5,z:p.z+(p.z>0?-8:8)},dx=target.x-camera.x,dy=target.y-camera.y,dz=target.z-camera.z;window.__SOLO_SET_QA_CAMERA__({...camera,pitch:Math.atan2(-dy,Math.hypot(dx,dz)),yaw:Math.atan2(dx,dz)});},rockSample);await page.waitForTimeout(700);await capturePublishedScreenshot(page,join(out,'published-poison-river-forest-rocks.png'));}
+  if(rockSample){await page.evaluate(p=>{const target={x:p.x,y:p.y+p.scale*.6,z:p.z},camera={x:p.x+(p.x>0?-18:18),y:p.y+10,z:p.z+(p.z>0?-18:18)},dx=target.x-camera.x,dy=target.y-camera.y,dz=target.z-camera.z;window.__SOLO_SET_QA_CAMERA__({...camera,pitch:Math.atan2(-dy,Math.hypot(dx,dz)),yaw:Math.atan2(dx,dz)});},rockSample);await page.waitForTimeout(700);await capturePublishedScreenshot(page,join(out,'published-poison-river-forest-rocks.png'));}
   const tStory=storyProps.samplePositions?.T,ctStory=storyProps.samplePositions?.CT,boardStory=storyProps.samplePositions?.board;
   if(tStory){await page.evaluate(p=>{const target={x:p.x,y:p.y+2,z:p.z},camera={x:p.x-12,y:p.y+8,z:p.z+12},dx=target.x-camera.x,dy=target.y-camera.y,dz=target.z-camera.z;window.__SOLO_SET_QA_CAMERA__({...camera,pitch:Math.atan2(-dy,Math.hypot(dx,dz)),yaw:Math.atan2(dx,dz)});},tStory);await page.waitForTimeout(700);await capturePublishedScreenshot(page,join(out,'published-poison-river-t-spawn-story.png'));}
   if(ctStory){await page.evaluate(p=>{const target={x:p.x,y:p.y+2,z:p.z},camera={x:p.x+8,y:p.y+8,z:p.z-12},dx=target.x-camera.x,dy=target.y-camera.y,dz=target.z-camera.z;window.__SOLO_SET_QA_CAMERA__({...camera,pitch:Math.atan2(-dy,Math.hypot(dx,dz)),yaw:Math.atan2(dx,dz)});},ctStory);await page.waitForTimeout(700);await capturePublishedScreenshot(page,join(out,'published-poison-river-ct-spawn-story.png'));}
