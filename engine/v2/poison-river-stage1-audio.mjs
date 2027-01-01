@@ -85,7 +85,7 @@ export function installStage1Ambience(scene){
     const impact=remember(ctx.createGain());impact.gain.setValueAtTime(.0001,now);impact.gain.exponentialRampToValueAtTime(.045+sprint*.018,now+.012);impact.gain.exponentialRampToValueAtTime(.0001,now+.12);
     const thump=remember(ctx.createBiquadFilter());thump.type='lowpass';thump.frequency.value=480;
     const step=noiseSource();step.connect(thump).connect(impact).connect(p);
-    step.stop(now+.13);impact.connect(ctx.destination);
+    step.stop(now+.13);
     // Cloth rustle is a quieter, shorter high-frequency layer coupled to each grounded step.
     const cloth=remember(ctx.createGain());cloth.gain.setValueAtTime(.0001,now);cloth.gain.exponentialRampToValueAtTime(.009+sprint*.004,now+.025);cloth.gain.exponentialRampToValueAtTime(.0001,now+.19);
     const high=remember(ctx.createBiquadFilter());high.type='highpass';high.frequency.value=1700;
