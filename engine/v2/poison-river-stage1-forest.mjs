@@ -52,8 +52,8 @@ function crossingClearance(x,z){
 }
 function treeSiteAllowed(x,z){
   if(x< -84||x>84||z< -158||z>158)return false;
-  if(['T','CT'].some(n=>L.zoneDistance(n,x,z)<21))return false;
-  if(['A','B'].some(n=>L.zoneDistance(n,x,z)<23))return false;
+  if(['T','CT'].some(n=>L.zoneDistance(n,x,z)<14))return false;
+  if(['A','B'].some(n=>L.zoneDistance(n,x,z)<16))return false;
   if(L.trailDistance(x,z)<4.8)return false;
   if(x<L.RIVER.endX&&Math.abs(z-L.riverCentreZ(x))<L.riverHalfWidth(x)+9)return false;
   if(L.sourceStreamDistance(x,z)<5)return false;
@@ -126,7 +126,7 @@ function createTreeTemplates(B,scene){
   const foliage=material(B,scene,'PR forest layered spruce','#21452d');
   const foliageDark=material(B,scene,'PR forest spruce shadow','#173523');
   const trunk=B.MeshBuilder.CreateCylinder('PR forest instanced conifer trunk',{height:7.8,diameterTop:.16,diameterBottom:.46,tessellation:8,subdivisions:1},scene);
-  trunk.position.y=3.9;trunk.material=bark;trunk.checkCollisions=false;trunk.isPickable=false;
+  trunk.position.y=3.9;trunk.bakeCurrentTransformIntoVertices();trunk.material=bark;trunk.checkCollisions=false;trunk.isPickable=false;
   const green=[],dark=[];
   for(let tier=0;tier<7;tier++){
     const bottom=4.1-tier*.49,height=2.35;

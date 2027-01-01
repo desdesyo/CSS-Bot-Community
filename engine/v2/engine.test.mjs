@@ -1630,6 +1630,12 @@ test('Poison River runtime and geometry imports bust stale browser caches',async
  assert.match(blueprint,/role: 'primary-top-down-grid-plan'/);
  assert.match(workbench,/iteration=01/);
 });
+test('Stage 1 forest grounds spruce trunks and keeps trees visible near site edges',async()=>{
+ const forest=await readFile(new URL('./poison-river-stage1-forest.mjs',import.meta.url),'utf8');
+ assert.match(forest,/trunk\.position\.y=3\.9;trunk\.bakeCurrentTransformIntoVertices\(\)/);
+ assert.match(forest,/L\.zoneDistance\(n,x,z\)<14/);
+ assert.match(forest,/L\.zoneDistance\(n,x,z\)<16/);
+});
 test('Stage 1 forest audit reads canonical blockers and verifies real spatial render batches', async()=>{
  const engine=await readFile(new URL('./engine.js',import.meta.url),'utf8');
  const forest=await readFile(new URL('./poison-river-stage1-forest.mjs',import.meta.url),'utf8');
