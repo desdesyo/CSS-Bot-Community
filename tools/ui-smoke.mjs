@@ -32,6 +32,13 @@ async function clickStart(page){
  });
  if(!hit.visible||!hit.enabled||!hit.hitIsButton)throw new Error('START button is not visible, enabled and topmost: '+JSON.stringify(hit));
  await page.mouse.click(hit.rect.left+hit.rect.width/2,hit.rect.top+hit.rect.height/2);
+ await page.waitForTimeout(400);
+ const started=await page.evaluate(()=>getComputedStyle(document.getElementById('overlay')).display==='none');
+ if(!started)await button.click({force:true});
+ await page.waitForFunction(()=>getComputedStyle(document.getElementById('overlay')).display==='none',null,{timeout:10000}).catch(async error=>{
+  const diagnostic=await page.evaluate(()=>({overlay:{display:getComputedStyle(document.getElementById('overlay')).display,state:document.getElementById('overlay')?.dataset.engineState},start:{disabled:document.getElementById('start')?.disabled,text:document.getElementById('start')?.textContent},loadState:document.getElementById('loadState')?.textContent,runtime:window.__SOLO_RUNTIME_AUDIT__?.()?.gameplay||null,mapMode:window.__SOLO_MAP_MODE__||null,botCount:window.__SOLO_RUNTIME_AUDIT__?.()?.bots?.length??null}));
+  throw new Error('START click did not enter gameplay: '+JSON.stringify(diagnostic)+'; '+error.message);
+ });
 }
 
 async function auditContext({name,viewport,isMobile=false,startGame=false}){
