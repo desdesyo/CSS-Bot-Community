@@ -144,7 +144,7 @@ function buildSurroundings(B,scene,mobile){
       const matrices=new Float32Array(group.length*16);
       group.forEach((p,i)=>matrices.set([Math.cos(p.a)*p.s,0,-Math.sin(p.a)*p.s,0,0,p.s,0,0,Math.sin(p.a)*p.s,0,Math.cos(p.a)*p.s,0,p.x,p.y-.5,p.z,1],i*16));
       return matrices;
-    },'outer-forest-'+kind,48);
+    },'outer-forest-'+kind,mobile?72:48);
   });
   return{trees:plan.length};
 }
