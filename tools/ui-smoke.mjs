@@ -285,13 +285,14 @@ async function auditContext({name,viewport,isMobile=false,startGame=false}){
    }else runtime.visualCapture='skipped-compositor-timeout';
   }
   const result={name,viewport,isMobile,boot,tabResults,weaponResults,layout,hud,runtime,cameraPanel,cameraGoto,cameraExportName};
-  if(name==='desktop')result.settingsLogsWorkbench=await auditSettingsLogsAndToolSeparation(page);
+  if(name==='desktop'){console.log('[ui-smoke] desktop: settings/logs/Workbench QA start');result.settingsLogsWorkbench=await withTimeout(auditSettingsLogsAndToolSeparation(page),90000,'desktop settings/logs/Workbench QA');console.log('[ui-smoke] desktop: settings/logs/Workbench QA complete');}
   report.contexts.push(result);
   return result;
- }finally{await context.close();}
+ }finally{await withTimeout(context.close(),10000,name+' browser context close');}
 }
 
 async function auditSettingsLogsAndToolSeparation(page){
+  console.log('[ui-smoke] desktop: returning to menu for settings/logs');
  // Reuse the already-running desktop context: pause to reach the menu, test
  // settings/log export, resume the same runtime for HUD tools, then open the
  // standalone Workbench. Do not boot a fourth game instance for these checks.
@@ -345,17 +346,25 @@ async function auditSettingsLogsAndToolSeparation(page){
  if(!await page.locator('#problemPointsPanel').count())throw new Error('Problem points panel is missing from the runtime');
  const embeddedEditor=await page.evaluate(()=>['mapEditLaunch','mapEditorPanel','mapEditorTool','mapEditorPlace'].filter(id=>document.getElementById(id)));
  if(embeddedEditor.length)throw new Error('Game runtime contains embedded map editor controls: '+embeddedEditor.join(','));
- const workbenchUrl=new URL('map-workbench.html',url).href;
+ console.log('[ui-smoke] desktop: opening standalone Workbench');
+  const workbenchUrl=new URL('map-workbench.html',url).href;
  await page.goto(workbenchUrl,{waitUntil:'domcontentloaded',timeout:60000});
  const workbench=await page.evaluate(()=>({title:document.title,canvas:!!document.getElementById('view'),editor:!!document.getElementById('editor')}));
  if(!workbench.title.includes('Map Workbench')||!workbench.canvas||!workbench.editor)throw new Error('Standalone map workbench is missing or not isolated: '+JSON.stringify(workbench));
+  console.log('[ui-smoke] desktop: Workbench ready');
  return {settings,problemTools,logging,logDownload:logDownload.suggestedFilename(),embeddedEditor,workbench};
 }
 
 try{
- await auditContext({name:'desktop',viewport:{width:1600,height:1000},startGame:true});
- await auditContext({name:'mobile-portrait',viewport:{width:390,height:844},isMobile:true,startGame:false});
- await auditContext({name:'mobile-landscape',viewport:{width:844,height:390},isMobile:true,startGame:true});
+ console.log('[ui-smoke] desktop audit starting');
+ await withTimeout(auditContext({name:'desktop',viewport:{width:1600,height:1000},startGame:true}),180000,'desktop UI audit');
+ console.log('[ui-smoke] desktop audit complete');
+ console.log('[ui-smoke] mobile portrait audit starting');
+ await withTimeout(auditContext({name:'mobile-portrait',viewport:{width:390,height:844},isMobile:true,startGame:false}),120000,'mobile portrait UI audit');
+ console.log('[ui-smoke] mobile portrait audit complete');
+ console.log('[ui-smoke] mobile landscape audit starting');
+ await withTimeout(auditContext({name:'mobile-landscape',viewport:{width:844,height:390},isMobile:true,startGame:true}),180000,'mobile landscape UI audit');
+ console.log('[ui-smoke] mobile landscape audit complete');
  report.result=report.fatalErrors.length?'failed':'passed';
  await fs.writeFile(path.join(out,'report.json'),JSON.stringify(report,null,2));
  console.log(JSON.stringify({result:report.result,contexts:report.contexts.map(c=>({name:c.name,map:c.boot?.mapMode??null,tabs:Object.keys(c.tabResults??{}),weapons:Object.keys(c.weaponResults??{}),started:!!c.hud})),fatalErrors:report.fatalErrors,consoleErrorCount:report.consoleErrors.length,screenshotWarnings:report.screenshotWarnings},null,2));
