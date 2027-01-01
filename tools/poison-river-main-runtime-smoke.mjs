@@ -11,7 +11,7 @@ const pageErrors=[];
 page.on('pageerror',error=>pageErrors.push(String(error?.stack||error)));
 
 async function captureRuntimeScreenshot(page,file,mimeType='image/png'){
- const dataUrl=await page.evaluate(async type=>window.__SOLO_CAPTURE_QA_SCREENSHOT__?.({width:1440,height:900,mimeType:type,quality:.82}),mimeType);
+ const dataUrl=await page.evaluate(async type=>window.__SOLO_CAPTURE_QA_SCREENSHOT__?.({width:960,height:600,mimeType:type}),mimeType);
  const prefix='data:'+mimeType+';base64,';
  if(typeof dataUrl!=='string'||!dataUrl.startsWith(prefix))throw new Error('Babylon RenderTarget screenshot returned no '+mimeType+' for '+file);
  const bytes=Buffer.from(dataUrl.slice(prefix.length),'base64');
