@@ -69,6 +69,8 @@ test('routine Poison River visual review is an 8-view capture; full 30-view revi
   assert.match(mountainCapture,/bots=off/);
   assert.match(uiSmoke,/locator\('#cameraExport'\)\.dispatchEvent\('click'\)/);
   assert.match(uiSmoke,/canvas\.toDataURL\('image\/jpeg',\.72\)/);
+  assert.match(uiSmoke,/fs\.rm\(out,\{recursive:true,force:true\}\)/);
+  assert.match(previewCapture,/fs\.rm\(out,\{recursive:true,force:true\}\)/);
   const uiWorkflow=readFileSync(new URL('.github/workflows/solo-ui-acceptance.yml',root),'utf8');
   assert.match(uiWorkflow,/github\.event_name == 'workflow_dispatch'[\s\S]*poison-river-preview-capture\.mjs/);
 });
