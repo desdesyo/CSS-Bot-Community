@@ -23,7 +23,7 @@ async function captureScreenshot(page,file,contextName){
    const canvas=document.getElementById('renderCanvas'),overlay=document.getElementById('overlay');
    if(!canvas||canvas.width<2||canvas.height<2||!overlay||getComputedStyle(overlay).display!=='none')return null;
    return canvas.toDataURL('image/jpeg',.72);
-  });
+  }),12000,contextName+': canvas screenshot');
   if(canvasData){
    const prefix='data:image/jpeg;base64,';
    if(!canvasData.startsWith(prefix))throw new Error('Game canvas did not return JPEG data');
@@ -31,7 +31,7 @@ async function captureScreenshot(page,file,contextName){
    if(bytes.length<4096||bytes[0]!==255||bytes[1]!==216||bytes[2]!==255)throw new Error('Game canvas returned an invalid JPEG');
    await fs.writeFile(file,bytes);return bytes;
   }
-  return await page.screenshot({path:file,animations:'disabled',type:'jpeg',quality:72,scale:'css',timeout:30000});
+  return await withTimeout(page.screenshot({path:file,animations:'disabled',type:'jpeg',quality:72,scale:'css',timeout:15000}),15000,contextName+': fallback screenshot');
  }catch(error){report.screenshotWarnings.push({context:contextName,file:path.basename(file),message:String(error?.message||error)});return null;}
 }
 
