@@ -64,10 +64,9 @@ try{
   {label:'30-laboratory-interior',alpha:0,beta:1.18,radius:13,target:[35,10,-42]}
  ];
  async function capturePreviewPng(file){
-  const dataUrl=await page.evaluate(async()=>{
+  const dataUrl=await page.evaluate(()=>{
    const canvas=document.querySelector('#view');
    if(!canvas?.toDataURL)throw new Error('Workbench canvas capture API is unavailable');
-   await new Promise(resolve=>requestAnimationFrame(()=>resolve()));
    return canvas.toDataURL('image/png');
   });
   const prefix='data:image/png;base64,';
