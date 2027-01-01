@@ -4,7 +4,7 @@ const mobile = matchMedia('(pointer:coarse)').matches || /Android|iPhone|iPad|Mo
 const QA_MODE = new URLSearchParams(location.search).get('qa') === '1';
 const AK74_DIAGNOSTIC_OFF = new URLSearchParams(location.search).get('ak74') === 'off';
 import { updateMobileFallback } from './gameplay-performance-governor.mjs?v=20261204-720p-first-r1';
-import { createPerformanceHud } from './performance-diagnostics.mjs?v=mobile-profiler-r2';
+import { createPerformanceHud } from './performance-diagnostics.mjs?v=mobile-profiler-r3';
 import { medianOf, nextRenderScale, RESOLUTION_POLICY } from './mobile-resolution.mjs?v=20261230-r1';
 import { getLatestCartographyPlan, getGeneratedAssetById } from './worldforge-bridge.mjs?v=7';
 import { importWorldForgePlacedAssets } from './worldforge-runtime-assets.mjs?v=2';
