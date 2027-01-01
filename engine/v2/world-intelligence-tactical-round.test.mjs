@@ -95,10 +95,11 @@ test("carrier succession during planting records an interruption before retry",(
   const first={id:"T-1",team:"T",alive:true,position:{x:50,z:8}};
   const next={id:"T-2",team:"T",alive:true,position:{x:50,z:8}};
   assert.equal(bomb.startPlant(first,sites[0],0).success,true);
-  assert.equal(bomb.transferCarrier("T-2"),true);
+  assert.equal(bomb.transferCarrier("T-2"),false,"voluntary handoff is not allowed once planting has begun");
+  assert.equal(bomb.transferCarrier("T-2",{reason:"carrier-eliminated-succession",now:1}),true,"death succession may interrupt planting");
   assert.equal(bomb.snapshot().phase,"attack");
   assert.equal(bomb.snapshot().plantProgress,0);
-  assert.ok(bomb.snapshot().history.some(event=>event.type==="plant-cancelled"&&event.data.reason==="carrier-transferred"));
+  assert.ok(bomb.snapshot().history.some(event=>event.type==="plant-cancelled"&&event.data.reason==="carrier-eliminated"));
   assert.equal(bomb.startPlant(next,sites[0],1).success,true);
   assert.equal(bomb.snapshot().history.filter(event=>event.type==="plant-started").length,2);
 });
@@ -252,4 +253,15 @@ test("successive rounds vary carrier, squad roles and defender site coverage wit
  const replaySignatures=[];
  for(let round=0;round<8;round++)replaySignatures.push(replay.beginRound(agents,sites,round*10).assignments.map(a=>[a.agentId,a.task,a.siteId,Math.round(a.target.x*10),Math.round(a.target.z*10)].join(":")).sort().join("|"));
  assert.deepEqual(replaySignatures,signatures,"the same seed must remain reproducible");
+});
+
+
+test("bomb carrier handoff is optional, one-time, and only allowed in attack phase",()=>{
+ const bomb=new BombRoundController({plantDuration:2});
+ bomb.begin({siteId:"A",carrierId:"T-1",now:0});
+ assert.equal(bomb.transferCarrier("T-2",{now:1,reason:"carrier-under-fire-safer-teammate"}),true);
+ assert.equal(bomb.snapshot().carrierId,"T-2");
+ assert.equal(bomb.snapshot().carrierTransferCount,1);
+ assert.equal(bomb.transferCarrier("T-3",{now:2,reason:"second-handoff"}),false,"a second handoff in the same round must be rejected");
+ assert.equal(bomb.snapshot().history.filter(event=>event.type==="bomb-carrier-transferred").length,1);
 });
