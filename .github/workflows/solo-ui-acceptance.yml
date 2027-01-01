@@ -31,11 +31,21 @@ jobs:
         with:
           node-version: 22
 
+      - name: Cache npm and Playwright browser
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.npm
+            ~/.cache/ms-playwright
+          key: ${{ runner.os }}-solo-ui-browser-v1
+
       - name: Install browser automation
         shell: bash
         run: |
           set -euo pipefail
-          npm install --no-save playwright babylonjs@7.54.3 babylonjs-loaders@7.54.3
+          echo "[ui] npm dependencies: start"
+          timeout 180s npm install --no-save --fetch-retries=1 --fetch-timeout=60000 playwright babylonjs@7.54.3 babylonjs-loaders@7.54.3
+          echo "[ui] npm dependencies: ready"
           mkdir -p engine/v2/vendor
           cp node_modules/babylonjs/babylon.js engine/v2/vendor/babylon.js
           cp node_modules/babylonjs-loaders/babylonjs.loaders.min.js engine/v2/vendor/babylonjs.loaders.min.js
@@ -45,7 +55,9 @@ jobs:
           cp "$BABYLON_LICENSE" engine/v2/vendor/BABYLON-LICENSE.txt
           cp "$LOADERS_LICENSE" engine/v2/vendor/BABYLON-LOADERS-LICENSE.txt
           test -s engine/v2/vendor/BABYLON-LICENSE.txt && test -s engine/v2/vendor/BABYLON-LOADERS-LICENSE.txt
-          npx playwright install --with-deps chromium
+          echo "[ui] Playwright Chromium install: start"
+          timeout 180s npx playwright install --with-deps chromium
+          echo "[ui] Playwright Chromium install: ready"
 
       - name: Serve repository for browser audit
         id: serve
