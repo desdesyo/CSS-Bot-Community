@@ -143,7 +143,7 @@ test("sandbox render adapts cadence and canvas quality on constrained devices wh
 
 test("sandbox observes emitted events passively and exposes the 50-round novelty threshold",()=>{
  assert.match(moduleScript,/new SandboxEventAnalytics\(\)/);
- assert.match(moduleScript,/eventAnalytics\.ingest\(e\)/);
+ assert.match(moduleScript,/eventAnalytics\.ingest\(e\)/);\n assert.match(moduleScript,/eventAnalytics\.ingestLearningExport\(loadLearningState\(\)\)/);
  assert.match(moduleScript,/noNoveltyRounds/);
  assert.match(moduleScript,/ПОЛИГОН ДОСТИГ ПРЕДВАРИТЕЛЬНОГО НАСЫЩЕНИЯ/);
  assert.match(moduleScript,/__SOLO_EVENT_ANALYTICS__/);
