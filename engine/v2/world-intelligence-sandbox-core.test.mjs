@@ -1341,6 +1341,7 @@ test("completed plant and defuse receive verified objective credit; round outcom
  assert.ok(defuse&&defuse.credit>0,"CT defuse completion receives positive credit");
  const saved=sim.exportLearningState();
  assert.equal(saved.roundHistory.length,1);assert.equal(saved.roundHistory[0].plantCompleted,true);assert.equal(saved.roundHistory[0].defuseCompleted,true);
+ assert.equal(saved.roundHistory[0].actions.length,2,"round record retains all attempted action aggregates, not only credited actions");
 });
 
 test("strategic site memory and bounded round history survive export and reload",()=>{
