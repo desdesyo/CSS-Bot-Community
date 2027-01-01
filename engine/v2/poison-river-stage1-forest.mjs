@@ -10,6 +10,12 @@ export function partitionPointsByCell(points,cellSize=48){
   }
   return [...cells.values()].sort((a,b)=>a.x-b.x||a.z-b.z);
 }
+/** Refresh instance-derived bounds after each chunk is populated and before the map root is frozen. */
+export function refreshSpatialInstanceBounds(mesh){
+  mesh.thinInstanceRefreshBoundingInfo?.(true);
+  mesh.computeWorldMatrix?.(true);
+  return mesh;
+}
 /** Reuse one template geometry/material and create one thin-instance batch per spatial cell. */
 export function applySpatialThinInstances(template,points,matrixForPoints,kind,cellSize=48){
   const cells=partitionPointsByCell(points,cellSize);
@@ -18,8 +24,7 @@ export function applySpatialThinInstances(template,points,matrixForPoints,kind,c
     const mesh=index===0?template:template.clone(template.name+' cell '+cell.key,template.parent,false);
     if(!mesh)throw new Error('Could not clone spatial instance template '+template.name);
     mesh.thinInstanceSetBuffer('matrix',matrixForPoints(cell.points),16,true);
-    mesh.thinInstanceRefreshBoundingInfo?.(true);
-    mesh.computeWorldMatrix(true);
+    refreshSpatialInstanceBounds(mesh);
     mesh.isVisible=true;mesh.isPickable=false;mesh.checkCollisions=false;
     mesh.metadata={...(template.metadata||{}),soloSpatialInstances:{kind,cell:cell.key,cellSize,count:cell.points.length}};
   });
