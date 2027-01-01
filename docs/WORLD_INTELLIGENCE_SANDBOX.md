@@ -281,3 +281,5 @@ Bomb handoff is optional: a living T carrier can transfer to a nearby, materiall
 The browser smoke must validate that the exported JSON reloads both profile data and the A/B strategic memory without clearing the pre-existing learning samples.
 
 Support-failure feedback remains valid when an agent explicitly committed to helping a named living ally; this attributable case is retained even though generic navigation damage penalties are disabled.
+
+Emergency carrier succession is permitted even if a voluntary handoff already occurred; the one-per-round cap applies only to voluntary handoffs.
