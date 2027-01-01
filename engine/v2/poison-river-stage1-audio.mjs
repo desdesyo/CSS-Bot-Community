@@ -89,7 +89,8 @@ export function installStage1Ambience(scene){
     const high=remember(ctx.createBiquadFilter());high.type='highpass';high.frequency.value=1700;
     const rustle=noiseSource();rustle.connect(high).connect(cloth).connect(p);rustle.stop(now+.2);
     p.connect(ctx.destination);
-    for(const n of [p,impact,thump,cloth,high]){n.onended=()=>{try{n.disconnect();}catch{}nodes.delete(n);};}
+    const cleanup=()=>{for(const n of [p,impact,thump,cloth,high]){try{n.disconnect();}catch{}nodes.delete(n);}};
+    step.addEventListener?.('ended',cleanup,{once:true});rustle.addEventListener?.('ended',cleanup,{once:true});
   };
   const pause=()=>{if(ctx&&ctx.state==='running')ctx.suspend().catch(()=>{});};
   const resume=()=>{if(!disposed&&ctx&&ctx.state==='suspended')ctx.resume().catch(()=>{});};
