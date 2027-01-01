@@ -80,9 +80,9 @@ test("verified damage updates a shared combat policy profile without map-scoped 
  };
  const one=train(1,"map-a"),two=train(2,"map-a");
  assert.ok(one.brain.learningBias("engage",context)<0);
- assert.ok(two.brain.learningBias("engage",context)<one.brain.learningBias("team-move",context));
+ assert.ok(two.brain.learningBias("engage",context)<one.brain.learningBias("engage",context));
  const restored=new GameBrainRuntime({config:SECONDS,learningState:two.state}).registerAgent({id:"a",team:"t"});
- assert.equal(restored.learningBias("engage",{role:"entry",task:"defend",mode:"different-system"}),0,"map-local navigation risk memory must not transfer as portable intelligence");
+ assert.equal(restored.learningBias("engage",{role:"entry",task:"defend",mode:"different-system"}),two.brain.learningBias("engage",context),"portable combat policy transfers across maps and task names");
  assert.equal(Object.hasOwn(two.state.agents.a.decisionMemory,"hazards"),false);
 });
 
