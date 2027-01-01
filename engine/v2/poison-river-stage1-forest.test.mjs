@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as L from './poison-river-layout.mjs';
-import { planStage1Forest, partitionPointsByCell, refreshSpatialInstanceBounds } from './poison-river-stage1-forest.mjs';
+import { planStage1Forest, partitionPointsByCell, refreshSpatialInstanceBounds, planTreeCollisionBoxes } from './poison-river-stage1-forest.mjs';
 
 test('Stage 1 woodland is deterministic, instanced and keeps authored routes clear',()=>{
   const plan=planStage1Forest(),again=planStage1Forest();
@@ -60,4 +60,11 @@ test('spatial thin-instance bounds are refreshed after each populated chunk',()=
   const mesh={thinInstanceRefreshBoundingInfo(force){calls.push(['bounds',force]);},computeWorldMatrix(force){calls.push(['world',force]);}};
   refreshSpatialInstanceBounds(mesh);
   assert.deepEqual(calls,[['bounds',true],['world',true]]);
+});
+
+test('tree collision AABBs preserve every trunk blocker without scene meshes',()=>{
+  const boxes=planTreeCollisionBoxes([{x:2,y:3,z:4,scale:2},{x:-1,y:0,z:8,scale:1}]);
+  assert.equal(boxes.length,2);
+  assert.deepEqual(boxes[0],{name:'PR forest tree collider 0',minX:1.38,maxX:2.62,minY:3,maxY:15.4,minZ:3.38,maxZ:4.62});
+  assert.ok(boxes[1].minY===0&&boxes[1].maxY===6.2);
 });
