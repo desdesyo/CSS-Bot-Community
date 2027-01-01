@@ -1622,7 +1622,7 @@ test('Poison River runtime and geometry imports bust stale browser caches',async
  assert.match(engine,/faction:z<0\?'T':'CT'/);
  assert.match(engine,/headshot\?100:34/);
  assert.match(engine,/right mountain tunnel/);
- assert.match(index,/engine\.js\?v=20270101-stage1-qa-render-target-r6/);
+ assert.match(index,/engine\.js\?v=20270101-stage1-qa-canvas-buffer-r7/);
  assert.match(workbench,/poison-river-worldforge\.mjs\?v=blueprint-iteration-01-r7&iteration=01/);
  assert.ok(blueprint.includes('logs/IMG_20261205_193101.jpg'),"the authoritative blueprint register must retain the user's topology reference");
  assert.match(blueprint,/role: 'topology-reference'/);
@@ -1652,8 +1652,8 @@ test('Stage 1 QA screenshots use Babylon RenderTarget instead of Chromium canvas
  const engine=await readFile(new URL('./engine.js',import.meta.url),'utf8');
  const smoke=await readFile(new URL('../../tools/poison-river-main-runtime-smoke.mjs',import.meta.url),'utf8');
  assert.match(engine,/__SOLO_CAPTURE_QA_SCREENSHOT__/);
- assert.match(engine,/CreateScreenshotUsingRenderTargetAsync/);
- assert.match(engine,/RenderTarget screenshot timed out/);
+ assert.match(engine,/preserveDrawingBuffer:QA_MODE/);
+ assert.match(engine,/canvas\.toDataURL\(type\)/);
  assert.match(smoke,/captureRuntimeScreenshot/);
  assert.doesNotMatch(smoke,/page\.screenshot\(/);
 });
@@ -1824,7 +1824,7 @@ test('HUD repair r2 keeps the FPS rail, ammo counter and weapon controls in thei
   assert.match(css, /#weaponPrev,#weaponNext\{\s*left:22px!important;\s*bottom:/);
   assert.match(css, /#weaponNext\{left:calc\(22px \+ 118px - 34px\)!important\}/);
   assert.match(html, /hud-v3\.css\?v=20261205-noclip-camera-r1/);
-  assert.match(html, /engine\.js\?v=20270101-stage1-qa-render-target-r6/);
+  assert.match(html, /engine\.js\?v=20270101-stage1-qa-canvas-buffer-r7/);
 });
 
 
