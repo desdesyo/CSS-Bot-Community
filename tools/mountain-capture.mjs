@@ -27,7 +27,11 @@ try{
     const dx=to[0]-from[0],dy=to[1]-from[1],dz=to[2]-from[2];
     await page.evaluate(v=>window.__SOLO_SET_QA_CAMERA__(v),{x:from[0],y:from[1],z:from[2],yaw:Math.atan2(dx,dz),pitch:-Math.atan2(dy,Math.hypot(dx,dz))});
     await page.waitForTimeout(1500);
-    await page.screenshot({path:`${out}/${name}.jpg`,type:'jpeg',quality:78});
+    const dataUrl=await page.evaluate(async options=>window.__SOLO_CAPTURE_QA_SCREENSHOT__?.(options),{width:960,height:540,mimeType:'image/jpeg'});
+    if(typeof dataUrl!=='string'||!dataUrl.startsWith('data:image/jpeg;base64,'))throw new Error('Stage 1 QA RenderTarget screenshot returned no JPEG for '+name);
+    const bytes=Buffer.from(dataUrl.slice('data:image/jpeg;base64,'.length),'base64');
+    if(bytes.length<5000||bytes[0]!==0xff||bytes[1]!==0xd8||bytes[bytes.length-2]!==0xff||bytes[bytes.length-1]!==0xd9)throw new Error('Stage 1 QA RenderTarget screenshot is not a valid JPEG for '+name);
+    await fs.writeFile(`${out}/${name}.jpg`,bytes);
   }
   const end=await audit();log.stage=await page.evaluate(()=>window.__SOLO_RUNTIME_AUDIT__().scene.clearColor);log.fps=end.gameplay.fps;log.meshes=end.scene.meshCount;log.active=end.scene.activeMeshes;
   log.viewsCaptured=views.length;

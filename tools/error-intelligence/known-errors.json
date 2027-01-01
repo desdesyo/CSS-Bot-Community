@@ -737,13 +737,13 @@
       "severity": "medium",
       "status": "fix-applied-pending-verification",
       "rootCause": "The HUD v3 stylesheet hid #cameraExport and #cameraReport unconditionally. The desktop Playwright audit still waited for a download from #cameraExport, so the wait timed out. The compact action is appropriate for coarse touch pointers, but not for desktop mouse/trackpad users.",
-      "diagnosis": "Compare computed display state of #cameraExport with the audit branch that waits for the download. This is a responsive CSS/test contract mismatch, not a broken Blob download handler.",
+      "diagnosis": "The responsive stylesheet hides #cameraExport/#cameraReport when the primary pointer is coarse. The smoke script's export branch was selected by its isMobile viewport flag, which can disagree with matchMedia('(pointer:coarse)'). In this run the script entered the desktop branch while the primary pointer was coarse, so Playwright waited to click a CSS-hidden button. This is a test classification mismatch, not a broken Blob download handler.",
       "safeNextSteps": [
-        "Scope the hide rule for camera export/report to @media (pointer: coarse)",
-        "Keep the controls visible for fine-pointer desktop contexts",
-        "Assert hidden controls on touch and visible controls on desktop",
-        "Wait for and assert the JSON download only in the desktop context",
-        "Run the full desktop/mobile Playwright audit"
+        "Use the measured cameraPanel.primaryPointer value (matchMedia('(pointer:coarse)')) as the single source of truth for export/report visibility assertions and whether to click/download",
+        "Keep isMobile only for viewport-specific navigation and touch interactions; do not use it to infer pointer capabilities",
+        "On coarse pointer, assert export/report are hidden and do not click them",
+        "On fine pointer, assert controls are visible and verify the JSON download",
+        "Run desktop, mobile viewport and coarse-pointer desktop-emulation cases"
       ],
       "doNotDo": [
         "Do not remove or disable camera export to silence the test",
@@ -764,10 +764,22 @@
           "step": "Audit desktop/mobile game, manual camera QA and standalone workbench",
           "error": "page.waitForEvent: Timeout 10000ms exceeded while waiting for event \"download\" at tools/ui-smoke.mjs:138",
           "resolution": "Pending CI verification: scope hide rule to coarse pointer and assert/export only in desktop audit."
+        },
+        {
+          "runId": 53155672536,
+          "jobId": 164605391142,
+          "url": "https://github.com/desdesyo/CSS-Bot-Community/actions/runs/53155672536/job/164605391142",
+          "commit": "5ad7aaff77d1aedd89cea042babc664ba5443c59",
+          "branch": "perf/babylon-scene-telemetry-meshy-20270101",
+          "workflow": "SOLO UI Acceptance",
+          "step": "Audit desktop/mobile game, manual camera QA and standalone workbench",
+          "error": "locator.click: Timeout 30000ms exceeded waiting for #cameraExport; isMobile branch selected desktop path while matchMedia('(pointer:coarse)') kept export hidden."
         }
       ],
       "successfulResolutions": 0,
-      "updatedAt": "2026-12-01T00:57:00+07:00"
+      "updatedAt": "2027-01-01T15:06:00+07:00",
+      "occurrences": 2,
+      "attempts": 2
     },
     {
       "id": "WEB-HUD-DUPLICATE-EYE-TOGGLE-001",
@@ -4444,6 +4456,114 @@
           ]
         }
       ]
+    },
+    {
+      "id": "PR-STAGE1-VISUAL-CAPTURE-RENDERTARGET-001",
+      "category": "testing/poison-river/stage1-visual-capture",
+      "fingerprint": "poison-river:stage1-runtime-page-screenshot-times-out-on-webgl",
+      "title": "Stage 1 visual audit Chromium page screenshot times out on the WebGL game canvas",
+      "signature": [
+        "page.screenshot: Timeout 30000ms exceeded",
+        "tools/mountain-capture.mjs:30",
+        "fonts loaded",
+        "Babylon.js WebGL2"
+      ],
+      "severity": "medium",
+      "status": "fix-pending-verification",
+      "rootCause": null,
+      "diagnosis": "The Stage 1 game loaded and reported no page errors. After fonts loaded, Playwright's page compositor timed out while capturing the WebGL page. Two WebGL texParameter warnings were recorded, but no runtime exceptions or failed requests were shown. This is currently a visual-capture harness failure, not proof of a game-runtime failure. It resembles ERR-049 but occurs in the playable runtime visual audit rather than the standalone workbench.",
+      "safeNextSteps": [
+        "Use the QA-only window.__SOLO_CAPTURE_QA_SCREENSHOT__ hook backed by the same four-argument Babylon Tools.CreateScreenshotUsingRenderTargetAsync(engine,camera,size,mimeType) signature already used by the in-game issue screenshot path",
+        "Cap QA capture resolution to 960x540/960x600 and add a 30-second explicit timeout so capture cannot stall the workflow indefinitely",
+        "Validate MIME prefix and decoded image signatures before writing evidence",
+        "Keep preserveDrawingBuffer disabled in the published game runtime",
+        "Retain targeted camera views and runtime/page-error assertions"
+      ],
+      "doNotDo": [
+        "Do not remove camera views or mark visual acceptance complete without valid images",
+        "Do not increase timeout alone as a substitute for diagnosing the compositor capture path",
+        "Do not enable preserveDrawingBuffer in the published game runtime",
+        "Do not disable WebGL or alter map quality to make screenshot capture pass"
+      ],
+      "sources": [
+        "tools/mountain-capture.mjs",
+        "engine/v2/engine.js",
+        "https://doc.babylonjs.com/typedoc/classes/babylon.tools",
+        "tools/poison-river-main-runtime-smoke.mjs"
+      ],
+      "validation": "All 15 requested views must be written as valid JPEGs from the actual Babylon camera; no page errors; published game preserveDrawingBuffer remains false.",
+      "occurrences": 1,
+      "attempts": 1,
+      "successfulResolutions": 0,
+      "observedCases": [
+        {
+          "runId": 53154114647,
+          "jobId": 164599743362,
+          "url": "https://github.com/desdesyo/CSS-Bot-Community/actions/runs/53154114647/job/164599743362",
+          "commit": "8388679e7f07524521fcc0d9d7b1b44b8ab66601",
+          "branch": "perf/babylon-scene-telemetry-meshy-20270101",
+          "step": "Capture actual Stage 1 runtime views",
+          "error": "page.screenshot: Timeout 30000ms exceeded at tools/mountain-capture.mjs:30 after fonts loaded; page errors=[]; WebGL2 reported two texParameter warnings."
+        }
+      ],
+      "updatedAt": "2027-01-01T15:10:00+07:00",
+      "verification": "Fix pending exact 15-view rerun."
+    },
+    {
+      "id": "WI-SANDBOX-EDITOR-MOVE-EXPORT-001",
+      "category": "testing/tactical-sandbox/editor",
+      "fingerprint": "tactical-sandbox:editor-move-tool-does-not-persist-custom-agent-position",
+      "title": "Tactical Sandbox training-ground editor move action is not reflected in exported custom agent",
+      "signature": [
+        "Training-ground editor export lost edits",
+        "custom-agent-1 position does not match the move-tool target",
+        "world-intelligence-sandbox-smoke.mjs:90"
+      ],
+      "severity": "medium",
+      "status": "new-needs-research",
+      "rootCause": null,
+      "diagnosis": "The browser smoke adds a custom CT agent, activates the move tool, clicks the intended target at x=24,z=50, and exports the scenario. The export still contains the custom agent at x=0.8698,z=63.6077 rather than x≈24. The exact same failure and exported coordinates occurred in two separate runs. Browser diagnostics show the sandbox loaded, 17 agent elements and no page errors/failed requests. Root cause is not established: coordinate mapping, hit testing or editor state persistence may be involved.",
+      "safeNextSteps": [
+        "Investigate only in the Tactical Sandbox workstream, starting with canvas coordinate transforms, map bounds, pointer-to-world conversion and move-tool state",
+        "Compare the clicked screen coordinates, computed world coordinates, selected agent ID and exported scenario object at each stage",
+        "Add a focused editor interaction regression test and verify import/export round-trip after the move"
+      ],
+      "doNotDo": [
+        "Do not modify Poison River or the playable FPS runtime to address this failure",
+        "Do not weaken the expected target position or delete the export assertion",
+        "Do not claim the editor move is fixed without the exact browser test passing"
+      ],
+      "sources": [
+        "tools/world-intelligence-sandbox-smoke.mjs",
+        "engine/v2/world-intelligence-sandbox.html"
+      ],
+      "occurrences": 2,
+      "attempts": 2,
+      "successfulResolutions": 0,
+      "observedCases": [
+        {
+          "runId": 53151619375,
+          "jobId": 164591870131,
+          "commit": "5093dca0116cd64b1de31ec652613e829c9b8afa",
+          "url": "https://github.com/desdesyo/CSS-Bot-Community/actions/runs/53151619375/job/164591870131",
+          "branch": "perf/babylon-scene-telemetry-meshy-20270101",
+          "workflow": "SOLO World Intelligence Core",
+          "step": "Exercise public sandbox in Chromium",
+          "error": "Training-ground editor export lost edits; exported custom-agent-1 position remained x=0.8698225955933339,z=63.60767272347398 instead of x≈24."
+        },
+        {
+          "runId": 53154885433,
+          "jobId": 164602160079,
+          "commit": "66024b1aab02f6cda96de1ae573a531a0b5f8a57",
+          "url": "https://github.com/desdesyo/CSS-Bot-Community/actions/runs/53154885433/job/164602160079",
+          "branch": "perf/babylon-scene-telemetry-meshy-20270101",
+          "workflow": "SOLO World Intelligence Core",
+          "step": "Exercise public sandbox in Chromium",
+          "error": "Training-ground editor export lost edits; exported custom-agent-1 position remained x=0.8698225955933339,z=63.60767272347398 instead of x≈24."
+        }
+      ],
+      "updatedAt": "2027-01-01T14:56:30+07:00",
+      "verification": "Two repeated failures; isolated from active game optimization; needs separate Tactical Sandbox task."
     }
   ]
 }

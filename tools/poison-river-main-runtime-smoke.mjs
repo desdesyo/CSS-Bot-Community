@@ -10,6 +10,18 @@ const page=await browser.newPage({viewport:{width:1440,height:900},deviceScaleFa
 const pageErrors=[];
 page.on('pageerror',error=>pageErrors.push(String(error?.stack||error)));
 
+async function captureRuntimeScreenshot(page,file,mimeType='image/png'){
+ const dataUrl=await page.evaluate(async type=>window.__SOLO_CAPTURE_QA_SCREENSHOT__?.({width:960,height:600,mimeType:type}),mimeType);
+ const prefix='data:'+mimeType+';base64,';
+ if(typeof dataUrl!=='string'||!dataUrl.startsWith(prefix))throw new Error('Babylon RenderTarget screenshot returned no '+mimeType+' for '+file);
+ const bytes=Buffer.from(dataUrl.slice(prefix.length),'base64');
+ const valid=mimeType==='image/png'
+  ?bytes.length>4096&&bytes[0]===137&&bytes[1]===80&&bytes[2]===78&&bytes[3]===71
+  :bytes.length>4096&&bytes[0]===0xff&&bytes[1]===0xd8&&bytes[bytes.length-2]===0xff&&bytes[bytes.length-1]===0xd9;
+ if(!valid)throw new Error('Babylon RenderTarget returned invalid image bytes for '+file+': '+bytes.length);
+ await writeFile(file,bytes);
+}
+
 async function runTraversalBatches(page,statusName,maxBatches=4){
  let steps=0,status=null,lastPosition=null,stagnantBatches=0;
  for(let batch=0;batch<maxBatches;batch++){
@@ -97,7 +109,7 @@ try{
     const setView=async(camera,file)=>{
       await page.evaluate(view=>window.__SOLO_SET_QA_CAMERA__(view),camera);
       await page.waitForTimeout(500);
-      await page.screenshot({path:join(out,file),fullPage:false});
+      await captureRuntimeScreenshot(page,join(out,file),'image/png');
     };
     const stream=before.mapStats.sourceStream,target={x:(stream.source.x+stream.outlet.x)/2,y:(stream.source.y+stream.outlet.y)/2,z:(stream.source.z+stream.outlet.z)/2};
     const northCamera={x:stream.source.x+7,y:stream.source.y+17,z:stream.source.z-30,pitch:Math.atan2(-(target.y-(stream.source.y+17)),Math.hypot(target.x-(stream.source.x+7),target.z-(stream.source.z-30))),yaw:Math.atan2(target.x-(stream.source.x+7),target.z-(stream.source.z-30))};
@@ -167,7 +179,7 @@ try{
   if(!bridgeTraversal?.finished)throw new Error('Live bot failed to cross the timber bridge: '+JSON.stringify({bridgeTest,bridgeSteps:bridgeRun.steps,bridgeTraversal,stagnantBatches:bridgeRun.stagnantBatches}));
   const after=await page.evaluate(()=>window.__SOLO_RUNTIME_AUDIT__());
   if(pageErrors.length)throw new Error('Browser runtime errors: '+pageErrors.join('\\n'));
-  await page.screenshot({path:join(out,'poison-river-live-gameplay.png'),fullPage:false});
+  await captureRuntimeScreenshot(page,join(out,'poison-river-live-gameplay.png'),'image/png');
   const hazardStart=await page.evaluate(()=>window.__SOLO_BOT_TEST_HOOK__.testPlayerToxicWater());
   const damageSequence=[];
   for(const expectedHp of [88,72,52,28,0]){await page.evaluate(()=>window.__SOLO_BOT_TEST_HOOK__.advancePlayerToxicWater(22,.05));const vitals=await page.evaluate(()=>window.__SOLO_RUNTIME_AUDIT__().player);damageSequence.push({hp:vitals.hp,dead:vitals.dead,exposureSeconds:vitals.poisonExposureSeconds});if(vitals.hp!==expectedHp)throw new Error('Live toxic-water damage mismatch: expected HP '+expectedHp+', received '+JSON.stringify(vitals));}
@@ -182,7 +194,7 @@ try{
   console.log(JSON.stringify({ok:true,botCount:report.botCount,shadowCoordination,playerMovementAcceptance,noclipAcceptance,bridgeSteps:bridgeRun.steps,bridgeTraversal,damageSequence,report:join(out,'poison-river-runtime-report.json')},null,2));
 }catch(error){
   const diagnostic=await page.evaluate(()=>({title:document.title,body:(document.body?.innerText||'').slice(0,1800),loadState:document.querySelector('#loadState')?.textContent||null,mapMode:window.__SOLO_MAP_MODE__||null,runtime:window.__SOLO_RUNTIME_AUDIT__?.()||null})).catch(()=>null);
-  await page.screenshot({path:join(out,'poison-river-runtime-failure.png'),fullPage:false}).catch(()=>{});
+  await captureRuntimeScreenshot(page,join(out,'poison-river-runtime-failure.png'),'image/png').catch(()=>{});
   await writeFile(join(out,'poison-river-runtime-failure.json'),JSON.stringify({error:String(error?.stack||error),diagnostic,pageErrors},null,2)+'\\n');
   throw error;
 }finally{await browser.close();}

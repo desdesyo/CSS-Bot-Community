@@ -10,12 +10,37 @@ export function createGpuInstrumentation(B,engine) {
   } catch { return null; }
 }
 
+/** Estimate unique scene texture storage as RGBA8; this is not a driver/GPU allocation measurement. */
+export function estimateTextureMemory(scene) {
+  const seen=new Set();
+  let rgba8Bytes=0,knownTextures=0,unknownTextures=0;
+  for(const texture of scene?.textures||[]){
+    if(!texture)continue;
+    const internal=texture.getInternalTexture?.()||texture._texture||null;
+    const identity=internal||texture;
+    if(seen.has(identity))continue;
+    seen.add(identity);
+    const size=texture.getSize?.()||internal?.getSize?.()||{};
+    const width=Number(size.width),height=Number(size.height);
+    if(!(width>0&&height>0)){unknownTextures++;continue;}
+    const layers=texture.isCube?6:(texture.is3D||texture.is2DArray?Math.max(1,Number(size.depth)||1):1);
+    const mipmaps=texture.generateMipMaps??internal?.generateMipMaps??false;
+    rgba8Bytes+=width*height*layers*4*(mipmaps?4/3:1);
+    knownTextures++;
+  }
+  return {rgba8Bytes:Math.round(rgba8Bytes),knownTextures,unknownTextures};
+}
+
 export function readPerformanceSnapshot({engine,scene,state,canvas,map,weaponMode='AK-74',gpuMs=null,gpuTimerStatus='unavailable'}) {
   const renderWidth=engine?.getRenderWidth?.()??0;
   const renderHeight=engine?.getRenderHeight?.()??0;
   const activeMeshes=scene?.getActiveMeshes?.().length??0;
   const totalMeshes=scene?.meshes?.length??0;
   const drawCalls=engine?._drawCalls?.current??null;
+  const activeIndices=Number(scene?.getActiveIndices?.());
+  const activeVertices=Number(scene?.getTotalVertices?.());
+  const activeBones=Number(scene?.getActiveBones?.());
+  const textureMemory=estimateTextureMemory(scene);
   const fps=Number(state?.fps)||0;
   return {
     map:String(map||'unknown'),
@@ -33,8 +58,15 @@ export function readPerformanceSnapshot({engine,scene,state,canvas,map,weaponMod
     drawCalls,
     activeMeshes,
     totalMeshes,
+    activeIndices:Number.isFinite(activeIndices)?activeIndices:null,
+    activeTriangles:Number.isFinite(activeIndices)?Math.floor(activeIndices/3):null,
+    activeVertices:Number.isFinite(activeVertices)?activeVertices:null,
+    activeBones:Number.isFinite(activeBones)?activeBones:null,
     materials:scene?.materials?.length??0,
     textures:scene?.textures?.length??0,
+    textureRgba8EstimateMB:textureMemory.rgba8Bytes/1048576,
+    textureMemoryKnownCount:textureMemory.knownTextures,
+    textureMemoryUnknownCount:textureMemory.unknownTextures,
     renderWidth,
     renderHeight,
     canvasWidth:canvas?.width??0,
@@ -54,10 +86,12 @@ export function formatPerformanceSnapshot(s) {
     'CPU update '+n(s.updateCpuMs)+' ms · render-submit '+n(s.renderCpuMs)+' ms · GPU '+gpu,
     'browser stalls >250ms '+(s.browserStalls??0),
     'draw calls '+(s.drawCalls??'—')+' · meshes '+s.activeMeshes+'/'+s.totalMeshes,
-    'materials '+s.materials+' · textures '+s.textures,
+    'visible geometry '+(s.activeTriangles??'—')+' tris · '+(s.activeVertices??'—')+' vertices · '+(s.activeBones??'—')+' bones',
+    'materials '+s.materials+' · textures '+s.textures+' · RGBA8 estimate '+n(s.textureRgba8EstimateMB,1)+' MB',
     'render '+s.renderWidth+'×'+s.renderHeight+' · canvas '+s.canvasWidth+'×'+s.canvasHeight,
     'DPR '+n(s.devicePixelRatio,2)+' · hardware scale '+n(s.hardwareScaling,2)+' · scale '+n(s.scale,2),
     'weapon '+s.weaponMode,
+    'Texture memory is an RGBA8 estimate, not actual GPU allocation; compressed formats and driver overhead differ.',
     'GPU time is asynchronous and may be unavailable when the browser blocks timer queries.'
   ].join('\\n');
 }

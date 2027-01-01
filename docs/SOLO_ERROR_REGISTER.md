@@ -1342,3 +1342,38 @@
 - **Проверка исходного исправления:** PR #337, commit `7c2d54da3e215531197a03f9f26bbcff65ba0c52`; World Intelligence tests, deterministic behavior/round batches и Chromium sandbox acceptance прошли в run [52902666749](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/52902666749).
 - **Ограничение:** реальный FPS на Redmi 12 не измерен; live Pages публикация ожидает merge PR #337.
 - **Статус:** source fix verified; merge/publish and physical-device performance measurement pending. Record: `SOLO-WI-SANDBOX-SNAPSHOT-FANOUT-001`; incident: `INC-SOLO-WI-SANDBOX-SNAPSHOT-FANOUT-20261231`.
+
+
+### ERR-087 — 2027-01-01 — Stage 1 runtime visual capture times out in Chromium WebGL compositor
+
+- Run [53154114647](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/53154114647), job [164599743362](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/53154114647/job/164599743362), PR #401, head `8388679e7f07524521fcc0d9d7b1b44b8ab66601`.
+- Exact failure: `page.screenshot: Timeout 30000ms exceeded` at `tools/mountain-capture.mjs:30`, after Playwright reported fonts loaded.
+- Runtime report: `errors=[]`; Babylon.js v7.54.3 WebGL2 started; two `INVALID_OPERATION: texParameter: no texture bound to target` warnings appeared. No page exception or failed request was reported.
+- **Diagnosis boundary:** screenshot compositor timeout in the test harness; not proof that the published game runtime failed. Related to ERR-049, but this is the playable Stage 1 runtime visual audit, not the standalone workbench.
+- **Planned fix:** expose a QA-only capture hook using Babylon `Tools.CreateScreenshotUsingRenderTargetAsync(engine,camera,...)`; save and validate the returned JPEG. Keep all 15 views and all runtime assertions.
+- **Do not:** remove views, merely increase timeout, enable `preserveDrawingBuffer` in the published game, disable WebGL or degrade map visuals.
+- **Status:** NEW / FIX PENDING EXACT 15-VIEW VERIFICATION. Record: `PR-STAGE1-VISUAL-CAPTURE-RENDERTARGET-001`; incident: `INC-PR-STAGE1-VISUAL-CAPTURE-53154114647`.
+
+
+### ERR-088 — 2027-01-01 — Tactical Sandbox move tool does not persist custom-agent position in exported scenario
+
+- Повтор: run [53151619375](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/53151619375), job [164591870131](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/53151619375/job/164591870131); run [53154885433](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/53154885433), job [164602160079](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/53154885433/job/164602160079).
+- Exact failure at `tools/world-intelligence-sandbox-smoke.mjs:90`: after adding a CT agent, using move tool at `x=24,z=50`, then exporting, `custom-agent-1` remains at `x=0.8698225955933339,z=63.60767272347398`.
+- Both runs report identical exported coordinates. Browser loaded the sandbox with 17 agent elements and no page errors or failed requests.
+- **Root cause not confirmed:** likely candidates include map canvas coordinate transform, pointer-to-world conversion, hit testing or editor state persistence. Do not infer which without instrumentation.
+- **Scope isolation:** Tactical Sandbox only. Do not touch Poison River game runtime, forest optimization, or the user's active performance task.
+- **Status:** NEW / REPEATED / NEEDS SEPARATE INVESTIGATION. Record: `WI-SANDBOX-EDITOR-MOVE-EXPORT-001`; incidents: `INC-WI-SANDBOX-EDITOR-MOVE-EXPORT-53151619375`, `INC-WI-SANDBOX-EDITOR-MOVE-EXPORT-53154885433`.
+
+- Follow-up 2027-01-01: the same QA-only RenderTarget helper now replaces `page.screenshot` in `tools/poison-river-main-runtime-smoke.mjs` as well; PNG/JPEG signatures are validated. Published runtime still keeps `preserveDrawingBuffer` disabled. Verification pending the exact map and UI acceptance runs.
+
+
+### ERR-089 — 2027-01-01 — Camera export smoke uses viewport flag instead of actual pointer capability
+
+- Run [53155672536](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/53155672536), job [164605391142](https://github.com/desdesyo/CSS-Bot-Community/actions/runs/53155672536/job/164605391142), PR #401.
+- Exact failure at `tools/ui-smoke.mjs:243`: `locator.click: Timeout 30000ms exceeded` waiting for `#cameraExport`.
+- The responsive HUD hides export/report on a coarse primary pointer. The smoke script selected the export branch using `isMobile`, which can disagree with `matchMedia('(pointer:coarse)')`; it attempted to click a deliberately hidden control.
+- **Diagnosis:** browser-test pointer classification mismatch, not a broken JSON Blob export. Related known record: `WEB-HUD-CAMERA-EXPORT-HIDDEN-001`; this is its second occurrence.
+- **Fix:** branch visibility assertions and export/download actions on measured `cameraPanel.primaryPointer`; keep viewport/mobile navigation separate.
+- **Status:** FIX PENDING DESKTOP + COARSE-POINTER VERIFICATION. Do not force-click hidden controls.
+
+- Follow-up 2027-01-01: simplified the QA helper to the same four-argument Babylon RenderTarget API already used by the in-game issue screenshot path, capped QA captures at 960×540/960×600, and added a 30-second timeout. Published runtime still keeps `preserveDrawingBuffer` disabled. Verification pending.
