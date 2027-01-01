@@ -10,6 +10,15 @@ const browser=await chromium.launch({headless:true,args:['--no-sandbox','--disab
 const page=await browser.newPage({viewport:{width:1440,height:900},deviceScaleFactor:1});
 const errors=[];
 page.on('pageerror',error=>errors.push(String(error?.stack||error)));
+async function capturePublishedScreenshot(page,file){
+ const dataUrl=await page.evaluate(()=>window.__SOLO_CAPTURE_QA_SCREENSHOT__?.({mimeType:'image/png'}));
+ const prefix='data:image/png;base64,';
+ if(typeof dataUrl!=='string'||!dataUrl.startsWith(prefix))throw new Error('Published QA canvas screenshot missing for '+file);
+ const bytes=Buffer.from(dataUrl.slice(prefix.length),'base64');
+ if(bytes.length<4096||bytes[0]!==137||bytes[1]!==80||bytes[2]!==78||bytes[3]!==71)throw new Error('Published QA canvas screenshot invalid for '+file);
+ await writeFile(file,bytes);
+}
+
 try{
   const rootResponse=await page.goto(rootUrl,{waitUntil:'domcontentloaded',timeout:30000});
   if(!rootResponse?.ok())throw new Error('Published Pages root returned HTTP '+rootResponse?.status());
@@ -23,11 +32,19 @@ try{
   const stream=state.mapStats.sourceStream;
   if(!(stream?.source?.y>22&&stream?.outlet?.y>stream?.riverJoin?.y+9&&stream?.drop>9))throw new Error('Published game is missing the mountain source stream/waterfall: '+JSON.stringify(stream));
   const forest=state.mapStats.forest;
-  if(!forest?.instanced||forest.treeCount!==460||forest.shrubCount!==160||forest.rockCount!==80||forest.rockColliderCount!==80||forest.style!=='mixed-autumn-forest'||!forest.colliders||forest.colliderCount!==forest.treeCount||state.runtime.collision?.stage1UnpickableColliderCount<forest.treeCount)throw new Error('Published game is missing the active Stage 1 forest: '+JSON.stringify(forest));
+  if(!forest?.instanced||forest.treeCount!==460||forest.shrubCount!==160||forest.rockCount!==80||forest.rockColliderCount!==80||forest.style!=='mixed-autumn-forest'||!forest.colliders||forest.colliderCount!==forest.treeCount||state.runtime.collision?.stage1UnpickableColliderCount<forest.treeCount||!(forest.renderTotals?.treeInstances>=forest.treeCount*2)||!(forest.renderTotals?.shrubInstances>=forest.shrubCount*3)||!(forest.renderTotals?.rockInstances>=forest.rockCount)||!(forest.renderTotals?.visibleMeshes>0)||!forest.renderAudit?.every(m=>m.visible&&m.instances>0&&m.vertices>0&&m.bounds))throw new Error('Published game is missing the active Stage 1 forest geometry: '+JSON.stringify(forest));
   const storyProps=state.mapStats.storyProps;
   if(!storyProps?.anchoredToSpawnZones||storyProps.T?.vehicleCount!==1||!storyProps.T?.barrier||!storyProps.T?.evidenceTable||storyProps.CT?.vehicleCount!==1||!storyProps.CT?.operationBoard||storyProps.collisionProxyCount<9)throw new Error('Published game is missing T/CT spawn story props: '+JSON.stringify(storyProps));
-  await page.locator('#start').click({timeout:30000});
+  const startBox=await page.locator('#start').boundingBox();
+  if(!startBox)throw new Error('Published START button has no visible hitbox');
+  await page.mouse.click(startBox.x+startBox.width/2,startBox.y+startBox.height/2);
   await page.waitForFunction(()=>window.__SOLO_RUNTIME_AUDIT__?.()?.gameplay?.started===true,null,{timeout:30000});
+  await page.keyboard.press('f');
+  await page.waitForFunction(()=>window.__SOLO_FLASHLIGHT_AUDIT__?.()?.enabled===true,null,{timeout:5000});
+  const flashlightOn=await page.evaluate(()=>window.__SOLO_FLASHLIGHT_AUDIT__?.()||null);
+  if(!(flashlightOn?.intensity>0)||flashlightOn.tunnelMeshes.length<2)throw new Error('Published flashlight is not wired to the tunnel surfaces: '+JSON.stringify(flashlightOn));
+  await page.keyboard.press('f');
+  await page.waitForFunction(()=>window.__SOLO_FLASHLIGHT_AUDIT__?.()?.enabled===false,null,{timeout:5000});
   const view=await page.evaluate(()=>{
     const p=window.__SOLO_MAP_STATS__.sourceStream,target={x:(p.source.x+p.riverJoin.x)/2,y:(p.source.y+p.riverJoin.y)/2,z:(p.source.z+p.riverJoin.z)/2};
     const camera={x:p.source.x+15,y:p.source.y+18,z:p.source.z-32},dx=target.x-camera.x,dy=target.y-camera.y,dz=target.z-camera.z;
@@ -35,19 +52,19 @@ try{
     return{camera,target,source:p.source,outlet:p.outlet,riverJoin:p.riverJoin,drop:p.drop};
   });
   await page.waitForTimeout(900);
-  await page.screenshot({path:join(out,'published-poison-river-source-stream.png'),fullPage:false});
+  await capturePublishedScreenshot(page,join(out,'published-poison-river-source-stream.png'));
   const forestSample=forest.sampleTrees?.[0];
-  if(forestSample){await page.evaluate(p=>{const target={x:p.x,y:p.y+4,z:p.z},camera={x:p.x+14,y:p.y+8,z:p.z+14},dx=target.x-camera.x,dy=target.y-camera.y,dz=target.z-camera.z;window.__SOLO_SET_QA_CAMERA__({...camera,pitch:Math.atan2(-dy,Math.hypot(dx,dz)),yaw:Math.atan2(dx,dz)});},forestSample);await page.waitForTimeout(900);await page.screenshot({path:join(out,'published-poison-river-forest.png'),fullPage:false});}
+  if(forestSample){await page.evaluate(p=>{const target={x:p.x,y:p.y+4,z:p.z},camera={x:p.x+14,y:p.y+8,z:p.z+14},dx=target.x-camera.x,dy=target.y-camera.y,dz=target.z-camera.z;window.__SOLO_SET_QA_CAMERA__({...camera,pitch:Math.atan2(-dy,Math.hypot(dx,dz)),yaw:Math.atan2(dx,dz)});},forestSample);await page.waitForTimeout(900);await capturePublishedScreenshot(page,join(out,'published-poison-river-forest.png'));}
   const rockSample=forest.sampleRocks?.[0];
-  if(rockSample){await page.evaluate(p=>{const target={x:p.x,y:p.y+p.scale*.6,z:p.z},camera={x:p.x+8,y:p.y+5,z:p.z+8},dx=target.x-camera.x,dy=target.y-camera.y,dz=target.z-camera.z;window.__SOLO_SET_QA_CAMERA__({...camera,pitch:Math.atan2(-dy,Math.hypot(dx,dz)),yaw:Math.atan2(dx,dz)});},rockSample);await page.waitForTimeout(700);await page.screenshot({path:join(out,'published-poison-river-forest-rocks.png'),fullPage:false});}
+  if(rockSample){await page.evaluate(p=>{const target={x:p.x,y:p.y+p.scale*.6,z:p.z},camera={x:p.x+8,y:p.y+5,z:p.z+8},dx=target.x-camera.x,dy=target.y-camera.y,dz=target.z-camera.z;window.__SOLO_SET_QA_CAMERA__({...camera,pitch:Math.atan2(-dy,Math.hypot(dx,dz)),yaw:Math.atan2(dx,dz)});},rockSample);await page.waitForTimeout(700);await capturePublishedScreenshot(page,join(out,'published-poison-river-forest-rocks.png'));}
   const tStory=storyProps.samplePositions?.T,ctStory=storyProps.samplePositions?.CT,boardStory=storyProps.samplePositions?.board;
-  if(tStory){await page.evaluate(p=>{const target={x:p.x,y:p.y+2,z:p.z},camera={x:p.x-12,y:p.y+8,z:p.z+12},dx=target.x-camera.x,dy=target.y-camera.y,dz=target.z-camera.z;window.__SOLO_SET_QA_CAMERA__({...camera,pitch:Math.atan2(-dy,Math.hypot(dx,dz)),yaw:Math.atan2(dx,dz)});},tStory);await page.waitForTimeout(700);await page.screenshot({path:join(out,'published-poison-river-t-spawn-story.png'),fullPage:false});}
-  if(ctStory){await page.evaluate(p=>{const target={x:p.x,y:p.y+2,z:p.z},camera={x:p.x+8,y:p.y+8,z:p.z-12},dx=target.x-camera.x,dy=target.y-camera.y,dz=target.z-camera.z;window.__SOLO_SET_QA_CAMERA__({...camera,pitch:Math.atan2(-dy,Math.hypot(dx,dz)),yaw:Math.atan2(dx,dz)});},ctStory);await page.waitForTimeout(700);await page.screenshot({path:join(out,'published-poison-river-ct-spawn-story.png'),fullPage:false});}
-  if(boardStory){await page.evaluate(p=>{const target={x:p.x,y:p.y+2,z:p.z},camera={x:p.x+10,y:p.y+8,z:p.z-12},dx=target.x-camera.x,dy=target.y-camera.y,dz=target.z-camera.z;window.__SOLO_SET_QA_CAMERA__({...camera,pitch:Math.atan2(-dy,Math.hypot(dx,dz)),yaw:Math.atan2(dx,dz)});},boardStory);await page.waitForTimeout(700);await page.screenshot({path:join(out,'published-poison-river-ct-operation-board.png'),fullPage:false});}
+  if(tStory){await page.evaluate(p=>{const target={x:p.x,y:p.y+2,z:p.z},camera={x:p.x-12,y:p.y+8,z:p.z+12},dx=target.x-camera.x,dy=target.y-camera.y,dz=target.z-camera.z;window.__SOLO_SET_QA_CAMERA__({...camera,pitch:Math.atan2(-dy,Math.hypot(dx,dz)),yaw:Math.atan2(dx,dz)});},tStory);await page.waitForTimeout(700);await capturePublishedScreenshot(page,join(out,'published-poison-river-t-spawn-story.png'));}
+  if(ctStory){await page.evaluate(p=>{const target={x:p.x,y:p.y+2,z:p.z},camera={x:p.x+8,y:p.y+8,z:p.z-12},dx=target.x-camera.x,dy=target.y-camera.y,dz=target.z-camera.z;window.__SOLO_SET_QA_CAMERA__({...camera,pitch:Math.atan2(-dy,Math.hypot(dx,dz)),yaw:Math.atan2(dx,dz)});},ctStory);await page.waitForTimeout(700);await capturePublishedScreenshot(page,join(out,'published-poison-river-ct-spawn-story.png'));}
+  if(boardStory){await page.evaluate(p=>{const target={x:p.x,y:p.y+2,z:p.z},camera={x:p.x+10,y:p.y+8,z:p.z-12},dx=target.x-camera.x,dy=target.y-camera.y,dz=target.z-camera.z;window.__SOLO_SET_QA_CAMERA__({...camera,pitch:Math.atan2(-dy,Math.hypot(dx,dz)),yaw:Math.atan2(dx,dz)});},boardStory);await page.waitForTimeout(700);await capturePublishedScreenshot(page,join(out,'published-poison-river-ct-operation-board.png'));}
   if(errors.length)throw new Error('Published game emitted browser errors: '+errors.join('\n'));
   await writeFile(join(out,'published-poison-river-report.json'),JSON.stringify({url,rootUrl,rootEntry,rootStatus:rootResponse.status(),status:response.status(),mapMode:state.mapMode,mapId:state.mapStats.mapId,sourceStream:stream,forest,forestSample,rockSample,storyProps,view,errors},null,2)+'\n');
 }catch(error){
-  await page.screenshot({path:join(out,'published-poison-river-failure.png'),fullPage:false}).catch(()=>{});
+  await capturePublishedScreenshot(page,join(out,'published-poison-river-failure.png')).catch(()=>{});
   await writeFile(join(out,'published-poison-river-failure.json'),JSON.stringify({url,error:String(error?.stack||error),errors},null,2)+'\n');
   throw error;
 }finally{await browser.close();}
