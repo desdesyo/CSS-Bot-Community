@@ -1640,6 +1640,10 @@ test('Stage 1 forest grounds spruce trunks and keeps trees visible near site edg
  assert.match(forest,/rankedTreeSamples/);
  assert.match(forest,/rankedRockSamples/);
 });
+test('Stage 1 runtime entry imports the cache-busted forest/flashlight runtime module',async()=>{
+ const engine=await readFile(new URL('./engine.js',import.meta.url),'utf8');
+ assert.match(engine,/poison-river-stage1-runtime\.mjs\?v=stage1-forest-clearance-audit-r7/);
+});
 test('Stage 1 forest audit reads canonical blockers and verifies real spatial render batches', async()=>{
  const engine=await readFile(new URL('./engine.js',import.meta.url),'utf8');
  const forest=await readFile(new URL('./poison-river-stage1-forest.mjs',import.meta.url),'utf8');
