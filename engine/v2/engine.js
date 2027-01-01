@@ -1263,7 +1263,7 @@ function goToManualCamera(){
 function exportManualCameraSlots(){
  const payload={format:4,map:MAP_SELECTION,mapLabel:ACTIVE_MAP_LABEL,createdAt:new Date().toISOString(),rules:{nominalPlayerEyeHeightMeters:1.72,placement:'user-selected-world-position-and-direction'},slots:manualCameraSlots.map((slot,index)=>slot?{id:index+1,...slot}:null)};
  const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),anchor=document.createElement('a');
- anchor.href=url;anchor.download=MAP_SELECTION+'-manual-cameras-30.json';document.body.appendChild(anchor);anchor.click();anchor.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);
+ anchor.href=url;anchor.download=MAP_SELECTION+'-manual-cameras-30.json';document.body.appendChild(anchor);anchor.click();window.__SOLO_CAMERA_EXPORT_AUDIT__={filename:anchor.download,bytes:blob.size,createdAt:Date.now()};anchor.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);
  setManualCameraStatus('Экспортированы 30 номеров: '+manualCameraSlots.filter(Boolean).length+' заполнено/пропущено.','success');
 }
 function readManualCameraLayoutForCapture(){
