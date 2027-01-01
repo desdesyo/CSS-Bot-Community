@@ -118,7 +118,7 @@ try{
       await captureRuntimeScreenshot(page,join(out,file),'image/png');
     };
     const stream=before.mapStats.sourceStream,target={x:(stream.source.x+stream.outlet.x)/2,y:(stream.source.y+stream.outlet.y)/2,z:(stream.source.z+stream.outlet.z)/2};
-    const northCamera={x:stream.source.x-15,y:stream.source.y+17,z:stream.source.z-30,pitch:Math.atan2(-(target.y-(stream.source.y+17)),Math.hypot(target.x-(stream.source.x+7),target.z-(stream.source.z-30))),yaw:Math.atan2(target.x-(stream.source.x+7),target.z-(stream.source.z-30))};
+    const northPosition={x:stream.source.x-24,y:stream.source.y+22,z:stream.source.z-40},northDx=target.x-northPosition.x,northDy=target.y-northPosition.y,northDz=target.z-northPosition.z,northCamera={...northPosition,pitch:Math.atan2(-northDy,Math.hypot(northDx,northDz)),yaw:Math.atan2(northDx,northDz)};
     await setView(northCamera,'poison-river-mountain-source-stream.png');
     const fallTarget={x:(stream.outlet.x+stream.riverJoin.x)/2,y:(stream.outlet.y+stream.riverJoin.y)/2,z:(stream.outlet.z+stream.riverJoin.z)/2};
     const westCamera={x:stream.riverJoin.x-18,y:stream.outlet.y*.48,z:stream.riverJoin.z-9};
