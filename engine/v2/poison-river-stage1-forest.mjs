@@ -1,4 +1,29 @@
 /** Instanced mixed autumn woodland for the active Poison River Stage 1 runtime. */
+/** Stable spatial cells keep each thin-instance bounding box local for Babylon frustum culling. */
+export function partitionPointsByCell(points,cellSize=48){
+  if(!Number.isFinite(cellSize)||cellSize<=0)throw new RangeError('cellSize must be positive');
+  const cells=new Map();
+  for(const point of points){
+    const x=Math.floor(point.x/cellSize),z=Math.floor(point.z/cellSize),key=x+','+z;
+    if(!cells.has(key))cells.set(key,{key,x,z,points:[]});
+    cells.get(key).points.push(point);
+  }
+  return [...cells.values()].sort((a,b)=>a.x-b.x||a.z-b.z);
+}
+/** Reuse one template geometry/material and create one thin-instance batch per spatial cell. */
+export function applySpatialThinInstances(template,points,matrixForPoints,kind,cellSize=48){
+  const cells=partitionPointsByCell(points,cellSize);
+  if(!cells.length){template.isVisible=false;return{cells:0,instances:0};}
+  cells.forEach((cell,index)=>{
+    const mesh=index===0?template:template.clone(template.name+' cell '+cell.key,template.parent,false);
+    if(!mesh)throw new Error('Could not clone spatial instance template '+template.name);
+    mesh.thinInstanceSetBuffer('matrix',matrixForPoints(cell.points),16,true);
+    mesh.thinInstanceRefreshBoundingInfo?.(false);
+    mesh.isVisible=true;mesh.isPickable=false;mesh.checkCollisions=false;
+    mesh.metadata={...(template.metadata||{}),soloSpatialInstances:{kind,cell:cell.key,cellSize,count:cell.points.length}};
+  });
+  return{cells:cells.length,instances:points.length};
+}
 import * as L from './poison-river-layout.mjs';
 
 
@@ -194,9 +219,14 @@ function createShrubTemplates(B,scene,texture){
 
 export function buildStage1Forest(B,scene,mobile=false){
   const plan=planStage1Forest({mobile}),texture=leafTexture(B,scene),species={spruce:Object.values(createTreeTemplates(B,scene)),...createBroadleafTemplates(B,scene,texture)},speciesCounts={};
+  const chunkStats={treeCells:0,shrubCells:0,rockCells:0};
   for(const [name,meshes] of Object.entries(species)){
-    const points=plan.trees.filter(p=>p.species===name),buffer=matrices(B,points);speciesCounts[name]=points.length;
-    for(const mesh of meshes){mesh.thinInstanceSetBuffer('matrix',buffer,16,true);mesh.thinInstanceRefreshBoundingInfo?.(false);mesh.isVisible=points.length>0;mesh.isPickable=false;mesh.checkCollisions=false;mesh.metadata={soloStage1Forest:{kind:'autumn-tree-instance',species:name,count:points.length,seed:plan.seed}};}
+    const points=plan.trees.filter(p=>p.species===name);speciesCounts[name]=points.length;
+    for(const mesh of meshes){
+      mesh.metadata={soloStage1Forest:{kind:'autumn-tree-instance',species:name,seed:plan.seed}};
+      const stats=applySpatialThinInstances(mesh,points,group=>matrices(B,group),'autumn-tree-'+name,48);
+      chunkStats.treeCells+=stats.cells;
+    }
   }
   const shrubs=createShrubTemplates(B,scene,texture),lobes=[[],[],[]],offsets=[[0,.34,0],[.58,.26,.2],[-.48,.22,-.32]];
   for(const p of plan.shrubs){
@@ -207,14 +237,40 @@ export function buildStage1Forest(B,scene,mobile=false){
       lobes[k].push(...B.Matrix.Compose(sc,q,pos).m);
     }
   }
-  shrubs.forEach((mesh,k)=>{mesh.thinInstanceSetBuffer('matrix',new Float32Array(lobes[k]),16,true);mesh.isVisible=true;mesh.metadata={soloStage1Forest:{kind:'understory-shrub-lobes',clusters:plan.shrubCount}};});
+  const shrubPoints=plan.shrubs;
+  shrubs.forEach((mesh,k)=>{
+    const matricesForCell=group=>{
+      const out=[];
+      for(const p of group){
+        const q=B.Quaternion.RotationYawPitchRoll(p.yaw,0,0);
+        const off=new B.Vector3(offsets[k][0]*p.scale,offsets[k][1]*p.scale,offsets[k][2]*p.scale);off.rotateByQuaternionToRef(q,off);
+        const pos=new B.Vector3(p.x+off.x,p.y+off.y,p.z+off.z),sc=new B.Vector3(p.scale*(k===0?1:.72),p.scale*(k===0?.62:.5),p.scale*(k===0?.92:.7));
+        out.push(...B.Matrix.Compose(sc,q,pos).m);
+      }
+      return new Float32Array(out);
+    };
+    mesh.metadata={soloStage1Forest:{kind:'understory-shrub-lobes',clusters:plan.shrubCount}};
+    chunkStats.shrubCells+=applySpatialThinInstances(mesh,shrubPoints,matricesForCell,'understory-shrub-'+k,48).cells;
+  });
   const rockTemplates=createRockTemplates(B,scene),rockMatrices=[[],[],[]];
   for(const p of plan.rocks){
     const q=B.Quaternion.RotationYawPitchRoll(p.yaw,p.pitch,p.roll);
     const scale=new B.Vector3(p.scale*1.35,p.scale*.78,p.scale*1.08),position=new B.Vector3(p.x,p.y+p.scale*.48,p.z);
     rockMatrices[p.material].push(...B.Matrix.Compose(scale,q,position).m);
   }
-  rockTemplates.forEach((mesh,k)=>{mesh.thinInstanceSetBuffer('matrix',new Float32Array(rockMatrices[k]),16,true);mesh.isVisible=true;mesh.metadata={soloStage1Forest:{kind:'low-poly-rock-instances',count:rockMatrices[k].length/16}};});
+  rockTemplates.forEach((mesh,k)=>{
+    const points=plan.rocks.filter(p=>p.material===k);
+    mesh.metadata={soloStage1Forest:{kind:'low-poly-rock-instances'}};
+    chunkStats.rockCells+=applySpatialThinInstances(mesh,points,group=>{
+      const out=[];
+      for(const p of group){
+        const q=B.Quaternion.RotationYawPitchRoll(p.yaw,p.pitch,p.roll);
+        const scale=new B.Vector3(p.scale*1.35,p.scale*.78,p.scale*1.08),position=new B.Vector3(p.x,p.y+p.scale*.48,p.z);
+        out.push(...B.Matrix.Compose(scale,q,position).m);
+      }
+      return new Float32Array(out);
+    },'low-poly-rock-'+k,48).cells;
+  });
   const rockColliders=[];
   plan.rocks.forEach((p,i)=>{
     const collider=B.MeshBuilder.CreateBox('PR forest rock collider '+i,{width:p.scale*2.15,height:p.scale*1.05,depth:p.scale*1.75},scene);
@@ -223,6 +279,6 @@ export function buildStage1Forest(B,scene,mobile=false){
   const treeColliders=[];
   plan.trees.forEach((p,i)=>{const collider=B.MeshBuilder.CreateCylinder('PR forest tree collider '+i,{height:p.scale*6.2,diameter:p.scale*.62,tessellation:6},scene);collider.position.set(p.x,p.y+p.scale*3.1,p.z);collider.visibility=0;collider.isVisible=false;collider.checkCollisions=true;collider.isPickable=false;collider.metadata={soloStage1ForestCollider:true,treeIndex:i};treeColliders.push(collider);});
   scene.metadata=scene.metadata||{};
-  scene.metadata.poisonRiverStage1Forest={treeCount:plan.treeCount,shrubCount:plan.shrubCount,rockCount:plan.rockCount,style:'mixed-autumn-forest',speciesCounts,instanced:true,rocksInstanced:true,seed:plan.seed,clearOfAuthoredRoutes:true,colliders:true,colliderCount:treeColliders.length,rockColliderCount:rockColliders.length,sampleTrees:plan.trees.slice(0,8).map(({x,y,z,scale})=>({x,y,z,scale})),sampleRocks:plan.rocks.slice(0,8).map(({x,y,z,scale})=>({x,y,z,scale}))};
+  scene.metadata.poisonRiverStage1Forest={treeCount:plan.treeCount,shrubCount:plan.shrubCount,rockCount:plan.rockCount,style:'mixed-autumn-forest',speciesCounts,instanced:true,rocksInstanced:true,seed:plan.seed,clearOfAuthoredRoutes:true,spatialCulling:{cellSize:48,...chunkStats},colliders:true,colliderCount:treeColliders.length,rockColliderCount:rockColliders.length,sampleTrees:plan.trees.slice(0,8).map(({x,y,z,scale})=>({x,y,z,scale})),sampleRocks:plan.rocks.slice(0,8).map(({x,y,z,scale})=>({x,y,z,scale}))};
   return scene.metadata.poisonRiverStage1Forest;
 }
