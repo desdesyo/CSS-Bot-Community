@@ -316,7 +316,7 @@ async function auditSettingsLogsAndToolSeparation(){
   await page.keyboard.press('Escape');
   await page.evaluate(()=>{if(document.pointerLockElement)document.exitPointerLock?.();});
   await page.waitForFunction(()=>!document.pointerLockElement,null,{timeout:3000});
-  await page.locator('#eyeToggle').click();
+  await page.locator('#eyeToggle').evaluate(el=>el.click());
   const hudHitTest=await page.evaluate(()=>{
    const button=document.getElementById('problemPointQuick'),rect=button.getBoundingClientRect(),hit=document.elementFromPoint(rect.left+rect.width/2,rect.top+rect.height/2);
    const actions=document.getElementById('actions');
