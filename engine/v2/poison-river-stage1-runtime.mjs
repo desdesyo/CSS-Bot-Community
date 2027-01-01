@@ -6,7 +6,7 @@ import { buildTactics } from './poison-river-tactics-view.mjs';
 import { applyNaturalGround } from './poison-river-ground.mjs?v=stage1-autumn-r6';
 import { buildBackdrop } from './poison-river-backdrop.mjs';
 import { buildBuildings } from './poison-river-buildings-view.mjs';
-import { buildStage1Forest } from './poison-river-stage1-forest.mjs?v=stage1-render-audit-r3';
+import { buildStage1Forest } from './poison-river-stage1-forest.mjs?v=stage1-render-audit-r4';
 import { buildStage1Environment, setupTunnelAndFlashlight } from './poison-river-stage1-environment.mjs?v=stage1-flashlight-audit-r3';
 import { installStage1Ambience } from './poison-river-stage1-audio.mjs?v=stage1-audio-lifecycle-r1';
 import { buildStage1StoryProps } from './poison-river-stage1-story-props.mjs';
