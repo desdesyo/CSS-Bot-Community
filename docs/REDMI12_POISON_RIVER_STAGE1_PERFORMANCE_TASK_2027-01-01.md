@@ -1,7 +1,7 @@
 # SOLO:WG — глубокая диагностика и оптимизация Poison River Stage 1 для Redmi 12
 
 Дата: 2027-01-01  
-Статус: техническое задание для реализации после измерений  
+Статус: диагностика и governor-fix опубликованы; следующий этап — измерения на физическом Redmi 12 и A/B оптимизации  
 Область: только игровой runtime `engine/v2/`, единственная активная карта — Poison River · Stage 1.
 
 ## Цель
@@ -32,23 +32,20 @@
 
 ## Что уже подтверждено чтением исходников
 
-### 1. Диагностика пока не измеряет время исполнения GPU
+### 1. GPU timing and frame telemetry — implemented, device validation pending
 
-`engine/v2/performance-diagnostics.mjs` выводит FPS, p95 frame time, update CPU, JS wall time вокруг `scene.render()`, draw calls, active/total meshes, материалы, текстуры и разрешение. Сам модуль прямо предупреждает: `scene.render()` wall time — не GPU execution time.
+`engine/v2/performance-diagnostics.mjs` now creates Babylon `EngineInstrumentation` only when `?perf=1` is enabled and `engine.getCaps().timerQuery` is available. It reads `gpuFrameTimeCounter.current` as an asynchronous GPU frame-time sample. If timer-query support is absent, the HUD explicitly reports `GPU unavailable`; it never substitutes `scene.render()` JavaScript wall time.
 
-Следовательно, текущая подпись/панель не позволяет доказать, что фриз вызван GPU, а не CPU, синхронизацией браузера или термотроттлингом. Не использовать `renderCpuMs` как GPU time.
-
-**Обязательное исправление диагностики:** добавить асинхронный GPU timer через `EXT_disjoint_timer_query_webgl2` (если доступен) или поддерживаемый Babylon GPU frame-time counter. Запросы читать только после готовности; проверять disjoint; ограничивать очередь; никогда не вызывать `gl.finish()`, синхронное чтение query или блокирующее ожидание. Если расширение отсутствует — честно показывать «GPU timer unavailable», не подставлять JS render time.
-
-Разделить метрики на:
-- browser frame interval / p50 / p95 / p99 / long stalls;
+The HUD now separates:
+- browser frame interval p50 / p95 / p99 and a cumulative count of frame gaps over 250 ms;
 - JS update CPU;
 - JS render-submit CPU;
-- GPU frame time (только реальный timer query);
-- draw calls, active meshes, total meshes, active particles;
-- render target width/height, canvas width/height, DPR, hardware scaling;
-- число thin instances по пространственным ячейкам;
-- память/texture estimates, если доступны без блокирующего API.
+- GPU frame time, only when Babylon timer queries are available;
+- draw calls, active/total meshes, materials, textures, render/canvas resolution, DPR and hardware scaling.
+
+The profiler is opt-in. Normal gameplay does not instantiate EngineInstrumentation. CI/SwiftShader still does not provide physical Redmi 12 GPU measurements; actual device validation remains mandatory.
+
+Do not use `renderCpuMs` as GPU time.
 
 ### 2. Мобильное разрешение начинает с полного DPR и адаптируется поздно
 
@@ -62,7 +59,7 @@
 
 На FHD+ телефоне это может означать рендер полного физического разрешения в первые секунды, а нижний предел 0.75 по ширине/высоте всё ещё оставляет много пикселей. Это кандидат на GPU fill-rate bottleneck, а не доказанная единственная причина.
 
-**Найден дефект governor:** вызов `updateMobileFallback` передаёт `minScale:state.scale`. Поэтому `atResolutionFloor = scale <= minScale + .005` истинно практически при каждом вызове. Исправить передачу реального floor из `RESOLUTION_POLICY.floor` и добавить unit-тест: fallback не должен выключать тени до достижения настоящего пола. Отдельно проверить, что Stage 1 вообще имеет полезных shadow receivers на mobile, прежде чем менять shadow policy.
+**Исправлено в PR #395:** runtime теперь передаёт `RESOLUTION_POLICY.floor`, а не текущий `state.scale`. Добавлен regression test: shadow fallback не срабатывает на промежуточном масштабе и может сработать только на реальном floor. Изменение слито в main. Не считать это доказанным ускорением: оно устраняет преждевременное отключение теней, а не устраняет первопричину низкого FPS.
 
 Не решать всё дальнейшим снижением разрешения: сначала найти и убрать лишнюю работу GPU/CPU.
 
@@ -151,10 +148,10 @@ Stage 1 создаёт одного вражеского AI-бойца. `updateB
 
 ### Этап C — стабилизация governor
 
-1. Исправить `minScale:state.scale` на реальный policy floor и покрыть тестом.
+1. **Готово:** `minScale:state.scale` заменён на реальный `RESOLUTION_POLICY.floor`; regression test добавлен и прошёл.
 2. Проверить, что scale меняется только по устойчивым окнам, с hysteresis, без oscillation.
 3. Не снижать разрешение раньше завершения A/B render optimization. Если emergency fallback нужен, явно показывать scale в HUD и сохранять возможность сравнить native.
-4. Не выдавать 20 FPS при 50 ms за 30 FPS; показывать реальные p50/p95 и scale.
+4. Не выдавать 20 FPS при 50 ms за 30 FPS; показывать реальные p50/p95/p99 и scale.
 
 ### Этап D — верификация
 
