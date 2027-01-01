@@ -262,6 +262,9 @@ test("bomb carrier handoff is optional, one-time, and only allowed in attack pha
  assert.equal(bomb.transferCarrier("T-2",{now:1,reason:"carrier-under-fire-safer-teammate"}),true);
  assert.equal(bomb.snapshot().carrierId,"T-2");
  assert.equal(bomb.snapshot().carrierTransferCount,1);
- assert.equal(bomb.transferCarrier("T-3",{now:2,reason:"second-handoff"}),false,"a second handoff in the same round must be rejected");
- assert.equal(bomb.snapshot().history.filter(event=>event.type==="bomb-carrier-transferred").length,1);
+ assert.equal(bomb.transferCarrier("T-3",{now:2,reason:"second-handoff"}),false,"a second voluntary handoff in the same round must be rejected");
+ assert.equal(bomb.transferCarrier("T-3",{now:3,reason:"carrier-eliminated-succession"}),true,"carrier death succession remains available after voluntary handoff");
+ assert.equal(bomb.snapshot().carrierTransferCount,2);
+ assert.equal(bomb.snapshot().voluntaryCarrierTransferCount,1);
+ assert.equal(bomb.snapshot().history.filter(event=>event.type==="bomb-carrier-transferred").length,2);
 });
