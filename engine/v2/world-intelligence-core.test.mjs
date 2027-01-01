@@ -591,3 +591,47 @@ test("legacy negative retreat and investigation values are neutralized without d
  assert.equal(brain.learning.actions.get("engage").value,-.2,"unrelated action history remains unchanged");
  assert.equal(brain.learning.actions.get("retreat").samples,5,"historical sample counts are retained");
 });
+
+
+test("damage and elimination feedback is restricted to attributable combat decisions",()=>{
+ const nonCombat=["retreat","take-cover","investigate","team-move","capture","patrol","throw-grenade","plant","defuse","flank","hold","reload","radio-report"];
+ for(const action of nonCombat){
+  const brain=new AgentBrain({id:"noncombat-"+action,team:"T"});
+  brain.decide({now:1,candidates:[{action,goalId:"task",target:{x:5,z:5},scores:{objective:.8,survival:.8,route:.8}}]});
+  assert.equal(brain.recordConsequence({type:"damaged",now:1.2}),null,action+" must not inherit unrelated damage");
+  assert.equal(brain.learning.samples,0);
+ }
+ const combat=new AgentBrain({id:"combat-engage",team:"T"});
+ combat.decide({now:1,candidates:[{action:"engage",goalId:"enemy",target:{x:5,z:5},scores:{threat:1}}]});
+ assert.equal(combat.recordConsequence({type:"damaged",now:1.2}).reward,-.45);
+});
+
+test("legacy negative values from non-combat consequences are neutralized while positive verified values survive",()=>{
+ const actions={};
+ for(const action of ["retreat","take-cover","investigate","capture","patrol","throw-grenade","plant","defuse","flank","hold","reload"]){
+  actions[action]={value:-.8,samples:3,lastReward:-.45,lastUpdatedAt:10};
+ }
+ actions["radio-report"]={value:.35,samples:4,lastReward:.35,lastUpdatedAt:11};
+ actions.engage={value:-.2,samples:5,lastReward:-.45,lastUpdatedAt:12};
+ actions["team-move"]={value:-.8,samples:3,lastReward:-.45,lastUpdatedAt:10};
+ const brain=new AgentBrain({id:"legacy-migration",team:"T",learningState:{schema:LEARNING_SCHEMA,samples:40,actions}});
+ for(const action of Object.keys(actions).filter(action=>action!=="radio-report"&&action!=="engage"&&action!=="team-move")){
+  assert.equal(brain.learning.actions.get(action).value,0,action+" legacy damage bias should be neutralized");
+  assert.equal(brain.learning.actions.get(action).samples,3,"historical samples must be retained");
+ }
+ assert.equal(brain.learning.actions.has("team-move"),false,"navigation-only learning is discarded as non-cognitive");
+ assert.equal(brain.learning.actions.get("radio-report").value,.35,"positive verified learning must survive migration");
+ assert.equal(brain.learning.actions.get("engage").value,-.2,"combat learning must survive migration");
+});
+
+test("learning bias is confidence-weighted so one-off feature samples cannot dominate policy",()=>{
+ const brain=new AgentBrain({id:"confidence-weighted",team:"T"});
+ const context={role:"entry",task:"combat",healthBand:"healthy",dangerBand:"high",ammoBand:"stocked",supportBand:"group",threatBand:"visible",uncertaintyBand:"clear"};
+ brain.learnFromFeedback("engage",-.9,"verified-combat",1,context);
+ const oneSampleBias=brain.learningBias("engage",context);
+ for(let i=2;i<=40;i++)brain.learnFromFeedback("engage",-.9,"verified-combat",i,context);
+ const matureBias=brain.learningBias("engage",context);
+ assert.ok(oneSampleBias<0&&Math.abs(oneSampleBias)<.1,"one sample should have only a small effect");
+ assert.ok(Math.abs(matureBias)>Math.abs(oneSampleBias)*5,"repeated consistent evidence should gain influence");
+ assert.ok(matureBias<-.5,"well-supported repeated evidence should still meaningfully shape decisions");
+});

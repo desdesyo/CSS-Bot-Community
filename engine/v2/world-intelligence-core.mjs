@@ -13,7 +13,9 @@ const THREAT_BELIEF_TTL=30;
 const ALLY_STATUS_TTL=4;
 const NAVIGATION_ONLY_ACTIONS=new Set(["move","team-move","approach","reposition","walk","run","sprint"]);
 const isNavigationOnlyAction=action=>NAVIGATION_ONLY_ACTIONS.has(String(action??"").toLowerCase());
-const NON_CAUSAL_CONSEQUENCE_ACTIONS=new Set(["move","team-move","approach","reposition","walk","run","sprint","retreat","take-cover","investigate","patrol","capture"]);
+const NON_CAUSAL_CONSEQUENCE_ACTIONS=new Set(["move","team-move","approach","reposition","walk","run","sprint","retreat","take-cover","investigate","patrol","capture","throw-grenade","plant","defuse","flank","hold","reload","radio-report"]);
+const DAMAGE_ATTRIBUTABLE_ACTIONS=new Set(["engage","suppress","attack","fire"]);
+const LEARNING_CONFIDENCE_PRIOR=12;
 const VERIFIED_TEAM_PROPOSAL = Symbol("verified-team-proposal");
 const clamp=(v,min=0,max=1)=>Math.max(min,Math.min(max,v));
 const finite=Number.isFinite;
@@ -128,7 +130,7 @@ function persistentAgentLearningState(input){const state=normalizeAgentLearningS
 export class AgentBrain{
  constructor({id,team,seed=1,config={},learningState=null,learningId=id}){this.id=requireId(id,"agent id");this.team=requireId(team,"team");this.learningId=requireId(learningId,"learning profile id");this.config=mergeConfig(config);this.random=new DeterministicRandom(String(seed)+":"+this.id);this.memory=new AgentMemory(this.config.memory);this.social=new SocialBeliefs();this.beliefs=new Map();this.pendingIntents=new Map();this.sequence=0;this.dynamicState={stress:0,confidence:.5,morale:.5,pressure:0};this.lastDecision=null;this.teammates=new Map();this.learning=normalizeAgentLearningState(learningState);this.goalCommitment=null;this.failureMemory=new Map();this.mistakeMemory=new Map(this.learning.lessons??[]);this.decisionHistory=[];this.activePlan=null;this.lastExplorationAt=-Infinity;this.lastConsequenceIntentId=null;}
  learningFeatures(world,candidate={}){const target=candidate.target&&finite(candidate.target.x)&&finite(candidate.target.z)?candidate.target:null;let exposure=0;if(target)for(const threat of world.threats)exposure=Math.max(exposure,clamp(1-Math.hypot(target.x-threat.position.x,target.z-threat.position.z)/30)*threat.confidence);const healthBand=world.healthRatio<.2?"critical":world.healthRatio<.5?"low":world.healthRatio<.8?"hurt":"healthy",ammoBand=world.ammo==null?"unknown":world.ammo===0?"empty":world.ammo<=2?"scarce":world.ammo<=8?"low":"stocked",dangerBand=exposure+world.suppression*.25>=.7?"high":exposure+world.suppression*.25>=.3?"medium":"low",supportBand=world.allies.length===0?"isolated":world.allies.length===1?"single":"group",threatBand=world.visibleThreatIds.length?"visible":world.threats.length?"known":"none",uncertaintyBand=world.threats.some(t=>t.confidence<.55)?"uncertain":"clear";return{healthBand,ammoBand,dangerBand,supportBand,threatBand,uncertaintyBand};}
- learningBias(action,context={}){const global=this.learning.actions.get(String(action))?.value??0,contextual=this.learning.actions.get(learningContextKey(action,context))?.value??0,feature=this.learning.actions.get(learningFeatureKey(action,context))?.value??0;return global*.1+contextual*.3+feature*.75;}
+ learningBias(action,context={}){const confidenceWeighted=(entry,weight)=>entry?entry.value*weight*(entry.samples/(entry.samples+LEARNING_CONFIDENCE_PRIOR)):0,global=this.learning.actions.get(String(action)),contextual=this.learning.actions.get(learningContextKey(action,context)),feature=this.learning.actions.get(learningFeatureKey(action,context));return confidenceWeighted(global,.1)+confidenceWeighted(contextual,.3)+confidenceWeighted(feature,.75);}
  learnFromFeedback(action,reward,source="adapter-outcome",now=0,context={}){
   if(typeof action!=="string"||!action)throw new TypeError("learned action must be a non-empty string");
   if(!finite(reward)||reward< -1||reward>1)throw new RangeError("learning reward must be in [-1, 1]");
@@ -196,7 +198,7 @@ export class AgentBrain{
   if(!["damaged","eliminated","ally-eliminated"].includes(type))throw new RangeError("unsupported consequence: "+type);
   if(!finite(now))throw new TypeError("consequence requires finite time");
   const last=this.decisionHistory.at(-1),supportDecision=type==="ally-eliminated"&&relatedAgentId!=null&&last?.goalId==="support:"+String(relatedAgentId);
-  if(!last?.action||(now-last.at>1.5&&!supportDecision)||this.lastConsequenceIntentId===last.intentId||(NON_CAUSAL_CONSEQUENCE_ACTIONS.has(String(last.action).toLowerCase())&&!supportDecision))return null;
+  if(!last?.action||(now-last.at>1.5&&!supportDecision)||this.lastConsequenceIntentId===last.intentId||(!DAMAGE_ATTRIBUTABLE_ACTIONS.has(String(last.action).toLowerCase())&&!supportDecision))return null;
   this.lastConsequenceIntentId=last.intentId;
   const reward=type==="eliminated"?-.9:type==="ally-eliminated"?-.75:-.45;
   return this.learnFromFeedback(last.action,reward,"verified-"+type,now,last.learningContext??{});
