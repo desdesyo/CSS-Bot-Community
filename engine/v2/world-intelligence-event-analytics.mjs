@@ -28,7 +28,7 @@ const GROUPS = [
     ["contact-loss","Потеря или опровержение контакта",["contact-disproved"]],
     ["sound-contact","Звуковой контакт",["noise-heard"]],
     ["uncertain-contact","Неопределённый контакт",["noise-heard","team-sound-report-received"]],
-    ["occlusion","Прерывание видимости и укрытие",["contact-disproved","stealth-cover-selected"]]
+    ["occlusion","Прерывание видимости и укрытие",["contact-disproved"]]
   ]],
   ["communication","Связь и командное взаимодействие",[
     ["radio-send","Передача сообщения",["team-report-sent","team-sound-report-sent","team-objective-report-sent","team-bomb-report-sent"]],
@@ -47,8 +47,8 @@ const GROUPS = [
     ["suppression","Подавление",["weapon-hit","incendiary-damage"]],
     ["reload","Перезарядка",["weapon-reload-started","weapon-reloaded"]],
     ["combat-retreat","Отход из боя",["agent-decision"]],
-    ["crossfire","Перекрёстный огонь",["weapon-fired","weapon-hit"]],
-    ["ambush","Засада или внезапный контакт",["enemy-objective-spotted","weapon-fired"]]
+    ["crossfire","Перекрёстный огонь",[]],
+    ["ambush","Засада или внезапный контакт",[]]
   ]],
   ["survival","Выживание и состояние бойца",[
     ["take-cover","Поиск укрытия",["stealth-cover-selected"]],
@@ -81,7 +81,7 @@ const GROUPS = [
   ]],
   ["ordnance","Гранаты и зоны воздействия",[
     ["grenade-throw","Бросок гранаты",["ordnance-thrown"]],
-    ["grenade-flight","Полёт гранаты",["ordnance-thrown"]],
+    ["grenade-flight","Полёт гранаты",[]],
     ["grenade-detonation","Детонация",["ordnance-detonated"]],
     ["he-damage","Осколочное поражение",["ordnance-detonated"]],
     ["smoke-screen","Дымовая завеса",["ordnance-detonated"]],
@@ -109,15 +109,15 @@ const GROUPS = [
   ["social","Социальное поведение",[
     ["leadership","Лидерство и смена командира",["commander-elected"]],
     ["follow-trust","Доверие и принятие плана союзника",["agent-decision"]],
-    ["coordination-split","Разделение группы",["team-support-committed","defensive-contact-coordinated"]],
-    ["regroup","Сбор и перегруппировка",["agent-decision"]],
+    ["coordination-split","Разделение группы",[]],
+    ["regroup","Сбор и перегруппировка",[]],
     ["ally-rescue","Помощь и спасение союзника",["team-help-requested","team-support-effective","ally-support-failed"]]
   ]],
   ["diagnostics","Качество данных и диагностика",[
     ["unknown-event","Неизвестный тип события",[]],
     ["duplicate","Дубликат события",[]],
     ["contradiction","Противоречивые сведения",["contact-disproved"]],
-    ["missing-outcome","Действие без подтверждённого результата",["agent-decision"]],
+    ["missing-outcome","Действие без подтверждённого результата",[]],
     ["stale-evidence","Устаревшее наблюдение",[]],
     ["knowledge-boundary","Соблюдение границ знаний",["team-report-received","team-sound-report-received"]]
   ]]
