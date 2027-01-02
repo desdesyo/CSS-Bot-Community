@@ -142,6 +142,8 @@ export function poseBotSupportHand(B,bot){
   const rightAxis=new B.Vector3(Math.cos(yaw),0,-Math.sin(yaw));
   const scale=Number.isFinite(bot.weapons.gripScale)?bot.weapons.gripScale:1;
   const target=right.getAbsolutePosition().add(forward.scale(support.z*scale)).add(rightAxis.scale(support.x*scale)).add(B.Axis.Y.scale(support.y*scale));
+  upper.computeWorldMatrix(true);fore.computeWorldMatrix(true);left.computeWorldMatrix(true);
+  const upperLength=B.Vector3.Distance(upper.getAbsolutePosition(),fore.getAbsolutePosition()),foreLength=B.Vector3.Distance(fore.getAbsolutePosition(),left.getAbsolutePosition());
   let error=Infinity,debug=null;
   for(let iteration=0;iteration<8;iteration++){
     fore.computeWorldMatrix(true);left.computeWorldMatrix(true);
