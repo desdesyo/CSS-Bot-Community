@@ -68,6 +68,14 @@ try {
     throw new Error("Unified training world initial state is incomplete: " + JSON.stringify(initial));
   }
 
+  const overlayLayout=await page.evaluate(()=>{
+    const stage=document.querySelector(".stage"),legend=document.querySelector(".legend"),r=legend.getBoundingClientRect(),s=stage.getBoundingClientRect();
+    const ids=["halos","flashlights","objectiveRings","viewCone","healthZones","bombCarrier","healthBars","paths"];
+    return {insideStage:stage.contains(legend),legendHeight:r.height,legendWidth:r.width,legendBelowMap:r.top>=s.bottom-1,controls:ids.map(id=>({id,visible:(()=>{const el=document.getElementById(id),box=el.getBoundingClientRect();return box.width>0&&box.height>0&&getComputedStyle(el).display!=="none";})()}))};
+  });
+  if(overlayLayout.insideStage||overlayLayout.legendHeight<24||overlayLayout.legendWidth<250||!overlayLayout.legendBelowMap||overlayLayout.controls.some(item=>!item.visible)) {
+    throw new Error("Independent monitoring controls are clipped or not visible: "+JSON.stringify(overlayLayout));
+  }
   await page.locator("#reset").click();
   const reset = await page.evaluate(() => ({ seed: window.__SOLO_TACTICAL_SANDBOX__.seed, agents: window.__SOLO_TACTICAL_SANDBOX__.snapshot().agents.length }));
   if (reset.seed !== initial.seed + 1 || reset.agents !== 16) throw new Error("Reset did not rebuild the 16-agent training world: " + JSON.stringify(reset));
