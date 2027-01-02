@@ -33,10 +33,10 @@ test('bot weapons follow the biped hand bones and start at finite positions',asy
 test('bot line of sight and projectiles originate from the held weapon muzzle, not the chest',async()=>{
  const {readFile}=await import('node:fs/promises');
  const engine=await readFile(new URL('./engine.js',import.meta.url),'utf8');
- assert.match(engine,/bot-rifle-muzzle-/);
- assert.match(engine,/bot-pistol-muzzle-/);
- assert.match(engine,/function getBotWeaponMuzzle\\(bot\\)/);
- assert.equal((engine.match(/getBotWeaponMuzzle\\(bot\\)/g)||[]).length,3);
- assert.match(engine,/spawnProjectile\\(origin,direction,bot\\.team/);
- assert.doesNotMatch(engine,/spawnProjectile\\(origin\\.add\\(direction\\.scale\\(\\.42\\)\\),direction,bot\\.team/);
+ assert.ok(engine.includes('bot-rifle-muzzle-'));
+ assert.ok(engine.includes('bot-pistol-muzzle-'));
+ assert.ok(engine.includes('function getBotWeaponMuzzle(bot)'));
+ assert.equal(engine.split('getBotWeaponMuzzle(bot)').length-1,3);
+ assert.ok(engine.includes('spawnProjectile(origin,direction,bot.team'));
+ assert.ok(!engine.includes('spawnProjectile(origin.add(direction.scale(.42)),direction,bot.team'));
 });
