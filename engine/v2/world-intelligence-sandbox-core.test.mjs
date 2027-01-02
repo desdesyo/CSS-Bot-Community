@@ -38,6 +38,28 @@ test("manual noise trigger creates sound evidence without revealing an enemy ide
   assert.equal(blue.perception.knownEvidence.some(e=>e.subjectId==="red-1"),true);
 });
 
+test("gunshot hearing persists as an actionable interrupt and emits an observable investigation",()=>{
+  const sim=fixture({agents:[
+    {id:"blue-1",team:"blue",position:{x:10,z:10},sightRadius:30,speed:4},
+    {id:"red-1",team:"red",position:{x:85,z:60},sightRadius:30,speed:3}
+  ],objectives:[]});
+  const emitted=[];sim.subscribe(event=>emitted.push(event));
+  sim.trigger("sound-event",{soundType:"gunshot",position:{x:24,z:10}});
+  sim.start();const snap=sim.step(.1);
+  const blue=snap.agents.find(agent=>agent.id==="blue-1");
+  const evidence=blue.perception.knownEvidence.find(item=>item.kind==="sound-contact"&&item.tags?.includes("sound:gunshot"));
+  assert.ok(evidence,"the listener must retain a sound evidence record");
+  assert.ok(evidence.expiresAt-evidence.receivedAt>=20,"gunshot evidence must outlive a momentary reaction icon");
+  const lead=sim.agentAffordances(sim.agents.get("blue-1"),[]).goals.find(goal=>goal.sound);
+  assert.ok(lead,"heard gunshot must become a tactical investigation goal");
+  assert.equal(lead.priority,.92);
+  assert.equal(lead.urgent,true);
+  assert.equal(lead.interrupt,true);
+  assert.ok(emitted.some(event=>event.type==="sound-contact-heard"&&event.data.agentId==="blue-1"));
+  assert.ok(emitted.some(event=>event.type==="sound-investigation-started"&&event.data.agentId==="blue-1"));
+  assert.match(sim.agents.get("blue-1").goal,/^sound-lead:/);
+});
+
 test("enemy spawn trigger registers a live agent in the same brain runtime",()=>{
   const sim=fixture();const spawned=sim.trigger("enemy-spawn",{id:"red-2",team:"red",position:{x:60,z:40}});
   assert.equal(spawned.id,"red-2");assert.equal(sim.snapshot().agents.length,3);

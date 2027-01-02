@@ -146,7 +146,7 @@ test("agent roster displays the brain's own strategic goal instead of coordinato
 });
 
 
-test("sandbox render adapts cadence and canvas quality on constrained devices while preserving desktop settings",()=>{assert.match(moduleScript,/CONSTRAINED_DEVICE/);assert.match(moduleScript,/canvas\.width=720;canvas\.height=462/);assert.match(moduleScript,/FIXED_STEP_SECONDS=\.1/);assert.ok(moduleScript.includes("UI_REFRESH_MS=200"));assert.ok(moduleScript.includes("CANVAS_RENDER_INTERVAL_MS=1000/(CONSTRAINED_DEVICE?15:20)"));assert.ok(moduleScript.includes("MAX_CATCH_UP_STEPS=2"));assert.match(moduleScript,/sim\.step\(FIXED_STEP_SECONDS,\{includeSnapshot:false\}\)/);assert.match(moduleScript,/render\(sim\.snapshot\(\),false\)/);assert.match(moduleScript,/recordSandboxPerformance/);assert.match(moduleScript,/function interpolatedAgentPosition/);assert.doesNotMatch(moduleScript,/CANVAS_REFRESH_MS/);});
+test("sandbox render adapts cadence and canvas quality on constrained devices while preserving desktop settings",()=>{assert.match(moduleScript,/CONSTRAINED_DEVICE/);assert.match(moduleScript,/canvas\.width=720;canvas\.height=462/);assert.match(moduleScript,/FIXED_STEP_SECONDS=\.1/);assert.ok(moduleScript.includes("UI_REFRESH_MS=200"));assert.ok(moduleScript.includes("CANVAS_RENDER_INTERVAL_MS=1000/(CONSTRAINED_DEVICE?30:60)"));assert.ok(moduleScript.includes("MAX_CATCH_UP_STEPS=2"));assert.match(moduleScript,/sim\.step\(FIXED_STEP_SECONDS,\{includeSnapshot:false\}\)/);assert.match(moduleScript,/render\(sim\.snapshot\(\),false\)/);assert.match(moduleScript,/recordSandboxPerformance/);assert.match(moduleScript,/function interpolatedAgentPosition/);assert.doesNotMatch(moduleScript,/CANVAS_REFRESH_MS/);});
 
 
 test("sandbox observes emitted events passively and exposes the 50-round novelty threshold",()=>{
@@ -229,10 +229,20 @@ test("all optional visual overlays have independent controls and duplicate agent
  assert.match(moduleScript,/\$\("healthBars"\)\.checked/);
  assert.match(moduleScript,/\$\("labels"\)\.checked/);
 });
+test("monitoring controls live outside the clipped map viewport and sound reactions stay visible",()=>{
+ const stage=html.indexOf('<div class="stage">'),legend=html.indexOf('<div class="legend">');
+ assert.ok(stage>=0&&legend>stage);
+ assert.match(html,/<\/div>\s*<\/div>\s*<div class="legend">/);
+ assert.match(moduleScript,/CANVAS_RENDER_INTERVAL_MS=1000\/\(CONSTRAINED_DEVICE\?30:60\)/);
+ assert.match(moduleScript,/sound-contact-heard/);
+ assert.match(moduleScript,/sound-investigation-started/);
+ assert.match(moduleScript,/marker\.age\/marker\.ttl/);
+});
+
 test("simulation and canvas cadence are bounded to avoid catch-up rendering spikes",()=>{
  assert.match(moduleScript,/FIXED_STEP_SECONDS=\.1/);
  assert.match(moduleScript,/UI_REFRESH_MS=200/);
- assert.match(moduleScript,/CANVAS_RENDER_INTERVAL_MS=1000\/\(CONSTRAINED_DEVICE\?15:20\)/);
+ assert.match(moduleScript,/CANVAS_RENDER_INTERVAL_MS=1000\/\(CONSTRAINED_DEVICE\?30:60\)/);
  assert.match(moduleScript,/MAX_CATCH_UP_STEPS=2/);
  assert.match(moduleScript,/simulationAccumulator=Math\.min\(\.15/);
 });
