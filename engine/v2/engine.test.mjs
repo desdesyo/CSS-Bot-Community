@@ -862,6 +862,17 @@ test('spectator and timed round result UI exists in the shipped page', async () 
   for (const id of ['spectatorHud','spectatorLabel','spectatorPrev','spectatorNext','roundEnd','roundWinner','roundReason','roundCountdown']) assert.match(source, new RegExp('id="'+id+'"'));
 });
 
+test('round transition preserves player and bot state and resets only the round timer', async () => {
+  const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
+  assert.match(engine, /state\.roundWinnerAt=endedAt\+7000;state\.roundEndAt=endedAt\+10000/);
+  assert.match(engine, /if\(state\.roundEnding&&\$\('roundEnd'\)\.hidden&&now>=state\.roundWinnerAt\)\$\('roundEnd'\)\.hidden=false/);
+  const transition = engine.match(/if\(now>=state\.roundEndAt\)\{([^}]+)\}/)?.[1] || '';
+  assert.match(transition, /state\.roundEnding=false/);
+  assert.match(transition, /state\.roundTime=180/);
+  assert.match(transition, /state\.roundNumber\+\+/);
+  assert.doesNotMatch(transition, /start\(\)|state\.hp\s*=|weaponAmmo\s*=|weaponReserve\s*=|bot\.health\s*=|bot\.alive\s*=|bot\.root\.position/);
+});
+
 
 test('map batches rendered wall colliders but preserves individual gameplay AABBs', async () => {
   const source = await readFile(new URL('./wet-ground-map.mjs', import.meta.url), 'utf8');
