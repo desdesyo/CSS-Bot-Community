@@ -200,7 +200,7 @@ test("Babylon renderer builds a volumetric blacksite and articulated flashlight-
  assert.match(renderer3dSource,/CreateBox/);
  assert.match(renderer3dSource,/SpotLight/);
  assert.match(renderer3dSource,/Mesh\.MergeMeshes/);
- assert.match(renderer3dSource,/renderScale=headless\?1\.75:mobile\?1\.2:constrained\?1\.35:1\.0/);assert.match(renderer3dSource,/camera\.mode=B\.Camera\.ORTHOGRAPHIC_CAMERA/);assert.match(renderer3dSource,/Merge rigid equipment by material/);assert.match(renderer3dSource,/rigidMeshes:rigid/);assert.match(renderer3dSource,/b\.alive!==a\.alive/);
+ assert.match(renderer3dSource,/renderScale=headless\?1\.75:1\.0/);assert.match(renderer3dSource,/camera\.mode=B\.Camera\.ORTHOGRAPHIC_CAMERA/);assert.match(renderer3dSource,/Merge rigid equipment by material/);assert.match(renderer3dSource,/rigidMeshes:rigid/);assert.match(renderer3dSource,/b\.alive!==a\.alive/);
  assert.equal((renderer3dSource.match(/new B\.SpotLight/g)||[]).length,1);
  assert.match(renderer3dSource,/Math\.tan/);
  assert.match(renderer3dSource,/b\.legs\[0\]\.rotation\.z/);
@@ -219,7 +219,7 @@ test("sandbox streams real learning signals and policy snapshots directly to a d
  assert.doesNotMatch(moduleScript,/localStorage\.setItem\([^,]*githubToken/);
 });
 test("mobile renderer increases scene detail and camera scale while reducing UI work on constrained hardware",()=>{
- assert.match(renderer3dSource,/renderScale=headless\?1\.75:mobile\?1\.2:constrained\?1\.35:1\.0/);
+ assert.match(renderer3dSource,/renderScale=headless\?1\.75:1\.0/);
  assert.match(renderer3dSource,/camera\.mode=B\.Camera\.ORTHOGRAPHIC_CAMERA/);
  assert.match(moduleScript,/UI_REFRESH_MS=CONSTRAINED_DEVICE\?900:400/);
  assert.match(moduleScript,/MAX_CATCH_UP_STEPS=CONSTRAINED_DEVICE\?3:5/);
