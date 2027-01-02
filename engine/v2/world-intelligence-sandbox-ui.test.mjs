@@ -61,7 +61,7 @@ test("sandbox UI uses the single underground blacksite and perception rendering"
   assert.match(moduleScript, /explorationRate:\.28/);
   assert.match(moduleScript, /sim\.step\(FIXED_STEP_SECONDS/);
   assert.match(moduleScript, /interpolatedAgentPosition/);
-  assert.match(moduleScript, /MAX_CATCH_UP_STEPS=CONSTRAINED_DEVICE\?4:6/);
+  assert.match(moduleScript, /MAX_CATCH_UP_STEPS=CONSTRAINED_DEVICE\?3:5/);
   assert.match(moduleScript, /draw\(latestSnapshot,interpolationAlpha\)/);
   assert.match(moduleScript, /sim\.setAgentPosition/);
   assert.match(moduleScript, /sim\.removeObstacle/);
@@ -139,7 +139,7 @@ test("agent roster displays the brain's own strategic goal instead of coordinato
 });
 
 
-test("sandbox render adapts cadence and canvas quality on constrained devices while preserving desktop settings",()=>{assert.match(moduleScript,/CONSTRAINED_DEVICE/);assert.match(moduleScript,/canvas\.width=720;canvas\.height=462/);assert.match(moduleScript,/FIXED_STEP_SECONDS=\.05/);assert.match(moduleScript,/UI_REFRESH_MS=CONSTRAINED_DEVICE\?750:300/);assert.match(moduleScript,/CANVAS_RENDER_INTERVAL_MS=1000\/30/);assert.match(moduleScript,/MAX_CATCH_UP_STEPS=CONSTRAINED_DEVICE\?4:6/);assert.match(moduleScript,/sim\.step\(FIXED_STEP_SECONDS,\{includeSnapshot:false\}\)/);assert.match(moduleScript,/render\(sim\.snapshot\(\),false\)/);assert.match(moduleScript,/if\(drawCanvas\)\{if\(renderer3D\)/);assert.match(moduleScript,/recordSandboxPerformance/);assert.ok(moduleScript.includes("else if(renderer3D&&latestSnapshot&&now-lastCanvasDraw>=1000/15)"),"3D scene keeps rendering while paused");assert.match(moduleScript,/function interpolatedAgentPosition/);assert.match(moduleScript,/draw\(latestSnapshot,interpolationAlpha\)/);assert.match(moduleScript,/terrainCanvas=document\.createElement\("canvas"\)/);assert.doesNotMatch(moduleScript,/CANVAS_REFRESH_MS/);});
+test("sandbox render adapts cadence and canvas quality on constrained devices while preserving desktop settings",()=>{assert.match(moduleScript,/CONSTRAINED_DEVICE/);assert.match(moduleScript,/canvas\.width=720;canvas\.height=462/);assert.match(moduleScript,/FIXED_STEP_SECONDS=\.05/);assert.match(moduleScript,/UI_REFRESH_MS=CONSTRAINED_DEVICE\?900:400/);assert.match(moduleScript,/CANVAS_RENDER_INTERVAL_MS=1000\/(CONSTRAINED_DEVICE\?24:30)/);assert.match(moduleScript,/MAX_CATCH_UP_STEPS=CONSTRAINED_DEVICE\?3:5/);assert.match(moduleScript,/sim\.step\(FIXED_STEP_SECONDS,\{includeSnapshot:false\}\)/);assert.match(moduleScript,/render\(sim\.snapshot\(\),false\)/);assert.match(moduleScript,/if\(drawCanvas\)\{if\(renderer3D\)/);assert.match(moduleScript,/recordSandboxPerformance/);assert.ok(moduleScript.includes("else if(renderer3D&&latestSnapshot&&now-lastCanvasDraw>=1000/15)"),"3D scene keeps rendering while paused");assert.match(moduleScript,/function interpolatedAgentPosition/);assert.match(moduleScript,/draw\(latestSnapshot,interpolationAlpha\)/);assert.match(moduleScript,/terrainCanvas=document\.createElement\("canvas"\)/);assert.doesNotMatch(moduleScript,/CANVAS_REFRESH_MS/);});
 
 
 test("sandbox observes emitted events passively and exposes the 50-round novelty threshold",()=>{
@@ -180,7 +180,7 @@ test("sandbox contains only the underground blacksite map and renders a narrow f
  assert.match(moduleScript,/createSandbox3DRenderer/);
  assert.match(moduleScript,/BABYLON_RUNTIME=await loadBabylonRuntime/);
  assert.match(moduleScript,/FIXED_STEP_SECONDS=\.05/);
- assert.match(moduleScript,/CANVAS_RENDER_INTERVAL_MS=1000\/30/);
+ assert.match(moduleScript,/CANVAS_RENDER_INTERVAL_MS=1000\/(CONSTRAINED_DEVICE\?24:30)/);
  assert.match(moduleScript,/animationTime=performance\.now\(\)\/1000/);
  assert.match(moduleScript,/Math\.PI\/10/);
 });
@@ -193,7 +193,7 @@ test("Babylon renderer builds a volumetric blacksite and articulated flashlight-
  assert.match(renderer3dSource,/CreateBox/);
  assert.match(renderer3dSource,/SpotLight/);
  assert.match(renderer3dSource,/Mesh\.MergeMeshes/);
- assert.match(renderer3dSource,/mobile\?1\.15:1\.0/);assert.match(renderer3dSource,/camera\.radius=170/);
+ assert.match(renderer3dSource,/mobile\?1\.0:\.85/);assert.match(renderer3dSource,/camera\.mode=B\.Camera\.ORTHOGRAPHIC_CAMERA/);
  assert.equal((renderer3dSource.match(/new B\.SpotLight/g)||[]).length,1);
  assert.match(renderer3dSource,/Math\.tan/);
  assert.match(renderer3dSource,/b\.legs\[0\]\.rotation\.z/);
@@ -212,10 +212,10 @@ test("sandbox streams real learning signals and policy snapshots directly to a d
  assert.doesNotMatch(moduleScript,/localStorage\.setItem\([^,]*githubToken/);
 });
 test("mobile renderer increases scene detail and camera scale while reducing UI work on constrained hardware",()=>{
- assert.match(renderer3dSource,/mobile\?1\.15:1\.0/);
- assert.match(renderer3dSource,/camera\.radius=170/);
- assert.match(moduleScript,/UI_REFRESH_MS=CONSTRAINED_DEVICE\?750:300/);
- assert.match(moduleScript,/MAX_CATCH_UP_STEPS=CONSTRAINED_DEVICE\?4:6/);
+ assert.match(renderer3dSource,/mobile\?1\.0:\.85/);
+ assert.match(renderer3dSource,/camera\.mode=B\.Camera\.ORTHOGRAPHIC_CAMERA/);
+ assert.match(moduleScript,/UI_REFRESH_MS=CONSTRAINED_DEVICE\?900:400/);
+ assert.match(moduleScript,/MAX_CATCH_UP_STEPS=CONSTRAINED_DEVICE\?3:5/);
 });
 
 test("flashlight cone narrows at its source and widens in front of the soldier",()=>{
