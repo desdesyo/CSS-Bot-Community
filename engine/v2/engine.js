@@ -2570,7 +2570,12 @@ async function boot() {
           bot.lastHitHeadshot=Boolean(headshot);damageBot(bot,1000,true);
           return {id:bot.id,ragdoll:Boolean(bot.ragdoll),x:bot.root.position.x,y:bot.root.position.y,z:bot.root.position.z,yaw:bot.root.rotation.y};
         },
-        botDeathStatus:()=>state.bots.filter(bot=>!bot.alive&&bot.ragdoll).map(bot=>({id:bot.id,asleep:bot.ragdoll.sim.asleep,seconds:bot.ragdoll.sim.time,particles:bot.ragdoll.sim.particles})),
+        botDeathStatus:(advance=0,hold=false)=>{
+          if(hold&&state.roundEnding)state.roundEndAt=performance.now()+600000;
+          for(let i=0;i<Math.min(600,Math.round(advance*60));i++)updateBotRagdolls(1/60);
+          return state.bots.filter(bot=>!bot.alive&&bot.ragdoll).map(bot=>({id:bot.id,asleep:bot.ragdoll.sim.asleep,seconds:bot.ragdoll.sim.time,particles:bot.ragdoll.sim.particles}));
+        },
+        testNextRound:()=>{if(state.roundEnding)state.roundEndAt=performance.now();},
         testWorldIntelligenceShadow:()=>{
           const liveBots=state.bots.filter(bot=>bot.alive);
           const liveTeams=[...new Set(liveBots.map(bot=>bot.team))].map(value=>({value,members:liveBots.filter(bot=>bot.team===value)})).sort((a,b)=>b.members.length-a.members.length);

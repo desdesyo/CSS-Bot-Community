@@ -22,9 +22,11 @@ for(const headshot of [false,true]){
   await page.evaluate(v=>window.__SOLO_SET_QA_CAMERA__(v),look);await page.waitForTimeout(800);
   await page.evaluate(()=>window.BABYLON.EngineStore.LastCreatedScene.activeCamera.getChildren().forEach(n=>n.setEnabled?.(false)));await page.waitForTimeout(300);await shoot(`r${round}-0-alive`);
   report['death'+round]=await page.evaluate(h=>window.__SOLO_BOT_TEST_HOOK__.testBotDeath(h),headshot);
-  for(const [i,at] of [[1,.15],[2,.45],[3,99]]){await page.waitForFunction(t=>window.__SOLO_BOT_TEST_HOOK__.botDeathStatus().every(s=>s.asleep||s.seconds>=t),at,{timeout:60000});await shoot(`r${round}-${i}`);}
-  report['state'+round]=await page.evaluate(()=>window.__SOLO_BOT_TEST_HOOK__.botDeathStatus().map(s=>({asleep:s.asleep,seconds:s.seconds,y:Object.fromEntries(Object.entries(s.particles).map(([k,p])=>[k,[+p.x.toFixed(2),+p.y.toFixed(2),+p.z.toFixed(2)]]))})));
+  for(const [i,advance] of [[1,.12],[2,.3],[3,4]]){await page.evaluate(t=>{window.__SOLO_BOT_TEST_HOOK__.botDeathStatus(t,true);},advance);await page.waitForTimeout(500);await shoot(`r${round}-${i}`);}
+  report['state'+round]=await page.evaluate(()=>window.__SOLO_BOT_TEST_HOOK__.botDeathStatus(0,true).map(s=>({asleep:s.asleep,seconds:s.seconds,y:Object.fromEntries(Object.entries(s.particles).map(([k,p])=>[k,[+p.x.toFixed(2),+p.y.toFixed(2),+p.z.toFixed(2)]]))})));
+  await page.evaluate(()=>window.__SOLO_BOT_TEST_HOOK__.testNextRound());
 }
+await page.waitForFunction(()=>window.__SOLO_BOT_TEST_HOOK__.botDeathStatus().length===0,null,{timeout:60000});await page.waitForTimeout(2500);await shoot('r3-after-reset');
 report.after=await page.evaluate(()=>window.__SOLO_BOT_TEST_HOOK__.botDeathStatus().length);
 await writeFile(`${out}/report.json`,JSON.stringify(report));
 await browser.close();
