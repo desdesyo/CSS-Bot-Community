@@ -61,7 +61,7 @@ test("sandbox UI uses the single underground blacksite and perception rendering"
   assert.match(moduleScript, /explorationRate:\.28/);
   assert.match(moduleScript, /sim\.step\(FIXED_STEP_SECONDS/);
   assert.match(moduleScript, /interpolatedAgentPosition/);
-  assert.match(moduleScript, /MAX_CATCH_UP_STEPS=CONSTRAINED_DEVICE\?6:8/);
+  assert.match(moduleScript, /MAX_CATCH_UP_STEPS=CONSTRAINED_DEVICE\?4:6/);
   assert.match(moduleScript, /draw\(latestSnapshot,interpolationAlpha\)/);
   assert.match(moduleScript, /sim\.setAgentPosition/);
   assert.match(moduleScript, /sim\.removeObstacle/);
