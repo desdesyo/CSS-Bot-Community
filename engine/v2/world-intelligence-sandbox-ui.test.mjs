@@ -61,7 +61,7 @@ test("sandbox UI uses the single underground blacksite and perception rendering"
   assert.match(moduleScript, /explorationRate:\.28/);
   assert.match(moduleScript, /sim\.step\(FIXED_STEP_SECONDS/);
   assert.match(moduleScript, /interpolatedAgentPosition/);
-  assert.match(moduleScript, /MAX_CATCH_UP_STEPS=5/);
+  assert.match(moduleScript, /MAX_CATCH_UP_STEPS=2/);
   assert.match(moduleScript, /draw\(latestSnapshot,interpolationAlpha\)/);
   assert.match(moduleScript, /sim\.setAgentPosition/);
   assert.match(moduleScript, /sim\.removeObstacle/);
@@ -146,7 +146,7 @@ test("agent roster displays the brain's own strategic goal instead of coordinato
 });
 
 
-test("sandbox render adapts cadence and canvas quality on constrained devices while preserving desktop settings",()=>{assert.match(moduleScript,/CONSTRAINED_DEVICE/);assert.match(moduleScript,/canvas\.width=720;canvas\.height=462/);assert.match(moduleScript,/FIXED_STEP_SECONDS=\.05/);assert.ok(moduleScript.includes("UI_REFRESH_MS=400"));assert.ok(moduleScript.includes("CANVAS_RENDER_INTERVAL_MS=1000/(CONSTRAINED_DEVICE?24:30)"));assert.ok(moduleScript.includes("MAX_CATCH_UP_STEPS=5"));assert.match(moduleScript,/sim\.step\(FIXED_STEP_SECONDS,\{includeSnapshot:false\}\)/);assert.match(moduleScript,/render\(sim\.snapshot\(\),false\)/);assert.match(moduleScript,/recordSandboxPerformance/);assert.match(moduleScript,/function interpolatedAgentPosition/);assert.doesNotMatch(moduleScript,/CANVAS_REFRESH_MS/);});
+test("sandbox render adapts cadence and canvas quality on constrained devices while preserving desktop settings",()=>{assert.match(moduleScript,/CONSTRAINED_DEVICE/);assert.match(moduleScript,/canvas\.width=720;canvas\.height=462/);assert.match(moduleScript,/FIXED_STEP_SECONDS=\.1/);assert.ok(moduleScript.includes("UI_REFRESH_MS=500"));assert.ok(moduleScript.includes("CANVAS_RENDER_INTERVAL_MS=1000/(CONSTRAINED_DEVICE?15:20)"));assert.ok(moduleScript.includes("MAX_CATCH_UP_STEPS=2"));assert.match(moduleScript,/sim\.step\(FIXED_STEP_SECONDS,\{includeSnapshot:false\}\)/);assert.match(moduleScript,/render\(sim\.snapshot\(\),false\)/);assert.match(moduleScript,/recordSandboxPerformance/);assert.match(moduleScript,/function interpolatedAgentPosition/);assert.doesNotMatch(moduleScript,/CANVAS_REFRESH_MS/);});
 
 
 test("sandbox observes emitted events passively and exposes the 50-round novelty threshold",()=>{
@@ -211,4 +211,28 @@ test("public sandbox is top-down 2D with glowing team dots and perception halos"
  assert.match(moduleScript,/window\.__SOLO_SANDBOX_RENDER__=/);
  assert.match(moduleScript,/if\(\$\("halos"\)\.checked\)/);
  assert.match(moduleScript,/sim\.exportLearningState\(\)/);
+});
+
+
+test("sandbox renderer is strictly orthographic and removes inherited 3D building offsets",()=>{
+ assert.match(moduleScript,/Strict orthographic top-down transform/);
+ assert.doesNotMatch(moduleScript,/CAMERA\.|helicopter-facing|oblique projection|projected independently/);
+ assert.match(moduleScript,/Flat footprint only/);
+ assert.match(moduleScript,/Math\.min\(sim\.width,\(screenX-canvas\.width\*\.5\)/);
+});
+test("all optional visual overlays have independent controls and duplicate agent HUD marks are removed",()=>{
+ for(const id of ["halos","paths","intentVisibility","flashlights","agentGlow","contacts","objectiveRings","effects","labels","healthBars"])assert.match(html,new RegExp('id="'+id+'"'));
+ assert.match(moduleScript,/\$\("agentGlow"\)\.checked/);
+ assert.match(moduleScript,/\$\("objectiveRings"\)\.checked/);
+ assert.match(moduleScript,/\$\("effects"\)\.checked/);
+ assert.match(moduleScript,/\$\("contacts"\)\.checked/);
+ assert.match(moduleScript,/\$\("healthBars"\)\.checked/);
+ assert.match(moduleScript,/\$\("labels"\)\.checked/);
+});
+test("simulation and canvas cadence are bounded to avoid catch-up rendering spikes",()=>{
+ assert.match(moduleScript,/FIXED_STEP_SECONDS=\.1/);
+ assert.match(moduleScript,/UI_REFRESH_MS=500/);
+ assert.match(moduleScript,/CANVAS_RENDER_INTERVAL_MS=1000\/\(CONSTRAINED_DEVICE\?15:20\)/);
+ assert.match(moduleScript,/MAX_CATCH_UP_STEPS=2/);
+ assert.match(moduleScript,/simulationAccumulator=Math\.min\(\.15/);
 });
