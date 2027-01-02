@@ -54,10 +54,10 @@ test('game exposes profiler only by query flag and provides a legacy-rifle A/B c
   const entry=await readFile(new URL('./index.html',import.meta.url),'utf8');
   assert.match(engine,/createPerformanceHud/);
   assert.match(engine,/mobile-profiler-r2/);
-  assert.match(entry,/engine\.js\?v=20270102-bot-ragdoll-r2/);
+  assert.match(entry,/engine\.js\?v=20270102-bot-ragdoll-r3/);
   assert.match(engine,/BABYLON:B,engine,scene,state,canvas/);
-  assert.match(engine,/AK74_DIAGNOSTIC_OFF/);
-  assert.match(engine,/legacy rifle/);
+  assert.doesNotMatch(engine,/AK74_DIAGNOSTIC_OFF|legacy rifle|MP5/i);
+  assert.match(engine,/ak74Viewmodel=createAK74Viewmodel/);
   assert.match(engine,/perfHud\?\.update\(now\)/);
   assert.match(profiler,/EngineInstrumentation/);
 });
