@@ -247,7 +247,7 @@ export function createHumanBot(B, scene, shadowGen, root, team, id, assets, isMo
 
 
   const poseBones=skeleton.bones.map(bone=>({name:String(bone.name||"").toLowerCase(),node:bone.getTransformNode?.()})).filter(item=>item.node?.rotation);
-  const rig = { root, scene, skeleton, animationGroups, current:"", rightHand, leftHand, animationState:createCharacterAnimationState(), poseBones, poseOverlayApplied:[], poseOverlayCount:0, poseScratch:{x:0,y:0,z:0} };
+  const rig = { B, root, scene, skeleton, animationGroups, current:"", rightHand, leftHand, animationState:createCharacterAnimationState(), poseBones, poseOverlayApplied:[], poseOverlayCount:0, poseScratch:{x:0,y:0,z:0} };
   registerCharacterAnimationRig(scene,rig);
   setAnimation(rig,"idle");
   return { body, head, rig, floorOffset };
@@ -258,7 +258,9 @@ const characterAnimationScenes=new WeakMap();
 function restoreCharacterPoseOverlay(rig){
   for(let i=0;i<(rig?.poseOverlayCount||0);i++){
     const item=rig.poseOverlayApplied[i],r=item?.node?.rotation;
-    if(r)r.set(r.x-item.x,r.y-item.y,r.z-item.z);
+    if(item?.quaternion&&item.node?.rotationQuaternion){
+      const inverse=item.quaternion.clone();inverse.invertInPlace();item.node.rotationQuaternion.multiplyInPlace(inverse);
+    }else if(r)r.set(r.x-item.x,r.y-item.y,r.z-item.z);
   }
   if(rig)rig.poseOverlayCount=0;
 }
@@ -278,10 +280,14 @@ function registerCharacterAnimationRig(scene,rig){
           const node=bone.node,r=node?.rotation;if(!r)continue;
           const offset=writeCharacterBonePoseOffset(state,bone.name,item.poseScratch);
           if(Math.abs(offset.x)+Math.abs(offset.y)+Math.abs(offset.z)<1e-5)continue;
-          r.set(r.x+offset.x,r.y+offset.y,r.z+offset.z);
           let saved=item.poseOverlayApplied[count];
-          if(!saved)saved=item.poseOverlayApplied[count]={node:null,x:0,y:0,z:0};
-          saved.node=node;saved.x=offset.x;saved.y=offset.y;saved.z=offset.z;count++;
+          if(!saved)saved=item.poseOverlayApplied[count]={node:null,x:0,y:0,z:0,quaternion:null};
+          saved.node=node;saved.x=offset.x;saved.y=offset.y;saved.z=offset.z;saved.quaternion=null;
+          if(node.rotationQuaternion&&item.B?.Quaternion){
+            const delta=item.B.Quaternion.FromEulerAngles(offset.x,offset.y,offset.z);
+            node.rotationQuaternion.multiplyInPlace(delta);saved.quaternion=delta.clone();
+          }else r.set(r.x+offset.x,r.y+offset.y,r.z+offset.z);
+          count++;
         }
         item.poseOverlayCount=count;
       }
