@@ -135,8 +135,35 @@ try {
     throw new Error("1x sandbox playback did not sustain smooth rendering and simulation progress: " + JSON.stringify({ moved, performance }));
   }
 
-  await page.locator("#noise").click();
-  const noise = await page.evaluate(() => window.__SOLO_TACTICAL_SANDBOX__.snapshot().events.some(e => e.type === "noise-heard"));
+  // Inject a traceable sound beside the T spawn, then verify perception, radio relay and a subsequent bot decision.
+  const eventReactionStart = await page.evaluate(() => {
+    const sim=window.__SOLO_TACTICAL_SANDBOX__;
+    const tick=sim.tick;
+    sim.trigger("sound-event",{soundType:"gunshot",position:{x:12,z:55},radius:36});
+    return {tick,eventCount:sim.events.length};
+  });
+  await page.locator("#start").click();
+  await page.waitForFunction((startTick) => window.__SOLO_TACTICAL_SANDBOX__?.tick >= startTick + 15, eventReactionStart.tick, {timeout:10000});
+  await page.locator("#pause").click();
+  const eventReaction = await page.evaluate(() => {
+    const sim=window.__SOLO_TACTICAL_SANDBOX__,snap=sim.snapshot(),events=snap.events;
+    const heard=events.find(e=>e.type==="noise-heard"&&e.data.soundType==="gunshot");
+    const sent=events.find(e=>e.type==="team-sound-report-sent");
+    const received=events.find(e=>e.type==="team-sound-report-received");
+    const recipient=received&&sim.getAgent(received.data.recipientId);
+    const recipientDecision=received&&events.find(e=>e.type==="agent-decision"&&e.data.agentId===received.data.recipientId&&e.tick>=received.tick);
+    return {
+      heard:Boolean(heard),sent:Boolean(sent),received:Boolean(received),
+      recipientId:received?.data?.recipientId??null,
+      recipientKnowsSound:Boolean(recipient?.perception?.knownEvidence?.some(e=>e.kind==="sound-contact"&&e.claim==="possible-combat-nearby")),
+      recipientDecisionAfterReport:Boolean(recipientDecision),
+      reactionAction:recipientDecision?.data?.intent?.action??null,
+      tick:snap.tick
+    };
+  });
+  const noise = eventReaction.heard && eventReaction.sent && eventReaction.received &&
+    eventReaction.recipientKnowsSound && eventReaction.recipientDecisionAfterReport;
+  if (!noise) throw new Error("Sound event did not produce a verified bot perception/radio/decision reaction: " + JSON.stringify(eventReaction));
   await page.locator("#spawn").click();
   const spawned = await page.evaluate(() => window.__SOLO_TACTICAL_SANDBOX__.snapshot().agents.length);
   const gate = await page.evaluate(() => window.__SOLO_TACTICAL_SANDBOX__.obstacles.find(o => o.kind === "gate")?.id);
@@ -157,8 +184,13 @@ try {
   if (!inspector.includes("Личная модель мира") || !inspector.includes("Знания агента")) {
     throw new Error("Agent inspector did not expose the individual world model and knowledge: " + inspector.slice(0, 1200));
   }
-  await page.locator("#halos").click();
-  await page.locator("#paths").click();
+  for (const id of ["halos","paths","intentVisibility","flashlights","agentGlow","contacts","objectiveRings","effects","labels","healthBars"]) {
+    const control=page.locator("#"+id);
+    if(await control.count()!==1)throw new Error("Missing independent overlay toggle: "+id);
+    await control.uncheck().catch(async()=>{if(await control.isChecked())await control.click();});
+  }
+  const overlaysOff=await page.evaluate(()=>["halos","paths","intentVisibility","flashlights","agentGlow","contacts","objectiveRings","effects","labels","healthBars"].every(id=>!document.getElementById(id).checked));
+  if(!overlaysOff)throw new Error("One or more optional visual overlays remained enabled");
   await page.screenshot({ path: out + "/intelligence-sandbox-inspector.png", fullPage: true });
   await page.locator("#map").screenshot({ path: out + "/intelligence-sandbox-2d-canvas.png" });
   await page.setViewportSize({ width: 390, height: 844 });
@@ -178,7 +210,7 @@ try {
   if (errors.length || failedRequests.length) throw new Error("Browser errors or failed requests: " + JSON.stringify({ errors, failedRequests }));
   await page.screenshot({ path: out + "/intelligence-sandbox-mobile.png", fullPage: true });
   const report = { ok: true, url, initial, victory, reset, performance, exported: { agents: exported.agents.length, obstacles: exported.obstacles.length, objectives: exported.objectives.length },
-    imported, moved, noise, spawned, gateOpen, gateClosed, blocked, unblocked, mobile, browserErrors: errors, failedRequests };
+    imported, moved, noise, eventReaction, overlaysOff, spawned, gateOpen, gateClosed, blocked, unblocked, mobile, browserErrors: errors, failedRequests };
   await writeFile(out + "/intelligence-sandbox-report.json", JSON.stringify(report, null, 2) + "\n");
   console.log("SOLO unified tactical training sandbox browser acceptance passed: " + JSON.stringify(report));
 } catch (error) {
