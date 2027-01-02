@@ -96,10 +96,10 @@ export function createSandbox3DRenderer(B, canvas, {mobile=false}={}) {
     part("rifle-stock",B.MeshBuilder.CreateBox("rifle-stock",{width:.3,height:.12,depth:.17},scene),.05,1.27,0,gear);
     const beam=part("flashlight-beam",B.MeshBuilder.CreateCylinder("flashlight-beam",{height:agent.flashlight?.range??25,diameterTop:.04,diameterBottom:2*(agent.flashlight?.range??25)*Math.tan((agent.flashlight?.coneAngle??Math.PI/10)/2),tessellation:14,sideOrientation:B.Mesh.DOUBLESIDE},scene),(agent.flashlight?.range??25)/2,1.2,0,material("beam-"+agent.id,team?"#9acdf0":"#f3d9a1",.2,0,team?"#47799a":"#927446",.11));
     beam.rotation.z=-Math.PI/2;beam.isPickable=false;
-    const ring=keep(B.MeshBuilder.CreateTorus("selection-"+agent.id,{diameter:1.55,thickness:.045,tessellation:24},scene));ring.parent=root;ring.position.y=.045;ring.material=material("selection-ring-"+agent.id,team?"#5aa9ff":"#ff8b72",.3,.15,team?"#28659a":"#8c3d32");ring.setEnabled(false);
+    const ring=B.MeshBuilder.CreateTorus("selection-"+agent.id,{diameter:1.55,thickness:.045,tessellation:24},scene));ring.parent=root;ring.position.y=.045;ring.material=material("selection-ring-"+agent.id,team?"#5aa9ff":"#ff8b72",.3,.15,team?"#28659a":"#8c3d32");ring.setEnabled(false);
     const health=part("health-bar",B.MeshBuilder.CreateBox("health-bar",{width:1,height:.07,depth:.08},scene),0,2.25,0,material("health-"+agent.id,team?"#5aa9ff":"#ff6b68",.2,0,team?"#1b4e76":"#71322e")); 
     const light=new B.SpotLight("flashlight-"+agent.id,new B.Vector3(0,1.2,0),new B.Vector3(1,0,0),Math.min(agent.flashlight?.coneAngle??Math.PI/10,Math.PI/10),18,scene);
-    light.range=agent.flashlight?.range??25;light.intensity=index<4?.72:0;light.diffuse=team?new B.Color3(.48,.72,1):new B.Color3(1,.76,.45);lights.set(agent.id,light);
+    light.range=agent.flashlight?.range??25;light.intensity=.72;light.diffuse=team?new B.Color3(.48,.72,1):new B.Color3(1,.76,.45);lights.set(agent.id,light);
     return {root,legs,arms,beam,ring,health,light,agent};
   }
   function setWorld(config,sim){
@@ -115,7 +115,7 @@ export function createSandbox3DRenderer(B, canvas, {mobile=false}={}) {
       for(const side of [-1,1])box("pipe-bracket",x+side*.4,3.8,z,.12,.8,.18,rust);
     }
   }
-  function render(snapshot,sim,alpha=1,getPosition=(_,p)=>p,getMotion=()=>({vx:0,vz:0})){
+  function render(snapshot,sim,alpha=1,getPosition=(_,p)=>p,getMotion=()=>({vx:0,vz:0}),selectedId=null){
     if(!snapshot||!sim)return;
     const now=performance.now()/1000;
     for(const a of snapshot.agents){
@@ -132,7 +132,7 @@ export function createSandbox3DRenderer(B, canvas, {mobile=false}={}) {
       b.arms[1].rotation.z=.22+(moving?Math.sin(gait)*.18:0);
       b.root.position.y=Math.sin(now*2.4+a.id.length)*.018;
       b.health.scaling.x=Math.max(.02,a.health/Math.max(1,a.maxHealth));
-      b.ring.setEnabled(a.id===snapshot.selectedAgentId);
+      b.ring.setEnabled(a.id===selectedId);
       const lightPos=b.root.position.add(new B.Vector3(Math.cos(angle)*.35,1.2,Math.sin(angle)*.35));
       b.light.position.copyFrom(lightPos);b.light.direction.set(Math.cos(angle),-.08,Math.sin(angle));
       b.light.setEnabled(a.flashlight?.equipped&&a.flashlight.enabled&&a.id===snapshot.selectedAgentId);
