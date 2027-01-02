@@ -160,11 +160,95 @@ export function createGroundMaterial(B,scene,textures){
   return material;
 }
 
+// Телефонный вариант того же грунта. Полный PBR-проход на весь экран был самой дорогой
+// частью кадра при взгляде вниз, поэтому свет считается короткой формулой (те же солнце,
+// подсветки, небо окружения и фонарь), а тонмаппинг и туман остаются штатными.
+const FAST_VERTEX={
+  CUSTOM_VERTEX_DEFINITIONS:`attribute vec4 splat;attribute vec3 prNormal;varying vec4 vSplat;varying vec3 vPrPos;varying vec3 vPrNormal;`,
+  CUSTOM_VERTEX_MAIN_END:`vSplat=splat;vPrPos=(finalWorld*vec4(positionUpdated,1.0)).xyz;vPrNormal=mat3(finalWorld)*prNormal;`,
+};
+const FAST_FRAGMENT={
+  CUSTOM_FRAGMENT_DEFINITIONS:FRAGMENT.CUSTOM_FRAGMENT_DEFINITIONS+`
+    varying vec3 vPrNormal;`,
+  CUSTOM_FRAGMENT_UPDATE_DIFFUSE:`{
+    vec3 surfaceAlbedo=vec3(0.0);
+    ${FRAGMENT.CUSTOM_FRAGMENT_UPDATE_ALBEDO}
+    vec3 n=normalize(vPrNormal);
+    ${FRAGMENT.CUSTOM_FRAGMENT_BEFORE_LIGHTS.replaceAll('normalW','n')}
+    vec3 light=mix(prHemiGround,prHemiSky,n.y*0.5+0.5)
+      +prSunColor*max(0.0,dot(n,prSunDirection))+prFillColor*max(0.0,dot(n,prFillDirection))
+      +(n.y>0.0?mix(prEnvSide,prEnvUp,n.y):mix(prEnvSide,prEnvDown,-n.y));
+    if(prFlash.w>0.0){
+      vec3 toLight=prFlash.xyz-vPrPos;float d2=max(dot(toLight,toLight),0.25);vec3 l=toLight*inversesqrt(d2);
+      float cone=max(0.0,dot(-l,prFlashDirection.xyz));
+      if(cone>prFlashDirection.w)light+=vec3(0.92,0.96,1.0)*(prFlash.w/d2)*pow(cone,18.0)*max(0.0,dot(n,l));
+    }
+    baseColor.rgb=pow(surfaceAlbedo*light,vec3(1.0/2.2));
+  }`,
+};
+const FAST_UNIFORMS=['prHemiGround','prHemiSky','prSunColor','prSunDirection','prFillColor','prFillDirection','prEnvUp','prEnvSide','prEnvDown'];
+
+/** Облучённость от неба окружения вдоль направления (как у PBR). */
+export function environmentIrradiance(polynomial,x,y,z){
+  const p=polynomial;if(!p)return[0,0,0];
+  return['x','y','z'].map(c=>Math.max(0,p.x[c]*x+p.y[c]*y+p.z[c]*z+p.xx[c]*x*x+p.yy[c]*y*y+p.zz[c]*z*z+p.yz[c]*y*z+p.zx[c]*z*x+p.xy[c]*x*y));
+}
+
+export function createFastGroundMaterial(B,scene,textures){
+  const material=new B.StandardMaterial('PR natural ground',scene);
+  // Освещение выключено у стандартного шейдера: цвет уже посчитан плагином.
+  material.disableLighting=true;material.emissiveColor=new B.Color3(1,1,1);material.specularColor=B.Color3.Black();material.diffuseColor=new B.Color3(1,1,1);
+  const rgb=(color,scale)=>[color.r*scale,color.g*scale,color.b*scale];
+  const directional=light=>{const d=light.direction,length=Math.hypot(d.x,d.y,d.z)||1;return{color:rgb(light.diffuse,light.intensity),direction:[-d.x/length,-d.y/length,-d.z/length]};};
+  let cached=null,cachedFor;
+  const staticLight=()=>{
+    const environment=scene.environmentTexture,polynomial=environment?.sphericalPolynomial||null;
+    if(cached&&cachedFor===polynomial)return cached;
+    const lights=scene.lights,hemi=lights.find(l=>l.getClassName()==='HemisphericLight'),[sun,fill]=lights.filter(l=>l.getClassName()==='DirectionalLight');
+    const level=(environment?.level??1)*(scene.environmentIntensity??1)*.75;
+    const env=(x,y,z)=>environmentIrradiance(polynomial,x,y,z).map(v=>v*level);
+    const sides=[env(1,0,0),env(-1,0,0),env(0,0,1),env(0,0,-1)];
+    const a=sun?directional(sun):{color:[0,0,0],direction:[0,1,0]},b=fill?directional(fill):{color:[0,0,0],direction:[0,1,0]};
+    cached={prHemiGround:hemi?rgb(hemi.groundColor,hemi.intensity):[0,0,0],prHemiSky:hemi?rgb(hemi.diffuse,hemi.intensity):[0,0,0],
+      prSunColor:a.color,prSunDirection:a.direction,prFillColor:b.color,prFillDirection:b.direction,
+      prEnvUp:env(0,1,0),prEnvSide:[0,1,2].map(i=>sides.reduce((sum,side)=>sum+side[i],0)/4),prEnvDown:env(0,-1,0)};
+    cachedFor=polynomial;return cached;
+  };
+  class FastGroundPlugin extends B.MaterialPluginBase{
+    constructor(){super(material,'PRGroundFast',200,{PRGROUNDFAST:false});this._enable(true);}
+    getClassName(){return'PRGroundFastPlugin';}
+    prepareDefines(defines){defines.PRGROUNDFAST=true;}
+    getAttributes(attributes){attributes.push('splat','prNormal');}
+    getSamplers(samplers){samplers.push('prForest','prDirt','prGravel','prRock');}
+    getUniforms(){
+      const ubo=[...FAST_UNIFORMS.map(name=>({name,size:3,type:'vec3'})),{name:'prFlash',size:4,type:'vec4'},{name:'prFlashDirection',size:4,type:'vec4'}];
+      return{ubo,fragment:ubo.map(u=>`uniform ${u.type} ${u.name};`).join('')};
+    }
+    isReadyForSubMesh(){return Object.values(textures).every(t=>t.isReady());}
+    bindForSubMesh(uniforms){
+      for(const [name,texture] of Object.entries(textures))uniforms.setTexture('pr'+name[0].toUpperCase()+name.slice(1),texture);
+      const light=staticLight();
+      for(const name of FAST_UNIFORMS)uniforms.updateFloat3(name,...light[name]);
+      const beam=scene.getLightByName?.('PR flashlight');
+      if(beam&&beam.intensity>0){
+        const p=beam.position,d=beam.direction,length=Math.hypot(d.x,d.y,d.z)||1;
+        uniforms.updateFloat4('prFlash',p.x,p.y,p.z,beam.intensity);
+        uniforms.updateFloat4('prFlashDirection',d.x/length,d.y/length,d.z/length,Math.cos(beam.angle/2));
+      }else{uniforms.updateFloat4('prFlash',0,0,0,0);uniforms.updateFloat4('prFlashDirection',0,0,1,1);}
+    }
+    getCustomCode(type){return type==='vertex'?FAST_VERTEX:FAST_FRAGMENT;}
+  }
+  new FastGroundPlugin();
+  return material;
+}
+
 /** Переводит меш на натуральный грунт; rockOnly — целиком камень (шапка холма). */
 export function paintGround(B,mesh,material,rockOnly=false){
   const p=mesh.getVerticesData(B.VertexBuffer.PositionKind),splat=new Float32Array(p.length/3*4);
   for(let i=0,k=0;i<p.length;i+=3,k+=4)splat.set(rockOnly?[0,0,1,0]:surfaceWeights(p[i],p[i+2],p[i+1]),k);
   mesh.setVerticesData('splat',splat,false,4);mesh.useVertexColors=false;mesh.material=material;
+  const normals=mesh.getVerticesData(B.VertexBuffer.NormalKind);
+  if(normals)mesh.setVerticesData('prNormal',new Float32Array(normals),false,3);
 }
 
 /** Трава и камешки: один меш на участок, чтобы невидимые участки не рисовались. */
@@ -216,7 +300,8 @@ export function scatterGroundDetail(B,scene,mobile){
 /** Подключает натуральную поверхность; без настоящего Babylon (тесты) оставляет прежние цвета. */
 export function applyNaturalGround(B,scene,terrain,mobile){
   if(!B.MaterialPluginBase||!B.DynamicTexture||typeof document==='undefined')return null;
-  const material=createGroundMaterial(B,scene,createGroundTextures(B,scene,mobile?512:1024));
+  const pbr=!mobile||!B.StandardMaterial||new URLSearchParams(globalThis.location?.search||'').get('ground')==='pbr';
+  const material=(pbr?createGroundMaterial:createFastGroundMaterial)(B,scene,createGroundTextures(B,scene,mobile?512:1024));
   paintGround(B,terrain,material);
   const cap=scene.getMeshByName('PR tunnel mountain cap');
   if(cap)paintGround(B,cap,material,true);
