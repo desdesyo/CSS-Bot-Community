@@ -4,7 +4,7 @@
 // The fall itself is plain math (no Babylon) and testable.
 
 export const FALL_STEP=1/60;
-const LIMP_SECONDS=.4,LIFT=.13,REACH=1.6;
+const LIMP_SECONDS=.4,SETTLE_SECONDS=.9,LIFT=.13,REACH=1.6;
 
 // Picks where the body can fall: away from the shooter, mostly along its own facing.
 export function chooseFallDirection({x=0,z=0,yaw=0,from=null,blocked=null}){
@@ -35,7 +35,7 @@ export function createFallSim({x=0,z=0,yaw=0,from=null,groundHeight=()=>0,blocke
       sim.angle=sim.maxAngle;
       if(!bounced&&speed>1.5){bounced=true;speed=-speed*.14;}else speed=0;
     }
-    if((sim.angle>=sim.maxAngle&&speed===0&&sim.time>=LIMP_SECONDS)||sim.time>=3){sim.angle=sim.maxAngle;sim.asleep=true;}
+    if((sim.angle>=sim.maxAngle&&speed===0&&sim.time>=SETTLE_SECONDS)||sim.time>=3){sim.angle=sim.maxAngle;sim.asleep=true;}
   }
   // Returns true while the pose may have changed.
   sim.step=dt=>{
