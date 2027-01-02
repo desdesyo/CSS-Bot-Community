@@ -2744,7 +2744,7 @@ async function boot() {
       if(!state.paused)updateBotRagdolls(dt);
       state.lastUpdateMs=performance.now()-updateStarted;
       if(state.roundEnding&&$('roundEnd').hidden&&now>=state.roundWinnerAt)$('roundEnd').hidden=false;
-      if(state.roundEnding){const seconds=Math.max(0,Math.ceil((state.roundEndAt-now)/1000));$('roundCountdown').textContent=seconds>0?'СЛЕДУЮЩИЙ РАУНД ЧЕРЕЗ '+seconds:'ЗАГРУЗКА СЛЕДУЮЩЕГО РАУНДА';if(now>=state.roundEndAt){state.roundEnding=false;state.playerDead=true;state.roundNumber++;$('roundEnd').hidden=true;start();}}
+      if(state.roundEnding){const seconds=Math.max(0,Math.ceil((state.roundEndAt-now)/1000));$('roundCountdown').textContent=seconds>0?'СЛЕДУЮЩИЙ РАУНД ЧЕРЕЗ '+seconds:'ЗАГРУЗКА СЛЕДУЮЩЕГО РАУНДА';if(now>=state.roundEndAt){state.roundEnding=false;state.roundNumber++;state.roundTime=180;$('roundEnd').hidden=true;$('round').textContent=MAP_EDIT_MODE?'РЕДАКТОР':'ROUND '+String(state.roundNumber).padStart(2,'0');$('timer').textContent='03:00';gameLogEvent('round-restarted-with-state-preserved',{round:state.roundNumber,hp:state.hp,ammo:state.weaponAmmo[state.weaponSlot],playerPosition:{x:+camera.position.x.toFixed(2),z:+camera.position.z.toFixed(2)},aliveBots:state.bots.filter(bot=>bot.alive).length});}}
       if(state.started&&now-state.minimapAt>=120){drawMinimap();state.minimapAt=now;}
       captureGameplayLog(rawDt,now);
       const frameIntervalMs=rawDt*1000;
