@@ -98,6 +98,13 @@ test("round panel labels elected leaders as diagnostic rather than issuing comma
 });
 
 
+test("agent roster reuses existing DOM nodes between periodic UI refreshes",()=>{
+  assert.match(moduleScript,/agentButtonCache=new Map\(\)/);
+  assert.match(moduleScript,/const agentList=\$\("agentList"\),liveAgentIds=new Set\(\)/);
+  assert.match(moduleScript,/b\.dataset\.label!==label/);
+  assert.doesNotMatch(moduleScript,/\$\("agentList"\)\.replaceChildren\(\)/);
+});
+
 test("sandbox persists the shared policy-learning state between scenario iterations",()=>{
   assert.match(moduleScript,/LEARNING_STORAGE_KEY="solo\.wg\.tactical-learning\.v1"/);
   assert.match(moduleScript,/loadLearningState\(\)/);
