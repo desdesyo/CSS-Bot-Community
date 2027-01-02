@@ -154,8 +154,9 @@ export function poseBotSupportHand(B,bot){
   const bendDir=projected.normalize();
   const cosine=B.Scalar.Clamp((upperLength*upperLength+reach*reach-foreLength*foreLength)/(2*upperLength*reach),-1,1);
   const desiredElbow=shoulder.add(axis.scale(upperLength*cosine)).add(bendDir.scale(upperLength*Math.sqrt(Math.max(0,1-cosine*cosine))));
-  if(!rotateBoneToward(B,upper,elbow.subtract(shoulder),desiredElbow.subtract(shoulder)))return false;
+  if(!rotateBoneToward(B,upper,elbow.subtract(shoulder),desiredElbow.subtract(shoulder))){bot.weapons.supportHandIK=false;return false;}
   fore.computeWorldMatrix(true);left.computeWorldMatrix(true);
   const newElbow=fore.getAbsolutePosition().clone(),newHand=left.getAbsolutePosition().clone();
-  const passed=rotateBoneToward(B,fore,newHand.subtract(newElbow),target.subtract(newElbow));\n  bot.weapons.supportHandIK=passed;\n  return passed;
+  const passed=rotateBoneToward(B,fore,newHand.subtract(newElbow),target.subtract(newElbow));
+  bot.weapons.supportHandIK=passed;\n  return passed;
 }
