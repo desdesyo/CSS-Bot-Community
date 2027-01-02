@@ -7,6 +7,7 @@ on:
       - "engine/v2/world-intelligence-core.mjs"
       - "engine/v2/world-intelligence-core.test.mjs"
       - "engine/v2/engine.js"
+      - "tools/mountain-capture.mjs"
       - "engine/v2/engine.test.mjs"
       - "engine/v2/bot-ak74.mjs"
       - "engine/v2/bot-ak74.test.mjs"
