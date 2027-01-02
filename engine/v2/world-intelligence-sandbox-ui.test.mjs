@@ -146,7 +146,7 @@ test("agent roster displays the brain's own strategic goal instead of coordinato
 });
 
 
-test("sandbox render adapts cadence and canvas quality on constrained devices while preserving desktop settings",()=>{assert.match(moduleScript,/CONSTRAINED_DEVICE/);assert.match(moduleScript,/canvas\.width=720;canvas\.height=462/);assert.match(moduleScript,/FIXED_STEP_SECONDS=\.1/);assert.ok(moduleScript.includes("UI_REFRESH_MS=500"));assert.ok(moduleScript.includes("CANVAS_RENDER_INTERVAL_MS=1000/(CONSTRAINED_DEVICE?15:20)"));assert.ok(moduleScript.includes("MAX_CATCH_UP_STEPS=2"));assert.match(moduleScript,/sim\.step\(FIXED_STEP_SECONDS,\{includeSnapshot:false\}\)/);assert.match(moduleScript,/render\(sim\.snapshot\(\),false\)/);assert.match(moduleScript,/recordSandboxPerformance/);assert.match(moduleScript,/function interpolatedAgentPosition/);assert.doesNotMatch(moduleScript,/CANVAS_REFRESH_MS/);});
+test("sandbox render adapts cadence and canvas quality on constrained devices while preserving desktop settings",()=>{assert.match(moduleScript,/CONSTRAINED_DEVICE/);assert.match(moduleScript,/canvas\.width=720;canvas\.height=462/);assert.match(moduleScript,/FIXED_STEP_SECONDS=\.1/);assert.ok(moduleScript.includes("UI_REFRESH_MS=200"));assert.ok(moduleScript.includes("CANVAS_RENDER_INTERVAL_MS=1000/(CONSTRAINED_DEVICE?15:20)"));assert.ok(moduleScript.includes("MAX_CATCH_UP_STEPS=2"));assert.match(moduleScript,/sim\.step\(FIXED_STEP_SECONDS,\{includeSnapshot:false\}\)/);assert.match(moduleScript,/render\(sim\.snapshot\(\),false\)/);assert.match(moduleScript,/recordSandboxPerformance/);assert.match(moduleScript,/function interpolatedAgentPosition/);assert.doesNotMatch(moduleScript,/CANVAS_REFRESH_MS/);});
 
 
 test("sandbox observes emitted events passively and exposes the 50-round novelty threshold",()=>{
@@ -221,7 +221,7 @@ test("sandbox renderer is strictly orthographic and removes inherited 3D buildin
  assert.match(moduleScript,/Math\.min\(sim\.width,\(screenX-canvas\.width\*\.5\)/);
 });
 test("all optional visual overlays have independent controls and duplicate agent HUD marks are removed",()=>{
- for(const id of ["halos","paths","intentVisibility","flashlights","agentGlow","contacts","objectiveRings","effects","labels","healthBars"])assert.match(html,new RegExp('id="'+id+'"'));
+ for(const id of ["halos","paths","intentVisibility","flashlights","viewCone","healthZones","bombCarrier","agentGlow","contacts","objectiveRings","effects","labels","healthBars"])assert.match(html,new RegExp('id="'+id+'"'));
  assert.match(moduleScript,/\$\("agentGlow"\)\.checked/);
  assert.match(moduleScript,/\$\("objectiveRings"\)\.checked/);
  assert.match(moduleScript,/\$\("effects"\)\.checked/);
@@ -231,8 +231,25 @@ test("all optional visual overlays have independent controls and duplicate agent
 });
 test("simulation and canvas cadence are bounded to avoid catch-up rendering spikes",()=>{
  assert.match(moduleScript,/FIXED_STEP_SECONDS=\.1/);
- assert.match(moduleScript,/UI_REFRESH_MS=500/);
+ assert.match(moduleScript,/UI_REFRESH_MS=200/);
  assert.match(moduleScript,/CANVAS_RENDER_INTERVAL_MS=1000\/\(CONSTRAINED_DEVICE\?15:20\)/);
  assert.match(moduleScript,/MAX_CATCH_UP_STEPS=2/);
  assert.match(moduleScript,/simulationAccumulator=Math\.min\(\.15/);
+});
+
+
+test("sandbox exposes seven independent requested monitoring layers and event markers",()=>{
+ for(const id of ["flashlights","objectiveRings","viewCone","healthZones","bombCarrier","healthBars","paths"])assert.match(html,new RegExp('id="'+id+'"'));
+ for(const id of ["viewCone","healthZones","bombCarrier"])assert.match(moduleScript,new RegExp('\\$\\("'+id+'"\\)\\.checked'));
+ assert.match(moduleScript,/if\(\$\("paths"\)\.checked&&a\.perception\.intent\?\.target\)/);
+ assert.match(moduleScript,/if\(\$\("intentVisibility"\)\.checked&&a\.teamTarget\)/);
+ assert.match(moduleScript,/const eventMarkers=\[\]/);
+ assert.match(moduleScript,/ordnance-thrown/);
+ assert.match(moduleScript,/weapon-fired/);
+});
+test("sandbox HUD displays the 115-second round timer and staged 7+3 second transition",()=>{
+ assert.match(html,/id="roundClock"/);
+ assert.match(moduleScript,/roundTimeRemaining/);
+ assert.match(moduleScript,/roundIntermissionPhase==="free-movement"/);
+ assert.match(moduleScript,/roundIntermissionPhase==="victory-banner"/);
 });

@@ -50,7 +50,7 @@ try {
       obstacles: s.world.obstacles.length, objectives: s.world.objectives.map(o => o.id).sort(),
       canvas: { width: rect.width, height: rect.height },
       paused: !s.running, round: s.round, score: s.score,
-      scoreboard: { t: document.querySelector("#scoreT")?.textContent, ct: document.querySelector("#scoreCT")?.textContent, waveform: Boolean(document.querySelector("#teamWaveform")), victoryHidden: document.querySelector("#teamVictoryBanner")?.hidden },
+      scoreboard: { t: document.querySelector("#scoreT")?.textContent, ct: document.querySelector("#scoreCT")?.textContent, waveform: Boolean(document.querySelector("#teamWaveform")), victoryHidden: document.querySelector("#teamVictoryBanner")?.hidden }, roundClock: document.querySelector("#roundClock")?.textContent,
       scenarioId: sim.scenarioId,
       renderMode: window.__SOLO_SANDBOX_RENDER_MODE__ ?? null,
       renderDiagnostics: window.__SOLO_SANDBOX_RENDER__ ?? null,
@@ -64,7 +64,7 @@ try {
       initial.width !== 180 || initial.height !== 110 || initial.obstacles < 20 ||
       initial.objectives.join(",") !== "A,B" || initial.canvas.width < 500 || initial.canvas.height < 300 ||
       !initial.paused || !initial.round || !["A", "B"].includes(initial.round.siteId) ||
-      initial.scenarioId !== "subterranean-blacksite-v2" || initial.renderMode !== "top-down-2d" || !initial.no3dCanvas || initial.mapOpacity !== "1" || initial.renderDiagnostics?.agentMarkers !== 16 || initial.renderDiagnostics?.halos !== true || initial.renderDiagnostics?.zoom !== 1 || !initial.loaded || !initial.score || initial.score.T !== 0 || initial.score.CT !== 0 || initial.scoreboard.t !== "0" || initial.scoreboard.ct !== "0" || !initial.scoreboard.waveform || !initial.scoreboard.victoryHidden) {
+      initial.scenarioId !== "subterranean-blacksite-v2" || initial.renderMode !== "top-down-2d" || !initial.no3dCanvas || initial.mapOpacity !== "1" || initial.renderDiagnostics?.agentMarkers !== 16 || initial.renderDiagnostics?.halos !== false || initial.renderDiagnostics?.zoom !== 1 || !initial.loaded || !initial.score || initial.score.T !== 0 || initial.score.CT !== 0 || initial.scoreboard.t !== "0" || initial.scoreboard.ct !== "0" || !initial.scoreboard.waveform || !initial.scoreboard.victoryHidden || Math.abs((initial.round.roundTimeRemaining??0)-115)>.01 || initial.roundClock!=="1:55") {
     throw new Error("Unified training world initial state is incomplete: " + JSON.stringify(initial));
   }
 
@@ -175,8 +175,9 @@ try {
   const blocked = await page.evaluate(() => window.__SOLO_TACTICAL_SANDBOX__.obstacles.find(o => o.id === "custom-obstacle-2")?.active === true);
   await page.locator("#unblock").click();
   const unblocked = await page.evaluate(() => window.__SOLO_TACTICAL_SANDBOX__.obstacles.find(o => o.id === "custom-obstacle-2")?.active === false);
-  if (!noise || spawned !== 18 || !gate || !gateOpen || !gateClosed || !blocked || !unblocked) {
-    throw new Error("Live training-ground triggers failed: " + JSON.stringify({ noise, spawned, gate, gateOpen, gateClosed, blocked, unblocked }));
+  const mapEventMarkers=await page.evaluate(()=>window.__SOLO_SANDBOX_RENDER__?.eventMarkers??0);
+  if (!noise || mapEventMarkers<1 || spawned !== 18 || !gate || !gateOpen || !gateClosed || !blocked || !unblocked) {
+    throw new Error("Live training-ground triggers failed: " + JSON.stringify({ noise, mapEventMarkers, spawned, gate, gateOpen, gateClosed, blocked, unblocked }));
   }
 
   await page.locator("#agentList .agent").first().click();
@@ -184,12 +185,12 @@ try {
   if (!inspector.includes("Личная модель мира") || !inspector.includes("Знания агента")) {
     throw new Error("Agent inspector did not expose the individual world model and knowledge: " + inspector.slice(0, 1200));
   }
-  for (const id of ["halos","paths","intentVisibility","flashlights","agentGlow","contacts","objectiveRings","effects","labels","healthBars"]) {
+  for (const id of ["halos","paths","intentVisibility","flashlights","viewCone","healthZones","bombCarrier","agentGlow","contacts","objectiveRings","effects","labels","healthBars"]) {
     const control=page.locator("#"+id);
     if(await control.count()!==1)throw new Error("Missing independent overlay toggle: "+id);
     await control.uncheck().catch(async()=>{if(await control.isChecked())await control.click();});
   }
-  const overlaysOff=await page.evaluate(()=>["halos","paths","intentVisibility","flashlights","agentGlow","contacts","objectiveRings","effects","labels","healthBars"].every(id=>!document.getElementById(id).checked));
+  const overlaysOff=await page.evaluate(()=>["halos","paths","intentVisibility","flashlights","viewCone","healthZones","bombCarrier","agentGlow","contacts","objectiveRings","effects","labels","healthBars"].every(id=>!document.getElementById(id).checked));
   if(!overlaysOff)throw new Error("One or more optional visual overlays remained enabled");
   await page.screenshot({ path: out + "/intelligence-sandbox-inspector.png", fullPage: true });
   await page.locator("#map").screenshot({ path: out + "/intelligence-sandbox-2d-canvas.png" });
@@ -210,7 +211,7 @@ try {
   if (errors.length || failedRequests.length) throw new Error("Browser errors or failed requests: " + JSON.stringify({ errors, failedRequests }));
   await page.screenshot({ path: out + "/intelligence-sandbox-mobile.png", fullPage: true });
   const report = { ok: true, url, initial, victory, reset, performance, exported: { agents: exported.agents.length, obstacles: exported.obstacles.length, objectives: exported.objectives.length },
-    imported, moved, noise, eventReaction, overlaysOff, spawned, gateOpen, gateClosed, blocked, unblocked, mobile, browserErrors: errors, failedRequests };
+    imported, moved, noise, eventReaction, mapEventMarkers, overlaysOff, spawned, gateOpen, gateClosed, blocked, unblocked, mobile, browserErrors: errors, failedRequests };
   await writeFile(out + "/intelligence-sandbox-report.json", JSON.stringify(report, null, 2) + "\n");
   console.log("SOLO unified tactical training sandbox browser acceptance passed: " + JSON.stringify(report));
 } catch (error) {
