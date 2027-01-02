@@ -7,8 +7,9 @@ const out=join(root,'artifacts/poison-river-runtime');
 await mkdir(out,{recursive:true});
 const browser=await chromium.launch({headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
 const page=await browser.newPage({viewport:{width:1440,height:900},deviceScaleFactor:1});
-const pageErrors=[];
+const pageErrors=[],consoleErrors=[];
 page.on('pageerror',error=>pageErrors.push(String(error?.stack||error)));
+page.on('console',message=>{if(message.type()==='error')consoleErrors.push(message.text());});
 
 async function captureRuntimeScreenshot(page,file,mimeType='image/png'){
  const dataUrl=await page.evaluate(async type=>window.__SOLO_CAPTURE_QA_SCREENSHOT__?.({mimeType:type}),mimeType);
@@ -221,7 +222,7 @@ try{
   await writeFile(join(out,'poison-river-runtime-report.json'),JSON.stringify(report,null,2)+'\\n');
   console.log(JSON.stringify({ok:true,botCount:report.botCount,shadowCoordination,playerMovementAcceptance,noclipAcceptance,bridgeSteps:bridgeRun.steps,bridgeTraversal,damageSequence,report:join(out,'poison-river-runtime-report.json')},null,2));
 }catch(error){
-  const diagnostic=await page.evaluate(()=>({title:document.title,body:(document.body?.innerText||'').slice(0,1800),loadState:document.querySelector('#loadState')?.textContent||null,mapMode:window.__SOLO_MAP_MODE__||null,runtime:window.__SOLO_RUNTIME_AUDIT__?.()||null,botWeaponStatus:window.__SOLO_BOT_TEST_HOOK__?.botWeaponStatus?.()||null})).catch(()=>null);
+  const diagnostic=await page.evaluate(()=>({title:document.title,body:(document.body?.innerText||'').slice(0,1800),loadState:document.querySelector('#loadState')?.textContent||null,mapMode:window.__SOLO_MAP_MODE__||null,runtime:window.__SOLO_RUNTIME_AUDIT__?.()||null,botWeaponStatus:window.__SOLO_BOT_TEST_HOOK__?.botWeaponStatus?.()||null,consoleErrors})).catch(()=>null);
   await captureRuntimeScreenshot(page,join(out,'poison-river-runtime-failure.png'),'image/png').catch(()=>{});
   await writeFile(join(out,'poison-river-runtime-failure.json'),JSON.stringify({error:String(error?.stack||error),diagnostic,pageErrors},null,2)+'\\n');
   throw error;
