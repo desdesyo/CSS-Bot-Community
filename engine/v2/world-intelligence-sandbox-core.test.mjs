@@ -1401,7 +1401,10 @@ test("darkness and flashlight cone control detection",()=>{
   {id:"red-1",team:"red",position:{x:27,z:10},sightRadius:30,speed:3}
  ]});
  assert.equal(sim.visible(sim.agents.get("blue-1"),sim.agents.get("red-1")),true);
- sim.agents.get("red-1").position={x:22,z:22};\n assert.equal(sim.visible(sim.agents.get("blue-1"),sim.agents.get("red-1")),false,"a target outside the narrow beam must remain hidden");\n sim.agents.get("red-1").position={x:27,z:10};\n sim.agents.get("blue-1").facingAngle=Math.PI;
+ sim.agents.get("red-1").position={x:22,z:22};
+ assert.equal(sim.visible(sim.agents.get("blue-1"),sim.agents.get("red-1")),false,"a target outside the narrow beam must remain hidden");
+ sim.agents.get("red-1").position={x:27,z:10};
+ sim.agents.get("blue-1").facingAngle=Math.PI;
  assert.equal(sim.visible(sim.agents.get("blue-1"),sim.agents.get("red-1")),false);
  sim.agents.get("blue-1").flashlight.enabled=false;
  assert.equal(sim.visible(sim.agents.get("blue-1"),sim.agents.get("red-1")),false);
