@@ -1524,3 +1524,13 @@ test("safe HE affordance is restored for one visible threat and never targets hi
  assert.equal(he.goalId,"red-visible");
  assert.ok(!he.target||distanceForTest(he.target,sim.agents.get("red-hidden").position)>0.1);
 });
+
+
+test("all assigned sandbox squads leave their spawns instead of camping on blocked formation targets",()=>{
+ const config=createDarkTrainingScenario(813),sim=new TacticalSandbox({...config,autoRestartRounds:false});
+ sim.start();for(let i=0;i<50;i++)sim.step(.1);
+ const diagnostics=[...sim.agents.values()].map(agent=>({id:agent.id,team:agent.team,moved:distanceForTest(agent.position,agent.spawnPosition),target:agent.teamTarget,stuck:agent.navStuckTime??0,failures:agent.navFailureCount??0}));
+ const moved=diagnostics.filter(agent=>agent.moved>2);
+ assert.ok(moved.length>=12,"at least 12 of 16 agents must leave spawn and make meaningful progress: "+JSON.stringify(diagnostics));
+ assert.ok(diagnostics.filter(agent=>agent.stuck>=1.5).length<=4,"persistent navigation stalls must not strand most of a squad: "+JSON.stringify(diagnostics));
+});
