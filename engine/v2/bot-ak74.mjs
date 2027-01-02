@@ -158,5 +158,6 @@ export function poseBotSupportHand(B,bot){
   fore.computeWorldMatrix(true);left.computeWorldMatrix(true);
   const newElbow=fore.getAbsolutePosition().clone(),newHand=left.getAbsolutePosition().clone();
   const passed=rotateBoneToward(B,fore,newHand.subtract(newElbow),target.subtract(newElbow));
-  bot.weapons.supportHandIK=passed;\n  return passed;
+  bot.weapons.supportHandIK=passed;
+  return passed;
 }
