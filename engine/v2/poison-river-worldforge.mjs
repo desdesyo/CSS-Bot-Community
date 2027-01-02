@@ -83,6 +83,7 @@ export function poisonRiverWorldToLocal(x,z){return{x,z};}
 export function poisonRiverChannelToLocal(cross,along){const t=clamp((along+82)/164,0,1),p=riverCenter(t),f=riverFrame(t),tangentOffset=along-p.x;return{x:p.x+f.nx*cross-f.nz*tangentOffset,z:p.z+f.nz*cross+f.nx*tangentOffset};}
 export function poisonRiverLocalToChannel(x,z){const p=projectToRiver(x,z);return{cross:p.cross,along:p.along};}
 export function poisonRiverChannelToWorld(cross,along,tangentOffset=0){const t=clamp((along+82)/164,0,1),p=riverCenter(t),f=riverFrame(t),offset=along-p.x+tangentOffset;return{x:p.x+f.nx*cross-f.nz*offset,z:p.z+f.nz*cross+f.nx*offset};}
+export function poisonRiverActorFootY(rootY,floorOffset=0){return Number(rootY)-(Number(floorOffset)||0);}
 export function advancePoisonRiverExposure(elapsedSeconds,deltaSeconds){
  const previous=Math.max(0,Number(elapsedSeconds)||0),next=previous+Math.max(0,Number(deltaSeconds)||0);
  const previousSecond=Math.floor(previous+1e-9),second=Math.floor(next+1e-9),firstTick=Math.max(1,previousSecond+1),lastTick=Math.min(5,second);
