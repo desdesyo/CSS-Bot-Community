@@ -136,15 +136,16 @@ function normalizeAgent(input) {
 }
 
 export class TacticalSandbox {
-  constructor({seed=1,width=100,height=70,agents=[],obstacles=[],objectives=[],eventInterval=12,autoEvents=false,roundMode="none",roundOptions={},learningState=null,learningConfig={},strategyMemory=null,autoRestartRounds=true,roundDurationSeconds=3600,roundIntermissionSeconds=2.5,roundVictoryBannerSeconds=0,decisionIntervalSeconds=.1}={}) {
+  constructor({seed=1,width=100,height=70,agents=[],obstacles=[],objectives=[],eventInterval=12,autoEvents=false,roundMode="none",roundOptions={},learningState=null,learningConfig={},strategyMemory=null,autoRestartRounds=true,roundDurationSeconds=3600,roundIntermissionSeconds=2.5,roundVictoryBannerSeconds=0,decisionIntervalSeconds=.1,perceptionIntervalSeconds=.1}={}) {
     if(!finite(width)||!finite(height)||width<=0||height<=0)throw new RangeError("world dimensions must be positive");
     if(!finite(eventInterval)||eventInterval<=0)throw new RangeError("eventInterval must be positive");
     if(!finite(roundDurationSeconds)||roundDurationSeconds<=0)throw new RangeError("roundDurationSeconds must be positive");
     if(!finite(roundIntermissionSeconds)||roundIntermissionSeconds<0)throw new RangeError("roundIntermissionSeconds must be non-negative");
     if(!finite(roundVictoryBannerSeconds)||roundVictoryBannerSeconds<0)throw new RangeError("roundVictoryBannerSeconds must be non-negative");
     if(!finite(decisionIntervalSeconds)||decisionIntervalSeconds<=0||decisionIntervalSeconds>1)throw new RangeError("decisionIntervalSeconds must be in (0, 1]");
+    if(!finite(perceptionIntervalSeconds)||perceptionIntervalSeconds<=0||perceptionIntervalSeconds>1)throw new RangeError("perceptionIntervalSeconds must be in (0, 1]");
     // Production sandboxes auto-restart; one-round smoke harnesses opt out explicitly.
-    const captainRoster=prepareCaptainRoster(agents,learningState,roundMode==="demolition");this.captainIds={...captainRoster.captainIds};this.captainRelations=learningState?.captainRelations?clone(learningState.captainRelations):{};this.captainInitialized=true;this.seed=seed;this.random=new DeterministicRandom(seed);this.teamStrategyMemory=strategyMemory?clone(strategyMemory):(learningState?.strategyMemory?clone(learningState.strategyMemory):{sites:{},lastSiteId:null,rounds:0});this.roundLearningHistory=Array.isArray(learningState?.roundHistory)?clone(learningState.roundHistory).slice(-100):[];this.roundSequence=0;this.teamScore={T:0,CT:0};this.lastRoundResult=null;this.width=width;this.height=height;this.roundMode=roundMode;this.roundOptions={...roundOptions};this.learningConfig={...learningConfig};this.autoRestartRounds=autoRestartRounds!==false;this.roundDurationSeconds=roundDurationSeconds;this.roundIntermissionSeconds=roundIntermissionSeconds;this.roundVictoryBannerSeconds=roundVictoryBannerSeconds;this.decisionIntervalSeconds=decisionIntervalSeconds;this.roundDeadlineAt=null;this.roundVictoryAt=null;this.roundRestartAt=null;
+    const captainRoster=prepareCaptainRoster(agents,learningState,roundMode==="demolition");this.captainIds={...captainRoster.captainIds};this.captainRelations=learningState?.captainRelations?clone(learningState.captainRelations):{};this.captainInitialized=true;this.seed=seed;this.random=new DeterministicRandom(seed);this.teamStrategyMemory=strategyMemory?clone(strategyMemory):(learningState?.strategyMemory?clone(learningState.strategyMemory):{sites:{},lastSiteId:null,rounds:0});this.roundLearningHistory=Array.isArray(learningState?.roundHistory)?clone(learningState.roundHistory).slice(-100):[];this.roundSequence=0;this.teamScore={T:0,CT:0};this.lastRoundResult=null;this.width=width;this.height=height;this.roundMode=roundMode;this.roundOptions={...roundOptions};this.learningConfig={...learningConfig};this.autoRestartRounds=autoRestartRounds!==false;this.roundDurationSeconds=roundDurationSeconds;this.roundIntermissionSeconds=roundIntermissionSeconds;this.roundVictoryBannerSeconds=roundVictoryBannerSeconds;this.decisionIntervalSeconds=decisionIntervalSeconds;this.perceptionIntervalSeconds=perceptionIntervalSeconds;this.nextPerceptionAt=0;this.lastVisibleByAgent=null;this.roundDeadlineAt=null;this.roundVictoryAt=null;this.roundRestartAt=null;
     this.time=0;this.tick=0;this.running=false;this.speed=1;this.eventInterval=eventInterval;this.nextAutoEvent=eventInterval;this.autoEvents=autoEvents;this.navigationRevision=0;this.pathGridCache=new Map();this.geometryCacheRevision=-1;this.cachedGeometry=null;
     this.agents=new Map();this.obstacles=[];this.objectives=[];this.events=[];this.consumedNoise=new Set();this.eventSequence=0;this.evidenceSequence=0;this.listeners=new Set();
     this.runtime=new GameBrainRuntime({seed,learningState:captainRoster.learningState,config:{...SECONDS_CONFIG,decision:{...SECONDS_CONFIG.decision,teamProposalThreshold:0},learning:this.learningConfig}});this.lastStatus=new Map();this.lastGunshot=new Map();this.damagedAt=new Map();this.ordnance=new TacticalOrdnance({friendlyFire:false});this.lastShared=new Map();this.roundExperience=new Map();this.roundCaptainObservations=new Map();this.lastRoundCredit=[];this.creditedReports=new Set();this.creditedSupport=new Set();
@@ -1098,24 +1099,27 @@ export class TacticalSandbox {
       }
     }
     // No synthetic ambient noise: sensory events must have a traceable in-world cause.
-    const visible=this.observe();
+    let visible=this.lastVisibleByAgent;
+    if(!visible||this.time+1e-8>=this.nextPerceptionAt){visible=this.observe();this.lastVisibleByAgent=visible;this.nextPerceptionAt=this.time+this.perceptionIntervalSeconds;}
     const decisionOrder=[...this.agents.values()].sort((a,b)=>Number(b.captain)-Number(a.captain)||a.team.localeCompare(b.team)||a.id.localeCompare(b.id));
     for(const agent of decisionOrder) {
       if(!agent.alive)continue;
       const candidates=[],visibleIds=visible.get(agent.id)??[],brain=this.runtime.getAgent(agent.id),perceptionRadius=Math.max(12,agent.sightRadius??18);
-      const cognitiveContext={
+      const freeMovementIntermission=this.roundRestartAt!==null&&this.roundVictoryAt!==null&&this.time<this.roundVictoryAt;
+      if(agent.nextDecisionAt==null){agent.nextDecisionAt=this.time;agent.decisionPhaseOffset=0;agent.lastDecisionAt=null;}
+      const shouldDecide=!freeMovementIntermission&&this.time+1e-8>=agent.nextDecisionAt;
+      // Build expensive world-model affordances and occlusion-aware ally context only
+      // when this agent is due to deliberate, not on every fixed simulation tick.
+      const cognitiveContext=shouldDecide?{
         self:{position:agent.position,health:agent.health,maxHealth:agent.maxHealth,ammo:agent.ammo,suppression:agent.suppression},
         allies:[...this.agents.values()].filter(other=>other.alive&&other.team===agent.team&&other.id!==agent.id&&distance(agent.position,other.position)<=perceptionRadius&&!blockedByGeometry(agent.position,other.position,this.obstacles,"sight")).map(other=>({id:other.id,position:other.position,role:other.role})),
         visibleThreatIds:visibleIds,
         bounds:{width:this.width,height:this.height},
         affordances:this.agentAffordances(agent,visibleIds)
-      };
-      const freeMovementIntermission=this.roundRestartAt!==null&&this.roundVictoryAt!==null&&this.time<this.roundVictoryAt;
-      if(agent.nextDecisionAt==null){agent.nextDecisionAt=this.time;agent.decisionPhaseOffset=0;agent.lastDecisionAt=null;}
-      const shouldDecide=!freeMovementIntermission&&this.time+1e-8>=agent.nextDecisionAt;
+      }:null;
       let teamProposal=null;
       const captainId=this.coordinator?.getLeader(agent.team),captain=this.agents.get(String(captainId)),captainIntent=captain?.currentIntent;
-      const affordanceGoals=cognitiveContext.affordances.goals??[],criticalInteraction=affordanceGoals.some(goal=>goal.criticalObjective&&["plant","defuse"].includes(goal.action));
+      const affordanceGoals=cognitiveContext?.affordances.goals??[],criticalInteraction=affordanceGoals.some(goal=>goal.criticalObjective&&["plant","defuse"].includes(goal.action));
       const captainCombatOrder=["engage","suppress","throw-grenade"].includes(captainIntent?.action);
       const immediateThreat=visibleIds.length>0&&!captainCombatOrder,urgentPersonalGoal=affordanceGoals.some(goal=>goal.urgent||goal.interrupt)&&!captainCombatOrder;
       if(shouldDecide&&captain&&captain.id!==agent.id&&captainIntent?.intentId&&!criticalInteraction&&!immediateThreat&&!urgentPersonalGoal){

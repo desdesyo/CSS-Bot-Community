@@ -28,7 +28,7 @@ try {
   await page.goto(url, { waitUntil: "domcontentloaded", timeout: 60000 });
   try {
     await page.waitForFunction(
-      () => Boolean(window.__SOLO_TACTICAL_SANDBOX__) && document.querySelectorAll("#agentList .agent").length === 16,
+      () => Boolean(window.__SOLO_TACTICAL_SANDBOX__) && document.querySelectorAll("#agentList .agent").length === 12,
       null,
       { timeout: 20000 }
     );
@@ -60,11 +60,11 @@ try {
       loaded: document.querySelector("#events")?.textContent.includes("scenario-loaded") || s.events.some(e => e.type === "scenario-loaded"),
     };
   });
-  if (initial.agents !== 16 || initial.alive !== 16 || initial.teams.T !== 8 || initial.teams.CT !== 8 ||
+  if (initial.agents !== 12 || initial.alive !== 12 || initial.teams.T !== 6 || initial.teams.CT !== 6 ||
       initial.width !== 180 || initial.height !== 110 || initial.obstacles < 20 ||
       initial.objectives.join(",") !== "A,B" || initial.canvas.width < 500 || initial.canvas.height < 300 ||
       !initial.paused || !initial.round || !["A", "B"].includes(initial.round.siteId) ||
-      initial.scenarioId !== "subterranean-blacksite-v2" || initial.renderMode !== "top-down-2d" || !initial.no3dCanvas || initial.mapOpacity !== "1" || initial.renderDiagnostics?.agentMarkers !== 16 || initial.renderDiagnostics?.halos !== false || initial.renderDiagnostics?.zoom !== 1 || !initial.loaded || !initial.score || initial.score.T !== 0 || initial.score.CT !== 0 || initial.scoreboard.t !== "0" || initial.scoreboard.ct !== "0" || !initial.scoreboard.waveform || !initial.scoreboard.victoryHidden || Math.abs((initial.round.roundTimeRemaining??0)-115)>.01 || initial.roundClock!=="1:55") {
+      initial.scenarioId !== "subterranean-blacksite-v2" || initial.renderMode !== "top-down-2d" || !initial.no3dCanvas || initial.mapOpacity !== "1" || initial.renderDiagnostics?.agentMarkers !== 12 || initial.renderDiagnostics?.halos !== false || initial.renderDiagnostics?.zoom !== 1 || !initial.loaded || !initial.score || initial.score.T !== 0 || initial.score.CT !== 0 || initial.scoreboard.t !== "0" || initial.scoreboard.ct !== "0" || !initial.scoreboard.waveform || !initial.scoreboard.victoryHidden || Math.abs((initial.round.roundTimeRemaining??0)-115)>.01 || initial.roundClock!=="1:55") {
     throw new Error("Unified training world initial state is incomplete: " + JSON.stringify(initial));
   }
 
@@ -78,7 +78,7 @@ try {
   }
   await page.locator("#reset").click();
   const reset = await page.evaluate(() => ({ seed: window.__SOLO_TACTICAL_SANDBOX__.seed, agents: window.__SOLO_TACTICAL_SANDBOX__.snapshot().agents.length }));
-  if (reset.seed !== initial.seed + 1 || reset.agents !== 16) throw new Error("Reset did not rebuild the 16-agent training world: " + JSON.stringify(reset));
+  if (reset.seed !== initial.seed + 1 || reset.agents !== 12) throw new Error("Reset did not rebuild the 12-agent training world: " + JSON.stringify(reset));
 
   const clickWorld = async (x, z) => {
     const point = await page.locator("#map").evaluate((el, p) => {
@@ -100,7 +100,7 @@ try {
   await clickWorld(70, 50);
   await page.locator("#exportScenario").click();
   const exported = JSON.parse(await page.locator("#scenarioJson").inputValue());
-  if (exported.width !== 180 || exported.height !== 110 || exported.agents.length !== 17 ||
+  if (exported.width !== 180 || exported.height !== 110 || exported.agents.length !== 13 ||
       exported.obstacles.length !== initial.obstacles + 1 || exported.objectives.length !== 3 ||
       !exported.agents.some(a => a.id === "custom-agent-1" && Math.abs(a.position.x - 24) < .25 && Math.abs(a.position.z - 55) < .35)) {
     throw new Error("Training-ground editor export lost edits: " + JSON.stringify({
@@ -115,7 +115,7 @@ try {
     return { width: sim.width, height: sim.height, agents: s.agents.length, obstacles: s.world.obstacles.length,
       objectives: s.world.objectives.length, roundMode: sim.roundMode, custom: sim.agents.get("custom-agent-1")?.position };
   });
-  if (imported.width !== 180 || imported.height !== 110 || imported.agents !== 17 ||
+  if (imported.width !== 180 || imported.height !== 110 || imported.agents !== 13 ||
       imported.obstacles !== initial.obstacles + 1 || imported.objectives !== 3 ||
       imported.roundMode !== "demolition" || Math.abs((imported.custom?.x ?? 0) - 24) > .25 || Math.abs((imported.custom?.z ?? 0) - 55) > .35) {
     throw new Error("Training-ground JSON import failed: " + JSON.stringify(imported));
@@ -184,7 +184,7 @@ try {
   await page.locator("#unblock").click();
   const unblocked = await page.evaluate(() => window.__SOLO_TACTICAL_SANDBOX__.obstacles.find(o => o.id === "custom-obstacle-2")?.active === false);
   const mapEventMarkers=await page.evaluate(()=>window.__SOLO_SANDBOX_RENDER__?.eventMarkers??0);
-  if (!noise || mapEventMarkers<1 || spawned !== 18 || !gate || !gateOpen || !gateClosed || !blocked || !unblocked) {
+  if (!noise || mapEventMarkers<1 || spawned !== 14 || !gate || !gateOpen || !gateClosed || !blocked || !unblocked) {
     throw new Error("Live training-ground triggers failed: " + JSON.stringify({ noise, mapEventMarkers, spawned, gate, gateOpen, gateClosed, blocked, unblocked }));
   }
 

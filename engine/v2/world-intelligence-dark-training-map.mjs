@@ -6,7 +6,7 @@
 export function createDarkTrainingScenario(seed=20270102) {
   const agents=[];
   const roles=["entry","support","anchor","scout","rifle"],weapons=["smg","rifle","rifle","smg","sniper"];
-  for(let i=0;i<8;i++){
+  for(let i=0;i<6;i++){
     const role=roles[i%roles.length],weapon=weapons[i%weapons.length];
     const z=43+(i%4)*8;
     agents.push({id:"T-"+String(i+1).padStart(2,"0"),team:"T",role,weapon,position:{x:7+(i%2)*3,z},sightRadius:22,speed:4.2,ordnance:{he:1,smoke:1,flash:1},flashlight:{equipped:true,enabled:true,range:25,coneAngle:Math.PI/10},facingAngle:0});

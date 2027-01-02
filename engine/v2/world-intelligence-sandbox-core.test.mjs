@@ -1536,7 +1536,7 @@ test("darkness and flashlight cone control detection",()=>{
 test("single underground blacksite map has distinct geometry, traversable darkness and equipped bots",()=>{
  const config=createDarkTrainingScenario(77),sim=new TacticalSandbox({...config,autoRestartRounds:false}),kinds=new Set(sim.obstacles.map(o=>o.kind));
  for(const kind of ["darkness","wall","cover","barrier","door","gate","water","elevation","container","crate","vehicle","pillar","rubble"])assert.ok(kinds.has(kind),"missing "+kind);
- assert.ok(sim.obstacles.length>=65);assert.equal(sim.agents.size,16);assert.equal(config.scenarioId,"subterranean-blacksite-v2");assert.equal(config.mapVersion,"subterranean-blacksite/v2");assert.equal(kinds.has("building"),false,"no city-block building footprints remain");
+ assert.ok(sim.obstacles.length>=65);assert.equal(sim.agents.size,12);assert.equal([...sim.agents.values()].filter(agent=>agent.team==="T").length,6);assert.equal([...sim.agents.values()].filter(agent=>agent.team==="CT").length,6);assert.equal(config.scenarioId,"subterranean-blacksite-v2");assert.equal(config.mapVersion,"subterranean-blacksite/v2");assert.equal(kinds.has("building"),false,"no city-block building footprints remain");
  assert.ok(sim.findPath({x:7,z:43},{x:22,z:85}).length>0,"T spawn must reach the server-vault objective through the open airlock");
  assert.ok([...sim.agents.values()].every(a=>a.flashlight.equipped&&a.flashlight.enabled));
  const dark=sim.obstacles.filter(o=>o.kind==="darkness");assert.ok(dark.length>=4&&dark.every(o=>!o.blocksMovement&&!o.blocksSight));
@@ -1609,12 +1609,22 @@ test("sandbox round clock expires unplanted rounds and uses 7 seconds movement p
  assert.equal(sim.snapshot().round.phase,"attack");
  assert.equal(sim.snapshot().roundIntermissionPhase,null);
 });
-test("sandbox keeps all 16 agents on a bounded 10 Hz decision cadence",()=>{
- const config=createDarkTrainingScenario(812),sim=new TacticalSandbox({...config,decisionIntervalSeconds:.1,autoRestartRounds:false});
+test("sandbox runs six agents per team with 5 Hz deliberation and perception while movement stays at 10 Hz",()=>{
+ const config=createDarkTrainingScenario(812);
+ assert.equal(config.agents.length,12);
+ assert.equal(config.agents.filter(agent=>agent.team==="T").length,6);
+ assert.equal(config.agents.filter(agent=>agent.team==="CT").length,6);
+ const sim=new TacticalSandbox({...config,decisionIntervalSeconds:.2,perceptionIntervalSeconds:.2,autoRestartRounds:false});
+ let observations=0,affordanceBuilds=0;
+ const observe=sim.observe.bind(sim),affordances=sim.agentAffordances.bind(sim);
+ sim.observe=(...args)=>{observations++;return observe(...args);};
+ sim.agentAffordances=(...args)=>{affordanceBuilds++;return affordances(...args);};
  sim.start();for(let i=0;i<10;i++)sim.step(.1);
  const counts=new Map([...sim.agents.keys()].map(id=>[id,0]));
  for(const event of sim.events)if(event.type==="agent-decision")counts.set(event.data.agentId,(counts.get(event.data.agentId)||0)+1);
- assert.ok([...counts.values()].every(count=>count>=8&&count<=10),"each agent receives a bounded 10 Hz decision budget: "+JSON.stringify([...counts]));
+ assert.ok([...counts.values()].every(count=>count>=4&&count<=5),"each agent receives five decisions per simulated second: "+JSON.stringify([...counts]));
+ assert.equal(observations,5,"perception refreshes at 5 Hz rather than every 10 Hz movement tick");
+ assert.equal(affordanceBuilds,60,"expensive affordance generation runs only on the five deliberation ticks");
  assert.ok([...sim.agents.values()].some(agent=>distanceForTest(agent.position,agent.spawnPosition)>1),"movement continues between deliberation ticks");
 });
 test("navigation recovers when a team assignment lands inside blocking geometry",()=>{
@@ -1644,6 +1654,6 @@ test("all assigned sandbox squads leave their spawns instead of camping on block
  sim.start();for(let i=0;i<50;i++)sim.step(.1);
  const diagnostics=[...sim.agents.values()].map(agent=>({id:agent.id,team:agent.team,moved:distanceForTest(agent.position,agent.spawnPosition),target:agent.teamTarget,stuck:agent.navStuckTime??0,failures:agent.navFailureCount??0}));
  const moved=diagnostics.filter(agent=>agent.moved>2);
- assert.ok(moved.length>=12,"at least 12 of 16 agents must leave spawn and make meaningful progress: "+JSON.stringify(diagnostics));
+ assert.ok(moved.length>=9,"at least 9 of 12 agents must leave spawn and make meaningful progress: "+JSON.stringify(diagnostics));
  assert.ok(diagnostics.filter(agent=>agent.stuck>=1.5).length<=4,"persistent navigation stalls must not strand most of a squad: "+JSON.stringify(diagnostics));
 });
