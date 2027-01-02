@@ -207,8 +207,11 @@ export class TacticalSandbox {
   restoreCaptainRelationships() {
     for(const agent of this.agents.values()){
       const captainId=this.captainIds[agent.team];if(!captainId||captainId===agent.id)continue;
-      const saved=this.captainRelations[agent.id];if(!saved||saved.captainId!==captainId)continue;
-      const brain=this.runtime.getAgent(agent.id),prior=brain?.social.get(captainId);if(!prior)continue;
+      const saved=this.captainRelations[agent.id],brain=this.runtime.getAgent(agent.id),prior=brain?.social.get(captainId);if(!prior)continue;
+      if(!saved||saved.captainId!==captainId){
+        brain.social.adjust(captainId,"trust",.12);brain.social.adjust(captainId,"authority",.15);brain.social.adjust(captainId,"willingness",.1);brain.social.adjust(captainId,"competence",.05,{task:"general"});
+        continue;
+      }
       for(const dimension of ["trust","authority","respect","willingness"])if(finite(saved[dimension]))brain.social.adjust(captainId,dimension,saved[dimension]-prior[dimension]);
       if(finite(saved.competence))brain.social.adjust(captainId,"competence",saved.competence-brain.social.competence(captainId,"general"),{task:"general"});
     }
@@ -235,13 +238,10 @@ export class TacticalSandbox {
         this.emit("captain-elected",{team,captainId:captain.id,previousCaptainId:currentLeaderId??null,reason:previousId&&previousId!==captain.id?"succession":"experienced-captain"});
       }
     }
+    this.restoreCaptainRelationships();
   }
   captainComplianceChance(agent,captain) {
-    const base=captainObedienceProbability(Math.max(1,this.coordinator?.roundNumber??1));
-    const belief=this.runtime.getAgent(agent.id).social.get(captain.id);
-    const competence=this.runtime.getAgent(agent.id).social.competence(captain.id,"general");
-    const attitude=belief.trust*.35+belief.authority*.25+competence*.2+belief.willingness*.2;
-    return clamp(base+Math.max(0,attitude-.5)*.2,base,1);
+    return captainObedienceProbability(Math.max(1,this.coordinator?.roundNumber??1));
   }
   assignBombWatchPositions(site) {
     if(!this.coordinator||!site?.position)return[];
@@ -1123,7 +1123,7 @@ export class TacticalSandbox {
         }
       }
       let intent=agent.currentIntent;
-      if(shouldDecide){intent=this.runtime.decide(agent.id,{now:this.time,candidates,cognitiveContext,...(teamProposal?{teamProposal}:{})});agent.currentIntent=intent;agent.nextDecisionAt=agent.lastDecisionAt==null?this.time+this.decisionIntervalSeconds+agent.decisionPhaseOffset:agent.nextDecisionAt+this.decisionIntervalSeconds;agent.lastDecisionAt=this.time;}
+      if(shouldDecide){if(this.coordinator)brain.config.decision.teamProposalThreshold=this.coordinator.roundNumber<=100?0:.56;intent=this.runtime.decide(agent.id,{now:this.time,candidates,cognitiveContext,...(teamProposal?{teamProposal}:{})});agent.currentIntent=intent;agent.nextDecisionAt=agent.lastDecisionAt==null?this.time+this.decisionIntervalSeconds+agent.decisionPhaseOffset:agent.nextDecisionAt+this.decisionIntervalSeconds;agent.lastDecisionAt=this.time;}
       if(shouldDecide&&agent.captain&&intent?.intentId){
         const issuedKey=[intent.goalId??intent.goalKey,intent.action,intent.target?JSON.stringify(intent.target):""].join("|");
         if(agent.captainOrderIssuedKey!==issuedKey){agent.captainOrderIssuedKey=issuedKey;this.emit("captain-order-issued",{captainId:agent.id,team:agent.team,roundNumber:this.coordinator?.roundNumber??null,action:intent.action,goalId:intent.goalId,target:intent.target});}
