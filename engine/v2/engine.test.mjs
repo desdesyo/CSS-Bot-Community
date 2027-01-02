@@ -1373,7 +1373,7 @@ test('gamepad input is polled every render frame and maps standard axes and butt
  assert.match(engine,/if\(rising\(2\)\)reload\(\)/);
  assert.doesNotMatch(engine,/if\(rising\(0\)\)selectWeapon/);
  assert.match(engine,/buttons\[7\].value/);
- assert.match(engine,/pollGamepadInput\(dt\);\s*if\(state\.started\)\s*\{\s*updatePlayer\(dt\)/);
+ assert.match(engine,/pollGamepadInput\(dt\);\s*if\(state\.started&&state\.roundEnding\)\{\s*updatePlayer\(dt\);\s*\}\s*else if\(state\.started\)\s*\{\s*updatePlayer\(dt\);/);
  assert.match(engine,/state\.gamepadMove\.y/);
  assert.match(engine,/gamepad-input-active/);
 });
@@ -1554,7 +1554,7 @@ test('gamepad connection swaps touch controls for an on-screen control legend', 
  assert.match(html,/body\.gamepad-connected #touch\{display:none!important\}/);
  assert.match(html,/id="gamepadHint" hidden/);
  assert.match(engine,/function setGamepadHudActive\(active\)/);
- assert.match(engine,/pollGamepadInput\(dt\);\s*if\(state\.started\)/);
+ assert.match(engine,/pollGamepadInput\(dt\);\s*if\(state\.started&&state\.roundEnding\)/);
  assert.match(engine,/setGamepadHudActive\(true\)/);
  assert.match(engine,/setGamepadHudActive\(false\)/);
 });
