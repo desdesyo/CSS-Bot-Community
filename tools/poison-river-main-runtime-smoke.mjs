@@ -142,6 +142,24 @@ try{
   const death=damageSequence[4];
   if(!(death.dead||(death.roundEnding&&death.healthText==='DEAD')))throw new Error('Toxic-water lethal tick did not reach player-death or round-end state: '+JSON.stringify(death));
   await page.evaluate(()=>window.__SOLO_BOT_TEST_HOOK__.restorePlayerAfterHazard());
+  const exposureReset=await page.evaluate(water=>{
+    const hook=window.__SOLO_BOT_TEST_HOOK__,spawn=window.__SOLO_RUNTIME_AUDIT__().camera;
+    const setPosition=position=>window.__SOLO_SET_QA_CAMERA__({...position,walk:true});
+    setPosition({x:water.position.x,y:water.footY+1.72,z:water.position.z});
+    hook.advancePlayerToxicWater(44,.05);
+    const beforeExit=window.__SOLO_RUNTIME_AUDIT__().player;
+    setPosition(spawn);
+    hook.advancePlayerToxicWater(1,.05);
+    const afterExit=window.__SOLO_RUNTIME_AUDIT__().player;
+    setPosition({x:water.position.x,y:water.footY+1.72,z:water.position.z});
+    hook.advancePlayerToxicWater(22,.05);
+    const afterReentry=window.__SOLO_RUNTIME_AUDIT__().player;
+    hook.restorePlayerAfterHazard();
+    return{beforeExit,afterExit,afterReentry};
+  },hazardStart);
+  if(exposureReset.beforeExit.hp!==72||exposureReset.beforeExit.poisonExposureSeconds<2)throw new Error('Toxic-water exposure did not accumulate before exit: '+JSON.stringify(exposureReset));
+  if(exposureReset.afterExit.poisonExposureSeconds!==0||exposureReset.afterExit.hp!==72)throw new Error('Leaving toxic water did not reset exposure without healing: '+JSON.stringify(exposureReset));
+  if(exposureReset.afterReentry.hp!==60||exposureReset.afterReentry.poisonExposureSeconds<1)throw new Error('Re-entering toxic water did not restart damage at 12 HP per first second: '+JSON.stringify(exposureReset));
   if(claudeStage1){
     await page.keyboard.press('f');
     await page.waitForTimeout(120);
