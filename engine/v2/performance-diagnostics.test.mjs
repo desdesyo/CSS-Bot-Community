@@ -47,7 +47,7 @@ test('performance HUD distinguishes GPU timer unavailability from a real GPU dur
   assert.match(unavailable,/GPU unavailable/);
 });
 
-test('game exposes profiler only by query flag and provides a legacy-rifle A/B control',async()=>{
+test('game exposes profiler through the runtime HUD without a legacy-rifle A/B control',async()=>{
   const {readFile}=await import('node:fs/promises');
   const engine=await readFile(new URL('./engine.js',import.meta.url),'utf8');
   const profiler=await readFile(new URL('./performance-diagnostics.mjs',import.meta.url),'utf8');
@@ -56,8 +56,7 @@ test('game exposes profiler only by query flag and provides a legacy-rifle A/B c
   assert.match(engine,/mobile-profiler-r2/);
   assert.match(entry,/engine\.js\?v=20270102-bot-ragdoll-r2/);
   assert.match(engine,/BABYLON:B,engine,scene,state,canvas/);
-  assert.match(engine,/AK74_DIAGNOSTIC_OFF/);
-  assert.match(engine,/legacy rifle/);
+  assert.doesNotMatch(engine,/AK74_DIAGNOSTIC_OFF|legacy rifle/);
   assert.match(engine,/perfHud\?\.update\(now\)/);
   assert.match(profiler,/EngineInstrumentation/);
 });

@@ -1020,7 +1020,7 @@ test('soldier GLBs load from the MIT source roots with a 30-second timeout and b
 test('engine cache-busts the corrected soldier asset loader module', async () => {
   const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
   assert.ok(engine.includes('./human-bots.mjs?v=20270102-actions-r1'));
-  assert.ok(engine.includes('./weapon-viewmodel.mjs?v=20261229-muzzle-flash-r1'));
+  assert.ok(engine.includes('./weapon-viewmodel.mjs?v=20270102-secondary-viewmodel-r1'));
   assert.ok(engine.includes('botAssetAudit:window.__SOLO_BOT_ASSET_AUDIT__||null'));
 });
 
@@ -1052,7 +1052,7 @@ test('soldier animation fix invalidates both HTML and engine module caches', asy
   const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
   assert.match(html, /engine\.js\?v=[^'"]+/);
   assert.ok(engine.includes('./human-bots.mjs?v=20270102-actions-r1'));
-  assert.ok(engine.includes('./weapon-viewmodel.mjs?v=20261229-muzzle-flash-r1'));
+  assert.ok(engine.includes('./weapon-viewmodel.mjs?v=20270102-secondary-viewmodel-r1'));
 });
 
 
@@ -1600,13 +1600,16 @@ test('first-person hands use articulated palms, segmented fingers and an opposin
  assert.match(weapon,/armPart\('left forearm sleeve',leftElbow,\[0,0,0\],\[\.22,\.13,\.29\]/);
  assert.match(weapon,/const triggerCurl=knifeActive\?-.12\*slash:reloadActive\?\.16\*reloadWave:\.62/);
 });
-test('default rifle uses the accepted four-view MP5A3 R4 and keeps legacy M4 opt-in only', async () => {
+test('AK-74 is the only rifle and the secondary viewmodel contains no legacy rifle fallback', async () => {
  const weapon=await readFile(new URL('./weapon-viewmodel.mjs',import.meta.url),'utf8');
- assert.match(weapon,/createMP5A3R4Meshes/);
- assert.match(weapon,/MP5A3 R4 in-game viewmodel/);
- assert.match(weapon,/get\('rifle'\)!=='legacy-m4-preview'/);
- assert.match(weapon,/mp5a3-r4-default/);
- assert.match(weapon,/mp5MagazinePivot/);
+ const engine=await readFile(new URL('./engine.js',import.meta.url),'utf8');
+ assert.doesNotMatch(weapon,/MP5|R4|fourview|worldforge-mp5a3/i);
+ assert.match(weapon,/weapon:'secondary-viewmodel'/);
+ assert.match(weapon,/weaponMeshes:0/);
+ assert.match(engine,/createAK74Viewmodel\(BABYLON,scene,camera\)/);
+ assert.match(engine,/AK-74 · 5\.45×39/);
+ assert.doesNotMatch(engine,/MP5|AK74_DIAGNOSTIC_OFF/);
+ await assert.rejects(readFile(new URL('./worldforge-mp5a3-r4.mjs',import.meta.url)),{code:'ENOENT'});
 });
 test('9mm pistol viewmodel has a detailed service frame, ejection port, grip texture and pistol reload pose', async () => {
  const weapon=await readFile(new URL('./weapon-viewmodel.mjs',import.meta.url),'utf8');
