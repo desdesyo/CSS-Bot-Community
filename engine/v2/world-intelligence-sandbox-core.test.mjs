@@ -1441,3 +1441,26 @@ test("directed firefight resolves damage into a real elimination event",()=>{
  assert.equal(target.alive,false);
  assert.ok(sim.events.some(event=>event.type==="agent-eliminated"&&event.data.agentId===target.id));
 });
+
+
+test("sandbox gives every bot an independent persistent learning profile",()=>{
+ const agents=[
+  {id:"T-entry-1",team:"T",role:"entry",position:{x:10,z:10}},
+  {id:"T-entry-2",team:"T",role:"entry",position:{x:12,z:10}},
+  {id:"CT-entry-1",team:"CT",role:"entry",position:{x:88,z:54}}
+ ];
+ const sim=new TacticalSandbox({seed:771,width:100,height:64,autoEvents:false,agents});
+ const first=sim.runtime.getAgent("T-entry-1"),second=sim.runtime.getAgent("T-entry-2");
+ assert.notEqual(first.learning,second.learning,"same-team, same-role bots must not share a policy object");
+ sim.runtime.learnFromFeedback("T-entry-1","engage",.9,"verified-test-outcome",1,{role:"entry",task:"combat"});
+ assert.equal(first.learning.samples,1);
+ assert.equal(second.learning.samples,0,"one bot's experience must not mutate its teammate's personal profile");
+ const saved=sim.exportLearningState();
+ assert.ok(saved.agents["agent:T-entry-1"]);
+ assert.ok(!saved.agents["agent:T-entry-2"]||saved.agents["agent:T-entry-2"].samples===0);
+ const restored=new TacticalSandbox({seed:771,width:100,height:64,autoEvents:false,agents,learningState:saved});
+ assert.equal(restored.runtime.getAgent("T-entry-1").learning.samples,1);
+ assert.equal(restored.runtime.getAgent("T-entry-2").learning.samples,0);
+ assert.equal(restored.runtime.getAgent("CT-entry-1").learning.samples,0);
+ assert.equal(restored.exportLearningState().schema,saved.schema);
+});
