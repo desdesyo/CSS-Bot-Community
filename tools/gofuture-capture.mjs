@@ -5,12 +5,12 @@ const out='docs/evidence/pass';await mkdir(out,{recursive:true});
 const browser=await chromium.launch({headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
 const report={errors:[]};
 const views={down:{x:30,z:-40,pitch:.55,yaw:0},level:{x:30,z:-40,pitch:.05,yaw:0},sky:{x:30,z:-40,pitch:-1.2,yaw:0},mid:{x:30,y:5,z:10,pitch:.3,yaw:-1.6},hill:{x:-40,y:14,z:40,pitch:.25,yaw:2.2},woods:{x:50,z:60,pitch:.25,yaw:.6},tunnel:{x:'tunnel',z:'tunnel',pitch:.12,yaw:0}};
-for(const mode of ['pbr','fast']){
+for(const mode of ['pbr','tiles','fast']){
   const root=mode==='pbr'?'/baseline':'';
   const context=await browser.newContext({viewport:{width:873,height:393},deviceScaleFactor:2,isMobile:true,hasTouch:true}),page=await context.newPage();
   page.on('pageerror',e=>report.errors.push(String(e)));
   page.on('console',m=>{if(/shader|effect|compil/i.test(m.text())&&report.errors.length<6)report.errors.push(m.text().slice(0,900));});
-  await page.goto(`http://127.0.0.1:4200${root}/engine/v2/index.html?map=poison-river-stage1&qa=1&res=native`,{waitUntil:'domcontentloaded',timeout:120000});
+  await page.goto(`http://127.0.0.1:4200${root}/engine/v2/index.html?map=poison-river-stage1&qa=1&res=native${mode==='tiles'?'&ground=pbr':''}`,{waitUntil:'domcontentloaded',timeout:120000});
   await page.waitForFunction(()=>window.__SOLO_SET_QA_CAMERA__&&document.querySelector('#overlay')?.dataset.engineState==='ready',null,{timeout:240000});
   const b=await page.locator('#start').boundingBox();await page.touchscreen.tap(b.x+b.width/2,b.y+b.height/2);
   await page.waitForTimeout(6000);
