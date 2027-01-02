@@ -1313,7 +1313,7 @@ test("real observation-to-decision-to-fire pipeline produces a firefight without
   {id:"red-1",team:"red",position:{x:25,z:10},sightRadius:30,speed:4,weapon:"rifle"}
  ],objectives:[]});
  sim.start();
- for(let i=0;i<4;i++)sim.step(.05);
+ for(let i=0;i<10;i++)sim.step(.05);
  assert.equal([...sim.agents.values()].filter(agent=>agent.alive).length,2,"both agents must survive the initial observation and first exchange");
  assert.ok(sim.events.some(event=>event.type==="weapon-fired"),"visible contact should result in real weapon actions");
  for(let i=0;i<36;i++)sim.step(.05);
