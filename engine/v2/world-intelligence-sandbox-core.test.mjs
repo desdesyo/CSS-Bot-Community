@@ -317,8 +317,8 @@ test("unseen nearby enemies do not inflate threat clusters or trigger cluster gr
   assert.ok(visible.get("blue-1").includes("red-visible"));
   assert.equal(visible.get("blue-1").includes("red-hidden"),false);
   const candidates=sim.candidates(sim.agents.get("blue-1"),visible.get("blue-1"));
-  assert.equal(candidates.some(c=>c.action==="throw-grenade"&&c.ordnanceType==="he"),false,
-    "a hidden live enemy must not inflate the visible HE cluster assessment");
+  assert.equal(candidates.some(c=>c.action==="throw-grenade"&&c.ordnanceType==="he"),true,
+    "one visible enemy is enough to offer a safe HE throw; hidden enemies must not be used to form the target");
   assert.ok(candidates.filter(c=>c.action==="throw-grenade").every(c=>c.goalId!=="red-hidden"),
     "ordnance decisions must target only currently visible enemies");
 });
@@ -508,7 +508,7 @@ test("demolition sandbox routes the carrier to one site and exposes round state"
 });
 
 test("completed demolition rounds automatically restart without pausing the simulation",()=>{
- const sim=new TacticalSandbox({seed:181,width:100,height:64,autoEvents:false,roundMode:"demolition",roundIntermissionSeconds:.5,
+ const sim=new TacticalSandbox({seed:181,width:100,height:64,autoEvents:false,roundMode:"demolition",roundIntermissionSeconds:.5,roundVictoryBannerSeconds:0,
   agents:[{id:"T-1",team:"T",position:{x:10,z:10},speed:.1},{id:"CT-1",team:"CT",position:{x:90,z:10},speed:.1}],
   objectives:[{id:"A",position:{x:50,z:8}},{id:"B",position:{x:50,z:56}}]});
  const firstRound=sim.snapshot().round.roundNumber;
@@ -1467,4 +1467,60 @@ test("sandbox gives every bot an independent persistent learning profile",()=>{
  assert.equal(restored.runtime.getAgent("T-entry-2").learning.samples,1,"subsequent personal learning must not leak between bots");
  assert.equal(restored.runtime.getAgent("CT-entry-1").learning.samples,0);
  assert.equal(restored.exportLearningState().schema,saved.schema);
+});
+
+
+test("sandbox round clock expires unplanted rounds and uses 7 seconds movement plus 3 seconds victory banner",()=>{
+ const sim=new TacticalSandbox({seed:802,width:100,height:64,autoEvents:false,roundMode:"demolition",roundDurationSeconds:.3,roundIntermissionSeconds:7,roundVictoryBannerSeconds:3,
+  agents:[{id:"T-1",team:"T",position:{x:10,z:10},speed:4},{id:"CT-1",team:"CT",position:{x:90,z:10},speed:4}],
+  objectives:[{id:"A",position:{x:50,z:8}},{id:"B",position:{x:50,z:56}}]});
+ assert.equal(sim.snapshot().round.roundTimeRemaining,.3);
+ sim.start();for(let i=0;i<3;i++)sim.step(.1);
+ let snap=sim.snapshot();
+ assert.equal(snap.round.phase,"time-expired");
+ assert.equal(snap.round.winner,"CT");
+ assert.equal(snap.round.reason,"round-time-expired");
+ assert.equal(snap.roundIntermissionPhase,"free-movement");
+ assert.ok(Math.abs((sim.roundRestartAt-sim.roundVictoryAt)-3)<1e-8);
+ const t=sim.agents.get("T-1"),before={...t.position};
+ t.currentIntent={intentId:"intermission-move",action:"team-move",goalId:"intermission-test",target:{x:35,z:10}};
+ t.nextDecisionAt=sim.time+99;
+ sim.step(.1);
+ assert.ok(distanceForTest(before,t.position)>.05,"bots keep moving during the first seven seconds");
+ for(let i=0;i<69;i++)sim.step(.1);
+ snap=sim.snapshot();
+ assert.equal(snap.roundIntermissionPhase,"victory-banner");
+ assert.ok(snap.roundVictoryRemaining<=0.1);
+ for(let i=0;i<30;i++)sim.step(.1);
+ assert.equal(sim.snapshot().round.roundNumber,2);
+ assert.equal(sim.snapshot().round.phase,"attack");
+ assert.equal(sim.snapshot().roundIntermissionPhase,null);
+});
+test("sandbox staggers 16 agent deliberation to five decisions per second per bot",()=>{
+ const config=createDarkTrainingScenario(812),sim=new TacticalSandbox({...config,decisionIntervalSeconds:.2,autoRestartRounds:false});
+ sim.start();for(let i=0;i<10;i++)sim.step(.1);
+ const counts=new Map([...sim.agents.keys()].map(id=>[id,0]));
+ for(const event of sim.events)if(event.type==="agent-decision")counts.set(event.data.agentId,(counts.get(event.data.agentId)||0)+1);
+ assert.ok([...counts.values()].every(count=>count>=3&&count<=6),"each agent receives a staggered, bounded decision budget: "+JSON.stringify([...counts]));
+ assert.ok([...sim.agents.values()].some(agent=>distanceForTest(agent.position,agent.spawnPosition)>1),"movement continues between deliberation ticks");
+});
+test("navigation recovers when a team assignment lands inside blocking geometry",()=>{
+ const sim=fixture({obstacles:[{id:"blocked-goal",kind:"wall",x:28,z:7,width:8,depth:8}]});
+ const agent=sim.agents.get("blue-1");
+ const result=sim.moveAgent(agent,{action:"team-move",goalId:"bad-target",target:{x:32,z:10}},.25);
+ assert.equal(result.success,true);
+ assert.ok(sim.events.some(event=>event.type==="navigation-target-adjusted"&&event.data.agentId===agent.id));
+ assert.ok(distanceForTest(agent.position,{x:10,z:10})>0);
+});
+test("safe HE affordance is restored for one visible threat and never targets hidden enemies",()=>{
+ const sim=fixture({agents:[
+  {id:"blue-1",team:"blue",position:{x:10,z:10},sightRadius:30,speed:4,ordnance:{he:1,smoke:1,flash:1}},
+  {id:"red-visible",team:"red",position:{x:20,z:10},sightRadius:30,speed:3},
+  {id:"red-hidden",team:"red",position:{x:22,z:16},sightRadius:30,speed:3}
+ ],obstacles:[{id:"occluder",kind:"wall",x:15,z:12,width:2,depth:4}]});
+ const visible=sim.observe().get("blue-1"),options=sim.agentAffordances(sim.agents.get("blue-1"),visible).ordnanceOptions;
+ const he=options.find(option=>option.type==="he");
+ assert.ok(he,"a single visible threat should create a safe HE option");
+ assert.equal(he.goalId,"red-visible");
+ assert.ok(!he.target||distanceForTest(he.target,sim.agents.get("red-hidden").position)>0.1);
 });
