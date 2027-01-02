@@ -174,7 +174,7 @@ test("sandbox contains only the underground blacksite map and renders a narrow f
  assert.match(moduleScript,/createDarkTrainingScenario\(seed\)/);
  assert.match(moduleScript,/20270102-blacksite-v2/);
  assert.match(moduleScript,/a\.flashlight\?\.equipped/);
- assert.match(html,/id="flashlights"/);
+ assert.match(html,/id="flashlights"/);\n assert.match(html,/id="map3d"/);\n assert.match(moduleScript,/createSandbox3DRenderer/);\n assert.match(moduleScript,/BABYLON_RUNTIME=await loadBabylonRuntime/);
  assert.match(moduleScript,/FIXED_STEP_SECONDS=\.05/);
  assert.match(moduleScript,/CANVAS_RENDER_INTERVAL_MS=1000\/30/);
  assert.match(moduleScript,/animationTime=performance\.now\(\)\/1000/);
