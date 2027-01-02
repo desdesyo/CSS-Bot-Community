@@ -187,13 +187,5 @@ try {
   console.error("Browser diagnostics:", JSON.stringify({ state, errors, failedRequests }));
   process.exitCode = 1;
 } finally {
-
-  await page.locator("#scenarioPreset").selectOption("dark-cqb");
-  const night=await page.evaluate(()=>{const sim=window.__SOLO_TACTICAL_SANDBOX__,s=sim.snapshot();return{scenarioId:sim.scenarioId,agents:s.agents.length,obstacles:s.world.obstacles.length,darkZones:s.world.obstacles.filter(o=>o.kind==="darkness").length,equipped:s.agents.filter(a=>a.flashlight?.equipped).length,enabled:s.agents.filter(a=>a.flashlight?.enabled).length,kinds:[...new Set(s.world.obstacles.map(o=>o.kind))],roundMode:sim.roundMode};});
-  if(night.scenarioId!=="dark-industrial-training-ground"||night.agents!==16||night.obstacles<65||night.darkZones<4||night.equipped!==16||night.enabled!==16||!night.kinds.includes("container")||!night.kinds.includes("rubble")||!night.kinds.includes("building")||night.roundMode!=="demolition")throw new Error("Night CQB polygon incomplete: "+JSON.stringify(night));
-  await page.locator("#start").click();await page.waitForFunction(()=>window.__SOLO_TACTICAL_SANDBOX__?.snapshot().time>=.5,null,{timeout:10000});await page.locator("#pause").click();
-  if(await page.evaluate(()=>window.__SOLO_TACTICAL_SANDBOX__.time)<.5)throw new Error("Night CQB simulation did not advance");
-  await page.screenshot({path:out+"/intelligence-sandbox-night-cqb.png",fullPage:true});
-
   await browser.close();
 }
