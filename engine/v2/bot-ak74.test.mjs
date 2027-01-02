@@ -9,10 +9,10 @@ const file=readFileSync(new URL('./assets/ak74/ak74-classic-01.glb',import.meta.
 const parts=parseAK74Glb(file.buffer.slice(file.byteOffset,file.byteOffset+file.length));
 
 test('bots use the exact same current AK-74 GLB as the player, not an obsolete weapon or a second model',()=>{
- assert.match(source,/assets\\/ak74\\/ak74-classic-01\\.glb/);
- assert.match(source,/parseAK74Glb/);
- assert.match(player,/assets\\/ak74\\/ak74-classic-01\\.glb/);
- assert.doesNotMatch(source,/MP5|R4|worldforge-ak74/i);
+ assert.ok(source.includes('assets/ak74/ak74-classic-01.glb'));
+ assert.ok(source.includes('parseAK74Glb'));
+ assert.ok(player.includes('assets/ak74/ak74-classic-01.glb'));
+ assert.ok(!/MP5|R4|worldforge-ak74/i.test(source));
  assert.equal(parts.length,84);
 });
 test('bot AK-74 geometry keeps the real GLB part groups and material vertex colours',()=>{
@@ -25,8 +25,8 @@ test('bot AK-74 geometry keeps the real GLB part groups and material vertex colo
  }
 });
 test('bot weapon attaches by pistol-grip anchor and publishes a muzzle-brake anchor for shot origin',()=>{
- assert.match(source,/pistol_grip/);
- assert.match(source,/muzzle_brake/);
- assert.match(source,/muzzlePosition/);
- assert.match(source,/root\.rotation\.y=Math\.PI\/2/);
+ assert.ok(source.includes('pistol_grip'));
+ assert.ok(source.includes('muzzle_brake'));
+ assert.ok(source.includes('muzzlePosition'));
+ assert.ok(source.includes('root.rotation.y=Math.PI/2'));
 });
