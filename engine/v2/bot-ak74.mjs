@@ -142,7 +142,7 @@ export function poseBotSupportHand(B,bot){
   const rightAxis=new B.Vector3(Math.cos(yaw),0,-Math.sin(yaw));
   const scale=Number.isFinite(bot.weapons.gripScale)?bot.weapons.gripScale:1;
   const target=right.getAbsolutePosition().add(forward.scale(support.z*scale)).add(rightAxis.scale(support.x*scale)).add(B.Axis.Y.scale(support.y*scale));
-  let error=Infinity;
+  let error=Infinity,debug=null;
   for(let iteration=0;iteration<8;iteration++){
     fore.computeWorldMatrix(true);left.computeWorldMatrix(true);
     let elbow=fore.getAbsolutePosition().clone(),hand=left.getAbsolutePosition().clone();
@@ -153,10 +153,12 @@ export function poseBotSupportHand(B,bot){
     if(!rotateBoneToward(B,upper,hand.subtract(shoulder),target.subtract(shoulder)))break;
     left.computeWorldMatrix(true);
     error=B.Vector3.Distance(left.getAbsolutePosition(),target);
+    debug={upperName:upper.name,foreName:fore.name,leftHandName:left.name,upperParent:upper.parent?.name||null,foreParent:fore.parent?.name||null,leftParent:left.parent?.name||null,shoulder:{x:shoulder.x,y:shoulder.y,z:shoulder.z},elbow:{x:elbow.x,y:elbow.y,z:elbow.z},hand:{x:left.getAbsolutePosition().x,y:left.getAbsolutePosition().y,z:left.getAbsolutePosition().z},target:{x:target.x,y:target.y,z:target.z},upperLength,foreLength,targetDistance:B.Vector3.Distance(shoulder,target)};
     if(error<.012)break;
   }
   bot.weapons.supportHandIKTarget={x:target.x,y:target.y,z:target.z};
   bot.weapons.supportHandIKError=error;
+  bot.weapons.supportHandIKDebug=debug;
   const passed=error<.06;
   bot.weapons.supportHandIK=passed;
   return passed;
