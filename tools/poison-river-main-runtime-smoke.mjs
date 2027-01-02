@@ -106,10 +106,10 @@ try{
   if(!startedImmediately)await page.waitForFunction(()=>{const audit=window.__SOLO_RUNTIME_AUDIT__;return typeof audit==='function'&&audit()?.gameplay?.started===true;},null,{polling:100,timeout:30000});
   await page.waitForFunction(()=>{
     const status=window.__SOLO_BOT_TEST_HOOK__?.botWeaponStatus?.();
-    return Array.isArray(status)&&status.length>0&&status.every(bot=>bot.weaponModel==='ak74-classic-01.glb'&&bot.meshCount>=2&&bot.rightHand&&bot.leftHand&&Number.isFinite(bot.handDistance)&&bot.handDistance<.12&&Number.isFinite(bot.supportHandDistance)&&bot.supportHandDistance<.25&&Number.isFinite(bot.muzzleDistance)&&bot.muzzleDistance<1.5&&bot.muzzleForwardDot>.85);
+    return Array.isArray(status)&&status.length>0&&status.every(bot=>bot.weaponModel==='ak74-classic-01.glb'&&bot.meshCount>=2&&bot.rightHand&&bot.leftHand&&bot.supportHandIK&&Number.isFinite(bot.handDistance)&&bot.handDistance<.12&&Number.isFinite(bot.supportHandDistance)&&bot.supportHandDistance<.25&&Number.isFinite(bot.muzzleDistance)&&bot.muzzleDistance<1.5&&bot.muzzleForwardDot>.85);
   },null,{polling:100,timeout:20000});
   const botWeaponStatus=await page.evaluate(()=>window.__SOLO_BOT_TEST_HOOK__.botWeaponStatus());
-  if(botWeaponStatus.some(bot=>bot.weaponModel!=='ak74-classic-01.glb'||bot.meshCount<2||!bot.rightHand||!bot.leftHand||!(bot.handDistance<.12)||!(bot.supportHandDistance<.25)||!(bot.muzzleDistance<1.5)||!(bot.muzzleForwardDot>.85)))throw new Error('Bot AK-74 hand/muzzle alignment failed: '+JSON.stringify(botWeaponStatus));
+  if(botWeaponStatus.some(bot=>bot.weaponModel!=='ak74-classic-01.glb'||bot.meshCount<2||!bot.rightHand||!bot.leftHand||!bot.supportHandIK||!(bot.handDistance<.12)||!(bot.supportHandDistance<.25)||!(bot.muzzleDistance<1.5)||!(bot.muzzleForwardDot>.85)))throw new Error('Bot AK-74 hand/muzzle alignment failed: '+JSON.stringify(botWeaponStatus));
   if(claudeStage1){
     await page.keyboard.press('f');
     await page.waitForTimeout(120);
