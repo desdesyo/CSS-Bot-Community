@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { advancePoisonRiverExposure } from './poison-river-worldforge.mjs';
+import { advancePoisonRiverExposure, poisonRiverActorFootY } from './poison-river-worldforge.mjs';
 
 test('toxic water applies the authored increasing one-second damage cycle',()=>{
  let elapsed=0;
@@ -39,4 +39,11 @@ test('the fifth second is lethal and exposure does not add further damage afterw
  const afterDeath=advancePoisonRiverExposure(5,1);
  assert.equal(afterDeath.damage,0);
  assert.equal(afterDeath.dead,true);
+});
+
+test('bot water checks use actual feet height, including jump offset',()=>{
+ const ground=poisonRiverActorFootY(2.4,.4);
+ const airborne=poisonRiverActorFootY(5.4,.4);
+ assert.equal(ground,2);
+ assert.equal(airborne,5);
 });
