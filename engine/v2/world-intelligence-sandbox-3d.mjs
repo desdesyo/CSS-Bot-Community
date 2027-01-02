@@ -142,5 +142,5 @@ export function createSandbox3DRenderer(B, canvas, {mobile=false}={}) {
     scene.render();
   }
   window.addEventListener("resize",()=>engine.resize(),{passive:true});
-  return {setWorld,render,dispose(){engine.stopRenderLoop();scene.dispose();engine.dispose();}};
+  return {setWorld,render,resize(){engine.resize();},dispose(){engine.stopRenderLoop();scene.dispose();engine.dispose();}};
 }
