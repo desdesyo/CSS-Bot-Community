@@ -9,7 +9,7 @@ const mapModule = readFileSync(new URL("./world-intelligence-dark-training-map.m
 
 test("public sandbox page exposes the required simulation controls and panels", () => {
   assert.ok(moduleScript, "module script must exist");
-  for (const id of ["start", "pause", "step", "reset", "speed", "map", "flashlights", "agentList", "inspector", "events", "noise", "soundType", "soundEvent", "spawn", "block", "unblock", "gateOpen", "gateClose", "editorTool", "deleteSelected", "exportScenario", "importScenario", "scenarioJson", "editorStatus", "learningSamples", "learningStatus", "githubToken", "githubConnect", "githubDisconnect", "githubTelemetryStatus", "eventAnalyticsStatus", "eventAnalyticsProgress", "eventAnalyticsDetails", "eventAnalyticsCategories"]) {
+  for (const id of ["start", "pause", "step", "reset", "speed", "map", "flashlights", "agentList", "inspector", "events", "noise", "soundType", "soundEvent", "spawn", "block", "unblock", "gateOpen", "gateClose", "editorTool", "deleteSelected", "exportScenario", "importScenario", "scenarioJson", "editorStatus", "learningSamples", "learningStatus", "githubToken", "githubConnect", "githubDisconnect", "githubTelemetryStatus", "mapZoomIn", "mapZoomOut", "mapZoomFit", "eventAnalyticsStatus", "eventAnalyticsProgress", "eventAnalyticsDetails", "eventAnalyticsCategories"]) {
     assert.match(html, new RegExp('id="' + id + '"'), "missing #" + id);
   }
   assert.match(moduleScript, /import\s*\{\s*SandboxEventAnalytics\s*\}\s*from\s*["\']\.\/world-intelligence-event-analytics\.mjs/);
@@ -216,4 +216,29 @@ test("mobile renderer increases scene detail and camera scale while reducing UI 
  assert.match(renderer3dSource,/camera\.radius=170/);
  assert.match(moduleScript,/UI_REFRESH_MS=CONSTRAINED_DEVICE\?750:300/);
  assert.match(moduleScript,/MAX_CATCH_UP_STEPS=CONSTRAINED_DEVICE\?4:6/);
+});
+
+test("flashlight cone narrows at its source and widens in front of the soldier",()=>{
+ assert.match(renderer3dSource,/diameterTop:2\*beamRange\*Math\.tan/);
+ assert.match(renderer3dSource,/diameterBottom:\.035/);
+ assert.match(renderer3dSource,/activeFlashlight\.direction\.set\(dx,-\.08,dz\)/);
+ assert.match(renderer3dSource,/activeFlashlight\.position\.set\(b\.root\.position\.x\+dx\*\.92/);
+ assert.match(renderer3dSource,/Math\.cos\(angle\),dz=Math\.sin\(angle\)/);
+});
+test("mobile scene always fits viewport and exposes explicit map zoom controls",()=>{
+ assert.match(html,/body\{overflow-x:hidden\}/);
+ assert.match(html,/\.app\{width:100%;max-width:1600px;min-width:0/);
+ assert.match(html,/\.stage\{position:relative;overflow:hidden/);
+ assert.match(html,/id="mapZoomIn"/);
+ assert.match(html,/id="mapZoomOut"/);
+ assert.match(html,/id="mapZoomFit"/);
+ assert.match(renderer3dSource,/camera\.mode=B\.Camera\.ORTHOGRAPHIC_CAMERA/);
+ assert.match(renderer3dSource,/setZoom\(value\)/);
+});
+test("3D soldiers have readable tactical silhouettes rather than capsule-only mannequins",()=>{
+ assert.match(renderer3dSource,/plate-carrier/);
+ assert.match(renderer3dSource,/backpack/);
+ assert.match(renderer3dSource,/helmet-rim/);
+ assert.match(renderer3dSource,/rifle-barrel/);
+ assert.match(renderer3dSource,/shoulder/);
 });
