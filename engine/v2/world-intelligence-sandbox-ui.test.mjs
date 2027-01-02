@@ -8,7 +8,7 @@ const moduleScript = html.match(/<script type="module">([\s\S]*?)<\/script>/)?.[
 
 test("public sandbox page exposes the required simulation controls and panels", () => {
   assert.ok(moduleScript, "module script must exist");
-  for (const id of ["start", "pause", "step", "reset", "speed", "map", "agentList", "inspector", "events", "noise", "soundType", "soundEvent", "spawn", "block", "unblock", "gateOpen", "gateClose", "editorTool", "deleteSelected", "exportScenario", "importScenario", "scenarioJson", "editorStatus", "learningSamples", "learningStatus", "eventAnalyticsStatus", "eventAnalyticsProgress", "eventAnalyticsDetails", "eventAnalyticsCategories"]) {
+  for (const id of ["start", "pause", "step", "reset", "speed", "map", "scenarioPreset", "flashlights", "agentList", "inspector", "events", "noise", "soundType", "soundEvent", "spawn", "block", "unblock", "gateOpen", "gateClose", "editorTool", "deleteSelected", "exportScenario", "importScenario", "scenarioJson", "editorStatus", "learningSamples", "learningStatus", "eventAnalyticsStatus", "eventAnalyticsProgress", "eventAnalyticsDetails", "eventAnalyticsCategories"]) {
     assert.match(html, new RegExp('id="' + id + '"'), "missing #" + id);
   }
   assert.match(moduleScript, /import\s*\{\s*SandboxEventAnalytics\s*\}\s*from\s*["\']\.\/world-intelligence-event-analytics\.mjs/);
@@ -166,4 +166,14 @@ test("team balance is one win-percentage sinusoid with T on the left and CT on t
  assert.equal((draw[1].match(/Math\.sin\(/g)||[]).length,1,"only one sinusoidal curve is drawn");
  assert.doesNotMatch(draw[1],/aliveT|aliveCT|cycles|frequency|tPower|ctPower/);
  assert.doesNotMatch(html,/T · БАС|CT · ВЫСОКИЕ|НИЗКИЕ ЧАСТОТЫ|ВЫСОКИЕ ЧАСТОТЫ/);
+});
+
+test("sandbox exposes a separate night CQB polygon and flashlight beam visualization",()=>{
+ assert.match(html,/value="dark-cqb"/);
+ assert.match(html,/ПРОМЫШЛЕННЫЙ · НОЧНОЙ CQB/);
+ assert.match(moduleScript,/createDarkTrainingScenario\(seed\)/);
+ assert.match(moduleScript,/dark-industrial-training-ground/);
+ assert.match(moduleScript,/a\.flashlight\?\.equipped/);
+ assert.match(moduleScript,/kind==="darkness"/);
+ assert.match(html,/id="flashlights"/);
 });

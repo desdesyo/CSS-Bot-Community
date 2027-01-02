@@ -49,7 +49,7 @@ canvas{display:block;width:100%;height:auto;aspect-ratio:1.55;touch-action:manip
 <main>
 <div class="toolbar">
 <button id="start" class="primary">▶ ЗАПУСК</button><button id="pause">Ⅱ ПАУЗА</button><button id="step">＋ ШАГ</button><button id="reset">↺ СБРОС</button>
-<span class="sub">ОДИН МИР · 180 × 110 · 16 АГЕНТОВ · ПРОЦЕДУРНОЕ ТАКТИЧЕСКОЕ ПОЛЕ</span><span class="sub keyboard-hint" title="Пробел — запуск/пауза · +/− — скорость · Esc — сброс">⌨ ПРОБЕЛ запуск · +/− скорость · Esc сброс</span>
+<label class="sub">ПОЛИГОН <select id="scenarioPreset" aria-label="Учебный полигон"><option value="urban">ГОРОДСКОЙ · ДНЕВНОЙ</option><option value="dark-cqb">ПРОМЫШЛЕННЫЙ · НОЧНОЙ CQB</option></select></label><span class="sub">180 × 110 · 16 АГЕНТОВ · ДВА РАЗНЫХ ПОЛИГОНА</span><span class="sub keyboard-hint" title="Пробел — запуск/пауза · +/− — скорость · Esc — сброс">⌨ ПРОБЕЛ запуск · +/− скорость · Esc сброс</span>
 <label class="speed">СКОРОСТЬ <input id="speed" type="range" min=".25" max="8" step=".25" value="1"><b id="speedValue">1×</b></label>
 </div>
 <section class="match-hud" aria-label="Счёт и активность команд">
@@ -58,7 +58,7 @@ canvas{display:block;width:100%;height:auto;aspect-ratio:1.55;touch-action:manip
 </section>
 <div id="teamVictoryBanner" class="victory-banner" role="status" aria-live="polite" hidden><strong id="victoryTitle"></strong><span id="victoryReason"></span></div>
 <div class="stage"><canvas id="map" width="1000" height="640" aria-label="Тактическая карта симуляции"></canvas>
-<div class="legend"><span><i class="dot blue"></i>Союзники</span><span><i class="dot red"></i>Противники</span><span><i class="dot halo"></i>Радиус восприятия</span><span>▰ Препятствие / укрытие</span><label class="toggle"><input id="halos" type="checkbox" checked> Зоны обзора</label><label class="toggle"><input id="paths" type="checkbox" checked> Пути решений</label></div></div>
+<div class="legend"><span><i class="dot blue"></i>Союзники</span><span><i class="dot red"></i>Противники</span><span><i class="dot halo"></i>Радиус восприятия</span><span>▰ Препятствие / укрытие</span><label class="toggle"><input id="halos" type="checkbox" checked> Зоны обзора</label><label class="toggle"><input id="paths" type="checkbox" checked> Пути решений</label><label class="toggle"><input id="flashlights" type="checkbox" checked> Лучи фонарей</label></div></div>
 </main>
 <aside class="side">
 <section class="panel"><h2>СОСТОЯНИЕ СИМУЛЯЦИИ</h2><div class="statgrid"><div class="stat"><small>ВРЕМЯ</small><strong id="clock">0.00s</strong></div><div class="stat"><small>ТИКИ</small><strong id="ticks">0</strong></div><div class="stat"><small>БОТЫ</small><strong id="count">0</strong></div><div class="stat"><small>СОБЫТИЯ</small><strong id="eventCount">0</strong></div><div class="stat"><small>ОБУЧЕНИЕ · СИГНАЛЫ</small><strong id="learningSamples">0</strong></div></div><div id="learningStatus" class="hint">Политика ботов пока без накопленного опыта.</div><div class="hint" style="margin-top:12px"><b>АНАЛИЗ НОВИЗНЫ СОБЫТИЙ</b><div id="eventAnalyticsStatus">Ожидание первого раунда.</div><div style="height:7px;background:#263944;border-radius:6px;overflow:hidden;margin-top:6px"><div id="eventAnalyticsProgress" style="height:100%;width:0%;background:#67b8a5"></div></div><div id="eventAnalyticsDetails" class="hint">50 завершённых раундов без новых типов, сигнатур и последовательностей — предварительный признак насыщения.</div><div id="eventAnalyticsCategories" class="hint"></div></div><div id="objectiveStatus" class="hint" style="margin-top:12px"></div></section>
@@ -70,7 +70,8 @@ canvas{display:block;width:100%;height:auto;aspect-ratio:1.55;touch-action:manip
 </aside>
 </div>
 <script type="module">
-import { TacticalSandbox } from "./world-intelligence-sandbox-core.mjs?v=20270102-score-wave-blast-r2";
+import { TacticalSandbox } from "./world-intelligence-sandbox-core.mjs?v=20270102-dark-cqb-r1";
+import { createDarkTrainingScenario } from "./world-intelligence-dark-training-map.mjs?v=20270102-dark-cqb-r1";
 import { SandboxEventAnalytics } from "./world-intelligence-event-analytics.mjs?v=20270102-event-analytics-r1";
 const eventAnalytics=new SandboxEventAnalytics();
 const $=id=>document.getElementById(id),canvas=$("map");
@@ -143,14 +144,14 @@ function createScenario(seed=roundSeed){
   {id:"central-gate",kind:"gate",x:86,z:68,width:8,depth:2,open:true},
   {id:"south-flank-cover",kind:"cover",x:70,z:75,width:11,depth:3},{id:"north-flank-cover",kind:"cover",x:101,z:27,width:11,depth:3}
  ];
- const config={seed,width:180,height:110,agents,obstacles,objectives:[
+ const config=$("scenarioPreset")?.value==="dark-cqb"?createDarkTrainingScenario(seed):{seed,width:180,height:110,agents,obstacles,objectives:[
   {id:"A",position:{x:90,z:18},captureRadius:5,captureTime:999},
   {id:"B",position:{x:90,z:92},captureRadius:5,captureTime:999}
- ],eventInterval:12,autoEvents:false,roundMode:"demolition",roundOptions:{bombTimer:45,plantDuration:3.2,defuseDuration:5,spacing:10,refreshSeconds:3}};
+ ],eventInterval:12,autoEvents:false,roundMode:"demolition",roundOptions:{bombTimer:45,plantDuration:3.2,defuseDuration:5,spacing:10,refreshSeconds:3},scenarioId:"large-tactical-training-ground",mapVersion:"large-training-ground/v1"};
  sim=new TacticalSandbox({...config,learningState:loadLearningState(),learningConfig:TRAINING_LEARNING_CONFIG});previousAgentPositions=captureAgentPositions();currentAgentPositions=new Map(previousAgentPositions);interpolationAlpha=1;simulationAccumulator=0;
- sim.scenarioId="large-tactical-training-ground";window.__SOLO_TACTICAL_SANDBOX__=sim;
+ sim.scenarioId=config.scenarioId??"large-tactical-training-ground";window.__SOLO_TACTICAL_SANDBOX__=sim;
  selected=config.agents[0].id;selectedObject={type:"agent",id:selected};eventUnsub?.();eventUnsub=sim.subscribe(renderEvent);eventAnalytics.ingestLearningExport(loadLearningState());eventAnalytics.ingest({type:"round-started",time:sim.time,data:{roundNumber:sim.roundController?.roundNumber??1}});renderEventAnalytics(eventAnalytics.report());
- sim.emit("scenario-loaded",{scenario:sim.scenarioId,agentCount:agents.length,mapVersion:"large-training-ground/v1"});render();
+ sim.emit("scenario-loaded",{scenario:sim.scenarioId,agentCount:config.agents.length,mapVersion:config.mapVersion??"large-training-ground/v1"});render();
 }
 function renderEventAnalytics(report){const status=$("eventAnalyticsStatus"),details=$("eventAnalyticsDetails"),progress=$("eventAnalyticsProgress"),categories=$("eventAnalyticsCategories");if(!status||!details||!progress)return;const pct=Math.min(100,report.noNoveltyRounds/report.noveltyRoundLimit*100);status.textContent=report.saturated?"ПОЛИГОН ДОСТИГ ПРЕДВАРИТЕЛЬНОГО НАСЫЩЕНИЯ":`Без новых типов, сигнатур и последовательностей: ${report.noNoveltyRounds}/${report.noveltyRoundLimit} раундов`;progress.style.width=pct+"%";details.textContent=`Раундов: ${report.roundsObserved} · событий: ${report.totalEvents} · типов: ${report.distinctEventTypes} · сигнатур: ${report.distinctSignatures} · последовательностей: ${report.distinctMotifs} · связок: ${report.distinctMotifs} · покрытие каталога: ${report.catalogConceptsObserved}/${report.catalogConceptsTotal} · история обучения: ${report.learningHistory.rounds} раундов / ${report.learningHistory.actionContexts} контекстов. Наблюдение пассивное: каталог не запускает и не требует события.`;if(categories)categories.textContent=report.categories.map(item=>item.label+": "+item.concepts+"/"+item.total).join(" · ");window.__SOLO_EVENT_ANALYTICS__=report;}
 function renderEvent(e){
@@ -197,31 +198,38 @@ function captureAgentPositions(){const positions=new Map();for(const agent of si
 function interpolatedAgentPosition(id,fallback,alpha=interpolationAlpha){if(!sim.running||alpha>=1)return fallback;const from=previousAgentPositions.get(id),to=currentAgentPositions.get(id);if(!from||!to)return fallback;return{x:from.x+(to.x-from.x)*alpha,z:from.z+(to.z-from.z)*alpha};}
 function draw(snap=latestSnapshot,alpha=interpolationAlpha){if(!snap)return;renderFrameCount++;if(!renderFpsWindowStart)renderFpsWindowStart=performance.now();renderFpsWindowFrames++;const perfNow=performance.now();if(perfNow-renderFpsWindowStart>=1000){renderFps=renderFpsWindowFrames*1000/(perfNow-renderFpsWindowStart);renderFpsWindowFrames=0;renderFpsWindowStart=perfNow;}window.__SOLO_SANDBOX_PERF__={renderFps,renderFrameCount,tick:sim.tick,simTime:sim.time,agents:sim.agents.size,interpolationAlpha:alpha};
  const w=canvas.width,h=canvas.height;
-  const terrainKey=JSON.stringify([sim.width,sim.height,snap.world.obstacles.map(o=>[o.id,o.x,o.z,o.width,o.depth,o.kind,o.active,o.open])]);
+  const terrainKey=JSON.stringify([sim.scenarioId,sim.width,sim.height,snap.world.obstacles.map(o=>[o.id,o.x,o.z,o.width,o.depth,o.kind,o.active,o.open])]);
   if(!terrainCanvas||terrainKey!==terrainSignature){
    if(!terrainCanvas)terrainCanvas=document.createElement("canvas");
    terrainCanvas.width=w;terrainCanvas.height=h;const terrain=terrainCanvas.getContext("2d");
    // Urban district ground: asphalt streets, sidewalks, planted courtyards and detailed rooftops.
-   terrain.fillStyle="#77796f";terrain.fillRect(0,0,w,h);
+   const nightMap=sim.scenarioId==="dark-industrial-training-ground";
+   terrain.fillStyle=nightMap?"#20292b":"#77796f";terrain.fillRect(0,0,w,h);
    const sx=w/sim.width, sz=h/sim.height;
    const rect=(x,y,ww,hh,fill,stroke=null,lw=1)=>{terrain.fillStyle=fill;terrain.fillRect(x,y,ww,hh);if(stroke){terrain.strokeStyle=stroke;terrain.lineWidth=lw;terrain.strokeRect(x,y,ww,hh);}};
    // Grass lots and small green courtyards between city blocks.
-   rect(0,0,w,h,"#77796f");
+   rect(0,0,w,h,nightMap?"#20292b":"#77796f");
    for(let gy=0;gy<5;gy++)for(let gx=0;gx<7;gx++){
     const x=(gx*27+4)*sx,y=(gy*23+4)*sz;
-    rect(x,y,Math.min(18*sx,w-x),Math.min(13*sz,h-y),((gx+gy)%2)?"#858875":"#8a8c7b");
+    rect(x,y,Math.min(18*sx,w-x),Math.min(13*sz,h-y),nightMap?(((gx+gy)%2)?"#293434":"#303a35"):(((gx+gy)%2)?"#858875":"#8a8c7b"));
    }
    // Main asphalt streets with concrete sidewalks and lane markings.
-   const roadH=(z,width)=>{const y=z*sz,hh=width*sz;rect(0,y-3*sz,w,hh+6*sz,"#b2b0a5");rect(0,y,w,hh,"#42484a");terrain.strokeStyle="#d4cda9";terrain.lineWidth=2;terrain.setLineDash([18,16]);terrain.beginPath();terrain.moveTo(0,y+hh/2);terrain.lineTo(w,y+hh/2);terrain.stroke();terrain.setLineDash([]);};
-   const roadV=(x,width)=>{const xx=x*sx,ww=width*sx;rect(xx-3*sx,0,ww+6*sx,h,"#b2b0a5");rect(xx,0,ww,h,"#42484a");terrain.strokeStyle="#d4cda9";terrain.lineWidth=2;terrain.setLineDash([18,16]);terrain.beginPath();terrain.moveTo(xx+ww/2,0);terrain.lineTo(xx+ww/2,h);terrain.stroke();terrain.setLineDash([]);};
+   const roadH=(z,width)=>{const y=z*sz,hh=width*sz;rect(0,y-3*sz,w,hh+6*sz,"#b2b0a5");rect(0,y,w,hh,nightMap?"#171f24":"#42484a");terrain.strokeStyle="#d4cda9";terrain.lineWidth=2;terrain.setLineDash([18,16]);terrain.beginPath();terrain.moveTo(0,y+hh/2);terrain.lineTo(w,y+hh/2);terrain.stroke();terrain.setLineDash([]);};
+   const roadV=(x,width)=>{const xx=x*sx,ww=width*sx;rect(xx-3*sx,0,ww+6*sx,h,"#b2b0a5");rect(xx,0,ww,h,nightMap?"#171f24":"#42484a");terrain.strokeStyle="#d4cda9";terrain.lineWidth=2;terrain.setLineDash([18,16]);terrain.beginPath();terrain.moveTo(xx+ww/2,0);terrain.lineTo(xx+ww/2,h);terrain.stroke();terrain.setLineDash([]);};
    roadH(29,9);roadH(69,10);roadV(83,9);roadV(128,8);
    // Crosswalks at major intersections.
    for(const [cx,cy] of [[83,29],[83,69],[128,29],[128,69]]){for(let k=-3;k<=3;k++){rect((cx-5+k*1.35)*sx,(cy-5)*sz,0.65*sx,2.2*sz,"#d8d8cf");rect((cx-5+k*1.35)*sx,(cy+3)*sz,0.65*sx,2.2*sz,"#d8d8cf");}}
    // Curbs, building footprints, roofs, rooftop equipment and facade-side shadows.
    for(const o of snap.world.obstacles){
     const x=o.x*sx,z=o.z*sz,ww=o.width*sx,hh=o.depth*sz;
+    if(o.kind==="darkness"){
+     rect(x,z,ww,hh,"rgba(4,9,17,.88)","#172a36",2);
+     terrain.save();terrain.beginPath();terrain.rect(x,z,ww,hh);terrain.clip();terrain.strokeStyle="rgba(104,139,155,.16)";terrain.lineWidth=1;
+     for(let k=-hh;k<ww+hh;k+=9){terrain.beginPath();terrain.moveTo(x+k,z);terrain.lineTo(x+k+hh,z+hh);terrain.stroke();}
+     const glow=terrain.createRadialGradient(x+ww*.5,z+hh*.5,2,x+ww*.5,z+hh*.5,Math.max(ww,hh)*.65);glow.addColorStop(0,"rgba(4,9,17,.08)");glow.addColorStop(1,"rgba(2,6,13,.55)");terrain.fillStyle=glow;terrain.fillRect(x,z,ww,hh);terrain.restore();continue;
+    }
     if(o.kind==="water"){
-     rect(x,z,ww,hh,"#788f91","#536f72",2);
+     rect(x,z,ww,hh,nightMap?"#263e49":"#788f91","#536f72",2);
      terrain.strokeStyle="#a9b8ad";terrain.lineWidth=1;
      for(let k=0;k<5;k++){terrain.beginPath();terrain.moveTo(x+5+k*13,z+hh*.25);terrain.quadraticCurveTo(x+ww*.5,z+hh*.1,x+ww-5-k*4,z+hh*.72);terrain.stroke();}
      continue;
@@ -243,11 +251,23 @@ function draw(snap=latestSnapshot,alpha=interpolationAlpha){if(!snap)return;rend
      rect(x+ww*.67,z+hh*.62,ventW*.75,ventH*.75,"#858a84","#666c68",1);
      // Small roof access room.
      rect(x+ww*.39,z+hh*.34,ww*.22,hh*.25,"#a4a59c","#747970",1);
+    }else if(o.kind==="container"){
+     rect(x,z,ww,hh,"#394e56","#172b34",2);
+     for(let rib=1;rib<6;rib++){terrain.strokeStyle="rgba(176,197,196,.38)";terrain.lineWidth=1;terrain.beginPath();terrain.moveTo(x+ww*rib/6,z+2);terrain.lineTo(x+ww*rib/6,z+hh-2);terrain.stroke();}
+     terrain.fillStyle="#8ba0a0";terrain.font="bold 8px ui-monospace";terrain.fillText("CARGO",x+4,z+hh*.58);
+    }else if(o.kind==="crate"){
+     rect(x,z,ww,hh,"#725b3f","#342c25",2);terrain.strokeStyle="#b18c60";terrain.lineWidth=1.5;terrain.beginPath();terrain.moveTo(x+2,z+2);terrain.lineTo(x+ww-2,z+hh-2);terrain.moveTo(x+ww-2,z+2);terrain.lineTo(x+2,z+hh-2);terrain.stroke();
+    }else if(o.kind==="vehicle"){
+     rect(x,z,ww,hh,"#303a40","#111a20",2);rect(x+ww*.18,z+hh*.15,ww*.64,hh*.7,"#56656b","#27353b",1);terrain.fillStyle="#11191e";terrain.fillRect(x+ww*.08,z+hh*.08,ww*.14,hh*.84);terrain.fillRect(x+ww*.78,z+hh*.08,ww*.14,hh*.84);
+    }else if(o.kind==="pillar"){
+     terrain.fillStyle="#121c21";terrain.beginPath();terrain.ellipse(x+ww/2+2,z+hh/2+2,ww*.65,hh*.65,0,0,Math.PI*2);terrain.fill();terrain.fillStyle="#687276";terrain.beginPath();terrain.ellipse(x+ww/2,z+hh/2,ww*.5,hh*.5,0,0,Math.PI*2);terrain.fill();terrain.strokeStyle="#a5b1ad";terrain.stroke();
+    }else if(o.kind==="rubble"){
+     terrain.fillStyle="#4a5050";terrain.strokeStyle="#242d30";terrain.lineWidth=2;terrain.beginPath();terrain.moveTo(x+ww*.05,z+hh*.55);terrain.lineTo(x+ww*.18,z+hh*.1);terrain.lineTo(x+ww*.48,z+hh*.23);terrain.lineTo(x+ww*.71,z+hh*.02);terrain.lineTo(x+ww*.95,z+hh*.6);terrain.lineTo(x+ww*.7,z+hh*.92);terrain.lineTo(x+ww*.3,z+hh*.82);terrain.closePath();terrain.fill();terrain.stroke();
     }else if(o.kind==="elevation"){
-     rect(x,z,ww,hh,"#8d927b","#626c5d",2);
+     rect(x,z,ww,hh,nightMap?"#3b4540":"#8d927b","#626c5d",2);
      terrain.strokeStyle="#aab096";terrain.lineWidth=1;for(let k=1;k<5;k++){terrain.beginPath();terrain.ellipse(x+ww/2,z+hh/2,ww*k/6,hh*k/6,0,0,Math.PI*2);terrain.stroke();}
     }else{
-     const fill=o.kind==="gate"?(o.open?"#b8b7a9":"#6c7776"):o.kind==="wall"?"#777a75":"#777d75";
+     const fill=o.kind==="gate"?(o.open?"#b8b7a9":"#6c7776"):o.kind==="wall"?"#777a75":o.kind==="door"?"#8b7051":o.kind==="barrier"?"#8b5d46":"#777d75";
      rect(x,z,ww,hh,fill,"#4f5b59",2);
      if(o.kind==="cover"){terrain.strokeStyle="#c2c2b5";terrain.lineWidth=1;terrain.beginPath();terrain.moveTo(x+2,z+hh/2);terrain.lineTo(x+ww-2,z+hh/2);terrain.stroke();}
     }
@@ -296,6 +316,12 @@ function draw(snap=latestSnapshot,alpha=interpolationAlpha){if(!snap)return;rend
  const agents=snap.agents;
  for(const a of agents){if(!a.alive)continue;const visualPosition=interpolatedAgentPosition(a.id,a.position,alpha),p=mapPoint(visualPosition),col=a.team==="CT"?"#5aa9ff":"#ff6b68";
  if($("halos").checked){ctx.fillStyle=a.team==="CT"?"rgba(65,145,235,.10)":"rgba(235,75,75,.09)";ctx.strokeStyle=col+"88";ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(p.x,p.y,a.sightRadius/sim.width*w,0,Math.PI*2);ctx.fill();ctx.stroke();}
+ if(a.flashlight?.equipped&&a.flashlight.enabled&&$("flashlights")?.checked){
+  const angle=a.facingAngle??(a.team==="CT"?Math.PI:0),range=a.flashlight.range,half=(a.flashlight.coneAngle??Math.PI/3)/2;
+  const edge1=mapPoint({x:visualPosition.x+Math.cos(angle-half)*range,z:visualPosition.z+Math.sin(angle-half)*range});
+  const edge2=mapPoint({x:visualPosition.x+Math.cos(angle+half)*range,z:visualPosition.z+Math.sin(angle+half)*range});
+  ctx.save();ctx.globalAlpha=.22;ctx.fillStyle=a.team==="CT"?"#a9dfff":"#ffe0a2";ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(edge1.x,edge1.y);ctx.quadraticCurveTo((edge1.x+edge2.x)/2,(edge1.y+edge2.y)/2-5,edge2.x,edge2.y);ctx.closePath();ctx.fill();ctx.globalAlpha=.85;ctx.strokeStyle=a.team==="CT"?"#9edbff":"#ffe0a2";ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(p.x+Math.cos(angle)*5,p.y+Math.sin(angle)*5);ctx.lineTo(p.x+Math.cos(angle)*10,p.y+Math.sin(angle)*10);ctx.stroke();ctx.restore();
+ }
  if($("paths").checked&&a.perception.intent?.target){const route=a.route||[];ctx.strokeStyle=col+"99";ctx.setLineDash([7,6]);ctx.beginPath();ctx.moveTo(p.x,p.y);for(const waypoint of route){const t=mapPoint(waypoint);ctx.lineTo(t.x,t.y);}ctx.stroke();ctx.setLineDash([]);}
  if($("paths").checked&&a.teamTarget){const target=mapPoint(a.teamTarget);ctx.strokeStyle=col+"55";ctx.setLineDash([2,5]);ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(target.x,target.y);ctx.stroke();ctx.setLineDash([]);ctx.strokeStyle=col+"aa";ctx.beginPath();ctx.arc(target.x,target.y,5,0,Math.PI*2);ctx.stroke();}
  // Procedural living fighter: gait follows actual displacement; idle breathing and firing recoil use simulation time/events.
@@ -414,6 +440,7 @@ function setSimulationSpeed(value){const speed=Math.max(.25,Math.min(8,Math.roun
 $("start").onclick=startSimulation;$("pause").onclick=pauseSimulation;
 $("step").onclick=()=>{if(!sim.running)sim.start();previousAgentPositions=currentAgentPositions;sim.step(.25);currentAgentPositions=captureAgentPositions();interpolationAlpha=1;sim.pause();persistLearningState(true);render();};
 $("reset").onclick=resetSimulation;
+$("scenarioPreset").onchange=()=>{resetSimulation();editorStatus($("scenarioPreset").value==="dark-cqb"?"Загружен ночной промышленный полигон: фонари и тёмные зоны активны.":"Загружен дневной городской полигон.");};
 $("speed").oninput=e=>setSimulationSpeed(Number(e.target.value));
 window.addEventListener("keydown",e=>{
  const target=e.target,tag=target?.tagName?.toLowerCase();

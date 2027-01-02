@@ -9,6 +9,7 @@ export function createDarkTrainingScenario(seed=20270102) {
   }
   const obstacles=[];
   const add=(kind,x,z,width,depth,id,extra={})=>obstacles.push({id:"night-"+id,kind,x,z,width,depth,...extra});
+  add("building",3,2,11,10,"west-guard-building");add("building",166,2,11,10,"east-guard-building");
   add("wall",20,9,31,2,"west-north-wall");add("wall",20,34,31,2,"west-south-wall");add("wall",20,9,2,27,"west-west-wall");
   add("wall",49,9,2,9,"west-east-upper");add("wall",49,25,2,11,"west-east-lower");add("door",49,18,2,7,"west-door",{open:true});
   add("darkness",22,11,27,22,"west-dark-zone");

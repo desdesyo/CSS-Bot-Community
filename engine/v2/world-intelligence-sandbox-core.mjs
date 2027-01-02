@@ -15,6 +15,7 @@ const idOf = value => {
   return String(value);
 };
 const distance = (a,b) => Math.hypot(a.x-b.x,a.z-b.z);
+const angleDelta=(a,b)=>Math.atan2(Math.sin(a-b),Math.cos(a-b));
 const distanceToSegment=(p,a,b)=>{const dx=b.x-a.x,dz=b.z-a.z,len=dx*dx+dz*dz,t=len?clamp(((p.x-a.x)*dx+(p.z-a.z)*dz)/len,0,1):0;return Math.hypot(p.x-(a.x+t*dx),p.z-(a.z+t*dz));};
 const clamp = (v,min,max) => Math.max(min,Math.min(max,v));
 const stableHash = value => { let h=2166136261; for(const c of String(value)) h=Math.imul(h^c.charCodeAt(0),16777619); return h>>>0; };
@@ -60,14 +61,16 @@ function safeFlankPoint(points,width,height,isReachable) {
 }
 function normalizeAgent(input) {
   const id=idOf(input.id),team=idOf(input.team),position=validatePoint(input.position,"agent position");
-  const sightRadius=input.sightRadius??18,speed=input.speed??3,role=input.role??"rifle",weapon=input.weapon??(role==="scout"?"smg":"rifle");
+  const sightRadius=input.sightRadius??18,speed=input.speed??3,role=input.role??"rifle",weapon=input.weapon??(role==="scout"?"smg":"rifle"),flashlightInput=input.flashlight??{},flashlight={equipped:flashlightInput.equipped??input.flashlightEquipped??false,enabled:flashlightInput.enabled??input.flashlightEnabled??false,range:flashlightInput.range??28,coneAngle:flashlightInput.coneAngle??Math.PI/3},facingAngle=input.facingAngle??(team==="CT"?Math.PI:0);
   const profile=WEAPONS[weapon],maxHealth=input.maxHealth??100,health=input.health??maxHealth,ammo=input.ammo??profile?.magazine,ordnance={he:input.ordnance?.he??1,smoke:input.ordnance?.smoke??1,flash:input.ordnance?.flash??1,incendiary:input.ordnance?.incendiary??1};
   if(!finite(sightRadius)||sightRadius<=0||!finite(speed)||speed<0)throw new RangeError("agent sightRadius and speed are invalid");
   if(!["rifle","entry","support","anchor","scout"].includes(role))throw new RangeError("unsupported agent role: "+role);
   if(!profile)throw new RangeError("unsupported weapon: "+weapon);
   if(!finite(maxHealth)||maxHealth<=0||!finite(health)||health<0||health>maxHealth||!Number.isInteger(ammo)||ammo<0||ammo>profile.magazine)throw new RangeError("agent health or ammunition is invalid");
+  if(typeof flashlight.equipped!=="boolean"||typeof flashlight.enabled!=="boolean"||!finite(flashlight.range)||flashlight.range<=0||!finite(flashlight.coneAngle)||flashlight.coneAngle<=0||flashlight.coneAngle>Math.PI||!finite(facingAngle))throw new RangeError("agent flashlight or facing configuration is invalid");
+  if(flashlight.enabled&&!flashlight.equipped)throw new RangeError("flashlight cannot be enabled when not equipped");
   if(Object.values(ordnance).some(value=>!Number.isInteger(value)||value<0||value>5))throw new RangeError("agent ordnance inventory must contain integer counts from 0 to 5");
-  return {id,team,position,spawnPosition:{...position},sightRadius,speed,ordnance,spawnOrdnance:{...ordnance},flashRemaining:0,alive:input.alive!==false&&health>0,role,weapon,health,maxHealth,ammo,fireCooldown:0,reloadRemaining:0,suppression:0,lastAction:"spawn",lastIntentId:null,knownThreats:[],observedAt:0,goal:null,route:[],searchTarget:null,searchCycle:0};
+  return {id,team,position,spawnPosition:{...position},sightRadius,speed,flashlight,facingAngle,ordnance,spawnOrdnance:{...ordnance},flashRemaining:0,alive:input.alive!==false&&health>0,role,weapon,health,maxHealth,ammo,fireCooldown:0,reloadRemaining:0,suppression:0,lastAction:"spawn",lastIntentId:null,knownThreats:[],observedAt:0,goal:null,route:[],searchTarget:null,searchCycle:0};
 }
 
 export class TacticalSandbox {
@@ -203,7 +206,11 @@ export class TacticalSandbox {
       door:{blocksMovement:true,blocksSight:true,movementCost:1,cover:0},
       gate:{blocksMovement:true,blocksSight:true,movementCost:1,cover:0},
       water:{blocksMovement:false,blocksSight:false,movementCost:1.8,cover:0},
-      elevation:{blocksMovement:false,blocksSight:false,movementCost:1,cover:0}
+      elevation:{blocksMovement:false,blocksSight:false,movementCost:1,cover:0},
+      darkness:{blocksMovement:false,blocksSight:false,movementCost:1,cover:0},
+      container:{blocksMovement:true,blocksSight:true,movementCost:1,cover:.8},crate:{blocksMovement:true,blocksSight:true,movementCost:1,cover:.55},
+      vehicle:{blocksMovement:true,blocksSight:true,movementCost:1,cover:.9},pillar:{blocksMovement:true,blocksSight:true,movementCost:1,cover:.7},
+      rubble:{blocksMovement:false,blocksSight:true,movementCost:1.75,cover:.45}
     };
     if(!defaults[kind])throw new RangeError("unsupported obstacle kind: "+kind);
     const base=defaults[kind],movementCost=input.movementCost??base.movementCost,cover=input.cover??base.cover;
@@ -363,12 +370,19 @@ export class TacticalSandbox {
   visible(observer,target) {
     const observerHeight=this.obstacles.filter(o=>o.active&&o.kind==="elevation"&&containsPoint(observer.position,o)).reduce((h,o)=>Math.max(h,o.elevation),0);
     const targetHeight=this.obstacles.filter(o=>o.active&&o.kind==="elevation"&&containsPoint(target.position,o)).reduce((h,o)=>Math.max(h,o.elevation),0);
-    const effectiveRange=observer.sightRadius+observerHeight*3-targetHeight;
-    const smoke=this.ordnance?.effects?.some(e=>e.type==="smoke"&&distance(observer.position,target.position)>3&&distanceToSegment(e.position,observer.position,target.position)<=e.radius);
-    return observer.alive&&observer.flashRemaining<=0&&target.alive&&observer.team!==target.team&&distance(observer.position,target.position)<=effectiveRange&&!smoke&&!blockedByGeometry(observer.position,target.position,this.obstacles,"sight");
+    const d=distance(observer.position,target.position),bearing=Math.atan2(target.position.z-observer.position.z,target.position.x-observer.position.x);
+    const dark=this.obstacles.some(o=>o.active&&o.kind==="darkness"&&(containsPoint(observer.position,o)||containsPoint(target.position,o)));
+    const light=observer.flashlight,beam=Boolean(light?.equipped&&light.enabled&&d<=light.range&&Math.abs(angleDelta(bearing,observer.facingAngle??0))<=light.coneAngle/2);
+    const range=dark?(beam?light.range:Math.min(observer.sightRadius,5)):observer.sightRadius+observerHeight*3-targetHeight;
+    const smoke=this.ordnance?.effects?.some(e=>e.type==="smoke"&&d>3&&distanceToSegment(e.position,observer.position,target.position)<=e.radius);
+    return observer.alive&&observer.flashRemaining<=0&&target.alive&&observer.team!==target.team&&d<=range&&!smoke&&!blockedByGeometry(observer.position,target.position,this.obstacles,"sight");
   }
   canSeePoint(observer,p) {
-    return observer.alive&&observer.flashRemaining<=0&&distance(observer.position,p)<=observer.sightRadius*.9&&!this.ordnance.effects.some(e=>e.type==="smoke"&&distanceToSegment(e.position,observer.position,p)<=e.radius)&&!blockedByGeometry(observer.position,p,this.obstacles,"sight");
+    const d=distance(observer.position,p),bearing=Math.atan2(p.z-observer.position.z,p.x-observer.position.x);
+    const dark=this.obstacles.some(o=>o.active&&o.kind==="darkness"&&(containsPoint(observer.position,o)||containsPoint(p,o)));
+    const light=observer.flashlight,beam=Boolean(light?.equipped&&light.enabled&&d<=light.range&&Math.abs(angleDelta(bearing,observer.facingAngle??0))<=light.coneAngle/2);
+    const range=dark?(beam?light.range:Math.min(observer.sightRadius,5)):observer.sightRadius*.9;
+    return observer.alive&&observer.flashRemaining<=0&&d<=range&&!this.ordnance.effects.some(e=>e.type==="smoke"&&distanceToSegment(e.position,observer.position,p)<=e.radius)&&!blockedByGeometry(observer.position,p,this.obstacles,"sight");
   }
   // Each living agent periodically says where it is, what it intends and whether it is under fire.
   sendStatusReports() {
@@ -673,6 +687,7 @@ export class TacticalSandbox {
     const target=this.agents.get(String(intent.goalId)),weapon=WEAPONS[agent.weapon];
     if(!target||!target.alive)return {success:false,failureReason:"target-unavailable",actualResult:{fired:false}};
     if(!this.visible(agent,target)||distance(agent.position,target.position)>weapon.range)return {success:false,failureReason:"target-not-visible-or-out-of-range",actualResult:{fired:false,targetId:target.id}};
+    agent.facingAngle=Math.atan2(target.position.z-agent.position.z,target.position.x-agent.position.x);
     if(agent.reloadRemaining>0||agent.ammo===0)return this.reloadWeapon(agent);
     if(agent.fireCooldown>0)return {success:true,actualResult:{fired:false,reason:"fire-cooldown",remaining:agent.fireCooldown,ammo:agent.ammo}};
     agent.ammo--;agent.fireCooldown=weapon.fireInterval;
@@ -764,6 +779,7 @@ export class TacticalSandbox {
   moveAgent(agent,intent,dt) {
     if(!intent||!["move","investigate","patrol","take-cover","capture","team-move","retreat","flank"].includes(intent.action)||!intent.target){agent.route=[];agent.navTarget=null;agent.navStuckTime=0;agent.navFailureCount=0;agent.navStallReported=false;return {success:true,actualResult:{stationary:true}};}
     const target=point(intent.target),targetChanged=!agent.navTarget||distance(agent.navTarget,target)>1;
+    if(distance(agent.position,target)>.05)agent.facingAngle=Math.atan2(target.z-agent.position.z,target.x-agent.position.x);
     if(targetChanged){agent.navTarget={...target};agent.navStuckTime=0;agent.navFailureCount=0;agent.navStallReported=false;agent.route=[];agent.navPathIndex=0;}
     const fail=(reason,waypoint=null)=>{
       agent.navStuckTime=(agent.navStuckTime??0)+dt;agent.navFailureCount=(agent.navFailureCount??0)+1;

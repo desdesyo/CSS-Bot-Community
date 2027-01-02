@@ -4,6 +4,7 @@ on:
     paths:
       - "engine/v2/world-intelligence-core.mjs"
       - "engine/v2/world-intelligence-core.test.mjs"
+      - "engine/v2/world-intelligence-dark-training-map.mjs"
       - "engine/v2/world-intelligence-sandbox-core.mjs"
       - "engine/v2/world-intelligence-sandbox-core.test.mjs"
       - "engine/v2/world-intelligence-sandbox.html"
@@ -32,6 +33,7 @@ on:
     paths:
       - "engine/v2/world-intelligence-core.mjs"
       - "engine/v2/world-intelligence-core.test.mjs"
+      - "engine/v2/world-intelligence-dark-training-map.mjs"
       - "engine/v2/world-intelligence-sandbox-core.mjs"
       - "engine/v2/world-intelligence-sandbox-core.test.mjs"
       - "engine/v2/world-intelligence-sandbox.html"
@@ -60,6 +62,7 @@ jobs:
       - name: Syntax check
         run: |
           node --check engine/v2/world-intelligence-core.mjs
+          node --check engine/v2/world-intelligence-dark-training-map.mjs
           node --check engine/v2/world-intelligence-sandbox-core.mjs
           node --check engine/v2/world-intelligence-event-analytics.mjs
           node --check engine/v2/world-intelligence-sandbox-ui.test.mjs

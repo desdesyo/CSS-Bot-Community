@@ -6,6 +6,7 @@ on:
     paths:
       - ".github/workflows/publish-tactical-sandbox.yml"
       - "engine/v2/world-intelligence-core.mjs"
+      - "engine/v2/world-intelligence-dark-training-map.mjs"
       - "engine/v2/world-intelligence-sandbox-core.mjs"
       - "engine/v2/world-intelligence-sandbox.html"
       - "engine/v2/world-intelligence-tactical-round.mjs"
@@ -46,6 +47,7 @@ jobs:
           cp -a engine/v2/. dist/engine/v2/
           node tools/version-engine-modules.mjs dist/engine/v2 "${{ steps.release.outputs.sha }}"
           test -s dist/engine/v2/world-intelligence-sandbox.html
+          test -s dist/engine/v2/world-intelligence-dark-training-map.mjs
           test -s dist/engine/v2/world-intelligence-sandbox-core.mjs
           test -s dist/engine/v2/world-intelligence-core.mjs
           test -s dist/engine/v2/world-intelligence-tactical-round.mjs
