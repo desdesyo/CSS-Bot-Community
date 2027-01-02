@@ -1428,3 +1428,16 @@ test("single underground blacksite map has distinct geometry, traversable darkne
  assert.ok([...sim.agents.values()].every(a=>a.flashlight.equipped&&a.flashlight.enabled));
  const dark=sim.obstacles.filter(o=>o.kind==="darkness");assert.ok(dark.length>=4&&dark.every(o=>!o.blocksMovement&&!o.blocksSight));
 });
+
+test("directed firefight resolves damage into a real elimination event",()=>{
+ const sim=fixture({agents:[
+  {id:"blue-shooter",team:"blue",position:{x:10,z:10},sightRadius:30,speed:0,health:100},
+  {id:"red-target",team:"red",position:{x:15,z:10},sightRadius:30,speed:0,health:1}
+ ],objectives:[]});
+ sim.random.next=()=>0;
+ const shooter=sim.agents.get("blue-shooter"),target=sim.agents.get("red-target");
+ const result=sim.fireWeapon(shooter,{goalId:target.id});
+ assert.equal(result.actualResult.hit,true);
+ assert.equal(target.alive,false);
+ assert.ok(sim.events.some(event=>event.type==="agent-eliminated"&&event.data.agentId===target.id));
+});
