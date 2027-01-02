@@ -52,7 +52,9 @@ try {
       paused: !s.running, round: s.round, score: s.score,
       scoreboard: { t: document.querySelector("#scoreT")?.textContent, ct: document.querySelector("#scoreCT")?.textContent, waveform: Boolean(document.querySelector("#teamWaveform")), victoryHidden: document.querySelector("#teamVictoryBanner")?.hidden },
       scenarioId: sim.scenarioId,
-      renderer3D: window.__SOLO_SANDBOX_3D__?.ready === true,\n      renderer3DWidth: document.querySelector("#map3d")?.width || 0,\n      renderer3DHeight: document.querySelector("#map3d")?.height || 0,
+      renderer3D: window.__SOLO_SANDBOX_3D__?.ready === true,
+      renderer3DWidth: document.querySelector("#map3d")?.width || 0,
+      renderer3DHeight: document.querySelector("#map3d")?.height || 0,
       seed: sim.seed,
       loaded: document.querySelector("#events")?.textContent.includes("scenario-loaded") || s.events.some(e => e.type === "scenario-loaded"),
     };
