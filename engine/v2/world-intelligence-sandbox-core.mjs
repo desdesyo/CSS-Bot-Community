@@ -89,12 +89,15 @@ function normalizeAgent(input) {
 }
 
 export class TacticalSandbox {
-  constructor({seed=1,width=100,height=70,agents=[],obstacles=[],objectives=[],eventInterval=12,autoEvents=false,roundMode="none",roundOptions={},learningState=null,learningConfig={},strategyMemory=null,autoRestartRounds=true,roundIntermissionSeconds=2.5}={}) {
+  constructor({seed=1,width=100,height=70,agents=[],obstacles=[],objectives=[],eventInterval=12,autoEvents=false,roundMode="none",roundOptions={},learningState=null,learningConfig={},strategyMemory=null,autoRestartRounds=true,roundDurationSeconds=115,roundIntermissionSeconds=7,roundVictoryBannerSeconds=3,decisionIntervalSeconds=.2}={}) {
     if(!finite(width)||!finite(height)||width<=0||height<=0)throw new RangeError("world dimensions must be positive");
     if(!finite(eventInterval)||eventInterval<=0)throw new RangeError("eventInterval must be positive");
+    if(!finite(roundDurationSeconds)||roundDurationSeconds<=0)throw new RangeError("roundDurationSeconds must be positive");
     if(!finite(roundIntermissionSeconds)||roundIntermissionSeconds<0)throw new RangeError("roundIntermissionSeconds must be non-negative");
+    if(!finite(roundVictoryBannerSeconds)||roundVictoryBannerSeconds<0)throw new RangeError("roundVictoryBannerSeconds must be non-negative");
+    if(!finite(decisionIntervalSeconds)||decisionIntervalSeconds<=0||decisionIntervalSeconds>1)throw new RangeError("decisionIntervalSeconds must be in (0, 1]");
     // Production sandboxes auto-restart; one-round smoke harnesses opt out explicitly.
-    this.seed=seed;this.random=new DeterministicRandom(seed);this.teamStrategyMemory=strategyMemory?clone(strategyMemory):(learningState?.strategyMemory?clone(learningState.strategyMemory):{sites:{},lastSiteId:null,rounds:0});this.roundLearningHistory=Array.isArray(learningState?.roundHistory)?clone(learningState.roundHistory).slice(-100):[];this.roundSequence=0;this.teamScore={T:0,CT:0};this.lastRoundResult=null;this.width=width;this.height=height;this.roundMode=roundMode;this.roundOptions={...roundOptions};this.learningConfig={...learningConfig};this.autoRestartRounds=autoRestartRounds!==false;this.roundIntermissionSeconds=roundIntermissionSeconds;this.roundRestartAt=null;
+    this.seed=seed;this.random=new DeterministicRandom(seed);this.teamStrategyMemory=strategyMemory?clone(strategyMemory):(learningState?.strategyMemory?clone(learningState.strategyMemory):{sites:{},lastSiteId:null,rounds:0});this.roundLearningHistory=Array.isArray(learningState?.roundHistory)?clone(learningState.roundHistory).slice(-100):[];this.roundSequence=0;this.teamScore={T:0,CT:0};this.lastRoundResult=null;this.width=width;this.height=height;this.roundMode=roundMode;this.roundOptions={...roundOptions};this.learningConfig={...learningConfig};this.autoRestartRounds=autoRestartRounds!==false;this.roundDurationSeconds=roundDurationSeconds;this.roundIntermissionSeconds=roundIntermissionSeconds;this.roundVictoryBannerSeconds=roundVictoryBannerSeconds;this.decisionIntervalSeconds=decisionIntervalSeconds;this.roundDeadlineAt=null;this.roundVictoryAt=null;this.roundRestartAt=null;
     this.time=0;this.tick=0;this.running=false;this.speed=1;this.eventInterval=eventInterval;this.nextAutoEvent=eventInterval;this.autoEvents=autoEvents;this.navigationRevision=0;this.pathGridCache=new Map();this.geometryCacheRevision=-1;this.cachedGeometry=null;
     this.agents=new Map();this.obstacles=[];this.objectives=[];this.events=[];this.consumedNoise=new Set();this.eventSequence=0;this.evidenceSequence=0;this.listeners=new Set();
     this.runtime=new GameBrainRuntime({seed,learningState,config:{...SECONDS_CONFIG,learning:this.learningConfig}});this.lastStatus=new Map();this.lastGunshot=new Map();this.damagedAt=new Map();this.ordnance=new TacticalOrdnance({friendlyFire:false});this.lastShared=new Map();this.roundExperience=new Map();this.lastRoundCredit=[];this.creditedReports=new Set();this.creditedSupport=new Set();
@@ -118,7 +121,7 @@ export class TacticalSandbox {
     const plan=this.coordinator.beginRound([...this.agents.values()],sites,this.time);this.roundSequence=this.coordinator.roundNumber;
     const carrier=plan.assignments.find(a=>a.team===attackingTeam&&a.task==="bomb-carrier");
     if(!carrier)throw new Error("demolition round requires at least one attacker");
-    this.roundController.begin({siteId:plan.siteId,carrierId:carrier.agentId,now:this.time});this.roundExperience=new Map();this.roundRestartAt=null;
+    this.roundController.begin({siteId:plan.siteId,carrierId:carrier.agentId,now:this.time});this.roundDeadlineAt=this.time+this.roundDurationSeconds;this.roundVictoryAt=null;this.roundRestartAt=null;this.roundExperience=new Map();
     this.emit("round-started",{roundNumber:plan.roundNumber,attackingTeam,defendingTeam,siteId:plan.siteId,carrierId:carrier.agentId});
     this.applyTeamAssignments();
     return this.roundSnapshot();
@@ -128,14 +131,14 @@ export class TacticalSandbox {
     for(const agent of this.agents.values()){
       agent.position={...agent.spawnPosition};agent.alive=true;agent.health=agent.maxHealth;agent.ammo=WEAPONS[agent.weapon].magazine;
       agent.fireCooldown=0;agent.reloadRemaining=0;agent.suppression=0;agent.flashRemaining=0;agent.ordnance={...agent.spawnOrdnance};
-      agent.lastAction="spawn";agent.lastIntentId=null;agent.lastIntent=null;agent.goal=null;agent.route=[];agent.navTarget=null;
+      agent.lastAction="spawn";agent.lastIntentId=null;agent.lastIntent=null;agent.currentIntent=null;agent.nextDecisionAt=null;agent.goal=null;agent.route=[];agent.navTarget=null;
       agent.navStuckTime=0;agent.navFailureCount=0;agent.navStallReported=false;agent.searchTarget=null;agent.searchCycle=0;agent.arrivedGoal=null;
       agent.teamTask=null;agent.teamTarget=null;agent.assignedSiteId=null;
       this.runtime.getAgent(agent.id)?.beginEpisode();
     }
     for(const objective of this.objectives){objective.ownerTeam=objective.spawnOwnerTeam;objective.progress={};objective.contested=false;}
     this.ordnance=new TacticalOrdnance({friendlyFire:false});this.lastShared.clear();this.lastStatus.clear();this.lastGunshot.clear();this.damagedAt.clear();
-    this.consumedNoise.clear();this.roundExperience=new Map();this.creditedReports.clear();this.creditedSupport.clear();this.roundRestartAt=null;this.coordinator=null;this.roundController=null;
+    this.consumedNoise.clear();this.roundExperience=new Map();this.creditedReports.clear();this.creditedSupport.clear();this.roundDeadlineAt=null;this.roundVictoryAt=null;this.roundRestartAt=null;this.coordinator=null;this.roundController=null;
     this.runtime.communication.queue=[];
     this.initializeRound();
     this.emit("round-reset",{roundNumber:this.roundSequence});
@@ -151,7 +154,7 @@ export class TacticalSandbox {
   }
   exportStrategyMemory() { return clone(this.teamStrategyMemory); }
   roundSnapshot() {
-    return this.roundController?Object.freeze({...this.roundController.snapshot(),assignments:this.coordinator.snapshot().assignments,leaders:this.coordinator.snapshot().leaders,roundNumber:this.coordinator.roundNumber,attackingTeam:this.coordinator.attackingTeam,defendingTeam:this.coordinator.defendingTeam}):null;
+    return this.roundController?Object.freeze({...this.roundController.snapshot(),assignments:this.coordinator.snapshot().assignments,leaders:this.coordinator.snapshot().leaders,roundNumber:this.coordinator.roundNumber,attackingTeam:this.coordinator.attackingTeam,defendingTeam:this.coordinator.defendingTeam,roundDurationSeconds:this.roundDurationSeconds,roundTimeRemaining:["attack","planting"].includes(this.roundController.phase)&&this.roundDeadlineAt!==null?Math.max(0,this.roundDeadlineAt-this.time):null}):null;
   }
   refreshTeamAssignments(force=false) {
     if(!this.coordinator)return;
@@ -889,7 +892,7 @@ export class TacticalSandbox {
     const scaled=dt*this.speed;this.time=Number((this.time+scaled).toFixed(6));this.tick++;
     if(this.roundRestartAt!==null){
       if(this.time>=this.roundRestartAt)this.beginNextRound();
-      else{this.emit("round-intermission-tick",{remaining:Math.max(0,this.roundRestartAt-this.time)});this.emit("simulation-tick",{tick:this.tick,agentCount:this.agents.size});return includeSnapshot?this.snapshot():null;}
+      else if(this.roundVictoryAt!==null&&this.time>=this.roundVictoryAt){this.emit("round-intermission-tick",{remaining:Math.max(0,this.roundRestartAt-this.time),phase:"victory-banner"});this.emit("simulation-tick",{tick:this.tick,agentCount:this.agents.size});return includeSnapshot?this.snapshot():null;}
     }
     this.updateCombatTimers(scaled);
     this.refreshTeamAssignments(false);
@@ -917,8 +920,14 @@ export class TacticalSandbox {
         bounds:{width:this.width,height:this.height},
         affordances:this.agentAffordances(agent,visibleIds)
       };
-      const intent=this.runtime.decide(agent.id,{now:this.time,candidates,cognitiveContext});
+      const freeMovementIntermission=this.roundRestartAt!==null&&this.roundVictoryAt!==null&&this.time<this.roundVictoryAt;
+      if(agent.nextDecisionAt==null)agent.nextDecisionAt=this.time+(stableHash(agent.id)%20)/100;
+      const shouldDecide=!freeMovementIntermission&&this.time+1e-8>=agent.nextDecisionAt;
+      let intent=agent.currentIntent;
+      if(shouldDecide){intent=this.runtime.decide(agent.id,{now:this.time,candidates,cognitiveContext});agent.currentIntent=intent;agent.nextDecisionAt=this.time+this.decisionIntervalSeconds;}
       if(!intent?.intentId)continue;
+      const navigationIntent=["move","team-move","approach","reposition","walk","run","sprint","investigate","patrol","take-cover","capture","retreat","flank"].includes(String(intent.action??"").toLowerCase());
+      if(!shouldDecide&&!navigationIntent)continue;
       if(String(intent.goalId).startsWith("support:")&&agent.goal!==intent.goalId)this.emit("team-support-committed",{agentId:agent.id,allyId:String(intent.goalId).slice(8),basis:brain.teammates.get(String(intent.goalId).slice(8))?"radio":"sight"});
       if(agent.goal!==intent.goalId&&String(intent.goalId).startsWith("cover-fire:"))this.emit("stealth-cover-selected",{agentId:agent.id,targetId:String(intent.goalId).split(":")[1],position:intent.target,reason:"covered-firing-position"});
       if(agent.goal!==intent.goalId&&String(intent.goalId).startsWith("flank:"))this.emit("flank-approach-selected",{agentId:agent.id,targetId:String(intent.goalId).split(":")[1],position:intent.target,reason:"side-route-around-contact"});
@@ -931,18 +940,20 @@ export class TacticalSandbox {
       const learningReward=this.learningReward(agent,intent,result,beforePosition,scaled);
       this.recordRoundExperience(agent,intent,result,learningReward);
       const verified=this.verifiedReward(agent,intent,result,learningReward);
-      const outcome=this.runtime.recordOutcome(agent.id,intent.intentId,{...result,...(verified==null?{}:{learningReward:verified,learningSource:"sandbox-verified-outcome"})},this.time);
+      const outcome=shouldDecide?this.runtime.recordOutcome(agent.id,intent.intentId,{...result,...(verified==null?{}:{learningReward:verified,learningSource:"sandbox-verified-outcome"})},this.time):{accepted:false,learning:null};
       if(outcome.learning)this.emit("agent-learning-updated",outcome.learning);
-      if(!result.success)this.emit("movement-failed",{agentId:agent.id,action:intent.action,reason:result.failureReason});
+      if(!result.success){if(intent.action==="throw-grenade")this.emit("ordnance-throw-failed",{agentId:agent.id,ordnanceType:intent.ordnanceType,target:intent.target,reason:result.failureReason});else this.emit("movement-failed",{agentId:agent.id,action:intent.action,reason:result.failureReason});}
       this.emit("agent-decision",{agentId:agent.id,team:agent.team,intent,success:result.success,actualResult:result.actualResult,outcomeAccepted:outcome.accepted});
     }
     this.updateObjectives(scaled);
     if(this.roundController) {
       const counts={};if(this.coordinator){counts[this.coordinator.attackingTeam]=0;counts[this.coordinator.defendingTeam]=0;}for(const a of this.agents.values())if(a.alive)counts[a.team]=(counts[a.team]||0)+1;
-      const before=this.roundController.phase,round=this.roundController.tick(scaled,this.time,{aliveByTeam:counts});if(round.phase==="exploded"&&before!=="exploded")this.resolveBombBlast(round);
+      const before=this.roundController.phase;let round=this.roundController.tick(scaled,this.time,{aliveByTeam:counts});
+      if(round.phase==="attack"&&this.roundDeadlineAt!==null&&this.time>=this.roundDeadlineAt)round=this.roundController.expire(this.time);
+      if(round.phase==="exploded"&&before!=="exploded")this.resolveBombBlast(round);
       if(before!==round.phase)this.emit(round.phase==="planted"?"bomb-planted":round.phase==="defused"?"bomb-defused":round.phase==="exploded"?"bomb-exploded":"round-phase-changed",{phase:round.phase,siteId:round.siteId,remaining:round.remaining,winner:round.winner,reason:round.reason});
       if(round.phase==="planted"&&before!=="planted")this.emit("post-plant-awaiting-confirmation",{siteId:round.siteId,recipientTeam:this.coordinator.defendingTeam});
-      if(["defused","exploded","eliminated"].includes(round.phase)&&this.roundRestartAt===null){this.teamScore[round.winner]=(this.teamScore[round.winner]??0)+1;this.lastRoundResult={roundNumber:this.coordinator?.roundNumber??null,winner:round.winner,reason:round.reason??null,siteId:round.siteId??null,time:this.time};const plantSucceeded=Array.isArray(round.history)&&round.history.some(event=>event.type==="bomb-planted");const strategyOutcome=this.coordinator?.recordRoundOutcome({siteId:round.siteId,winner:round.winner,now:this.time,plantSucceeded});if(strategyOutcome)this.emit("team-strategy-learned",strategyOutcome);const credits=this.settleRoundLearning(round);this.emit("round-ended",{winner:round.winner,reason:round.reason,roundNumber:this.coordinator?.roundNumber??null,score:{...this.teamScore}});this.emit("round-learning-settled",{roundNumber:this.coordinator?.roundNumber??null,winner:round.winner,creditedActions:credits.length,agents:new Set(credits.map(item=>item.agentId)).size,credits:credits.map(({agentId,action,context,attempts,credit,localOutcome,contribution})=>({agentId,action,context,attempts,credit,localOutcome,contribution}))});if(this.autoRestartRounds){this.roundRestartAt=this.time+this.roundIntermissionSeconds;this.emit("round-intermission-started",{nextRoundAt:this.roundRestartAt,delay:this.roundIntermissionSeconds});}else this.running=false;}
+      if(["defused","exploded","eliminated","time-expired"].includes(round.phase)&&this.roundRestartAt===null){this.teamScore[round.winner]=(this.teamScore[round.winner]??0)+1;this.lastRoundResult={roundNumber:this.coordinator?.roundNumber??null,winner:round.winner,reason:round.reason??null,siteId:round.siteId??null,time:this.time};const plantSucceeded=Array.isArray(round.history)&&round.history.some(event=>event.type==="bomb-planted");const strategyOutcome=this.coordinator?.recordRoundOutcome({siteId:round.siteId,winner:round.winner,now:this.time,plantSucceeded});if(strategyOutcome)this.emit("team-strategy-learned",strategyOutcome);const credits=this.settleRoundLearning(round);this.emit("round-ended",{winner:round.winner,reason:round.reason,roundNumber:this.coordinator?.roundNumber??null,score:{...this.teamScore}});this.emit("round-learning-settled",{roundNumber:this.coordinator?.roundNumber??null,winner:round.winner,creditedActions:credits.length,agents:new Set(credits.map(item=>item.agentId)).size,credits:credits.map(({agentId,action,context,attempts,credit,localOutcome,contribution})=>({agentId,action,context,attempts,credit,localOutcome,contribution}))});if(this.autoRestartRounds){this.roundVictoryAt=this.time+this.roundIntermissionSeconds;this.roundRestartAt=this.roundVictoryAt+this.roundVictoryBannerSeconds;this.emit("round-intermission-started",{movementUntil:this.roundVictoryAt,nextRoundAt:this.roundRestartAt,freeMovementSeconds:this.roundIntermissionSeconds,bannerSeconds:this.roundVictoryBannerSeconds,delay:this.roundIntermissionSeconds+this.roundVictoryBannerSeconds});}else this.running=false;}
       if(round.phase==="planted"&&this.roundController.device&&!this.roundController.device.position){
         const site=this.objectives.find(o=>o.id===round.siteId);this.roundController.device.position={...site.position};
         this.trigger("sound-event",{soundType:"plant",position:site.position,radius:18});
@@ -998,6 +1009,6 @@ export class TacticalSandbox {
     return Object.freeze({...state,strategyMemory:clone(this.teamStrategyMemory),roundHistory:clone(this.roundLearningHistory)});
   }
   snapshot() {
-    return Object.freeze({time:this.time,tick:this.tick,running:this.running,speed:this.speed,roundRestartAt:this.roundRestartAt,roundIntermissionRemaining:this.roundRestartAt===null?null:Math.max(0,this.roundRestartAt-this.time),learning:this.learningSummary(),score:Object.freeze({...this.teamScore}),lastRoundResult:this.lastRoundResult?Object.freeze({...this.lastRoundResult}):null,world:Object.freeze({width:this.width,height:this.height,obstacles:clone(this.obstacles),objectives:clone(this.objectives)}),round:this.roundSnapshot(),ordnance:this.ordnance.snapshot(),agents:Object.freeze([...this.agents.values()].map(a=>this.getAgent(a.id))),events:Object.freeze(this.events.slice(-120))});
+    return Object.freeze({time:this.time,tick:this.tick,running:this.running,speed:this.speed,roundDeadlineAt:this.roundDeadlineAt,roundVictoryAt:this.roundVictoryAt,roundRestartAt:this.roundRestartAt,roundIntermissionRemaining:this.roundRestartAt===null?null:Math.max(0,this.roundRestartAt-this.time),roundVictoryRemaining:this.roundVictoryAt===null?null:Math.max(0,this.roundVictoryAt-this.time),roundIntermissionPhase:this.roundRestartAt===null?null:this.time<this.roundVictoryAt?"free-movement":"victory-banner",learning:this.learningSummary(),score:Object.freeze({...this.teamScore}),lastRoundResult:this.lastRoundResult?Object.freeze({...this.lastRoundResult}):null,world:Object.freeze({width:this.width,height:this.height,obstacles:clone(this.obstacles),objectives:clone(this.objectives)}),round:this.roundSnapshot(),ordnance:this.ordnance.snapshot(),agents:Object.freeze([...this.agents.values()].map(a=>this.getAgent(a.id))),events:Object.freeze(this.events.slice(-120))});
   }
 }
