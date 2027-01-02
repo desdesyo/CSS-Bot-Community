@@ -52,5 +52,5 @@ test('terrain tiling preserves every triangle and its vertex attributes',async()
   }
   const sourceXs=[1,2,1,21,22,21].sort((a,b)=>a-b);
   const tiledXs=chunks.flatMap(part=>part.data.position.filter((_,i)=>i%3===0)).sort((a,b)=>a-b);
-  assert.deepEqual(tiledXs,sourceXs);
+  assert.deepEqual(Array.from(tiledXs),sourceXs);
 });
