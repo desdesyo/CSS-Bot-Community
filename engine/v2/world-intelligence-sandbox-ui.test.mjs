@@ -217,7 +217,7 @@ test("public sandbox is top-down 2D with glowing team dots and perception halos"
 test("sandbox renderer is strictly orthographic and removes inherited 3D building offsets",()=>{
  assert.match(moduleScript,/Strict orthographic top-down transform/);
  assert.doesNotMatch(moduleScript,/CAMERA\.|helicopter-facing|oblique projection|projected independently/);
- assert.match(moduleScript,/flat footprint only/);
+ assert.match(moduleScript,/Flat footprint only/);
  assert.match(moduleScript,/Math\.min\(sim\.width,\(screenX-canvas\.width\*\.5\)/);
 });
 test("all optional visual overlays have independent controls and duplicate agent HUD marks are removed",()=>{
