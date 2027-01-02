@@ -85,7 +85,7 @@ export function syncBotAK74Grip(B,bot){
   const inverse=root.getWorldMatrix().clone().invert();
   const rightLocal=B.Vector3.TransformCoordinates(right.getAbsolutePosition(),inverse);
   const leftLocal=B.Vector3.TransformCoordinates(left.getAbsolutePosition(),inverse);
-  const desired=leftLocal.subtract(rightLocal),source=support.clone();
+  const desired=new B.Vector3(0,0,1),source=support.clone();
   const sourceLength=source.length(),desiredLength=desired.length();
   if(sourceLength<1e-4||desiredLength<1e-4)return false;
   const from=source.scale(1/sourceLength),to=desired.scale(1/desiredLength);
@@ -95,7 +95,7 @@ export function syncBotAK74Grip(B,bot){
   else if(dot<0)rotation=B.Quaternion.RotationAxis(B.Axis.Y,Math.PI);
   else rotation=B.Quaternion.Identity();
   if(!Number.isFinite(bot.weapons.gripScale)){
-    bot.weapons.gripScale=B.Scalar.Clamp(desiredLength/sourceLength,.85,1.15);
+    bot.weapons.gripScale=1;
     holder.scaling.setAll(bot.weapons.gripScale);
   }
   holder.position.copyFrom(rightLocal);
