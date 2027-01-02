@@ -121,8 +121,8 @@ export function createSandbox3DRenderer(B, canvas, {mobile=false}={}) {
       const pipe=keep(B.MeshBuilder.CreateCylinder("overhead-conduit",{height:len,diameter:.28,tessellation:8},scene));pipe.rotation.x=Math.PI/2;pipe.position.set(x,4.1,z);pipe.material=metal;
       for(const side of [-1,1])box("pipe-bracket",x+side*.4,3.8,z,.12,.8,.18,rust);
     }
-  }
     mergeStaticGeometry();scene.freezeMaterials();
+  }
   function render(snapshot,sim,alpha=1,getPosition=(_,p)=>p,getMotion=()=>({vx:0,vz:0}),selectedId=null){
     if(!snapshot||!sim)return;
     const now=performance.now()/1000;
