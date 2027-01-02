@@ -2599,7 +2599,7 @@ async function boot() {
           const support=bot.weapons?.supportHandPosition&&holder?BABYLON.Vector3.TransformCoordinates(bot.weapons.supportHandPosition,holder.getWorldMatrix()):null;
           const supportHandDistance=leftHand&&support?BABYLON.Vector3.Distance(leftHand,support):null;
           const handDistance=hand&&weapon?BABYLON.Vector3.Distance(hand,weapon):null;
-          const muzzleDistance=point?BABYLON.Vector3.Distance(bot.root.position,point):null;
+          const muzzleDistance=point&&holder?BABYLON.Vector3.Distance(holder.getAbsolutePosition(),point):null;
           const forward=holder?BABYLON.Vector3.TransformNormal(new BABYLON.Vector3(0,0,1),holder.getWorldMatrix()).normalize():null;
           const facing=new BABYLON.Vector3(Math.sin(bot.root.rotation.y),0,Math.cos(bot.root.rotation.y));
           const inverse=bot.root.getWorldMatrix().clone().invert(),rightLocal=hand?BABYLON.Vector3.TransformCoordinates(hand,inverse):null,leftLocal=leftHand?BABYLON.Vector3.TransformCoordinates(leftHand,inverse):null,handSpan=rightLocal&&leftLocal?leftLocal.subtract(rightLocal):null;
