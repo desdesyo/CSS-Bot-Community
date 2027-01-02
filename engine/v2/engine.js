@@ -16,7 +16,7 @@ import { createSiteHoldRoute, getBotTacticalRole, getBotCombatPlan } from './bot
 import { chooseBotCoverPosition } from './bot-cover.mjs?v=20261201-cover-r1';
 import { selectSquadSuppressionTarget } from './bot-suppression.mjs?v=20261201-suppression-r1';
 import { WorldIntelligenceGameAdapter } from './world-intelligence-game-adapter.mjs?v=20261231-map-independent-learning-r4';
-import { loadHumanBotAssets, createHumanBot, animateHumanBot, stopHumanBot, classifyBotHitZone } from './human-bots.mjs?v=20270102-hands-r4';
+import { loadHumanBotAssets, createHumanBot, animateHumanBot, updateHumanBotAnimation, stopHumanBot, classifyBotHitZone } from './human-bots.mjs?v=20270102-actions-r1';
 import { startBotRagdoll } from './bot-ragdoll.mjs?v=20270102-death-r1';
 import { createWeaponViewmodel } from './weapon-viewmodel.mjs?v=20261229-muzzle-flash-r1';
 import { createAudioEngine } from './audio/audio-engine.mjs?v=20261130-audio-echo-r3';
@@ -696,6 +696,7 @@ function updateBotAI() {
             if(chosen.kind==='suppression')gameLogEvent('bot-suppressive-fire',{id:bot.id,team:bot.team,threatId:chosen.threatId,sourceAllyId:chosen.sourceAllyId,position:{x:+target.x.toFixed(2),z:+target.z.toFixed(2)},weapon:bot.activeWeapon});
              else gameLogEvent('bot-shot',{id:bot.id,team:bot.team,target:chosen.kind==='player'?'player':chosen.bot?.id||null,weapon:bot.activeWeapon,distance:+chosenDistance.toFixed(2),ammo:bot[magazine]});
             bot.weaponKick=Math.min(.16,bot.weaponKick+(isPistol?.09:.055));
+            bot.animationFirePending=true;
           }
         }
       }
@@ -790,6 +791,8 @@ function updateBotMotion(dt) {
       }
       animateHumanBot(bot.rig,actualMove>.02,bot.speed>2.7&&actualMove>.02);
     }else animateHumanBot(bot.rig,false,false);
+    updateHumanBotAnimation(bot.rig,dt,{moving:bot.rig.current==='walk'||bot.rig.current==='run',running:bot.rig.current==='run',crouched:bot.combatState==='cover'||bot.combatState==='seek-cover',airborne:(bot.jumpOffset||0)>.01,reloading:(bot.reloadUntil||0)>now,fired:!!bot.animationFirePending});
+    bot.animationFirePending=false;
       if(POISON_RIVER_MODE){
         const footY=bot.root.position.y-(bot.floorOffset||0)-bot.jumpOffset;
         if(activeMapWaterAt(bot.root.position.x,bot.root.position.z,footY)){

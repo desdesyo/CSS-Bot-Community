@@ -1,3 +1,4 @@
+import { createCharacterAnimationState, updateCharacterAnimationState, writeCharacterBonePoseOffset } from "./character-animation.mjs?v=20270102-actions-r1";
 // Real skinned military characters and shared Biped motion clips.
 // Source: CodeLove Rigged Professions + Character Animations (MIT); see ASSET_CREDITS.md.
 const MODEL_FILES = [
@@ -139,7 +140,7 @@ export function createHumanBot(B, scene, shadowGen, root, team, id, assets, isMo
     body.parent=root;body.position.y=.83;body.visibility=0;body.isVisible=true;body.isPickable=true;
     const head=B.MeshBuilder.CreateSphere("head-"+id,{diameter:.36,segments:8},scene);
     head.parent=root;head.position.y=1.68;head.visibility=0;head.isVisible=true;head.isPickable=true;
-    return {body,head,rig:{root,skeleton:null,animationGroups:{},current:"",rightHand:null,leftHand:null},floorOffset:.035};
+    return {body,head,rig:{root,skeleton:null,animationGroups:{},current:"",rightHand:null,leftHand:null,animationState:createCharacterAnimationState(),poseBones:[],poseOverlayApplied:[],poseOverlayCount:0,poseScratch:{x:0,y:0,z:0}},floorOffset:.035};
   }
   const instance = source.instantiateModelsToScene(
     name => "soldier-" + id + "-" + name,
@@ -244,9 +245,54 @@ export function createHumanBot(B, scene, shadowGen, root, team, id, assets, isMo
   const head = B.MeshBuilder.CreateSphere("head-" + id,{diameter:.36,segments:10},scene);
   head.parent=root;head.position.y=1.68;head.visibility=0;head.isVisible=true;head.isPickable=true;
 
-  const rig = { root, skeleton, animationGroups, current:"", rightHand, leftHand };
+
+  const poseBones=skeleton.bones.map(bone=>({name:String(bone.name||"").toLowerCase(),node:bone.getTransformNode?.()})).filter(item=>item.node?.rotation);
+  const rig = { root, scene, skeleton, animationGroups, current:"", rightHand, leftHand, animationState:createCharacterAnimationState(), poseBones, poseOverlayApplied:[], poseOverlayCount:0, poseScratch:{x:0,y:0,z:0} };
+  registerCharacterAnimationRig(scene,rig);
   setAnimation(rig,"idle");
   return { body, head, rig, floorOffset };
+}
+
+
+const characterAnimationScenes=new WeakMap();
+function restoreCharacterPoseOverlay(rig){
+  for(let i=0;i<(rig?.poseOverlayCount||0);i++){
+    const item=rig.poseOverlayApplied[i],r=item?.node?.rotation;
+    if(r)r.set(r.x-item.x,r.y-item.y,r.z-item.z);
+  }
+  if(rig)rig.poseOverlayCount=0;
+}
+function registerCharacterAnimationRig(scene,rig){
+  if(!scene?.onBeforeAnimationsObservable||!scene?.onBeforeRenderObservable||!rig?.poseBones?.length)return;
+  let entry=characterAnimationScenes.get(scene);
+  if(!entry){
+    const rigs=new Set();
+    scene.onBeforeAnimationsObservable.add(()=>{for(const item of rigs)restoreCharacterPoseOverlay(item);});
+    scene.onBeforeRenderObservable.add(()=>{
+      for(const item of rigs){
+        if(item.current==="dead"||item.deathPose||item.hitReaction)continue;
+        const state=item.animationState;
+        if(!state||state.crouch<.001&&state.airborne<.001&&state.firing<.001&&state.reloading<.001&&state.landing<.001)continue;
+        let count=0;
+        for(const bone of item.poseBones){
+          const node=bone.node,r=node?.rotation;if(!r)continue;
+          const offset=writeCharacterBonePoseOffset(state,bone.name,item.poseScratch);
+          if(Math.abs(offset.x)+Math.abs(offset.y)+Math.abs(offset.z)<1e-5)continue;
+          r.set(r.x+offset.x,r.y+offset.y,r.z+offset.z);
+          let saved=item.poseOverlayApplied[count];
+          if(!saved)saved=item.poseOverlayApplied[count]={node:null,x:0,y:0,z:0};
+          saved.node=node;saved.x=offset.x;saved.y=offset.y;saved.z=offset.z;count++;
+        }
+        item.poseOverlayCount=count;
+      }
+    });
+    entry={rigs};characterAnimationScenes.set(scene,entry);
+  }
+  entry.rigs.add(rig);
+}
+export function updateHumanBotAnimation(rig,dt,input={}){
+  if(!rig?.animationState)return null;
+  return updateCharacterAnimationState(rig.animationState,dt,input);
 }
 
 function setAnimation(rig,name) {
@@ -262,6 +308,7 @@ export function animateHumanBot(rig,moving=true,running=false) {
 
 export function stopHumanBot(rig) {
   if (!rig) return;
+  restoreCharacterPoseOverlay(rig);
   for (const group of Object.values(rig.animationGroups)) group.stop();
   rig.current = "dead";
 }
