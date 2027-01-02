@@ -1496,12 +1496,12 @@ test("sandbox round clock expires unplanted rounds and uses 7 seconds movement p
  assert.equal(sim.snapshot().round.phase,"attack");
  assert.equal(sim.snapshot().roundIntermissionPhase,null);
 });
-test("sandbox staggers 16 agent deliberation to five decisions per second per bot",()=>{
- const config=createDarkTrainingScenario(812),sim=new TacticalSandbox({...config,decisionIntervalSeconds:.2,autoRestartRounds:false});
+test("sandbox keeps all 16 agents on a bounded 10 Hz decision cadence",()=>{
+ const config=createDarkTrainingScenario(812),sim=new TacticalSandbox({...config,decisionIntervalSeconds:.1,autoRestartRounds:false});
  sim.start();for(let i=0;i<10;i++)sim.step(.1);
  const counts=new Map([...sim.agents.keys()].map(id=>[id,0]));
  for(const event of sim.events)if(event.type==="agent-decision")counts.set(event.data.agentId,(counts.get(event.data.agentId)||0)+1);
- assert.ok([...counts.values()].every(count=>count>=3&&count<=6),"each agent receives a staggered, bounded decision budget: "+JSON.stringify([...counts]));
+ assert.ok([...counts.values()].every(count=>count>=8&&count<=10),each agent receives a bounded 10 Hz decision budget: "+JSON.stringify([...counts]));
  assert.ok([...sim.agents.values()].some(agent=>distanceForTest(agent.position,agent.spawnPosition)>1),"movement continues between deliberation ticks");
 });
 test("navigation recovers when a team assignment lands inside blocking geometry",()=>{
