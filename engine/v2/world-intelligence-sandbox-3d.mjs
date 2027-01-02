@@ -105,11 +105,12 @@ export function createSandbox3DRenderer(B, canvas, {mobile=false}={}) {
       const arm=part("arm",B.MeshBuilder.CreateCapsule("arm",{height:.64,radius:.095,tessellation:7},scene),.15,1.17,side*.39,uniform,true);arm.rotation.z=side*.3;arms.push(arm);
       part("shoulder",B.MeshBuilder.CreateSphere("shoulder",{diameter:.27,segments:8},scene),.1,1.43,side*.39,gear);
     }
-    part("rifle-stock",B.MeshBuilder.CreateBox("rifle-stock",{width:.32,height:.12,depth:.14},scene),.34,1.26,.08,gear);
-    part("rifle",B.MeshBuilder.CreateBox("rifle",{width:1.05,height:.085,depth:.13},scene),.76,1.28,.08,rifleMat);
-    part("rifle-barrel",B.MeshBuilder.CreateCylinder("rifle-barrel",{height:.36,diameter:.035,tessellation:6},scene),1.42,1.28,.08,metal);
-    const beamRange=agent.flashlight?.range??25,beam=part("flashlight-beam",B.MeshBuilder.CreateCylinder("flashlight-beam",{height:beamRange,diameterTop:2*beamRange*Math.tan((agent.flashlight?.coneAngle??Math.PI/10)/2),diameterBottom:.035,tessellation:6,sideOrientation:B.Mesh.DOUBLESIDE},scene),beamRange/2,1.2,0,team?beamCT:beamT);
-    beam.rotation.z=-Math.PI/2;
+    // Local +Z is the soldier front; rifle, muzzle and flashlight share this axis.
+    part("rifle-stock",B.MeshBuilder.CreateBox("rifle-stock",{width:.14,height:.12,depth:.32},scene),0,1.26,.34,gear);
+    part("rifle",B.MeshBuilder.CreateBox("rifle",{width:.085,height:.13,depth:1.05},scene),0,1.28,.76,rifleMat);
+    const barrel=part("rifle-barrel",B.MeshBuilder.CreateCylinder("rifle-barrel",{height:.36,diameter:.035,tessellation:6},scene),0,1.28,1.42,metal);barrel.rotation.x=Math.PI/2;
+    const beamRange=agent.flashlight?.range??25,beam=part("flashlight-beam",B.MeshBuilder.CreateCylinder("flashlight-beam",{height:beamRange,diameterTop:2*beamRange*Math.tan((agent.flashlight?.coneAngle??Math.PI/10)/2),diameterBottom:.035,tessellation:6,sideOrientation:B.Mesh.DOUBLESIDE},scene),0,1.2,beamRange/2,team?beamCT:beamT);
+    beam.rotation.x=Math.PI/2;
     // Merge rigid equipment by material; only limbs remain independently animated.
     const groups=new Map();
     for(const mesh of staticParts){
@@ -125,7 +126,7 @@ export function createSandbox3DRenderer(B, canvas, {mobile=false}={}) {
       else rigid.push(...group.meshes);
     }
     root.scaling.set(1.35,1.35,1.35);
-    return {root,legs,arms,beam,agent,alive:null,lastAngle:NaN,lastPosition:null,rigidMeshes:rigid};
+    return {root,legs,arms,beam,agent,alive:null,lastAngle:NaN,lastPosition:null,rigidMeshes:rigid,intentLine:null};
   }
   function mergeStaticGeometry(){
     const groups=new Map();
@@ -141,7 +142,7 @@ export function createSandbox3DRenderer(B, canvas, {mobile=false}={}) {
   function setWorld(config,sim){
     if(worldId===config.scenarioId)return;
     for(const m of staticMeshes)m.dispose();staticMeshes.length=0;
-    for(const b of bots.values())b.root.dispose(false,true);bots.clear();activeFlashlight.setEnabled(false);
+    for(const b of bots.values()){b.intentLine?.dispose();b.root.dispose(false,true);}bots.clear();activeFlashlight.setEnabled(false);
     worldId=config.scenarioId;
     for(const o of config.obstacles)createObstacle(o);
     config.agents.forEach((a,i)=>bots.set(a.id,createBot(a,i)));
@@ -152,6 +153,7 @@ export function createSandbox3DRenderer(B, canvas, {mobile=false}={}) {
     }
     mergeStaticGeometry();scene.freezeMaterials();
   }
+  let showIntents=true;
   function render(snapshot,sim,alpha=1,getPosition=(_,p)=>p,getMotion=()=>({vx:0,vz:0}),selectedId=null){
     if(!snapshot||!sim)return;
     const now=performance.now()/1000;
@@ -163,19 +165,23 @@ export function createSandbox3DRenderer(B, canvas, {mobile=false}={}) {
       const p=getPosition(a.id,a.position,alpha),px=p.x-90,pz=p.z-55;
       if(!b.lastPosition||Math.abs(b.lastPosition.x-px)>.0005||Math.abs(b.lastPosition.z-pz)>.0005){b.root.position.x=px;b.root.position.z=pz;b.lastPosition={x:px,z:pz};}
       const motion=getMotion(a.id),moving=Math.hypot(motion.vx,motion.vz)>.12;
-      const angle=Number.isFinite(a.facingAngle)?a.facingAngle:(a.team==="CT"?Math.PI:0);
-      if(Math.abs(b.lastAngle-angle)>.0005){b.root.rotation.y=-angle;b.lastAngle=angle;}
+      const motionAngle=Math.hypot(motion.vx,motion.vz)>.12?Math.atan2(motion.vz,motion.vx):NaN;
+      const angle=Number.isFinite(motionAngle)?motionAngle:(Number.isFinite(a.facingAngle)?a.facingAngle:(a.team==="CT"?Math.PI:0));
+      const yaw=Math.PI/2-angle;
+      if(Math.abs(b.lastAngle-yaw)>.0005){b.root.rotation.y=yaw;b.lastAngle=yaw;}
       const gait=now*(moving?Math.min(13,Math.max(5,Math.hypot(motion.vx,motion.vz)*2.8)):1.1)+a.id.length*.73;
       b.legs[0].rotation.z=moving?Math.sin(gait)*.48:Math.sin(gait)*.025;
       b.legs[1].rotation.z=moving?Math.sin(gait+Math.PI)*.48:Math.sin(gait+Math.PI)*.025;
       b.arms[0].rotation.z=-.22+(moving?Math.sin(gait+Math.PI)*.18:0);
       b.arms[1].rotation.z=.22+(moving?Math.sin(gait)*.18:0);
       b.root.position.y=Math.sin(now*2.4+a.id.length)*.018;
+      const target=a.perception?.intent?.target;
+      if(showIntents&&target){const points=[new B.Vector3(px,.18,pz),new B.Vector3(target.x-90,.18,target.z-55)];if(!b.intentLine)b.intentLine=B.MeshBuilder.CreateLines("intent-"+a.id,{points,updatable:true},scene);else B.MeshBuilder.CreateLines("intent-"+a.id,{points,instance:b.intentLine});b.intentLine.color=a.team==="CT"?new B.Color3(.25,.62,1):new B.Color3(1,.38,.3);b.intentLine.alpha=.72;b.intentLine.isPickable=false;b.intentLine.setEnabled(true);}else if(b.intentLine)b.intentLine.setEnabled(false);
       if(a.id===selectedId){selectedFlashlightAgent=a;selectedBot=b;selectionRing.material=a.team==="CT"?selectionCT:selectionT;healthBar.material=a.team==="CT"?healthCT:healthT;selectionRing.position.set(b.root.position.x,.045,b.root.position.z);healthBar.position.set(b.root.position.x,2.25,b.root.position.z);healthBar.scaling.x=Math.max(.02,a.health/Math.max(1,a.maxHealth));selectionRing.setEnabled(true);healthBar.setEnabled(true);}
     }
     if(!selectedBot){selectionRing.setEnabled(false);healthBar.setEnabled(false);} if(selectedFlashlightAgent?.flashlight?.equipped&&selectedFlashlightAgent.flashlight.enabled){const a=selectedFlashlightAgent,b=bots.get(a.id),angle=Number.isFinite(a.facingAngle)?a.facingAngle:0;const dx=Math.cos(angle),dz=Math.sin(angle);activeFlashlight.position.set(b.root.position.x+dx*.92,1.28,b.root.position.z+dz*.92);activeFlashlight.direction.set(dx,-.08,dz);activeFlashlight.range=a.flashlight.range??25;activeFlashlight.angle=Math.min(a.flashlight.coneAngle??Math.PI/10,Math.PI/10);activeFlashlight.intensity=.38;activeFlashlight.diffuse=a.team==="CT"?new B.Color3(.38,.58,.78):new B.Color3(.78,.58,.34);activeFlashlight.setEnabled(true);}else activeFlashlight.setEnabled(false);
     scene.render();
   }
   window.addEventListener("resize",()=>{engine.resize();fitCamera();},{passive:true});
-  return {setWorld,render,resize(){engine.resize();fitCamera();},setZoom(value){zoom=Math.max(.7,Math.min(1.8,value));fitCamera();return zoom;},getZoom(){return zoom;},dispose(){engine.stopRenderLoop();scene.dispose();engine.dispose();}};
+  return {setWorld,render,setShowIntents(value){showIntents=Boolean(value);return showIntents;},resize(){engine.resize();fitCamera();},setZoom(value){zoom=Math.max(.7,Math.min(1.8,value));fitCamera();return zoom;},getZoom(){return zoom;},dispose(){engine.stopRenderLoop();scene.dispose();engine.dispose();}};
 }
