@@ -38,10 +38,10 @@ test('all bots use one fixed right-hand grip mount; no shoulder midpoint or per-
 });
 test('only the left support arm uses IK; the right hand is not repositioned by IK',()=>{
  assert.match(source,/export function poseBotSupportHand/);
- assert.match(source,/left.*upper\.?arm/);
- assert.match(source,/left.*forearm/);
- assert.match(source,/solveTwoBoneIK\(B,upper,fore,hand,handguard\)/);
- assert.doesNotMatch(source,/solveTwoBoneIK\(B,ru|solveTwoBoneIK\(B,ru,rf/);
+ assert.ok(source.includes('left.*upper.?arm'));
+ assert.ok(source.includes('left.*forearm'));
+ assert.match(source,/solveTwoBoneIK\\(B,upper,fore,hand,handguard\\)/);
+ assert.doesNotMatch(source,/solveTwoBoneIK\\(B,ru|solveTwoBoneIK\\(B,ru,rf/);
 });
 test('bot AK-74 module exports the fixed grip and support-arm pose functions',async()=>{
  const module=await import('./bot-ak74.mjs');
