@@ -1308,7 +1308,7 @@ test("visible threats unlock flash, incendiary and emergency smoke; occluded con
 });
 
 test("real observation-to-decision-to-fire pipeline produces a firefight without spawn deaths",()=>{
- const sim=fixture({agents:[
+ const sim=fixture({decisionIntervalSeconds:.05,agents:[
   {id:"blue-1",team:"blue",position:{x:10,z:10},sightRadius:30,speed:4,weapon:"rifle"},
   {id:"red-1",team:"red",position:{x:25,z:10},sightRadius:30,speed:4,weapon:"rifle"}
  ],objectives:[]});
