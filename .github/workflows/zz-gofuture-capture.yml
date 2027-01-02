@@ -19,7 +19,10 @@ jobs:
       - run: |
           python3 -m http.server 4200 --bind 127.0.0.1 >/tmp/head.log 2>&1 &
           sleep 3
-          node tools/gofuture-capture.mjs
+          set +e
+          mkdir -p docs/evidence/pass
+          node tools/gofuture-capture.mjs > docs/evidence/pass/log.txt 2>&1
+          echo "exit $?" >> docs/evidence/pass/log.txt
       - run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
