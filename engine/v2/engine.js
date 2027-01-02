@@ -28,7 +28,7 @@ import { buildWG2Map } from './wg2-map.mjs?v=wg2-city-backdrop-3d-20261129';
 import { buildWG2CityV3 } from './wg2-city-v3.mjs?v=wg2-city-v3-authored-blocks-r7';
 import { buildPoisonRiverStage1Map, getStage1Spawn, getStage1Objective, sampleStage1WalkHeight, isStage1Walkable, isStage1WaterAt, isStage1ChannelAt, isStage1TunnelAt, findStage1Route, getStage1JumpRoute, findStage1JumpPadAt, getStage1WaterProbe, getStage1BridgeRoute, getStage1TunnelRoute } from './poison-river-stage1-runtime.mjs?v=stage1-flashlight-wired-r11';
 import { createAK74Viewmodel } from './ak74-viewmodel.mjs?v=ak74-modeler-r1';
-import { attachBotAK74, poseBotSupportHand, syncBotAK74Grip } from './bot-ak74.mjs?v=20270102-bot-equip-r3';
+import { attachBotAK74, poseBotSupportHand, syncBotAK74Grip } from './bot-ak74.mjs?v=20270102-fixed-right-hand-mount-r1';
 import { RELOAD_SECONDS } from './ak74-animation.mjs';
 import { createPlayerMotor } from './player-physics.mjs?v=weight-r1';
 import { addTracerStreak, spawnBulletMark } from './weapon-effects.mjs';
