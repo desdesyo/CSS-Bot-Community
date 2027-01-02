@@ -201,6 +201,7 @@ try{
   if(!(bridgeTest.pathLength>0&&(claudeStage1||bridgeTest.navigation?.bridgeOpenedCells>0)))throw new Error('Bridge A* corridor is missing walkable cells: '+JSON.stringify(bridgeTest));
   const bridgeRun=await runTraversalBatches(page,'bridgeTraversalStatus'),bridgeTraversal=bridgeRun.status;
   if(!bridgeTraversal?.finished)throw new Error('Live bot failed to cross the timber bridge: '+JSON.stringify({bridgeTest,bridgeSteps:bridgeRun.steps,bridgeTraversal,stagnantBatches:bridgeRun.stagnantBatches}));
+  if(!bridgeTraversal.restoredState?.alive||bridgeTraversal.restoredState.health!==100||!bridgeTraversal.restoredState.enabled||Math.hypot(bridgeTraversal.restoredState.x-bridgeTest.initialBotPosition.x,bridgeTraversal.restoredState.z-bridgeTest.initialBotPosition.z)>.05)throw new Error('Bridge QA did not restore the live bot to its pre-test state: '+JSON.stringify({bridgeTest,bridgeTraversal}));
   const after=await page.evaluate(()=>window.__SOLO_RUNTIME_AUDIT__());
   if(pageErrors.length)throw new Error('Browser runtime errors: '+pageErrors.join('\\n'));
   await captureRuntimeScreenshot(page,join(out,'poison-river-live-gameplay.png'),'image/png');
