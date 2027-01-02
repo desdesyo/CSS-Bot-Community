@@ -30,22 +30,16 @@ test('rigged FPS arms are the default and procedural hands remain an explicit fa
  assert.ok(source.includes('riggedArmsLoaded'));
 });
 
-test('accepted MP5A3 R4 is the default rifle and legacy M4 stays a reversible preview fallback',async()=>{
- const source=await readFile(new URL('./weapon-viewmodel.mjs',import.meta.url),'utf8');
- assert.match(source,/import \{ createMP5A3R4Meshes \} from '\.\/worldforge-mp5a3-r4\.mjs\?v=20261202-mp5a3-r4'/);
- assert.ok(source.includes("mp5.name='MP5A3 R4 in-game viewmodel'"));
- assert.ok(source.includes("mp5.setEnabled(slot === 'rifle' && !realisticRifleLoaded)"));
- assert.ok(source.includes("get('rifle')!=='legacy-m4-preview'"));
- assert.ok(source.includes("weapon:'mp5a3-fourview-r4-20261202'"));
- assert.ok(source.includes('mp5MagazinePivot.position.y=-magOut*.19+magIn*.19'));
-});
 
-test('the integrated MP5A3 R4 geometry module is present and passes its closed-shell audit',async()=>{
- const r4=await import('./worldforge-mp5a3-r4.mjs');
- const audit=r4.auditMP5A3R4Geometry(r4.buildMP5A3R4Geometry());
- assert.equal(r4.MP5A3_R4_ID,'mp5a3-fourview-r4-20261202');
- assert.equal(audit.closedShells,true);
- assert.equal(audit.invalid,0);
- assert.equal(audit.degenerateFaces,0);
- assert.ok(audit.vertices>100&&audit.triangles>100);
+test('AK-74 is the only rifle viewmodel; secondary viewmodel has no legacy rifle meshes',async()=>{
+ const source=await readFile(new URL('./weapon-viewmodel.mjs',import.meta.url),'utf8');
+ const engine=await readFile(new URL('./engine.js',import.meta.url),'utf8');
+ assert.ok(!/MP5|R4|fourview|worldforge-mp5a3/i.test(source));
+ assert.ok(source.includes("weapon:'secondary-viewmodel'"));
+ assert.ok(source.includes('weaponMeshes:0'));
+ assert.ok(engine.includes('ak74Viewmodel=createAK74Viewmodel(BABYLON,scene,camera)'));
+ assert.ok(engine.includes("'AK-74 · 5.45×39'"));
+ assert.ok(!/MP5/i.test(engine));
+ assert.ok(!engine.includes('AK74_DIAGNOSTIC_OFF'));
+ await assert.rejects(readFile(new URL('./worldforge-mp5a3-r4.mjs',import.meta.url)),{code:'ENOENT'});
 });

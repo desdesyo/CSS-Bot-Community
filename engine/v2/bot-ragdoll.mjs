@@ -125,6 +125,25 @@ export function mapRagdollBones(names){
   }
   return mapped;
 }
+const REQUIRED_RAGDOLL_BONES=['pelvis','neck','shoulderL','shoulderR','hipL','hipR'];
+function resolveRagdollBones(skeleton){
+  const entries=[];
+  for(const bone of skeleton?.bones||[]){
+    let node=null;try{node=bone.getTransformNode?.()||null;}catch{}
+    if(node)entries.push({boneName:String(bone.name||''),nodeName:String(node.name||''),node});
+  }
+  const candidates=entries.flatMap(entry=>[entry.boneName,entry.nodeName]).filter(Boolean);
+  const mappedNames=mapRagdollBones(candidates),byName=new Map();
+  for(const entry of entries){
+    if(entry.boneName)byName.set(entry.boneName,entry.node);
+    if(entry.nodeName)byName.set(entry.nodeName,entry.node);
+  }
+  const nodes={};
+  for(const [part,name] of Object.entries(mappedNames))nodes[part]=byName.get(name)||null;
+  const missing=REQUIRED_RAGDOLL_BONES.filter(part=>!nodes[part]);
+  return{nodes,diagnostics:{boneCount:(skeleton?.bones||[]).length,transformCount:entries.length,boneNames:entries.map(entry=>entry.boneName),transformNames:entries.map(entry=>entry.nodeName),mappedNames,missing}};
+}
+export function getRagdollBoneAudit(skeleton){return resolveRagdollBones(skeleton).diagnostics;}
 
 // Order matters: parents are posed before their children.
 const SKINNED_CHAIN=[
@@ -170,12 +189,11 @@ function rotateBone(B,root,node,rotation,moveTo=null){
 }
 
 function skinnedDriver(B,bot){
-  const transforms=new Map();
-  for(const bone of bot.rig.skeleton.bones){const node=bone.getTransformNode?.();if(node)transforms.set(bone.name,node);}
-  const names=mapRagdollBones([...transforms.keys()]),nodes={};
-  for(const [part,name] of Object.entries(names))nodes[part]=transforms.get(name);
-  const required=['pelvis','neck','shoulderL','shoulderR','hipL','hipR'];
-  if(required.some(part=>!nodes[part]))return null;
+  const resolved=resolveRagdollBones(bot.rig.skeleton),nodes=resolved.nodes;
+  if(resolved.diagnostics.missing.length){
+    bot.ragdollFailure={reason:'missing-required-ragdoll-bones',...resolved.diagnostics};
+    return null;
+  }
   const saved=[...new Set(Object.values(nodes))].map(snapshot);
   const initial={};
   for(const name of RAGDOLL_PARTICLES)if(nodes[name]){refreshChain(nodes[name],bot.root);initial[name]=nodes[name].getAbsolutePosition().clone();}
@@ -271,16 +289,12 @@ function weaponDrop(B,bot,holder,groundHeight,direction){
 export function startBotRagdoll(B,bot,{groundHeight,blocked=null,from=null,headshot=false}){
   const length=from?Math.hypot(bot.root.position.x-from.x,bot.root.position.z-from.z):0;
   const direction=length>1e-6?{x:(bot.root.position.x-from.x)/length,z:(bot.root.position.z-from.z)/length}:null;
-  const boneNames=bot.rig.skeleton?.bones?.map(bone=>String(bone.name||''))||[];
-  const transformNames=bot.rig.skeleton?.bones?.filter(bone=>bone.getTransformNode?.()).map(bone=>String(bone.name||''))||[];
-  const mapped=mapRagdollBones(transformNames);
-  const required=['pelvis','neck','shoulderL','shoulderR','hipL','hipR'];
+  bot.ragdollFailure=null;
   const driver=bot.rig.skeleton?skinnedDriver(B,bot):partsDriver(B,bot);
   if(!driver){
-    bot.ragdollFailure={reason:'skinned-driver-missing-required-bones',boneNames,transformNames,mapped,missingRequired:required.filter(name=>!mapped[name])};
+    bot.ragdollFailure||={reason:'skinned-driver-missing-required-bones',boneAudit:bot.rig.skeleton?getRagdollBoneAudit(bot.rig.skeleton):null};
     return null;
   }
-  bot.ragdollFailure=null;
   bot.root.computeWorldMatrix(true);
   const matrix=bot.root.getWorldMatrix(),points={};
   const floorLift=bot.floorOffset||0;

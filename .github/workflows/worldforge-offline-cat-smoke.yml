@@ -7,6 +7,7 @@ on:
     branches: [main]
     paths:
       - "engine/v2/worldforge-*"
+      - "!engine/v2/worldforge-mp5a3-r4.*"
       - "engine/v2/forest-stump-statue-viewer.html"
       - "engine/v2/solo-ga-neon-sign-viewer.html"
       - "engine/v2/WORLDFORGE_*"
@@ -15,7 +16,6 @@ on:
       - "tools/worldforge-offline-cottage-smoke.mjs"
       - "tools/worldforge-control-project-smoke.mjs"
       - "tools/worldforge-natural-handoff-smoke.mjs"
-      - ".github/workflows/worldforge-offline-cat-smoke.yml"
   workflow_run:
     workflows: ["WorldForge Legacy Model Migration"]
     types: [completed]
@@ -24,6 +24,7 @@ on:
     branches: [main]
     paths:
       - "engine/v2/worldforge-*"
+      - "!engine/v2/worldforge-mp5a3-r4.*"
       - "engine/v2/forest-stump-statue-viewer.html"
       - "engine/v2/solo-ga-neon-sign-viewer.html"
       - "engine/v2/WORLDFORGE_*"
@@ -32,7 +33,6 @@ on:
       - "tools/worldforge-offline-cottage-smoke.mjs"
       - "tools/worldforge-control-project-smoke.mjs"
       - "tools/worldforge-natural-handoff-smoke.mjs"
-      - ".github/workflows/worldforge-offline-cat-smoke.yml"
 
 permissions:
   contents: write

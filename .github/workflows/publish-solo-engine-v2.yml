@@ -9,6 +9,13 @@ on:
       - "engine/v2/engine-core.mjs"
       - "engine/v2/engine.test.mjs"
       - "engine/v2/human-bots.mjs"
+      - "engine/v2/human-bots-hit-zones.test.mjs"
+      - "engine/v2/character-animation.mjs"
+      - "engine/v2/character-animation.test.mjs"
+      - "engine/v2/weapon-viewmodel.mjs"
+      - "engine/v2/weapon-viewmodel.test.mjs"
+      - "engine/v2/worldforge-mp5a3-r4.mjs"
+      - "engine/v2/worldforge-mp5a3-r4.test.mjs"
       - "engine/v2/bot-ragdoll.mjs"
       - "engine/v2/bot-ragdoll.test.mjs"
       - "engine/v2/poison-river-worldforge.mjs"
@@ -85,7 +92,7 @@ jobs:
         with:
           node-version: 22
       - name: Poison River game geometry, runtime handoff and AI regressions
-        run: node --test engine/v2/ak74-viewmodel.test.mjs engine/v2/performance-diagnostics.test.mjs engine/v2/engine.test.mjs engine/v2/poison-river-layout.test.mjs engine/v2/poison-river-source-stream.test.mjs engine/v2/bot-ragdoll.test.mjs engine/v2/bot-ak74.test.mjs engine/v2/character-animation.test.mjs engine/v2/human-bots-hit-zones.test.mjs engine/v2/poison-river-stage1-forest.test.mjs engine/v2/poison-river-stage1-audio.test.mjs engine/v2/poison-river-stage1-environment.test.mjs engine/v2/poison-river-stage1-story-props.test.mjs engine/v2/poison-river-blueprint-contract.test.mjs engine/v2/worldforge-runtime-handoff.test.mjs engine/v2/world-intelligence-core.test.mjs engine/v2/world-intelligence-game-adapter.test.mjs engine/v2/world-intelligence-tactical-round.test.mjs
+        run: node --test engine/v2/weapon-viewmodel.test.mjs node --test engine/v2/ak74-viewmodel.test.mjs engine/v2/performance-diagnostics.test.mjs engine/v2/engine.test.mjs engine/v2/poison-river-layout.test.mjs engine/v2/poison-river-source-stream.test.mjs engine/v2/bot-ragdoll.test.mjs engine/v2/bot-ak74.test.mjs engine/v2/character-animation.test.mjs engine/v2/human-bots-hit-zones.test.mjs engine/v2/poison-river-stage1-forest.test.mjs engine/v2/poison-river-stage1-audio.test.mjs engine/v2/poison-river-stage1-environment.test.mjs engine/v2/poison-river-stage1-story-props.test.mjs engine/v2/poison-river-blueprint-contract.test.mjs engine/v2/worldforge-runtime-handoff.test.mjs engine/v2/world-intelligence-core.test.mjs engine/v2/world-intelligence-game-adapter.test.mjs engine/v2/world-intelligence-tactical-round.test.mjs
       - name: Prepare static Pages release
         run: |
           rm -rf dist

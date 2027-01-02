@@ -15,6 +15,7 @@ try{
   await page.waitForTimeout(2500);
   const L=await page.evaluate(async()=>{const L=await import('./poison-river-layout.mjs?v=stage1-mountain-r5');return{tx:L.planToWorld(L.CROSSINGS.tunnel.u,1000).x};});
   const tx=L.tx;const audit=()=>page.evaluate(()=>window.__SOLO_RUNTIME_AUDIT__());
+  const before=await audit();
   // [имя, откуда, куда] — мировые координаты
   const views=[
     ['m-overview',[-45,45,-55],[40,12,5]],['top-map',[0,240,-1],[0,0,0]],
@@ -29,10 +30,10 @@ try{
     await page.waitForTimeout(1500);
     await page.screenshot({path:`${out}/${name}.jpg`,type:'jpeg',quality:78});
   }
-  const end=await audit();log.stage=await page.evaluate(()=>window.__SOLO_RUNTIME_AUDIT__().scene.clearColor);log.fps=end.gameplay.fps;log.meshes=end.scene.meshCount;log.active=end.scene.activeMeshes;
+  const end=await audit();log.stage=await page.evaluate(()=>window.__SOLO_RUNTIME_AUDIT__().scene.clearColor);log.gameplayFps=end.gameplay.fps;log.renderFps=end.scene.renderFps;log.fps=log.renderFps;log.renderFrameDelta=end.scene.renderFrameCount-before.scene.renderFrameCount;log.meshes=end.scene.meshCount;log.active=end.scene.activeMeshes;
   log.viewsCaptured=views.length;
   if(errors.length)throw new Error('Stage 1 runtime visual QA reported browser/WebGL errors: '+JSON.stringify(errors));
-  if(!(log.fps>0&&log.meshes>0&&log.active>0))throw new Error('Stage 1 runtime visual QA has no live render evidence: '+JSON.stringify({fps:log.fps,meshes:log.meshes,active:log.active}));
+  if(!(log.renderFrameDelta>0&&log.meshes>0&&log.active>0))throw new Error('Stage 1 runtime visual QA has no live render evidence: '+JSON.stringify({renderFrameDelta:log.renderFrameDelta,renderFps:log.renderFps,gameplayFps:log.gameplayFps,meshes:log.meshes,active:log.active}));
 }finally{
   log.errors=errors.slice(0,20);log.consoleDiagnostics=consoleDiagnostics.slice(0,40);await fs.writeFile(`${out}/capture.json`,JSON.stringify(log,null,2));
   console.log(JSON.stringify(log));await browser.close();

@@ -7,6 +7,18 @@ on:
       - "engine/v2/world-intelligence-core.mjs"
       - "engine/v2/world-intelligence-core.test.mjs"
       - "engine/v2/engine.js"
+      - "engine/v2/index.html"
+      - "engine/v2/bot-ragdoll.mjs"
+      - "engine/v2/bot-ragdoll.test.mjs"
+      - "engine/v2/character-animation.mjs"
+      - "engine/v2/character-animation.test.mjs"
+      - "engine/v2/human-bots.mjs"
+      - "engine/v2/human-bots-hit-zones.test.mjs"
+      - "engine/v2/weapon-viewmodel.mjs"
+      - "engine/v2/weapon-viewmodel.test.mjs"
+      - "engine/v2/worldforge-mp5a3-r4.mjs"
+      - "engine/v2/worldforge-mp5a3-r4.test.mjs"
+      - "tools/mountain-capture.mjs"
       - "engine/v2/engine.test.mjs"
       - "engine/v2/bot-ak74.mjs"
       - "engine/v2/bot-ak74.test.mjs"
@@ -57,6 +69,8 @@ jobs:
           node --check engine/v2/surface-grid.mjs
           node --check engine/v2/human-bots.mjs
           node --check engine/v2/bot-ak74.mjs
+          node --check engine/v2/bot-ragdoll.mjs
+          node --check engine/v2/character-animation.mjs
           node --check engine/v2/ak74-viewmodel.mjs
           node --check tools/poison-river-published-game-smoke.mjs
           node --check engine/v2/weapon-viewmodel.mjs
@@ -73,6 +87,12 @@ jobs:
 
       - name: Validate bot AK-74 uses the current player weapon asset
         run: node --test engine/v2/bot-ak74.test.mjs
+
+      - name: Validate bot ragdoll physics and imported rig mapping
+        run: node --test engine/v2/bot-ragdoll.test.mjs
+
+      - name: Validate layered bot action animations
+        run: node --test engine/v2/character-animation.test.mjs
 
       - name: Validate current AK-74 viewmodel geometry and culling
         run: node --test engine/v2/ak74-viewmodel.test.mjs

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { createRagdollSim, mapRagdollBones, STANDING_POSE, RAGDOLL_PARTICLES } from './bot-ragdoll.mjs';
+import { createRagdollSim, mapRagdollBones,getRagdollBoneAudit, STANDING_POSE, RAGDOLL_PARTICLES } from './bot-ragdoll.mjs';
 
 const pose=(ground=0)=>Object.fromEntries(RAGDOLL_PARTICLES.map(name=>{const [x,y,z]=STANDING_POSE[name];return[name,{x,y:y+ground,z}];}));
 const run=(sim,seconds=6)=>{for(let i=0;i<seconds*60;i++)sim.step(1/60);return sim.particles;};
@@ -43,4 +43,17 @@ test('the game starts the ragdoll on death, keeps it moving after the round ends
   assert.match(engine,/stopHumanBot\(bot\.rig\);startBotDeath\(bot,credit,impact\)/);
   assert.match(engine,/if\(!state\.paused\)updateBotRagdolls\(dt\)/);
   assert.match(engine,/resetBotDeath\(bot\);bot\.root\.setEnabled\(true\)/);
+});
+
+test('ragdoll resolves Babylon transform-node names when imported bone names are generic',()=>{
+ const names=['Hips','Neck','LeftArm','RightArm','LeftUpLeg','RightUpLeg'];
+ const skeleton={bones:names.map((name,index)=>({name:'Bone_'+index,getTransformNode:()=>({name})}))};
+ const audit=getRagdollBoneAudit(skeleton);
+ assert.deepEqual(audit.missing,[]);
+ assert.equal(audit.transformCount,6);
+ assert.equal(audit.mappedNames.pelvis,'Hips');
+ assert.equal(audit.mappedNames.shoulderL,'LeftArm');
+ assert.equal(audit.mappedNames.shoulderR,'RightArm');
+ assert.equal(audit.mappedNames.hipL,'LeftUpLeg');
+ assert.equal(audit.mappedNames.hipR,'RightUpLeg');
 });
