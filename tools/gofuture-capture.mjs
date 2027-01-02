@@ -28,4 +28,7 @@ for(const mode of ['pbr','fast']){
   }
   await context.close();
 }
+{const context=await browser.newContext(),page=await context.newPage();await page.goto('http://127.0.0.1:4200/engine/v2/index.html?map=poison-river-stage1&qa=1',{waitUntil:'domcontentloaded'});
+await page.waitForFunction(()=>window.BABYLON?.EngineStore?.LastCreatedScene&&document.querySelector('#overlay')?.dataset.engineState==='ready',null,{timeout:240000});
+await writeFile(`${out}/shaders.txt`,await page.evaluate(()=>{const inc=window.BABYLON.Effect.IncludesShadersStore;return['pbrBRDFFunctions','pbrDirectLightingFunctions','lightFragment','harmonicsFunctions','pbrBlockReflectance0'].map(k=>'=== '+k+'\n'+(inc[k]||'missing')).join('\n');}));await context.close();}
 await browser.close();
