@@ -186,6 +186,14 @@ const PR_ROUGH=`
       vec3 multi=rho*avg/(vec3(1.0)-rho*(1.0-avg))*max(0.0000001,1.0-prFon(nv))*max(0.0000001,1.0-prFon(nl))/max(0.0000001,1.0-avg);
       // 1/PI — как в PBR-шейдере движка: прямой свет солнца делится, небо — нет.
       return (single+multi)*nl*0.3183099;
+    }
+    // Блик солнца под скользящим углом (GGX, те же F0 и шероховатость, что у PBR-грунта).
+    float prGloss(vec3 n,vec3 v,float nv,vec3 l){
+      float nl=max(0.0,dot(n,l));if(nl<=0.0)return 0.0;
+      vec3 h=normalize(l+v);float nh=max(0.0,dot(n,h)),vh=max(0.0,dot(v,h)),a2=0.370151;
+      float d=nh*nh*(a2-1.0)+1.0,ggx=a2*0.3183099/(d*d);
+      float seen=0.5/max(0.0001,nl*sqrt(nv*nv*(1.0-a2)+a2)+nv*sqrt(nl*nl*(1.0-a2)+a2));
+      return ggx*seen*(0.018+0.982*pow(1.0-vh,5.0))*nl;
     }`;
 const FAST_FRAGMENT={
   CUSTOM_FRAGMENT_DEFINITIONS:FRAGMENT.CUSTOM_FRAGMENT_DEFINITIONS.replace('vec3 prLayer(',PR_SOFT+`
@@ -209,7 +217,7 @@ const FAST_FRAGMENT={
     }
     // Слабый отблеск неба под скользящим углом (зеркальная часть PBR).
     float gloss=0.018+0.05*pow(1.0-nv,4.0);
-    baseColor.rgb=pow(surfaceAlbedo*light+prEnvSide*gloss,vec3(1.0/2.2));
+    baseColor.rgb=pow(surfaceAlbedo*light+prEnvSide*gloss+prGloss(n,v,nv,prSunDirection)*prSunColor+prGloss(n,v,nv,prFillDirection)*prFillColor,vec3(1.0/2.2));
   }`,
 };
 const FAST_UNIFORMS=['prHemiGround','prHemiSky','prSunColor','prSunDirection','prFillColor','prFillDirection','prEnvUp','prEnvSide','prEnvDown'];
