@@ -183,3 +183,14 @@ test("sandbox contains only the underground blacksite map and renders a narrow f
  assert.match(moduleScript,/animationTime=performance\.now\(\)\/1000/);
  assert.match(moduleScript,/Math\.PI\/10/);
 });
+
+const renderer3dSource=readFileSync(new URL("./world-intelligence-sandbox-3d.mjs",import.meta.url),"utf8");
+test("Babylon renderer builds a volumetric blacksite and articulated flashlight-equipped soldiers",()=>{
+ assert.match(renderer3dSource,/new B\\.ArcRotateCamera/);
+ assert.match(renderer3dSource,/CreateCapsule/);
+ assert.match(renderer3dSource,/CreateCylinder/);
+ assert.match(renderer3dSource,/CreateBox/);
+ assert.match(renderer3dSource,/SpotLight/);
+ assert.match(renderer3dSource,/Math\\.tan/);
+ assert.match(renderer3dSource,/b\\.legs\\[0\\]\\.rotation\\.z/);
+});
