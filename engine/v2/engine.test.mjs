@@ -1352,6 +1352,16 @@ test('small shop and spawn signs share one pre-baked atlas instead of individual
   assert.match(map, /signAtlas:\{gpuAtlasTextures:1,slots:signAtlasLabels\.length/);
 });
 
+test('bridge traversal QA restores the tested bot state before normal simulation resumes', async () => {
+ const engine=await readFile(new URL('./engine.js',import.meta.url),'utf8');
+ assert.match(engine,/jumpTestSavedState=\{properties:\{\.\.\.bot\},position:bot\.root\.position\.clone\(\),rotation:bot\.root\.rotation\.clone\(\)/);
+ assert.match(engine,/Object\.assign\(bot,saved\.properties\)/);
+ assert.match(engine,/bot\.root\.position\.copyFrom\(saved\.position\)/);
+ assert.match(engine,/bot\.root\.rotation\.copyFrom\(saved\.rotation\)/);
+ assert.match(engine,/bot\.body\.isPickable=saved\.bodyPickable;bot\.head\.isPickable=saved\.headPickable/);
+ assert.match(engine,/bot-bridge-test-state-restored/);
+});
+
 test('gamepad input is polled every render frame and maps standard axes and buttons', async () => {
  const engine=await readFile(new URL('./engine.js',import.meta.url),'utf8');
  assert.match(engine,/function gamepadAxis\(value\)/);
