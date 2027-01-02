@@ -1,7 +1,7 @@
 name: Poison River and City V3 Map Tests
 
 concurrency:
-  group: poison-river-map-tests-${{ github.ref }}
+  group: poison-river-map-tests-${{ github.ref }}-${{ github.sha }}
   cancel-in-progress: true
 
 on:
@@ -78,7 +78,10 @@ jobs:
         with:
           node-version: 22
       - name: Test Poison River geometry, orientation, navigation and City V3 HUD
-        run: node --test engine/v2/poison-river-layout.test.mjs engine/v2/poison-river-map.test.mjs engine/v2/engine.test.mjs engine/v2/poison-river-source-stream.test.mjs engine/v2/poison-river-stage1-forest.test.mjs engine/v2/poison-river-stage1-audio.test.mjs engine/v2/poison-river-stage1-environment.test.mjs engine/v2/poison-river-stage1-story-props.test.mjs engine/v2/worldforge-runtime-handoff.test.mjs engine/v2/poison-river-blueprint-contract.test.mjs engine/v2/wg2-city-v3.test.mjs tools/poison-river-browser-smoke.test.mjs
+        run: |
+          node --check engine/v2/bot-ak74.mjs
+          node --check engine/v2/engine.js
+          node --test engine/v2/poison-river-layout.test.mjs engine/v2/poison-river-map.test.mjs engine/v2/engine.test.mjs engine/v2/poison-river-source-stream.test.mjs engine/v2/poison-river-stage1-forest.test.mjs engine/v2/poison-river-stage1-audio.test.mjs engine/v2/poison-river-stage1-environment.test.mjs engine/v2/poison-river-stage1-story-props.test.mjs engine/v2/worldforge-runtime-handoff.test.mjs engine/v2/poison-river-blueprint-contract.test.mjs engine/v2/wg2-city-v3.test.mjs tools/poison-river-browser-smoke.test.mjs
       - name: Install browser runtime
         run: |
           npm install --no-save playwright
@@ -94,10 +97,10 @@ jobs:
           done
           cat /tmp/poison-river-server.log
           exit 1
-      - name: Capture Poison River visual review angles
-        run: node tools/poison-river-preview-capture.mjs
       - name: Run live Poison River gameplay, noclip and traversal smoke
         run: node tools/poison-river-main-runtime-smoke.mjs
+      - name: Capture Poison River visual review angles
+        run: node tools/poison-river-preview-capture.mjs
       - name: Preserve primary author drawings with map review evidence
         if: always()
         run: |

@@ -7,8 +7,9 @@ const out=join(root,'artifacts/poison-river-runtime');
 await mkdir(out,{recursive:true});
 const browser=await chromium.launch({headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
 const page=await browser.newPage({viewport:{width:1440,height:900},deviceScaleFactor:1});
-const pageErrors=[];
+const pageErrors=[],consoleErrors=[];
 page.on('pageerror',error=>pageErrors.push(String(error?.stack||error)));
+page.on('console',message=>{if(message.type()==='error')consoleErrors.push(message.text());});
 
 async function captureRuntimeScreenshot(page,file,mimeType='image/png'){
  const dataUrl=await page.evaluate(async type=>window.__SOLO_CAPTURE_QA_SCREENSHOT__?.({mimeType:type}),mimeType);
@@ -102,6 +103,25 @@ try{
     if(!before.mapStats?.geometry?.forest?.passed||before.mapStats.geometry.forest.treeCount!==280||before.mapStats.geometry.forest.grassCount<1800)throw new Error('Poison River WorldForge forest is incomplete: '+JSON.stringify(before.mapStats?.geometry?.forest));
   }
   await clickStart(page);
+  const startedImmediately=await page.evaluate(()=>window.__SOLO_RUNTIME_AUDIT__?.()?.gameplay?.started===true);
+  if(!startedImmediately)await page.waitForFunction(()=>{const audit=window.__SOLO_RUNTIME_AUDIT__;return typeof audit==='function'&&audit()?.gameplay?.started===true;},null,{polling:100,timeout:30000});
+  await page.waitForFunction(()=>{
+    const hook=window.__SOLO_BOT_TEST_HOOK__,status=hook?.botWeaponStatus?.();
+    return typeof hook?.botWeaponStatus==='function'&&Array.isArray(status)&&status.length>0;
+  },null,{polling:100,timeout:20000});
+  const botWeaponStatus=await page.evaluate(()=>window.__SOLO_BOT_TEST_HOOK__.botWeaponStatus());
+  const botWeaponFailures=botWeaponStatus.map(bot=>({id:bot.id,failures:[
+    ...(bot.weaponModel!=='ak74-classic-01.glb'?['wrong weapon model']:[]),
+    ...(bot.meshCount<2?['weapon mesh count < 2']:[]),
+    ...(!bot.rightHand?['right hand node missing']:[]),
+    ...(!bot.leftHand?['left hand node missing']:[]),
+    ...(!bot.supportHandIK?['support-arm IK did not converge']:[]),
+    ...(!(Number.isFinite(bot.handDistance)&&bot.handDistance<.18)?['grip distance >= 0.18m']:[]),
+    ...(!(Number.isFinite(bot.supportHandDistance)&&bot.supportHandDistance<.25)?['support-hand distance >= 0.25m']:[]),
+    ...(!(Number.isFinite(bot.muzzleDistance)&&bot.muzzleDistance<1.5)?['muzzle distance >= 1.5m']:[]),
+    ...(!(bot.muzzleForwardDot>.85)?['muzzle axis is not facing bot forward']:[])
+  ],measurements:bot}));
+  if(botWeaponFailures.some(bot=>bot.failures.length))throw new Error('Bot AK-74 alignment failed by bot ID: '+JSON.stringify(botWeaponFailures.filter(bot=>bot.failures.length)));
   if(claudeStage1){
     await page.keyboard.press('f');
     await page.waitForTimeout(120);
@@ -134,14 +154,6 @@ try{
      if(boardStory){const tx=boardStory.x,ty=boardStory.y+2,tz=boardStory.z,fx=tx+10,fy=ty+8,fz=tz-12,dx=tx-fx,dy=ty-fy,dz=tz-fz;await setView({x:fx,y:fy,z:fz,pitch:Math.atan2(-dy,Math.hypot(dx,dz)),yaw:Math.atan2(dx,dz)},'poison-river-ct-operation-board.png');}
     await page.evaluate(view=>window.__SOLO_SET_QA_CAMERA__({...view,walk:true}),{x:original.x,y:original.y,z:original.z,pitch:original.rotation?.x||0,yaw:original.rotation?.y||0});
   }
-  const startedImmediately=await page.evaluate(()=>window.__SOLO_RUNTIME_AUDIT__?.()?.gameplay?.started===true);
-  if(!startedImmediately)await page.waitForFunction(()=>{const audit=window.__SOLO_RUNTIME_AUDIT__;return typeof audit==='function'&&audit()?.gameplay?.started===true;},null,{polling:100,timeout:30000});
-  await page.waitForFunction(()=>{
-    const status=window.__SOLO_BOT_TEST_HOOK__?.botWeaponStatus?.();
-    return Array.isArray(status)&&status.length>0&&status.every(bot=>bot.weaponModel==='ak74-classic-01.glb'&&bot.meshCount>=2&&bot.rightHand&&bot.leftHand&&Number.isFinite(bot.handDistance)&&bot.handDistance<.25&&Number.isFinite(bot.muzzleDistance)&&bot.muzzleDistance<1.5&&bot.muzzleForwardDot>.85);
-  },null,{polling:100,timeout:20000});
-  const botWeaponStatus=await page.evaluate(()=>window.__SOLO_BOT_TEST_HOOK__.botWeaponStatus());
-  if(botWeaponStatus.some(bot=>bot.weaponModel!=='ak74-classic-01.glb'||bot.meshCount<2||!bot.rightHand||!bot.leftHand||!(bot.handDistance<.25)||!(bot.muzzleDistance<1.5)||!(bot.muzzleForwardDot>.85)))throw new Error('Bot AK-74 hand/muzzle alignment failed: '+JSON.stringify(botWeaponStatus));
   const shadowCoordination=await page.evaluate(()=>window.__SOLO_BOT_TEST_HOOK__.testWorldIntelligenceShadow());
   const shadowTasks=new Set(shadowCoordination.assignments.map(item=>item.task));
   const shadowTargets=new Set(shadowCoordination.assignments.map(item=>item.target.x.toFixed(2)+":"+item.target.z.toFixed(2)));
@@ -221,7 +233,7 @@ try{
   await writeFile(join(out,'poison-river-runtime-report.json'),JSON.stringify(report,null,2)+'\\n');
   console.log(JSON.stringify({ok:true,botCount:report.botCount,shadowCoordination,playerMovementAcceptance,noclipAcceptance,bridgeSteps:bridgeRun.steps,bridgeTraversal,damageSequence,report:join(out,'poison-river-runtime-report.json')},null,2));
 }catch(error){
-  const diagnostic=await page.evaluate(()=>({title:document.title,body:(document.body?.innerText||'').slice(0,1800),loadState:document.querySelector('#loadState')?.textContent||null,mapMode:window.__SOLO_MAP_MODE__||null,runtime:window.__SOLO_RUNTIME_AUDIT__?.()||null})).catch(()=>null);
+  const diagnostic=await page.evaluate(errors=>({title:document.title,body:(document.body?.innerText||'').slice(0,1800),loadState:document.querySelector('#loadState')?.textContent||null,mapMode:window.__SOLO_MAP_MODE__||null,runtime:window.__SOLO_RUNTIME_AUDIT__?.()||null,botWeaponStatus:window.__SOLO_BOT_TEST_HOOK__?.botWeaponStatus?.()||null,consoleErrors:errors}),consoleErrors).catch(()=>null);
   await captureRuntimeScreenshot(page,join(out,'poison-river-runtime-failure.png'),'image/png').catch(()=>{});
   await writeFile(join(out,'poison-river-runtime-failure.json'),JSON.stringify({error:String(error?.stack||error),diagnostic,pageErrors},null,2)+'\\n');
   throw error;

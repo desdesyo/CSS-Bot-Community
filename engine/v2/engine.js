@@ -28,7 +28,7 @@ import { buildWG2Map } from './wg2-map.mjs?v=wg2-city-backdrop-3d-20261129';
 import { buildWG2CityV3 } from './wg2-city-v3.mjs?v=wg2-city-v3-authored-blocks-r7';
 import { buildPoisonRiverStage1Map, getStage1Spawn, getStage1Objective, sampleStage1WalkHeight, isStage1Walkable, isStage1WaterAt, isStage1ChannelAt, isStage1TunnelAt, findStage1Route, getStage1JumpRoute, findStage1JumpPadAt, getStage1WaterProbe, getStage1BridgeRoute, getStage1TunnelRoute } from './poison-river-stage1-runtime.mjs?v=stage1-flashlight-wired-r11';
 import { createAK74Viewmodel } from './ak74-viewmodel.mjs?v=ak74-modeler-r1';
-import { attachBotAK74 } from './bot-ak74.mjs?v=20270102-bot-equip-r1';
+import { attachBotAK74, poseBotSupportHand, syncBotAK74Grip } from './bot-ak74.mjs?v=20270102-fixed-right-hand-mount-r3';
 import { RELOAD_SECONDS } from './ak74-animation.mjs';
 import { createPlayerMotor } from './player-physics.mjs?v=weight-r1';
 import { addTracerStreak, spawnBulletMark } from './weapon-effects.mjs';
@@ -288,6 +288,11 @@ function makeBot(id, team, x,z, waypoints) {
     weapons.rifle.metadata={...(weapons.rifle.metadata||{}),weaponModel:'ak74-classic-01.glb',weaponModelSource:'shared-player-ak74-asset'};
   }).catch(error=>console.warn('[SOLO] Bot AK-74 asset unavailable; keeping fallback rifle:',error));
   configureBotVisuals(root.getChildMeshes(false),[human.body,human.head],BOT_VISUALS_ENABLED);
+  const botGripState={root,rightHand:human.rig.rightHand,rig:human.rig,weapons};
+  const gripSync=scene.onBeforeRenderObservable.add(()=>{
+    if(!root.isDisposed()&&!weapons.rifle.isDisposed()){const liveBot=state.bots.find(item=>item.id===id);if(liveBot){botGripState.weaponKick=liveBot.weaponKick;syncBotAK74Grip(BABYLON,botGripState);poseBotSupportHand(BABYLON,botGripState);}}
+  });
+  root.onDisposeObservable.add(()=>scene.onBeforeRenderObservable.remove(gripSync));
   state.bots.push({id,team,root,body:human.body,head:human.head,rig:human.rig,weapons,rifle:weapons.rifle,activeWeapon:'rifle',rightHand:human.rig.rightHand,ammo:30,reserve:90,pistolAmmo:12,pistolReserve:36,reloadUntil:0,meleeUntil:0,weaponKick:0,fireAt:0,deadAt:0,spawn:{x,z},floorOffset:human.floorOffset,faction:z<0?'T':'CT',role:getBotTacticalRole(z<0?'T':'CT',id),waypoints,baseWaypoints:waypoints.map(p=>p.slice()),index:0,speed:team==='enemy'?2.05:1.9,phase:id*.73,health:100,alive:true,navPath:[],navIndex:0,navGoal:null,repathAt:0,target:null,combatState:'patrol',combatStrafeAt:0,combatSide:id%2?1:-1,coverGoal:null,coverTarget:null,coverUntil:0,coverArrivedAt:0,nextCoverScanAt:0,lastThreatPosition:null,lastThreatAt:0,lastThreatId:null,suppressionThreatId:null,routeCompleted:false,jumpOffset:0,jumpVelocity:0,jumpBaseHeight:null,jumpTargetPad:null,stuckSince:0,lastProgressX:x,lastProgressZ:z,lastProgressAt:performance.now(),pathFailures:0});
   return root;
 }
@@ -2594,10 +2599,11 @@ async function boot() {
           const support=bot.weapons?.supportHandPosition&&holder?BABYLON.Vector3.TransformCoordinates(bot.weapons.supportHandPosition,holder.getWorldMatrix()):null;
           const supportHandDistance=leftHand&&support?BABYLON.Vector3.Distance(leftHand,support):null;
           const handDistance=hand&&weapon?BABYLON.Vector3.Distance(hand,weapon):null;
-          const muzzleDistance=point?BABYLON.Vector3.Distance(bot.root.position,point):null;
+          const muzzleDistance=point&&holder?BABYLON.Vector3.Distance(holder.getAbsolutePosition(),point):null;
           const forward=holder?BABYLON.Vector3.TransformNormal(new BABYLON.Vector3(0,0,1),holder.getWorldMatrix()).normalize():null;
           const facing=new BABYLON.Vector3(Math.sin(bot.root.rotation.y),0,Math.cos(bot.root.rotation.y));
-          return{id:bot.id,weaponModel:holder?.metadata?.weaponModel||'fallback',meshCount:holder?.getChildMeshes(false).length||0,rightHand:!!bot.rightHand,leftHand:!!bot.rig?.leftHand,handDistance,supportHandDistance,muzzleDistance,muzzlePosition:point?{x:point.x,y:point.y,z:point.z}:null,muzzleForwardDot:forward?BABYLON.Vector3.Dot(forward,facing):null};
+          const inverse=bot.root.getWorldMatrix().clone().invert(),rightLocal=hand?BABYLON.Vector3.TransformCoordinates(hand,inverse):null,leftLocal=leftHand?BABYLON.Vector3.TransformCoordinates(leftHand,inverse):null,handSpan=rightLocal&&leftLocal?leftLocal.subtract(rightLocal):null;
+          return{id:bot.id,weaponModel:holder?.metadata?.weaponModel||'fallback',meshCount:holder?.getChildMeshes(false).length||0,rightHand:!!bot.rightHand,leftHand:!!bot.rig?.leftHand,handDistance,supportHandDistance,muzzleDistance,muzzlePosition:point?{x:point.x,y:point.y,z:point.z}:null,muzzleAnchorLocal:muzzle?{x:muzzle.position.x,y:muzzle.position.y,z:muzzle.position.z}:null,muzzleForwardDot:forward?BABYLON.Vector3.Dot(forward,facing):null,rootYaw:bot.root.rotation.y,handSpanForwardDot:handSpan?BABYLON.Vector3.Dot(handSpan.normalize(),new BABYLON.Vector3(0,0,1)):null,supportHandIK:!!bot.weapons?.supportHandIK,supportHandIKError:bot.weapons?.supportHandIKError??null,gripMountOffset:bot.weapons?.gripMountOffset??null,supportHandIKDebug:bot.weapons?.supportHandIKDebug??null,gripScale:bot.weapons?.gripScale??null,supportAnchor:bot.weapons?.supportHandPosition?{x:bot.weapons.supportHandPosition.x,y:bot.weapons.supportHandPosition.y,z:bot.weapons.supportHandPosition.z}:null,holderPosition:holder?{x:holder.position.x,y:holder.position.y,z:holder.position.z}:null};
         }),
         testBotDeath:(headshot=false)=>{
           const bot=state.bots.find(candidate=>candidate.alive&&candidate.team==='enemy');

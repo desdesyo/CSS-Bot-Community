@@ -1679,7 +1679,7 @@ test('Poison River runtime and geometry imports bust stale browser caches',async
  assert.match(engine,/faction:z<0\?'T':'CT'/);
  assert.match(engine,/headshot\?100:34/);
  assert.match(engine,/right mountain tunnel/);
- assert.match(index,/engine\.js\?v=20270102-bot-ragdoll-r2/);
+ assert.match(index,/engine\.js\?v=20270102-ak74-fixed-mount-r3/);
  assert.match(workbench,/poison-river-worldforge\.mjs\?v=blueprint-iteration-01-r7&iteration=01/);
  assert.ok(blueprint.includes('logs/IMG_20261205_193101.jpg'),"the authoritative blueprint register must retain the user's topology reference");
  assert.match(blueprint,/role: 'topology-reference'/);
@@ -1908,7 +1908,7 @@ test('HUD repair r2 keeps the FPS rail, ammo counter and weapon controls in thei
   assert.match(css, /#weaponPrev,#weaponNext\{\s*left:22px!important;\s*bottom:/);
   assert.match(css, /#weaponNext\{left:calc\(22px \+ 118px - 34px\)!important\}/);
   assert.match(html, /hud-v3\.css\?v=20261205-noclip-camera-r1/);
-  assert.match(html, /engine\.js\?v=20270102-bot-ragdoll-r2/);
+  assert.match(html, /engine\.js\?v=20270102-ak74-fixed-mount-r3/);
 });
 
 
@@ -2138,4 +2138,12 @@ test('WorldForge Poison River has three distinct passages sharing height zero',a
  assert.equal(map.isPoisonRiverTunnelAt(tunnel.x,tunnel.z),true);
  assert.equal(map.isPoisonRiverWaterAt(tunnel.x,tunnel.z,0),false);
  assert.equal(map.POISON_RIVER_SPEC.crossings.length,3);
+});
+
+
+test('bot AK-74 fixed right-hand mount and left support IK run after the skeletal pose',async()=>{
+ const engine=await readFile(new URL('./engine.js',import.meta.url),'utf8');
+ assert.ok(engine.includes("import { attachBotAK74, poseBotSupportHand, syncBotAK74Grip }"));
+ assert.ok(engine.includes("syncBotAK74Grip(BABYLON,botGripState);poseBotSupportHand(BABYLON,botGripState)"));
+ assert.ok(engine.includes("root.onDisposeObservable.add(()=>scene.onBeforeRenderObservable.remove(gripSync))"));
 });
