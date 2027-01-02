@@ -93,10 +93,15 @@ export function syncBotAK74Grip(B,bot){
   if(axis.lengthSquared()>1e-8)rotation=B.Quaternion.RotationAxis(axis.normalize(),Math.acos(dot));
   else if(dot<0)rotation=B.Quaternion.RotationAxis(B.Axis.Y,Math.PI);
   else rotation=B.Quaternion.Identity();
-  // Scale only enough to make both palms meet their authored anchors; this is a
-  // two-hand fit, not a visual offset guess. The same transform drives the muzzle.
-  holder.scaling.setAll(desiredLength/sourceLength);
+  // Calibrate the imported weapon once from the first valid two-hand pose. Never
+  // resize it per frame: animation changes hand span, but the rifle must stay rigid.
+  if(!Number.isFinite(bot.weapons.gripScale)){
+    bot.weapons.gripScale=B.Scalar.Clamp(desiredLength/sourceLength,.85,1.15);
+    holder.scaling.setAll(bot.weapons.gripScale);
+  }
   holder.position.copyFrom(rightLocal);
+  const recoil=B.Quaternion.RotationAxis(B.Axis.X,-(bot.weaponKick||0));
+  rotation.multiplyInPlace(recoil);
   holder.rotationQuaternion=rotation;
   return true;
 }
