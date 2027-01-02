@@ -150,8 +150,8 @@ function solveTwoBoneIK(B,upper,fore,hand,target){
 export function poseBotSupportHand(B,bot){
   const bones=bot?.rig?.poseBones||[],root=bot?.root,holder=bot?.weapons?.rifle,support=bot?.weapons?.supportHandPosition;
   const find=(pattern)=>bones.find(item=>pattern.test(item.name))?.node;
-  const lu=find(/\\bl[ _]upperarm\\b|left.*upper.?arm/),lf=find(/\\bl[ _]forearm\\b|left.*forearm/);
-  const ru=find(/\\br[ _]upperarm\\b|right.*upper.?arm/),rf=find(/\\br[ _]forearm\\b|right.*forearm/);
+  const lu=find(/\bl[ _]upperarm\b|left.*upper.?arm/),lf=find(/\bl[ _]forearm\b|left.*forearm/);
+  const ru=find(/\br[ _]upperarm\b|right.*upper.?arm/),rf=find(/\br[ _]forearm\b|right.*forearm/);
   const lh=bot?.rig?.leftHand,rh=bot?.rightHand;
   if(!B?.Vector3||!root||!holder||!support||!lu||!lf||!ru||!rf||!lh||!rh){if(bot?.weapons)bot.weapons.supportHandIK=false;return false;}
   holder.computeWorldMatrix(true);
