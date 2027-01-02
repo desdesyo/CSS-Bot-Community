@@ -309,7 +309,8 @@ function draw(snap=latestSnapshot,alpha=interpolationAlpha){if(!snap)return;rend
  const routeTarget=(a.route||[])[0]||a.perception.intent?.target||a.teamTarget;
  const worldHeading=moving?Math.atan2(vz,vx):(routeTarget?Math.atan2(routeTarget.z-visualPosition.z,routeTarget.x-visualPosition.x):(a.team==="CT"?Math.PI:0));let heading=Math.atan2(Math.cos(worldHeading)*CAMERA.tx+Math.sin(worldHeading)*CAMERA.ty,Math.cos(worldHeading)*CAMERA.sx+Math.sin(worldHeading)*CAMERA.sz);
  if(!Number.isFinite(heading))heading=0;
- const animationTime=performance.now()\/1000;\n const gait=animationTime*(moving?Math.min(13,Math.max(5,moveSpeed*2.8)):1.15)+(a.id.length*.73);
+ const animationTime=performance.now()/1000;
+ const gait=animationTime*(moving?Math.min(13,Math.max(5,moveSpeed*2.8)):1.15)+(a.id.length*.73);
  const stride=moving?Math.sin(gait):0, opposite=moving?Math.sin(gait+Math.PI):0;
  const breathe=Math.sin(animationTime*2.4+a.id.length)*.32;
  const fired=[...(snap.events||[])].reverse().find(e=>e.type==="weapon-fired"&&(e.data?.shooterId===a.id||e.data?.agentId===a.id));
