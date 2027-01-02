@@ -47,7 +47,7 @@ test('performance HUD distinguishes GPU timer unavailability from a real GPU dur
   assert.match(unavailable,/GPU unavailable/);
 });
 
-test('game exposes profiler only by query flag and provides a legacy-rifle A/B control',async()=>{
+test('game exposes profiler only by query flag and AK-74 diagnostics',async()=>{
   const {readFile}=await import('node:fs/promises');
   const engine=await readFile(new URL('./engine.js',import.meta.url),'utf8');
   const profiler=await readFile(new URL('./performance-diagnostics.mjs',import.meta.url),'utf8');
