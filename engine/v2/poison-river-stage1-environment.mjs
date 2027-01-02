@@ -186,7 +186,8 @@ export function setupTunnelAndFlashlight(B,scene){
   if(typeof window!=='undefined')window.__SOLO_FLASHLIGHT_AUDIT__=flashlightAudit;
   const requiredLights=Math.min(8,scene.lights.length);
   for(const material of scene.materials)if('maxSimultaneousLights' in material)material.maxSimultaneousLights=Math.max(material.maxSimultaneousLights||4,requiredLights);
-  let manual=null;
+  // Manual control is authoritative: the flashlight never turns on automatically.
+  let manual=false;
   const onKey=e=>{if(e.code==='KeyF'&&!e.repeat)manual=!(beam.intensity>0);};
   const button=typeof document==='undefined'?null:document.body.appendChild(document.createElement('button'));
   if(button){
@@ -195,15 +196,14 @@ export function setupTunnelAndFlashlight(B,scene){
     button.addEventListener('click',()=>{manual=!(beam.intensity>0);});
     window.addEventListener('keydown',onKey);
   }
-  let wasInside=false,viewmodelExcluded=false;
+  let viewmodelExcluded=false;
   const observer=scene.onBeforeRenderObservable.add(()=>{
     const camera=scene.activeCamera;if(!camera)return;
     // фонарь стоит у глаз: без исключения он выжигает добела оружие и руки перед камерой
     if(!viewmodelExcluded){const own=scene.meshes.filter(m=>m.renderingGroupId===1);if(own.length){beam.excludedMeshes=own;viewmodelExcluded=true;}}
     const eye=camera.globalPosition,ahead=camera.getForwardRay(1).direction,inside=L.inTunnelCut(eye.x,eye.z);
-    if(inside!==wasInside){manual=null;wasInside=inside;}
     beam.position.copyFrom(eye);beam.direction.copyFrom(ahead);
-    beam.intensity=(manual??inside)?(inside?34:3):0;
+    beam.intensity=manual?(inside?34:3):0;
     // Выключенный прожектор всё равно считался бы в каждом пикселе карты: отключаем его целиком.
     const lit=beam.intensity>0;
     if(lit!==beam.isEnabled?.()&&beam.setEnabled){
