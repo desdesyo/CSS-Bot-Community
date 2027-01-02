@@ -94,10 +94,10 @@ jobs:
           done
           cat /tmp/poison-river-server.log
           exit 1
-      - name: Capture Poison River visual review angles
-        run: node tools/poison-river-preview-capture.mjs
       - name: Run live Poison River gameplay, noclip and traversal smoke
         run: node tools/poison-river-main-runtime-smoke.mjs
+      - name: Capture Poison River visual review angles
+        run: node tools/poison-river-preview-capture.mjs
       - name: Preserve primary author drawings with map review evidence
         if: always()
         run: |
