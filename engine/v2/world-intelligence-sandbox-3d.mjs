@@ -158,8 +158,10 @@ export function createSandbox3DRenderer(B, canvas, {mobile=false}={}) {
     let selectedFlashlightAgent=null,selectedBot=null;
     for(const a of snapshot.agents){
       const b=bots.get(a.id);if(!b)continue;
-      b.root.setEnabled(a.alive);if(!a.alive)continue;
-      const p=getPosition(a.id,a.position,alpha);b.root.position.set(p.x-90,0,p.z-55);
+      if(b.alive!==a.alive){b.root.setEnabled(a.alive);b.alive=a.alive;}
+      if(!a.alive)continue;
+      const p=getPosition(a.id,a.position,alpha),px=p.x-90,pz=p.z-55;
+      if(!b.lastPosition||Math.abs(b.lastPosition.x-px)>.0005||Math.abs(b.lastPosition.z-pz)>.0005){b.root.position.x=px;b.root.position.z=pz;b.lastPosition={x:px,z:pz};}
       const motion=getMotion(a.id),moving=Math.hypot(motion.vx,motion.vz)>.12;
       const angle=Number.isFinite(a.facingAngle)?a.facingAngle:(a.team==="CT"?Math.PI:0);
       if(Math.abs(b.lastAngle-angle)>.0005){b.root.rotation.y=-angle;b.lastAngle=angle;}
