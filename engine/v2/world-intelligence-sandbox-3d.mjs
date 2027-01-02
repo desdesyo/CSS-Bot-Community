@@ -8,7 +8,7 @@ export function createSandbox3DRenderer(B, canvas, {mobile=false}={}) {
   engine.setHardwareScalingLevel(mobile?1.6:2.0);
   const scene=new B.Scene(engine);scene.clearColor=new B.Color4(.012,.02,.028,1);
   scene.ambientColor=new B.Color3(.12,.14,.16);scene.skipPointerMovePicking=true;
-  const camera=new B.ArcRotateCamera("blacksite-camera",-Math.PI/2,1.02,220,new B.Vector3(0,0,0),scene);
+  const camera=new B.ArcRotateCamera("blacksite-camera",-Math.PI/2,.75,220,new B.Vector3(0,0,0),scene);
   camera.lowerRadiusLimit=125;camera.upperRadiusLimit=270;camera.wheelPrecision=38;camera.pinchPrecision=75;camera.panningSensibility=0;camera.inertia=.72;camera.attachControl(canvas,true);
   const ambient=new B.HemisphericLight("blacksite-ambient",new B.Vector3(0,1,0),scene);ambient.intensity=.42;ambient.groundColor=new B.Color3(.035,.045,.055);
   const key=new B.DirectionalLight("blacksite-key",new B.Vector3(-.35,-1,.28),scene);key.intensity=.48;key.position=new B.Vector3(35,90,-35);
@@ -82,8 +82,8 @@ export function createSandbox3DRenderer(B, canvas, {mobile=false}={}) {
     const root=new B.TransformNode("agent-"+agent.id,scene);
     const team=agent.team==="CT",uniform=team?teamCT:teamT,helmet=team?helmetCT:helmetT;
     const part=(name,mesh,x,y,z,mat)=>{mesh.name=name+"-"+agent.id;mesh.parent=root;mesh.position.set(x,y,z);mesh.material=mat;mesh.isPickable=false;return mesh;};
-    part("torso",B.MeshBuilder.CreateCapsule("torso",{height:1.12,radius:.29,tessellation:6},scene),0,1.03,0,uniform);
-    part("helmet",B.MeshBuilder.CreateSphere("helmet",{diameter:.4,segments:8},scene),0,1.91,0,helmet);
+    part("torso",B.MeshBuilder.CreateCapsule("torso",{height:1.22,radius:.32,tessellation:6},scene),0,1.03,0,uniform);
+    part("helmet",B.MeshBuilder.CreateSphere("helmet",{diameter:.46,segments:8},scene),0,1.91,0,helmet);
     const legs=[],arms=[];
     for(const side of [-1,1]){
       const leg=part("leg",B.MeshBuilder.CreateCapsule("leg",{height:.84,radius:.13,tessellation:6},scene),-.12,.46,side*.16,gear);legs.push(leg);
