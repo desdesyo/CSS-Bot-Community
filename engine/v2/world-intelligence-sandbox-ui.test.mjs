@@ -277,6 +277,6 @@ test("3D visibility toggles directly control intents and flashlight beams",()=>{
 test("3D mobile rendering prioritizes crisp pixels and readable soldier silhouettes",()=>{
  assert.match(renderer3dSource,/antialias:true/);
  assert.match(renderer3dSource,/renderScale=headless\?1\.75:1\.0/);
- assert.match(renderer3dSource,/root\.scaling\.set\(2\.2,2\.2,2\.2\)/);
+ assert.match(renderer3dSource,/root\.scaling\.set\(2\.9,2\.9,2\.9\)/);assert.match(renderer3dSource,/blacksite-camera",-Math\.PI\/2,1\.08/);
  assert.match(renderer3dSource,/let zoom=1\.0/);assert.match(renderer3dSource,/getDiagnostics\(\)/);assert.match(renderer3dSource,/B\.Vector3\.Project/);
 });
