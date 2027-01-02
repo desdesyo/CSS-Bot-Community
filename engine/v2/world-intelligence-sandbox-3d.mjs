@@ -101,7 +101,7 @@ export function createSandbox3DRenderer(B, canvas, {mobile=false}={}) {
     part("rifle-barrel",B.MeshBuilder.CreateCylinder("rifle-barrel",{height:.36,diameter:.035,tessellation:6},scene),1.42,1.28,.08,metal);
     const beamRange=agent.flashlight?.range??25,beam=part("flashlight-beam",B.MeshBuilder.CreateCylinder("flashlight-beam",{height:beamRange,diameterTop:2*beamRange*Math.tan((agent.flashlight?.coneAngle??Math.PI/10)/2),diameterBottom:.035,tessellation:6,sideOrientation:B.Mesh.DOUBLESIDE},scene),beamRange/2,1.2,0,team?beamCT:beamT);
     beam.rotation.z=-Math.PI/2;beam.isPickable=false;
-    return {root,legs,arms,beam,agent};
+    root.scaling.set(1.35,1.35,1.35);return {root,legs,arms,beam,agent};
   }
   function mergeStaticGeometry(){
     const groups=new Map();
