@@ -2619,7 +2619,7 @@ async function boot() {
           bot.health=100;bot.lastHitHeadshot=Boolean(headshot);
           damageBot(bot,60,true);const hpAfterFirstHit=bot.health;
           if(hpAfterFirstHit!==40||!bot.alive)throw new Error('Bot HP did not decrease by the first 60 damage: '+JSON.stringify({id:bot.id,hp:hpAfterFirstHit,alive:bot.alive}));
-          damageBot(bot,40,true);
+          bot.lastHitHeadshot=Boolean(headshot);damageBot(bot,40,true);
           return {id:bot.id,hpAfterFirstHit,hpAfterLethalHit:bot.health,alive:bot.alive,ragdoll:Boolean(bot.ragdoll),ragdollAttempted:Boolean(bot.ragdollAttempted),ragdollFailure:bot.ragdollFailure||null,x:bot.root.position.x,y:bot.root.position.y,z:bot.root.position.z,yaw:bot.root.rotation.y};
         },
         botDeathStatus:(advance=0,hold=false)=>{
