@@ -72,3 +72,36 @@ export async function attachBotAK74(B,scene,holder,id){
   const support=rotateForward([asset.supportHandPoint[0]-asset.gripPoint[0],asset.supportHandPoint[1]-asset.gripPoint[1],asset.supportHandPoint[2]-asset.gripPoint[2]]);
   return{root,muzzlePosition:new B.Vector3(muzzle.x,muzzle.y,muzzle.z),supportHandPosition:new B.Vector3(support.x,support.y,support.z),metadata:root.metadata};
 }
+
+
+/** Align the AK-74 to the live animated hand anchors in bot-root space. */
+export function syncBotAK74Grip(B,bot){
+  const holder=bot?.weapons?.rifle,right=bot?.rightHand,left=bot?.rig?.leftHand,root=bot?.root;
+  const support=bot?.weapons?.supportHandPosition;
+  if(!B?.Vector3||!B?.Quaternion||!holder||!right||!left||!root||!support)return false;
+  root.computeWorldMatrix(true);
+  right.computeWorldMatrix(true);
+  left.computeWorldMatrix(true);
+  const inverse=root.getWorldMatrix().clone().invert();
+  const rightLocal=B.Vector3.TransformCoordinates(right.getAbsolutePosition(),inverse);
+  const leftLocal=B.Vector3.TransformCoordinates(left.getAbsolutePosition(),inverse);
+  const desired=leftLocal.subtract(rightLocal),source=support.clone();
+  const sourceLength=source.length(),desiredLength=desired.length();
+  if(sourceLength<1e-4||desiredLength<1e-4)return false;
+  const from=source.scale(1/sourceLength),to=desired.scale(1/desiredLength);
+  const axis=B.Vector3.Cross(from,to),dot=B.Scalar.Clamp(B.Vector3.Dot(from,to),-1,1);
+  let rotation;
+  if(axis.lengthSquared()>1e-8)rotation=B.Quaternion.RotationAxis(axis.normalize(),Math.acos(dot));
+  else if(dot<0)rotation=B.Quaternion.RotationAxis(B.Axis.Y,Math.PI);
+  else rotation=B.Quaternion.Identity();
+  if(!Number.isFinite(bot.weapons.gripScale)){
+    bot.weapons.gripScale=B.Scalar.Clamp(desiredLength/sourceLength,.85,1.15);
+    holder.scaling.setAll(bot.weapons.gripScale);
+  }
+  holder.position.copyFrom(rightLocal);
+  const recoil=B.Quaternion.RotationAxis(B.Axis.X,-(bot.weaponKick||0));
+  rotation.multiplyInPlace(recoil);
+  holder.rotationQuaternion=rotation;
+  holder.computeWorldMatrix(true);
+  return true;
+}
