@@ -178,7 +178,7 @@ try {
   if (!victory.bannerVisible || victory.scoreT !== "1") throw new Error("Authoritative victory HUD did not update: " + JSON.stringify(victory));
   if (errors.length || failedRequests.length) throw new Error("Browser errors or failed requests: " + JSON.stringify({ errors, failedRequests }));
   await page.screenshot({ path: out + "/intelligence-sandbox-mobile.png", fullPage: true });
-  const report = { ok: true, url, initial, victory, reset, exported: { agents: exported.agents.length, obstacles: exported.obstacles.length, objectives: exported.objectives.length },
+  const report = { ok: true, url, initial, victory, reset, performance, exported: { agents: exported.agents.length, obstacles: exported.obstacles.length, objectives: exported.objectives.length },
     imported, moved, noise, spawned, gateOpen, gateClosed, blocked, unblocked, mobile, browserErrors: errors, failedRequests };
   await writeFile(out + "/intelligence-sandbox-report.json", JSON.stringify(report, null, 2) + "\n");
   console.log("SOLO unified tactical training sandbox browser acceptance passed: " + JSON.stringify(report));
