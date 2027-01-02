@@ -176,36 +176,6 @@ test("team balance is one win-percentage sinusoid with T on the left and CT on t
  assert.doesNotMatch(html,/T · БАС|CT · ВЫСОКИЕ|НИЗКИЕ ЧАСТОТЫ|ВЫСОКИЕ ЧАСТОТЫ/);
 });
 
-test("sandbox contains only the underground blacksite map and renders a narrow flashlight beam smoothly",()=>{
- assert.doesNotMatch(html,/scenarioPreset|ГОРОДСКОЙ · ДНЕВНОЙ|large-tactical-training-ground|\$\(""\)/);
- assert.match(html,/ЕДИНСТВЕННЫЙ ПОЛИГОН · ПОДЗЕМНЫЙ BLACKSITE/);
- assert.match(moduleScript,/createDarkTrainingScenario\(seed\)/);
- assert.match(moduleScript,/20270102-blacksite-v2/);
- assert.match(moduleScript,/a\.flashlight\?\.equipped/);
- assert.match(html,/id="flashlights"/);
- assert.match(html,/id="map3d"/);
- assert.match(moduleScript,/createSandbox3DRenderer/);
- assert.match(moduleScript,/BABYLON_RUNTIME=await loadBabylonRuntime/);
- assert.match(moduleScript,/FIXED_STEP_SECONDS=\.05/);
- assert.ok(moduleScript.includes("CANVAS_RENDER_INTERVAL_MS=1000/(CONSTRAINED_DEVICE?24:30)"));
- assert.match(moduleScript,/animationTime=performance\.now\(\)\/1000/);
- assert.match(moduleScript,/Math\.PI\/10/);
-});
-
-const renderer3dSource=readFileSync(new URL("./world-intelligence-sandbox-3d.mjs",import.meta.url),"utf8");
-test("Babylon renderer builds a volumetric blacksite and articulated flashlight-equipped soldiers",()=>{
- assert.match(renderer3dSource,/new B\.ArcRotateCamera/);
- assert.match(renderer3dSource,/CreateCapsule/);
- assert.match(renderer3dSource,/CreateCylinder/);
- assert.match(renderer3dSource,/CreateBox/);
- assert.match(renderer3dSource,/SpotLight/);
- assert.match(renderer3dSource,/B\.Mesh\.MergeMeshes\(group\.meshes,false/);assert.doesNotMatch(renderer3dSource,/B\.Mesh\.MergeMeshes\(group\.meshes,true/);
- assert.match(renderer3dSource,/renderScale=headless\?1\.75:1\.0/);assert.match(renderer3dSource,/camera\.mode=B\.Camera\.ORTHOGRAPHIC_CAMERA/);assert.match(renderer3dSource,/Keep per-agent body parts as child meshes/);assert.match(renderer3dSource,/bodyMeshes:\[\.\.\.rigid\.filter\(mesh=>mesh!==beam\),\.\.\.legs,\.\.\.arms\]/);assert.match(renderer3dSource,/rigidMeshes:rigid/);assert.match(renderer3dSource,/b\.alive!==a\.alive/);
- assert.equal((renderer3dSource.match(/new B\.SpotLight/g)||[]).length,1);
- assert.match(renderer3dSource,/Math\.tan/);
- assert.match(renderer3dSource,/b\.legs\[0\]\.rotation\.z/);
-});
-
 test("sandbox streams real learning signals and policy snapshots directly to a dedicated GitHub branch",()=>{
  assert.match(moduleScript,/training-signals/);
  assert.match(moduleScript,/solo\.wg\.training-signal-batch\/v1/);
@@ -218,20 +188,6 @@ test("sandbox streams real learning signals and policy snapshots directly to a d
  assert.match(moduleScript,/githubDisconnect/);
  assert.doesNotMatch(moduleScript,/localStorage\.setItem\([^,]*githubToken/);
 });
-test("mobile renderer increases scene detail and camera scale while reducing UI work on constrained hardware",()=>{
- assert.match(renderer3dSource,/renderScale=headless\?1\.75:1\.0/);
- assert.match(renderer3dSource,/camera\.mode=B\.Camera\.ORTHOGRAPHIC_CAMERA/);
- assert.ok(moduleScript.includes("UI_REFRESH_MS=400"));
- assert.ok(moduleScript.includes("MAX_CATCH_UP_STEPS=5"));
-});
-
-test("flashlight cone narrows at its source and widens in front of the soldier",()=>{
- assert.match(renderer3dSource,/diameterTop:2\*beamRange\*Math\.tan/);
- assert.match(renderer3dSource,/diameterBottom:\.035/);
- assert.match(renderer3dSource,/activeFlashlight\.direction\.set\(dx,-\.08,dz\)/);
- assert.match(renderer3dSource,/activeFlashlight\.position\.set\(b\.root\.position\.x\+dx\*\.92/);
- assert.match(renderer3dSource,/Math\.cos\(angle\),dz=Math\.sin\(angle\)/);
-});
 test("mobile scene always fits viewport and exposes explicit map zoom controls",()=>{
  assert.match(html,/body\{overflow-x:hidden\}/);
  assert.match(html,/\.app\{width:100%;max-width:1600px;min-width:0/);
@@ -239,44 +195,20 @@ test("mobile scene always fits viewport and exposes explicit map zoom controls",
  assert.match(html,/id="mapZoomIn"/);
  assert.match(html,/id="mapZoomOut"/);
  assert.match(html,/id="mapZoomFit"/);
- assert.match(renderer3dSource,/camera\.mode=B\.Camera\.ORTHOGRAPHIC_CAMERA/);
- assert.match(renderer3dSource,/setZoom\(value\)/);
-});
-test("3D soldiers have readable tactical silhouettes rather than capsule-only mannequins",()=>{
- assert.match(renderer3dSource,/plate-carrier/);
- assert.match(renderer3dSource,/backpack/);
- assert.match(renderer3dSource,/helmet-rim/);
- assert.match(renderer3dSource,/rifle-barrel/);
- assert.match(renderer3dSource,/shoulder/);
-});
-
-test("3D soldier front, rifle and flashlight share a forward axis and face movement",()=>{
- assert.match(renderer3dSource,/depth:1\.05/);
- assert.match(renderer3dSource,/beam\.rotation\.x=Math\.PI\/2/);
- assert.match(renderer3dSource,/const yaw=Math\.PI\/2-angle/);
- assert.match(renderer3dSource,/fallbackMotion=previous\?/);assert.match(renderer3dSource,/lastMovementAngle/);
-});
-test("public sandbox restores an explicit bot-intent visibility toggle in the 3D view",()=>{
- assert.match(html,/id="intentVisibility"/);
- assert.match(moduleScript,/renderer3D\.setShowIntents\(\$\("intentVisibility"\)\?\.checked!==false\)/);
- assert.match(renderer3dSource,/setShowIntents\(value\)/);
- assert.match(renderer3dSource,/CreateLines\("intent-"/);
+ assert.match(moduleScript,/let mapZoom=1/);
+ assert.match(moduleScript,/mapZoom=Math\.min\(2\.4,mapZoom\+\.15\)/);
 });
 test("event feed preserves individual events instead of collapsing same-tick triggers",()=>{
  assert.match(moduleScript,/const key=String\(e\.id\|\|e\.tick\+":"\+place\)/);
 });
 
-test("3D visibility toggles directly control intents and flashlight beams",()=>{
- assert.match(moduleScript,/\$\("intentVisibility"\)\.onchange/);
- assert.match(moduleScript,/renderer3D\.setShowIntents\(\$\("intentVisibility"\)\.checked\)/);
- assert.match(moduleScript,/\$\("flashlights"\)\.onchange/);
- assert.match(moduleScript,/renderer3D\.setShowFlashlights\(\$\("flashlights"\)\.checked\)/);
- assert.match(renderer3dSource,/setShowFlashlights\(value\)/);
- assert.match(renderer3dSource,/showFlashlights&&b\.flashlightActive/);
-});
-test("3D mobile rendering prioritizes crisp pixels and readable soldier silhouettes",()=>{
- assert.match(renderer3dSource,/antialias:true/);
- assert.match(renderer3dSource,/renderScale=headless\?1\.75:1\.0/);
- assert.match(renderer3dSource,/root\.scaling\.set\(2\.9,2\.9,2\.9\)/);assert.match(renderer3dSource,/blacksite-camera",-Math\.PI\/2,1\.08/);
- assert.match(renderer3dSource,/let zoom=1\.0/);assert.match(renderer3dSource,/getDiagnostics\(\)/);assert.match(renderer3dSource,/B\.Vector3\.Project/);
+
+test("public sandbox is top-down 2D with glowing team dots and perception halos",()=>{
+ assert.doesNotMatch(html,/map3d|createSandbox3DRenderer|BABYLON_RUNTIME|Babylon\.js/);
+ assert.match(moduleScript,/window\.__SOLO_SANDBOX_RENDER_MODE__="top-down-2d"/);
+ assert.match(moduleScript,/Top-down tactical marker/);
+ assert.match(moduleScript,/createRadialGradient\(p\.x,p\.y/);
+ assert.match(moduleScript,/window\.__SOLO_SANDBOX_RENDER__=/);
+ assert.match(moduleScript,/if\(\$\("halos"\)\.checked\)/);
+ assert.match(moduleScript,/sim\.exportLearningState\(\)/);
 });
