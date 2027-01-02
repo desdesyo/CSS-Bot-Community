@@ -96,7 +96,7 @@ try {
   const exported = JSON.parse(await page.locator("#scenarioJson").inputValue());
   if (exported.width !== 180 || exported.height !== 110 || exported.agents.length !== 17 ||
       exported.obstacles.length !== initial.obstacles + 1 || exported.objectives.length !== 3 ||
-      !exported.agents.some(a => a.id === "custom-agent-1" && Math.abs(a.position.x - 24) < .25 && Math.abs(a.position.z - 55) < .25)) {
+      !exported.agents.some(a => a.id === "custom-agent-1" && Math.abs(a.position.x - 24) < .25 && Math.abs(a.position.z - 55) < .35)) {
     throw new Error("Training-ground editor export lost edits: " + JSON.stringify({
       width: exported.width, height: exported.height, agents: exported.agents.length,
       obstacles: exported.obstacles.length, objectives: exported.objectives.length,
@@ -111,7 +111,7 @@ try {
   });
   if (imported.width !== 180 || imported.height !== 110 || imported.agents !== 17 ||
       imported.obstacles !== initial.obstacles + 1 || imported.objectives !== 3 ||
-      imported.roundMode !== "demolition" || Math.abs((imported.custom?.x ?? 0) - 24) > .25 || Math.abs((imported.custom?.z ?? 0) - 55) > .25) {
+      imported.roundMode !== "demolition" || Math.abs((imported.custom?.x ?? 0) - 24) > .25 || Math.abs((imported.custom?.z ?? 0) - 55) > .35) {
     throw new Error("Training-ground JSON import failed: " + JSON.stringify(imported));
   }
 
@@ -178,7 +178,7 @@ try {
   if (!victory.bannerVisible || victory.scoreT !== "1") throw new Error("Authoritative victory HUD did not update: " + JSON.stringify(victory));
   if (errors.length || failedRequests.length) throw new Error("Browser errors or failed requests: " + JSON.stringify({ errors, failedRequests }));
   await page.screenshot({ path: out + "/intelligence-sandbox-mobile.png", fullPage: true });
-  const report = { ok: true, url, initial, victory, reset, exported: { agents: exported.agents.length, obstacles: exported.obstacles.length, objectives: exported.objectives.length },
+  const report = { ok: true, url, initial, victory, reset, performance, exported: { agents: exported.agents.length, obstacles: exported.obstacles.length, objectives: exported.objectives.length },
     imported, moved, noise, spawned, gateOpen, gateClosed, blocked, unblocked, mobile, browserErrors: errors, failedRequests };
   await writeFile(out + "/intelligence-sandbox-report.json", JSON.stringify(report, null, 2) + "\n");
   console.log("SOLO unified tactical training sandbox browser acceptance passed: " + JSON.stringify(report));

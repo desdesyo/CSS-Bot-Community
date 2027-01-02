@@ -59,6 +59,21 @@ function safeFlankPoint(points,width,height,isReachable) {
   return points.filter(p=>p.x>=0&&p.z>=0&&p.x<=width&&p.z<=height&&isReachable(p))
     .sort((a,b)=>a.x-b.x||a.z-b.z)[0]??null;
 }
+class MinPriorityQueue {
+  constructor(){this.items=[];}
+  get size(){return this.items.length;}
+  push(item){
+    const items=this.items;let index=items.length;items.push(item);
+    while(index>0){const parent=(index-1)>>1;if(items[parent].score<=item.score)break;items[index]=items[parent];index=parent;}
+    items[index]=item;
+  }
+  pop(){
+    const items=this.items;if(!items.length)return null;
+    const first=items[0],last=items.pop();
+    if(items.length){let index=0;while(true){const left=index*2+1,right=left+1;if(left>=items.length)break;let child=right<items.length&&items[right].score<items[left].score?right:left;if(items[child].score>=last.score)break;items[index]=items[child];index=child;}items[index]=last;}
+    return first;
+  }
+}
 function normalizeAgent(input) {
   const id=idOf(input.id),team=idOf(input.team),position=validatePoint(input.position,"agent position");
   const sightRadius=input.sightRadius??18,speed=input.speed??3,role=input.role??"rifle",weapon=input.weapon??(role==="scout"?"smg":"rifle"),flashlightInput=input.flashlight??{},flashlight={equipped:flashlightInput.equipped??input.flashlightEquipped??false,enabled:flashlightInput.enabled??input.flashlightEnabled??false,range:flashlightInput.range??28,coneAngle:flashlightInput.coneAngle??Math.PI/10},facingAngle=input.facingAngle??(team==="CT"?Math.PI:0);
@@ -80,7 +95,7 @@ export class TacticalSandbox {
     if(!finite(roundIntermissionSeconds)||roundIntermissionSeconds<0)throw new RangeError("roundIntermissionSeconds must be non-negative");
     // Production sandboxes auto-restart; one-round smoke harnesses opt out explicitly.
     this.seed=seed;this.random=new DeterministicRandom(seed);this.teamStrategyMemory=strategyMemory?clone(strategyMemory):(learningState?.strategyMemory?clone(learningState.strategyMemory):{sites:{},lastSiteId:null,rounds:0});this.roundLearningHistory=Array.isArray(learningState?.roundHistory)?clone(learningState.roundHistory).slice(-100):[];this.roundSequence=0;this.teamScore={T:0,CT:0};this.lastRoundResult=null;this.width=width;this.height=height;this.roundMode=roundMode;this.roundOptions={...roundOptions};this.learningConfig={...learningConfig};this.autoRestartRounds=autoRestartRounds!==false;this.roundIntermissionSeconds=roundIntermissionSeconds;this.roundRestartAt=null;
-    this.time=0;this.tick=0;this.running=false;this.speed=1;this.eventInterval=eventInterval;this.nextAutoEvent=eventInterval;this.autoEvents=autoEvents;this.navigationRevision=0;
+    this.time=0;this.tick=0;this.running=false;this.speed=1;this.eventInterval=eventInterval;this.nextAutoEvent=eventInterval;this.autoEvents=autoEvents;this.navigationRevision=0;this.pathGridCache=new Map();this.geometryCacheRevision=-1;this.cachedGeometry=null;
     this.agents=new Map();this.obstacles=[];this.objectives=[];this.events=[];this.consumedNoise=new Set();this.eventSequence=0;this.evidenceSequence=0;this.listeners=new Set();
     this.runtime=new GameBrainRuntime({seed,learningState,config:{...SECONDS_CONFIG,learning:this.learningConfig}});this.lastStatus=new Map();this.lastGunshot=new Map();this.damagedAt=new Map();this.ordnance=new TacticalOrdnance({friendlyFire:false});this.lastShared=new Map();this.roundExperience=new Map();this.lastRoundCredit=[];this.creditedReports=new Set();this.creditedSupport=new Set();
     for(const obstacle of obstacles)this.addObstacle(obstacle);
@@ -315,13 +330,12 @@ export class TacticalSandbox {
         if(position)threats.push({position,range:28,weight:visible?1:.55});
       }
     }
-    const riskAt=p=>threats.reduce((sum,t)=>sum+Math.max(0,1-distance(p,t.position)/t.range)*t.weight,0);
+    const riskAt=p=>{let sum=0;for(const threat of threats)sum+=Math.max(0,1-distance(p,threat.position)/threat.range)*threat.weight;return sum;};
     const bombRunner=Boolean(riskAgent&&this.roundController&&["planted","defusing"].includes(this.roundController.phase)&&this.coordinator?.get(riskAgent.id)?.task==="defuser"),riskScale=bombRunner?5.6:2.4;
-    const coverAt=p=>this.obstacles.filter(o=>o.active&&o.cover>0).reduce((best,o)=>{
-      const dx=Math.max(o.x-p.x,0,p.x-(o.x+o.width)),dz=Math.max(o.z-p.z,0,p.z-(o.z+o.depth));
-      const d=Math.hypot(dx,dz);return d<5?Math.max(best,o.cover*(1-d/5)):best;
-    },0);
-    const hazardAt=p=>this.ordnance.effects.filter(e=>e.type==="incendiary"&&e.expiresAt>this.time).reduce((sum,e)=>sum+Math.max(0,1-distance(p,e.position)/e.radius),0);
+    const coverObstacles=this.obstacles.filter(o=>o.active&&o.cover>0);
+    const coverAt=p=>{let best=0;for(const o of coverObstacles){const dx=Math.max(o.x-p.x,0,p.x-(o.x+o.width)),dz=Math.max(o.z-p.z,0,p.z-(o.z+o.depth)),d=Math.hypot(dx,dz);if(d<5)best=Math.max(best,o.cover*(1-d/5));}return best;};
+    const activeHazards=this.ordnance.effects.filter(e=>e.type==="incendiary"&&e.expiresAt>this.time);
+    const hazardAt=p=>{let sum=0;for(const effect of activeHazards)sum+=Math.max(0,1-distance(p,effect.position)/effect.radius);return sum;};
     const directHazard=Array.from({length:Math.max(2,Math.ceil(distance(start,target)/2))},(_,i)=>hazardAt({x:start.x+(target.x-start.x)*i/Math.max(1,Math.ceil(distance(start,target)/2)-1),z:start.z+(target.z-start.z)*i/Math.max(1,Math.ceil(distance(start,target)/2)-1)})).reduce((a,b)=>a+b,0)/Math.max(2,Math.ceil(distance(start,target)/2));
     const directRisk=riskAgent?Array.from({length:Math.max(2,Math.ceil(distance(start,target)/2))},(_,i)=>riskAt({x:start.x+(target.x-start.x)*i/Math.max(1,Math.ceil(distance(start,target)/2)-1),z:start.z+(target.z-start.z)*i/Math.max(1,Math.ceil(distance(start,target)/2)-1)})).reduce((a,b)=>a+b,0)/Math.max(2,Math.ceil(distance(start,target)/2)):0;
     const inside=p=>p.x>=0&&p.z>=0&&p.x<=this.width&&p.z<=this.height;
@@ -330,22 +344,33 @@ export class TacticalSandbox {
     const cols=Math.ceil(this.width/cellSize),rows=Math.ceil(this.height/cellSize);
     const index=(x,z)=>z*cols+x,coords=i=>({x:i%cols,z:Math.floor(i/cols)});
     const center=(x,z)=>({x:Math.min(this.width,(x+.5)*cellSize),z:Math.min(this.height,(z+.5)*cellSize)});
-    const blocked=(x,z)=>{
-      if(x<0||z<0||x>=cols||z>=rows)return true;
-      const p=center(x,z);
-      return this.obstacles.some(o=>obstacleBlocks(o,"movement")&&p.x>=o.x-clearance&&p.x<=o.x+o.width+clearance&&p.z>=o.z-clearance&&p.z<=o.z+o.depth+clearance);
-    };
+    const gridKey=this.navigationRevision+":"+cellSize+":"+clearance;
+    let blockedGrid=this.pathGridCache.get(gridKey);
+    if(!blockedGrid){
+      blockedGrid=new Uint8Array(cols*rows);
+      const blockers=this.obstacles.filter(o=>obstacleBlocks(o,"movement"));
+      for(let z=0;z<rows;z++)for(let x=0;x<cols;x++){
+        const p=center(x,z);
+        if(blockers.some(o=>p.x>=o.x-clearance&&p.x<=o.x+o.width+clearance&&p.z>=o.z-clearance&&p.z<=o.z+o.depth+clearance))blockedGrid[z*cols+x]=1;
+      }
+      this.pathGridCache.set(gridKey,blockedGrid);
+      if(this.pathGridCache.size>6){const oldest=this.pathGridCache.keys().next().value;if(oldest!==gridKey)this.pathGridCache.delete(oldest);}
+    }
+    const blocked=(x,z)=>x<0||z<0||x>=cols||z>=rows||blockedGrid[index(x,z)]===1;
     const cell=p=>({x:Math.min(cols-1,Math.floor(p.x/cellSize)),z:Math.min(rows-1,Math.floor(p.z/cellSize))});
     const from=cell(start),to=cell(target);
     if(blocked(from.x,from.z)||blocked(to.x,to.z))return [];
     const startId=index(from.x,from.z),goalId=index(to.x,to.z);
     if(startId===goalId)return [{x:target.x,z:target.z}];
-    const open=new Set([startId]),came=new Map(),g=new Map([[startId,0]]),fScore=new Map([[startId,Math.hypot(to.x-from.x,to.z-from.z)]]);
+    const open=new Set([startId]),came=new Map(),g=new Map([[startId,0]]),fScore=new Map([[startId,Math.hypot(to.x-from.x,to.z-from.z)]]),queue=new MinPriorityQueue();
     const baseDirs=[[-1,0,1],[1,0,1],[0,-1,1],[0,1,1],[-1,-1,Math.SQRT2],[1,-1,Math.SQRT2],[-1,1,Math.SQRT2],[1,1,Math.SQRT2]],salt=stableHash(`${this.seed}:${riskAgent?.id??"world"}:${target.x.toFixed(2)}:${target.z.toFixed(2)}:${cellSize}`),rotation=salt%baseDirs.length,dirs=[...baseDirs.slice(rotation),...baseDirs.slice(0,rotation)];
+    let queueOrder=0;const priority=(id,score)=>score+((stableHash(`${salt}:${id}`)%1000)*1e-8);
+    queue.push({id:startId,score:priority(startId,fScore.get(startId)),order:queueOrder++});
     let found=false,iterations=0;
-    while(open.size&&iterations++<cols*rows){
-      let current=null,best=Infinity;
-      for(const id of open){const score=(fScore.get(id)??Infinity)+((stableHash(`${salt}:${id}`)%1000)*1e-8);if(score<best){best=score;current=id;}}
+    while(queue.size&&iterations++<cols*rows*16){
+      const entry=queue.pop(),current=entry.id;
+      if(!open.has(current))continue;
+      if(entry.score!==priority(current,fScore.get(current)??Infinity))continue;
       if(current===goalId){found=true;break;}
       open.delete(current);const c=coords(current);
       for(const [dx,dz,cost] of dirs){
@@ -354,8 +379,9 @@ export class TacticalSandbox {
         const next=index(nx,nz),p=center(nx,nz),riskPenalty=riskAgent?riskAt(p)*riskScale:0,hazardPenalty=hazardAt(p)*12,coverDiscount=riskAgent?coverAt(p)*.22:0,tentative=(g.get(current)??Infinity)+cost+riskPenalty+hazardPenalty-coverDiscount;
         if(tentative>=(g.get(next)??Infinity))continue;
         came.set(next,current);g.set(next,tentative);
-        fScore.set(next,tentative+Math.hypot(to.x-nx,to.z-nz));
-        open.add(next);
+        const score=tentative+Math.hypot(to.x-nx,to.z-nz);
+        fScore.set(next,score);open.add(next);
+        queue.push({id:next,score:priority(next,score),order:queueOrder++});
       }
     }
     if(!found)return [];
@@ -367,19 +393,33 @@ export class TacticalSandbox {
     if(distance(last,target)>.05&&!blockedByGeometry(last,target,this.obstacles,"movement"))points.push({x:target.x,z:target.z});
     return points;
   }
+  geometry() {
+    if(this.geometryCacheRevision!==this.navigationRevision){
+      const active=this.obstacles.filter(o=>o.active!==false);
+      this.cachedGeometry={
+        movement:active.filter(o=>obstacleBlocks(o,"movement")),
+        sight:active.filter(o=>obstacleBlocks(o,"sight")),
+        elevation:active.filter(o=>o.kind==="elevation"),
+        darkness:active.filter(o=>o.kind==="darkness")
+      };
+      this.geometryCacheRevision=this.navigationRevision;
+    }
+    return this.cachedGeometry;
+  }
   visible(observer,target) {
-    const observerHeight=this.obstacles.filter(o=>o.active&&o.kind==="elevation"&&containsPoint(observer.position,o)).reduce((h,o)=>Math.max(h,o.elevation),0);
-    const targetHeight=this.obstacles.filter(o=>o.active&&o.kind==="elevation"&&containsPoint(target.position,o)).reduce((h,o)=>Math.max(h,o.elevation),0);
+    const geometry=this.geometry();
+    let observerHeight=0,targetHeight=0;
+    for(const o of geometry.elevation){if(containsPoint(observer.position,o))observerHeight=Math.max(observerHeight,o.elevation);if(containsPoint(target.position,o))targetHeight=Math.max(targetHeight,o.elevation);}
     const d=distance(observer.position,target.position),bearing=Math.atan2(target.position.z-observer.position.z,target.position.x-observer.position.x);
-    const dark=this.obstacles.some(o=>o.active&&o.kind==="darkness"&&(containsPoint(observer.position,o)||containsPoint(target.position,o)));
+    const dark=geometry.darkness.some(o=>containsPoint(observer.position,o)||containsPoint(target.position,o));
     const light=observer.flashlight,beam=Boolean(light?.equipped&&light.enabled&&d<=light.range&&Math.abs(angleDelta(bearing,observer.facingAngle??0))<=light.coneAngle/2);
     const range=dark?(beam?light.range:Math.min(observer.sightRadius,5)):observer.sightRadius+observerHeight*3-targetHeight;
     const smoke=this.ordnance?.effects?.some(e=>e.type==="smoke"&&d>3&&distanceToSegment(e.position,observer.position,target.position)<=e.radius);
-    return observer.alive&&observer.flashRemaining<=0&&target.alive&&observer.team!==target.team&&d<=range&&!smoke&&!blockedByGeometry(observer.position,target.position,this.obstacles,"sight");
+    return observer.alive&&observer.flashRemaining<=0&&target.alive&&observer.team!==target.team&&d<=range&&!smoke&&!blockedByGeometry(observer.position,target.position,geometry.sight,"sight");
   }
   canSeePoint(observer,p) {
     const d=distance(observer.position,p),bearing=Math.atan2(p.z-observer.position.z,p.x-observer.position.x);
-    const dark=this.obstacles.some(o=>o.active&&o.kind==="darkness"&&(containsPoint(observer.position,o)||containsPoint(p,o)));
+    const dark=this.geometry().darkness.some(o=>containsPoint(observer.position,o)||containsPoint(p,o));
     const light=observer.flashlight,beam=Boolean(light?.equipped&&light.enabled&&d<=light.range&&Math.abs(angleDelta(bearing,observer.facingAngle??0))<=light.coneAngle/2);
     const range=dark?(beam?light.range:Math.min(observer.sightRadius,5)):observer.sightRadius*.9;
     return observer.alive&&observer.flashRemaining<=0&&d<=range&&!this.ordnance.effects.some(e=>e.type==="smoke"&&distanceToSegment(e.position,observer.position,p)<=e.radius)&&!blockedByGeometry(observer.position,p,this.obstacles,"sight");
