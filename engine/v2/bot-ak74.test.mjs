@@ -60,3 +60,9 @@ test('bot AK-74 module loads with the two-hand IK and grip-sync exports',async()
  assert.equal(typeof module.poseBotSupportHand,'function');
  assert.equal(typeof module.syncBotAK74Grip,'function');
 });
+
+
+test('bot AK-74 grip orientation is anchored to the character forward axis, not a backward idle-hand span',()=>{
+ assert.match(source,/const desired=new B\.Vector3\(0,0,1\)/);
+ assert.match(source,/bot\.weapons\.gripScale=1/);
+});
