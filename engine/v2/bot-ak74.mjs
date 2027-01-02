@@ -11,9 +11,9 @@ const bounds=positions=>{
   }
   return{min,max};
 };
-function partPoint(part,atMinX=false){
+function partPoint(part,atMinX=false,atMaxX=false){
   const b=bounds(part.positions);
-  return[atMinX?b.min[0]:(b.min[0]+b.max[0])/2,(b.min[1]+b.max[1])/2,(b.min[2]+b.max[2])/2];
+  return[atMinX?b.min[0]:atMaxX?b.max[0]:(b.min[0]+b.max[0])/2,(b.min[1]+b.max[1])/2,(b.min[2]+b.max[2])/2];
 }
 async function loadSceneAsset(B,scene){
   let promise=sceneCache.get(scene);
@@ -36,7 +36,7 @@ async function loadSceneAsset(B,scene){
         data.positions.push(...part.positions);data.normals.push(...part.normals);data.colors.push(...part.colors);
         for(const index of part.indices)data.indices.push(first+index);
       }
-      return{merged,gripPoint:partPoint(grip),muzzlePoint:partPoint(muzzle,true),supportHandPoint:partPoint(handguard)};
+      return{merged,gripPoint:partPoint(grip),muzzlePoint:partPoint(muzzle,true),supportHandPoint:partPoint(handguard,false,true)};
     }).catch(error=>{sceneCache.delete(scene);throw error;});
     sceneCache.set(scene,promise);
   }
