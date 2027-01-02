@@ -130,19 +130,20 @@ function rotateBoneToward(B,node,from,to){
 function solveTwoBoneIK(B,upper,fore,hand,target){
   upper.computeWorldMatrix(true);fore.computeWorldMatrix(true);hand.computeWorldMatrix(true);
   const shoulder=upper.getAbsolutePosition().clone(),elbow=fore.getAbsolutePosition().clone(),end=hand.getAbsolutePosition().clone();
-  const l1=B.Vector3.Distance(shoulder,elbow),l2=B.Vector3.Distance(elbow,end),max=l1+l2-.01;
-  const delta=target.subtract(shoulder),distance=delta.length();
-  const reachable=distance>max?shoulder.add(delta.scale(max/Math.max(distance,1e-6))):target;
-  for(let i=0;i<10;i++){
-    fore.computeWorldMatrix(true);hand.computeWorldMatrix(true);
-    let e=fore.getAbsolutePosition().clone(),h=hand.getAbsolutePosition().clone();
-    rotateBoneToward(B,fore,h.subtract(e),reachable.subtract(e));
-    upper.computeWorldMatrix(true);fore.computeWorldMatrix(true);hand.computeWorldMatrix(true);
-    const sh=upper.getAbsolutePosition().clone();e=fore.getAbsolutePosition().clone();h=hand.getAbsolutePosition().clone();
-    rotateBoneToward(B,upper,h.subtract(sh),reachable.subtract(sh));
-    hand.computeWorldMatrix(true);
-    if(B.Vector3.Distance(hand.getAbsolutePosition(),reachable)<.012)break;
-  }
+  const l1=B.Vector3.Distance(shoulder,elbow),l2=B.Vector3.Distance(elbow,end);
+  const delta=target.subtract(shoulder),distance=delta.length(),max=l1+l2-.01,min=Math.abs(l1-l2)+.01;
+  const reach=B.Scalar.Clamp(distance,min,max),axis=delta.scale(1/Math.max(distance,1e-6));
+  const reachable=shoulder.add(axis.scale(reach));
+  const bend=elbow.subtract(shoulder),projected=bend.subtract(axis.scale(B.Vector3.Dot(bend,axis)));
+  if(projected.lengthSquared()<1e-6)projected.copyFrom(B.Vector3.Cross(axis,Math.abs(axis.y)<.9?B.Axis.Y:B.Axis.X));
+  const bendDir=projected.normalize(),cos=B.Scalar.Clamp((l1*l1+reach*reach-l2*l2)/(2*l1*reach),-1,1);
+  const desiredElbow=shoulder.add(axis.scale(l1*cos)).add(bendDir.scale(l1*Math.sqrt(Math.max(0,1-cos*cos))));
+  const parentInverse=upper.getWorldMatrix().clone().invert();
+  fore.position.copyFrom(B.Vector3.TransformCoordinates(desiredElbow,parentInverse));
+  fore.computeWorldMatrix(true);
+  const foreInverse=fore.getWorldMatrix().clone().invert();
+  hand.position.copyFrom(B.Vector3.TransformCoordinates(reachable,foreInverse));
+  hand.computeWorldMatrix(true);
   return {error:B.Vector3.Distance(hand.getAbsolutePosition(),target),reachableError:B.Vector3.Distance(hand.getAbsolutePosition(),reachable),upperLength:l1,foreLength:l2,targetDistance:distance};
 }
 
