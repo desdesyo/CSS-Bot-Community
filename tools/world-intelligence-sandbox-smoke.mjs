@@ -143,10 +143,10 @@ try {
     return {tick,eventCount:sim.events.length};
   });
   await page.locator("#start").click();
-  await page.waitForFunction((startTick) => window.__SOLO_TACTICAL_SANDBOX__?.tick >= startTick + 15, eventReactionStart.tick, {timeout:10000});
+  await page.waitForFunction((startTick) => window.__SOLO_TACTICAL_SANDBOX__?.tick >= startTick + 8, eventReactionStart.tick, {timeout:10000});
   await page.locator("#pause").click();
   const eventReaction = await page.evaluate(() => {
-    const sim=window.__SOLO_TACTICAL_SANDBOX__,snap=sim.snapshot(),events=snap.events;
+    const sim=window.__SOLO_TACTICAL_SANDBOX__,snap=sim.snapshot(),events=sim.events;
     const heard=events.find(e=>e.type==="noise-heard"&&e.data.soundType==="gunshot");
     const sent=events.find(e=>e.type==="team-sound-report-sent");
     const received=events.find(e=>e.type==="team-sound-report-received");
