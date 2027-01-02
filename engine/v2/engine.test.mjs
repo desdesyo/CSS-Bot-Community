@@ -2143,7 +2143,7 @@ test('WorldForge Poison River has three distinct passages sharing height zero',a
 
 test('bot AK-74 fixed right-hand mount and left support IK run after the skeletal pose',async()=>{
  const engine=await readFile(new URL('./engine.js',import.meta.url),'utf8');
- assert.match(engine,/import \\{ attachBotAK74, poseBotSupportHand, syncBotAK74Grip \\}/);
- assert.match(engine,/syncBotAK74Grip\\(BABYLON,botGripState\\);poseBotSupportHand\\(BABYLON,botGripState\\)/);
- assert.match(engine,/root\\.onDisposeObservable\\.add\\(\\(\\)=>scene\\.onBeforeRenderObservable\\.remove\\(gripSync\\)\\)/);
+ assert.ok(engine.includes("import { attachBotAK74, poseBotSupportHand, syncBotAK74Grip }"));
+ assert.ok(engine.includes("syncBotAK74Grip(BABYLON,botGripState);poseBotSupportHand(BABYLON,botGripState)"));
+ assert.ok(engine.includes("root.onDisposeObservable.add(()=>scene.onBeforeRenderObservable.remove(gripSync))"));
 });
