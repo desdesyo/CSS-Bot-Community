@@ -330,13 +330,12 @@ export class TacticalSandbox {
         if(position)threats.push({position,range:28,weight:visible?1:.55});
       }
     }
-    const riskAt=p=>threats.reduce((sum,t)=>sum+Math.max(0,1-distance(p,t.position)/t.range)*t.weight,0);
+    const riskAt=p=>{let sum=0;for(const threat of threats)sum+=Math.max(0,1-distance(p,threat.position)/threat.range)*threat.weight;return sum;};
     const bombRunner=Boolean(riskAgent&&this.roundController&&["planted","defusing"].includes(this.roundController.phase)&&this.coordinator?.get(riskAgent.id)?.task==="defuser"),riskScale=bombRunner?5.6:2.4;
-    const coverAt=p=>this.obstacles.filter(o=>o.active&&o.cover>0).reduce((best,o)=>{
-      const dx=Math.max(o.x-p.x,0,p.x-(o.x+o.width)),dz=Math.max(o.z-p.z,0,p.z-(o.z+o.depth));
-      const d=Math.hypot(dx,dz);return d<5?Math.max(best,o.cover*(1-d/5)):best;
-    },0);
-    const hazardAt=p=>this.ordnance.effects.filter(e=>e.type==="incendiary"&&e.expiresAt>this.time).reduce((sum,e)=>sum+Math.max(0,1-distance(p,e.position)/e.radius),0);
+    const coverObstacles=this.obstacles.filter(o=>o.active&&o.cover>0);
+    const coverAt=p=>{let best=0;for(const o of coverObstacles){const dx=Math.max(o.x-p.x,0,p.x-(o.x+o.width)),dz=Math.max(o.z-p.z,0,p.z-(o.z+o.depth)),d=Math.hypot(dx,dz);if(d<5)best=Math.max(best,o.cover*(1-d/5));}return best;};
+    const activeHazards=this.ordnance.effects.filter(e=>e.type==="incendiary"&&e.expiresAt>this.time);
+    const hazardAt=p=>{let sum=0;for(const effect of activeHazards)sum+=Math.max(0,1-distance(p,effect.position)/effect.radius);return sum;};
     const directHazard=Array.from({length:Math.max(2,Math.ceil(distance(start,target)/2))},(_,i)=>hazardAt({x:start.x+(target.x-start.x)*i/Math.max(1,Math.ceil(distance(start,target)/2)-1),z:start.z+(target.z-start.z)*i/Math.max(1,Math.ceil(distance(start,target)/2)-1)})).reduce((a,b)=>a+b,0)/Math.max(2,Math.ceil(distance(start,target)/2));
     const directRisk=riskAgent?Array.from({length:Math.max(2,Math.ceil(distance(start,target)/2))},(_,i)=>riskAt({x:start.x+(target.x-start.x)*i/Math.max(1,Math.ceil(distance(start,target)/2)-1),z:start.z+(target.z-start.z)*i/Math.max(1,Math.ceil(distance(start,target)/2)-1)})).reduce((a,b)=>a+b,0)/Math.max(2,Math.ceil(distance(start,target)/2)):0;
     const inside=p=>p.x>=0&&p.z>=0&&p.x<=this.width&&p.z<=this.height;
@@ -368,7 +367,7 @@ export class TacticalSandbox {
     let queueOrder=0;const priority=(id,score)=>score+((stableHash(`${salt}:${id}`)%1000)*1e-8);
     queue.push({id:startId,score:priority(startId,fScore.get(startId)),order:queueOrder++});
     let found=false,iterations=0;
-    while(queue.size&&iterations++<cols*rows*4){
+    while(queue.size&&iterations++<cols*rows*16){
       const entry=queue.pop(),current=entry.id;
       if(!open.has(current))continue;
       if(entry.score!==priority(current,fScore.get(current)??Infinity))continue;
