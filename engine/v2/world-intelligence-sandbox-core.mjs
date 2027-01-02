@@ -145,7 +145,7 @@ export class TacticalSandbox {
     if(!finite(decisionIntervalSeconds)||decisionIntervalSeconds<=0||decisionIntervalSeconds>1)throw new RangeError("decisionIntervalSeconds must be in (0, 1]");
     if(!finite(perceptionIntervalSeconds)||perceptionIntervalSeconds<=0||perceptionIntervalSeconds>1)throw new RangeError("perceptionIntervalSeconds must be in (0, 1]");
     // Production sandboxes auto-restart; one-round smoke harnesses opt out explicitly.
-    const captainRoster=prepareCaptainRoster(agents,learningState,roundMode==="demolition");this.captainIds={...captainRoster.captainIds};this.captainRelations=learningState?.captainRelations?clone(learningState.captainRelations):{};this.captainInitialized=true;this.seed=seed;this.random=new DeterministicRandom(seed);this.teamStrategyMemory=strategyMemory?clone(strategyMemory):(learningState?.strategyMemory?clone(learningState.strategyMemory):{sites:{},lastSiteId:null,rounds:0});this.roundLearningHistory=Array.isArray(learningState?.roundHistory)?clone(learningState.roundHistory).slice(-100):[];this.roundSequence=0;this.teamScore={T:0,CT:0};this.lastRoundResult=null;this.width=width;this.height=height;this.roundMode=roundMode;this.roundOptions={...roundOptions};this.learningConfig={...learningConfig};this.autoRestartRounds=autoRestartRounds!==false;this.roundDurationSeconds=roundDurationSeconds;this.roundIntermissionSeconds=roundIntermissionSeconds;this.roundVictoryBannerSeconds=roundVictoryBannerSeconds;this.decisionIntervalSeconds=decisionIntervalSeconds;this.perceptionIntervalSeconds=perceptionIntervalSeconds;this.nextPerceptionAt=0;this.lastVisibleByAgent=null;this.roundDeadlineAt=null;this.roundVictoryAt=null;this.roundRestartAt=null;
+    const captainRoster=prepareCaptainRoster(agents,learningState,roundMode==="demolition");this.captainIds={...captainRoster.captainIds};this.captainRelations=learningState?.captainRelations?clone(learningState.captainRelations):{};this.captainInitialized=true;this.seed=seed;this.random=new DeterministicRandom(seed);this.teamStrategyMemory=strategyMemory?clone(strategyMemory):(learningState?.strategyMemory?clone(learningState.strategyMemory):{sites:{},lastSiteId:null,rounds:0});this.roundLearningHistory=Array.isArray(learningState?.roundHistory)?clone(learningState.roundHistory).slice(-100):[];this.roundSequence=0;this.teamScore={T:0,CT:0};this.lastRoundResult=null;this.width=width;this.height=height;this.roundMode=roundMode;this.roundOptions={...roundOptions};this.learningConfig={...learningConfig};this.autoRestartRounds=autoRestartRounds!==false;this.roundDurationSeconds=roundDurationSeconds;this.roundIntermissionSeconds=roundIntermissionSeconds;this.roundVictoryBannerSeconds=roundVictoryBannerSeconds;this.decisionIntervalSeconds=decisionIntervalSeconds;this.perceptionIntervalSeconds=perceptionIntervalSeconds;this.nextPerceptionAt=0;this.lastVisibleByAgent=null;this.nextBombWatchRetryAt=0;this.roundDeadlineAt=null;this.roundVictoryAt=null;this.roundRestartAt=null;
     this.time=0;this.tick=0;this.running=false;this.speed=1;this.eventInterval=eventInterval;this.nextAutoEvent=eventInterval;this.autoEvents=autoEvents;this.navigationRevision=0;this.pathGridCache=new Map();this.geometryCacheRevision=-1;this.cachedGeometry=null;
     this.agents=new Map();this.obstacles=[];this.objectives=[];this.events=[];this.consumedNoise=new Set();this.eventSequence=0;this.evidenceSequence=0;this.listeners=new Set();
     this.runtime=new GameBrainRuntime({seed,learningState:captainRoster.learningState,config:{...SECONDS_CONFIG,decision:{...SECONDS_CONFIG.decision,teamProposalThreshold:0},learning:this.learningConfig}});this.lastStatus=new Map();this.lastGunshot=new Map();this.damagedAt=new Map();this.ordnance=new TacticalOrdnance({friendlyFire:false});this.lastShared=new Map();this.roundExperience=new Map();this.roundCaptainObservations=new Map();this.lastRoundCredit=[];this.creditedReports=new Set();this.creditedSupport=new Set();
@@ -157,6 +157,7 @@ export class TacticalSandbox {
     this.emit("sandbox-created",{seed,width,height,agentCount:this.agents.size});
   }
   initializeRound() {
+    this.nextBombWatchRetryAt=0;
     const sites=this.objectives.filter(o=>o.id==="A"||o.id==="B");
     if(sites.length!==2)throw new Error("demolition mode requires exactly two sites named A and B");
     for(const site of sites)site.kind="bomb-site";
@@ -245,11 +246,15 @@ export class TacticalSandbox {
   captainComplianceChance(agent,captain) {
     return captainObedienceProbability(Math.max(1,this.coordinator?.roundNumber??1));
   }
-  assignBombWatchPositions(site) {
+  assignBombWatchPositions(site,force=false) {
     if(!this.coordinator||!site?.position)return[];
     const attackers=[...this.agents.values()].filter(agent=>agent.alive&&agent.team===this.coordinator.attackingTeam);
     if(!attackers.length)return[];
     if(attackers.every(agent=>this.coordinator.get(agent.id)?.watchPosition))return[];
+    // If a valid route cannot be found, retry at the coordinator's strategic refresh cadence,
+    // never on every 100 ms simulation tick.
+    if(!force&&this.time+1e-8<this.nextBombWatchRetryAt)return[];
+    this.nextBombWatchRetryAt=this.time+Math.max(.5,this.roundOptions.refreshSeconds??2.5);
     const coverObjects=this.obstacles.filter(obstacle=>obstacle.active!==false&&obstacle.cover>=.25&&obstacleBlocks(obstacle,"movement"));
     const candidates=[];
     for(const radius of [8,10,12,14])for(let index=0;index<24;index++){
@@ -333,10 +338,11 @@ export class TacticalSandbox {
     if(round&&["planted","defusing"].includes(round.phase)) {
       const informed=[...this.agents.values()].filter(a=>{if(!a.alive||a.team!==this.coordinator.defendingTeam)return false;const belief=this.runtime.getAgent(a.id).belief("bomb","bomb-planted-at-site");return Boolean(belief?.position&&belief.confidence>=.5&&this.time-belief.observedAt<=Math.max(30,round.remaining??40));}).map(a=>a.id);
       const currentDefuser=[...this.agents.values()].find(a=>a.alive&&informed.includes(a.id)&&this.coordinator.get(a.id)?.task==="defuser");
-      const needsAssignment=informed.some(agentId=>!["defuser","defuse-cover","retake-flank","reserve-retake"].includes(this.coordinator.get(agentId)?.task));
-      const site=this.objectives.find(o=>o.id===round.siteId),attackers=[...this.agents.values()].filter(a=>a.alive&&a.team===this.coordinator.attackingTeam);
-      const missingWatchPosition=attackers.some(agent=>!this.coordinator.get(agent.id)?.watchPosition);
-      if(force||!currentDefuser||needsAssignment||missingWatchPosition)this.coordinator.assignPostPlant([...this.agents.values()],site,this.time,informed);
+      const needsAssignment=informed.length>0&&(!currentDefuser||informed.some(agentId=>!["defuser","defuse-cover","retake-flank","reserve-retake"].includes(this.coordinator.get(agentId)?.task)));
+      const site=this.objectives.find(o=>o.id===round.siteId);
+      // Do not repeatedly reset attacker watch assignments while CT has not discovered
+      // the bomb. A defuser is assigned only after at least one CT has reliable knowledge.
+      if((force&&informed.length>0)||needsAssignment)this.coordinator.assignPostPlant([...this.agents.values()],site,this.time,informed);
     } else if(round&&["attack","planting"].includes(round.phase)) {
       const defenders=[...this.agents.values()].filter(agent=>agent.alive&&agent.team===this.coordinator.defendingTeam);
       const contacts=defenders.flatMap(observer=>this.runtime.getAgent(observer.id).memory.recent(this.time,{kind:"visual-contact",minConfidence:.65})
@@ -358,7 +364,7 @@ export class TacticalSandbox {
       }else this.coordinator.assign([...this.agents.values()],sites,this.time,force);
     } else this.coordinator.assign([...this.agents.values()],sites,this.time,force);
     this.applyTeamAssignments();
-    if(round&&["planted","defusing"].includes(round.phase)){this.assignBombWatchPositions(this.objectives.find(o=>o.id===round.siteId));this.applyTeamAssignments();}
+    if(round&&["planted","defusing"].includes(round.phase)){this.assignBombWatchPositions(this.objectives.find(o=>o.id===round.siteId),force);this.applyTeamAssignments();}
     if(round&&["attack","planting"].includes(round.phase)) {
       const carrier=this.agents.get(round.carrierId),site=this.objectives.find(o=>o.id===round.siteId);
       if(!carrier?.alive) {
