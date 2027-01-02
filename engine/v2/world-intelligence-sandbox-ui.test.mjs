@@ -212,3 +212,27 @@ test("public sandbox is top-down 2D with glowing team dots and perception halos"
  assert.match(moduleScript,/if\(\$\("halos"\)\.checked\)/);
  assert.match(moduleScript,/sim\.exportLearningState\(\)/);
 });
+
+
+test("sandbox renderer is strictly orthographic and removes inherited 3D building offsets",()=>{
+ assert.match(moduleScript,/Strict orthographic top-down transform/);
+ assert.doesNotMatch(moduleScript,/CAMERA\.sx|CAMERA\.sz|helicopter-facing|facade extrusion|projected independently/);
+ assert.match(moduleScript,/flat footprint only/);
+ assert.match(moduleScript,/Math\.min\(sim\.width,\(screenX-canvas\.width\*\.5\)/);
+});
+test("all optional visual overlays have independent controls and duplicate agent HUD marks are removed",()=>{
+ for(const id of ["halos","paths","intentVisibility","flashlights","agentGlow","contacts","objectiveRings","effects","labels","healthBars"])assert.match(html,new RegExp('id="'+id+'"'));
+ assert.match(moduleScript,/\$\("agentGlow"\)\.checked/);
+ assert.match(moduleScript,/\$\("objectiveRings"\)\.checked/);
+ assert.match(moduleScript,/\$\("effects"\)\.checked/);
+ assert.match(moduleScript,/\$\("contacts"\)\.checked/);
+ assert.match(moduleScript,/\$\("healthBars"\)\.checked/);
+ assert.match(moduleScript,/\$\("labels"\)\.checked/);
+});
+test("simulation and canvas cadence are bounded to avoid catch-up rendering spikes",()=>{
+ assert.match(moduleScript,/FIXED_STEP_SECONDS=\.1/);
+ assert.match(moduleScript,/UI_REFRESH_MS=500/);
+ assert.match(moduleScript,/CANVAS_RENDER_INTERVAL_MS=1000\/\(CONSTRAINED_DEVICE\?15:20\)/);
+ assert.match(moduleScript,/MAX_CATCH_UP_STEPS=2/);
+ assert.match(moduleScript,/simulationAccumulator=Math\.min\(\.15/);
+});
