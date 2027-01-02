@@ -1,57 +1,84 @@
-/** Deterministic second training polygon focused on CQB, industrial cover and flashlight combat. */
+/** One deliberately asymmetric underground research-complex training map.
+ * The former urban preset is retired: this is the only Tactical Sandbox world.
+ * Geometry is authored as traversable rooms, offset corridors, vertical transitions,
+ * occluding machinery and genuinely dark combat spaces for the shared AgentBrain.
+ */
 export function createDarkTrainingScenario(seed=20270102) {
   const agents=[];
   const roles=["entry","support","anchor","scout","rifle"],weapons=["smg","rifle","rifle","smg","sniper"];
   for(let i=0;i<8;i++){
     const role=roles[i%roles.length],weapon=weapons[i%weapons.length];
-    agents.push({id:"T-"+String(i+1).padStart(2,"0"),team:"T",role,weapon,position:{x:7+(i%2)*4,z:17+Math.floor(i/2)*19},sightRadius:24,speed:3.5,ordnance:{he:1,smoke:1,flash:1},flashlight:{equipped:true,enabled:true,range:31,coneAngle:Math.PI/2},facingAngle:0});
-    agents.push({id:"CT-"+String(i+1).padStart(2,"0"),team:"CT",role,weapon,position:{x:173-(i%2)*4,z:17+Math.floor(i/2)*19},sightRadius:24,speed:3.5,ordnance:{he:1,smoke:1,flash:1},flashlight:{equipped:true,enabled:true,range:31,coneAngle:Math.PI/2},facingAngle:Math.PI});
+    const z=43+(i%4)*8;
+    agents.push({id:"T-"+String(i+1).padStart(2,"0"),team:"T",role,weapon,position:{x:7+(i%2)*3,z},sightRadius:22,speed:4.2,ordnance:{he:1,smoke:1,flash:1},flashlight:{equipped:true,enabled:true,range:25,coneAngle:Math.PI/10},facingAngle:0});
+    agents.push({id:"CT-"+String(i+1).padStart(2,"0"),team:"CT",role,weapon,position:{x:173-(i%2)*3,z},sightRadius:22,speed:4.2,ordnance:{he:1,smoke:1,flash:1},flashlight:{equipped:true,enabled:true,range:25,coneAngle:Math.PI/10},facingAngle:Math.PI});
   }
   const obstacles=[];
-  const add=(kind,x,z,width,depth,id,extra={})=>obstacles.push({id:"night-"+id,kind,x,z,width,depth,...extra});
-  add("building",3,2,11,10,"west-guard-building");add("building",166,2,11,10,"east-guard-building");
-  add("wall",20,9,31,2,"west-north-wall");add("wall",20,34,31,2,"west-south-wall");add("wall",20,9,2,27,"west-west-wall");
-  add("wall",49,9,2,9,"west-east-upper");add("wall",49,25,2,11,"west-east-lower");add("door",49,18,2,7,"west-door",{open:true});
-  add("darkness",22,11,27,22,"west-dark-zone");
-  add("pillar",26,15,2,2,"west-pillar-a");add("pillar",43,15,2,2,"west-pillar-b");add("pillar",26,28,2,2,"west-pillar-c");
-  add("crate",31,14,5,4,"west-crate-a");add("crate",38,27,6,4,"west-crate-b");
-  add("cover",23,21,3,8,"west-shelf-a");add("cover",43,20,5,3,"west-shelf-b");
-  add("wall",69,35,39,2,"factory-north");add("wall",69,73,39,2,"factory-south");add("wall",69,35,2,40,"factory-west");
-  add("wall",106,35,2,13,"factory-east-upper");add("wall",106,61,2,14,"factory-east-lower");add("door",106,48,2,13,"factory-loading-door",{open:true});
-  add("darkness",72,38,33,34,"factory-dark-floor");
-  add("container",76,41,13,4,"factory-container-a");add("container",91,41,12,4,"factory-container-b");
-  add("container",76,64,13,4,"factory-container-c");add("container",91,64,12,4,"factory-container-d");
-  add("pillar",72,49,2,2,"factory-pillar-a");add("pillar",103,49,2,2,"factory-pillar-b");add("pillar",86,53,2,2,"factory-pillar-c");
-  add("vehicle",83,46,12,6,"factory-forklift");add("crate",73,56,5,4,"factory-crate-a");add("crate",98,56,5,4,"factory-crate-b");
-  add("cover",88,58,11,3,"factory-machine-cover");add("rubble",78,61,7,5,"factory-rubble");
-  add("wall",126,8,34,2,"east-north-wall");add("wall",126,37,34,2,"east-south-wall");add("wall",126,8,2,29,"east-west-wall");
-  add("wall",158,8,2,8,"east-east-upper");add("wall",158,26,2,11,"east-east-lower");add("door",158,16,2,10,"east-door",{open:true});
-  add("darkness",128,10,29,25,"east-dark-bay");
-  add("container",131,13,17,5,"east-container-a");add("container",131,23,17,5,"east-container-b");
-  add("vehicle",145,30,9,5,"east-van");add("crate",151,12,4,4,"east-crate-a");
-  add("cover",127,31,8,3,"east-cover-a");add("barrier",150,20,2,7,"east-barrier");
-  add("container",55,8,15,5,"yard-container-a");add("container",56,19,15,5,"yard-container-b");
-  add("container",112,8,12,5,"yard-container-c");add("container",112,20,12,5,"yard-container-d");
-  add("container",55,84,15,5,"yard-container-e");add("container",112,84,12,5,"yard-container-f");
-  add("barrier",61,31,3,13,"yard-barrier-a");add("barrier",116,34,3,13,"yard-barrier-b");
-  add("cover",54,48,11,3,"yard-cover-a");add("cover",115,54,10,3,"yard-cover-b");
-  add("vehicle",77,15,12,6,"yard-truck-a");add("vehicle",94,88,12,6,"yard-truck-b");
-  add("crate",72,25,5,5,"yard-crate-a");add("crate",99,28,5,5,"yard-crate-b");
-  add("crate",74,80,5,5,"yard-crate-c");add("crate",100,78,5,5,"yard-crate-d");
-  add("rubble",65,57,9,7,"yard-rubble-a");add("rubble",108,68,9,7,"yard-rubble-b");
-  add("water",12,78,17,11,"drainage-pool-a",{movementCost:1.8});add("water",145,47,18,9,"drainage-pool-b",{movementCost:1.8});
-  add("wall",124,77,34,2,"annex-north");add("wall",124,104,34,2,"annex-south");add("wall",124,77,2,27,"annex-west");
-  add("wall",156,77,2,9,"annex-east-upper");add("wall",156,96,2,8,"annex-east-lower");add("door",156,86,2,10,"annex-door",{open:true});
-  add("darkness",126,79,28,23,"annex-dark-zone");
-  add("pillar",130,84,2,2,"annex-pillar-a");add("pillar",148,97,2,2,"annex-pillar-b");
-  add("crate",135,85,6,4,"annex-crate-a");add("vehicle",143,89,9,5,"annex-generator-cart");
-  add("cover",126,93,9,3,"annex-cover-a");add("barrier",149,81,2,8,"annex-barrier");
-  add("wall",17,49,17,2,"west-lane-wall");add("wall",34,49,2,13,"west-lane-return");
-  add("cover",39,57,10,3,"west-lane-cover");add("elevation",39,72,15,9,"west-ramp",{elevation:2});
-  add("gate",116,72,7,2,"yard-gate",{open:true});add("gate",60,73,7,2,"west-yard-gate",{open:true});
-  add("barrier",54,66,2,9,"west-barrier");add("cover",109,96,10,3,"south-cover-a");
+  const add=(kind,x,z,width,depth,id,extra={})=>obstacles.push({id:"bunker-"+id,kind,x,z,width,depth,...extra});
+  // Thick outer shell with staggered entry points and no straight spawn-to-site lane.
+  add("wall",0,0,180,3,"north-shell"); add("wall",0,107,180,3,"south-shell");
+  add("wall",0,0,3,44,"west-shell-upper"); add("wall",0,66,3,44,"west-shell-lower");
+  add("wall",177,0,3,44,"east-shell-upper"); add("wall",177,66,3,44,"east-shell-lower");
+  // West decontamination wing: offset airlocks, narrow dog-leg and side rooms.
+  add("wall",15,30,2,20,"decon-west"); add("wall",15,30,24,2,"decon-north");
+  add("wall",15,48,13,2,"decon-south"); add("door",27,32,2,8,"decon-airlock-a",{open:true});
+  add("wall",37,30,2,20,"decon-east"); add("wall",29,38,8,2,"decon-inner-baffle");
+  add("darkness",5,32,35,17,"decon-blackout");
+  add("pillar",8,35,2,2,"decon-pillar-a"); add("pillar",32,43,2,2,"decon-pillar-b");
+  add("cover",20,42,7,3,"decon-filter-bank"); add("crate",7,52,5,4,"decon-supply");
+  // North power hall: parallel machine rows and alternating cross-aisles.
+  add("wall",48,5,2,31,"power-west"); add("wall",48,5,38,2,"power-north");
+  add("wall",84,5,2,31,"power-east"); add("door",48,29,2,7,"power-access",{open:true});
+  add("darkness",51,8,31,25,"power-blackout");
+  add("cover",54,12,22,3,"turbine-row-a"); add("cover",54,21,22,3,"turbine-row-b");
+  add("pillar",58,17,2,2,"power-column-a"); add("pillar",72,17,2,2,"power-column-b");
+  add("barrier",79,10,2,8,"power-switchboard"); add("crate",76,26,5,4,"power-crate");
+  // Central reactor chamber: octagonal impression built from angled-offset rectangular baffles.
+  add("wall",91,19,2,18,"reactor-nw"); add("wall",91,19,24,2,"reactor-north");
+  add("wall",113,19,2,18,"reactor-ne"); add("wall",91,35,8,2,"reactor-southwest");
+  add("wall",105,35,8,2,"reactor-southeast"); add("door",99,35,6,2,"reactor-pressure-door",{open:true});
+  add("darkness",94,22,16,12,"reactor-core-dark");
+  add("pillar",98,25,2,2,"reactor-pillar-a"); add("pillar",105,29,2,2,"reactor-pillar-b");
+  add("cover",96,32,6,2,"reactor-console"); add("cover",106,23,5,2,"reactor-cooling-bank");
+  add("elevation",97,24,10,8,"reactor-raised-platform",{elevation:3});
+  // East generator wing: wide turbine bay with narrow flank passage.
+  add("wall",133,7,2,38,"generator-west"); add("wall",133,7,32,2,"generator-north");
+  add("wall",163,7,2,38,"generator-east"); add("door",133,38,2,7,"generator-fire-door",{open:true});
+  add("darkness",136,10,26,31,"generator-blackout");
+  add("container",139,13,18,4,"generator-transformer-a"); add("container",139,22,18,4,"generator-transformer-b");
+  add("vehicle",145,31,10,6,"generator-maintenance-cart");
+  add("pillar",137,29,2,2,"generator-column-a"); add("pillar",158,29,2,2,"generator-column-b");
+  add("barrier",155,37,5,2,"generator-cable-tray");
+  // South flooded service trench, broken bridges and maintenance alcoves.
+  add("wall",43,72,2,27,"trench-west"); add("wall",43,97,46,2,"trench-south");
+  add("wall",87,72,2,27,"trench-east"); add("darkness",47,75,37,19,"trench-blackout");
+  add("water",49,78,32,13,"flooded-service-trench",{movementCost:2.4});
+  add("elevation",48,73,34,4,"trench-catwalk",{elevation:2});
+  add("barrier",54,83,2,8,"trench-pipe-a"); add("barrier",73,78,2,8,"trench-pipe-b");
+  add("cover",60,91,11,2,"trench-pump-cover"); add("crate",77,88,5,4,"trench-toolbox");
+  add("door",43,80,2,8,"trench-access",{open:true});
+  // South-west server vault: offset chambers and server racks, deep shadow pockets.
+  add("wall",9,72,2,25,"vault-west"); add("wall",9,72,27,2,"vault-north");
+  add("wall",34,72,2,25,"vault-east"); add("wall",9,95,27,2,"vault-south");
+  add("darkness",12,76,19,16,"vault-blackout");
+  add("container",14,78,4,12,"server-rack-a"); add("container",23,78,4,12,"server-rack-b");
+  add("cover",28,87,4,2,"vault-console"); add("door",34,82,2,7,"vault-door",{open:true});
+  // East lower maintenance workshop, broken partition maze and scattered cover.
+  add("wall",119,62,2,36,"workshop-west"); add("wall",119,62,42,2,"workshop-north");
+  add("wall",159,62,2,36,"workshop-east"); add("wall",119,96,17,2,"workshop-southwest");
+  add("wall",143,96,18,2,"workshop-southeast"); add("door",136,96,7,2,"workshop-rolling-door",{open:true});
+  add("darkness",122,66,34,27,"workshop-blackout");
+  add("cover",125,72,14,3,"workbench-a"); add("cover",142,82,12,3,"workbench-b");
+  add("rubble",127,87,8,6,"collapsed-ceiling"); add("vehicle",145,68,9,5,"forklift");
+  add("pillar",153,72,2,2,"workshop-column-a"); add("crate",151,89,5,4,"workshop-crate");
+  // Cross-corridors are deliberately offset; each gives multiple exposed and covered routes.
+  add("wall",40,55,25,2,"cross-corridor-upper"); add("wall",40,65,25,2,"cross-corridor-lower");
+  add("door",61,55,4,2,"cross-corridor-door-a",{open:true});
+  add("wall",89,51,2,13,"cross-corridor-baffle-a"); add("wall",110,44,2,17,"cross-corridor-baffle-b");
+  add("cover",70,57,9,3,"cross-corridor-cover-a"); add("barrier",96,60,2,7,"cross-corridor-barrier");
+  add("cover",112,52,6,3,"cross-corridor-cover-b");
+  // Two objective chambers are physically different: reactor controls vs server core.
   return {seed,width:180,height:110,agents,obstacles,objectives:[
-    {id:"A",position:{x:90,z:18},captureRadius:5,captureTime:999},
-    {id:"B",position:{x:90,z:92},captureRadius:5,captureTime:999}
-  ],eventInterval:12,autoEvents:false,roundMode:"demolition",roundOptions:{bombTimer:45,plantDuration:3.2,defuseDuration:5,spacing:10,refreshSeconds:3},scenarioId:"dark-industrial-training-ground",mapVersion:"dark-industrial-training-ground/v1"};
+    {id:"A",position:{x:102,z:29},captureRadius:4,captureTime:999},
+    {id:"B",position:{x:22,z:85},captureRadius:4,captureTime:999}
+  ],eventInterval:12,autoEvents:false,roundMode:"demolition",roundOptions:{bombTimer:45,plantDuration:3.2,defuseDuration:5,spacing:9,refreshSeconds:2.4},scenarioId:"subterranean-blacksite-v2",mapVersion:"subterranean-blacksite/v2"};
 }

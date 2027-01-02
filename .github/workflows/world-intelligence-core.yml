@@ -1,4 +1,4 @@
-name: SOLO World Intelligence Core
+name: SOLO World Intelligence Core # blacksite-v2 regression rerun 2
 on:
   pull_request:
     paths:
@@ -8,6 +8,7 @@ on:
       - "engine/v2/world-intelligence-sandbox-core.mjs"
       - "engine/v2/world-intelligence-sandbox-core.test.mjs"
       - "engine/v2/world-intelligence-sandbox.html"
+      - "engine/v2/world-intelligence-sandbox-3d.mjs"
       - "engine/v2/world-intelligence-event-analytics.mjs"
       - "engine/v2/world-intelligence-event-analytics.test.mjs"
       - "docs/WORLD_INTELLIGENCE_EVENT_ANALYTICS.md"
@@ -29,7 +30,7 @@ on:
       - "docs/WORLD_INTELLIGENCE_SANDBOX.md"
       - ".github/workflows/world-intelligence-core.yml"
   push:
-    branches: [main, feat/solo-world-intelligence-core, feat/solo-intelligence-sandbox-core, feat/solo-intelligence-cover-roles, feat/solo-world-intelligence-game-adapter, feat/solo-world-intelligence-tactical-control, feat/solo-tactical-intelligence-2-rounds]
+    branches: [main, fix/single-underground-cqb-smooth-simulation-20270102, feat/solo-world-intelligence-core, feat/solo-intelligence-sandbox-core, feat/solo-intelligence-cover-roles, feat/solo-world-intelligence-game-adapter, feat/solo-world-intelligence-tactical-control, feat/solo-tactical-intelligence-2-rounds]
     paths:
       - "engine/v2/world-intelligence-core.mjs"
       - "engine/v2/world-intelligence-core.test.mjs"
@@ -63,6 +64,7 @@ jobs:
         run: |
           node --check engine/v2/world-intelligence-core.mjs
           node --check engine/v2/world-intelligence-dark-training-map.mjs
+          node --check engine/v2/world-intelligence-sandbox-3d.mjs
           node --check engine/v2/world-intelligence-sandbox-core.mjs
           node --check engine/v2/world-intelligence-event-analytics.mjs
           node --check engine/v2/world-intelligence-sandbox-ui.test.mjs

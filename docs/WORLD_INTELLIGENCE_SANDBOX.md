@@ -77,8 +77,8 @@ Tests cover pause/start, isolated observations, obstacle occlusion, noise eviden
 Open `engine/v2/world-intelligence-sandbox.html` on the repository's GitHub Pages deployment (same `engine/v2/` directory as the game). The page is an independent development tool and does not start or modify the live game.
 
 The page currently provides:
-- one permanent evolving large tactical training polygon; do not rotate maps or generate scenario presets as substitutes for richer situations on this same polygon;
-- live canvas tactical map with five T and five CT agents, authored A/B sites, river barrier and bridge/container/tunnel crossings, sight-radius halos, squad targets, observer-specific contact markers and a planted-bomb marker;
+- one permanent underground blacksite training polygon only; the retired urban/daylight preset is removed from the public selector and scenario loader; do not rotate maps or add cosmetic map presets;
+- live oblique canvas tactical map of a single asymmetric underground research complex, with 8 T and 8 CT agents, two distinct objectives (reactor control chamber and server vault), offset airlocks, power hall, turbine/generator wing, flooded service trench, maintenance workshop, broken partitions, pillars, machinery, rubble, barriers and multiple occluding blackout rooms;
 - start, pause, single-step, reset and simulation-speed controls;
 - selected-agent inspector with role, team assignment, squad target, position, navigation progress/failures, last action, decision reason codes and received evidence;
 - event feed with chosen action, goal and reason codes, plus manual noise, typed sound, enemy-spawn, obstacle block/unblock and gate open/close triggers;
@@ -89,7 +89,7 @@ The browser page imports the same `TacticalSandbox` kernel and `GameBrainRuntime
 
 ### Current visual/simulation boundary
 
-The minimap is a 2D abstract test world. Sight halos show configured sensor radius; actual evidence ingestion is obstacle-aware. The selected-agent overlay shows only that agent’s recorded last-known contacts and unknown sound locations, not the current hidden positions of opponents. Obstacles are still axis-aligned rectangles, but now have distinct semantics: buildings/walls/cover/barriers block movement and sight; water slows movement without blocking sight; elevation increases observer range; doors and gates can be opened or closed. Cover is represented as metadata but does not yet grant combat protection because combat is not simulated. Movement remains abstract and does not represent weapon fire, damage, cover bonuses or production navigation meshes. The browser sandbox is now interactive, but production game adapter and live-game bot integration remain separate follow-up work.
+The single underground research complex is rendered as a real Babylon.js 3D scene with vertical walls, machinery, floor volumes, 3D soldier bodies, directional flashlight beams and an oblique camera. The authoritative tactical kernel still computes movement and visibility in its abstract 2D world coordinates; this is a 3D visual simulation, not yet a production game navigation mesh or a full 3D physics world. Sight halos show configured sensor radius; actual evidence ingestion is obstacle-aware. The selected-agent overlay shows only that agent’s recorded last-known contacts and unknown sound locations, not the current hidden positions of opponents. Obstacles are still axis-aligned rectangles, but now have distinct semantics: buildings/walls/cover/barriers block movement and sight; water slows movement without blocking sight; elevation increases observer range; doors and gates can be opened or closed. Cover is represented as metadata but does not yet grant combat protection because combat is not simulated. Movement remains abstract and does not represent weapon fire, damage, cover bonuses or production navigation meshes. The browser sandbox is now interactive, but production game adapter and live-game bot integration remain separate follow-up work.
 
 ## Tactical Intelligence 2.0 — demolition round mode
 
@@ -307,3 +307,21 @@ A planted bomb reaching detonation resolves a radial blast in the simulation cor
 ## One evolving polygon and passive event analytics
 
 The director decision is to keep **one** Tactical Sandbox map until its useful event and behavior space has been explored. The analytics collector observes the actual event stream only. It must not force actions, inject triggers or create situations to fill catalog gaps. Catalog concepts without matching telemetry remain unobserved. Novelty is evaluated across event types, stable event signatures and ordered two-/three-step motifs; bot IDs, coordinates and timestamps do not manufacture novelty. Fifty consecutive completed rounds without new novelty marks only preliminary saturation. It does not automatically create or switch to another map. See [WORLD_INTELLIGENCE_EVENT_ANALYTICS.md](WORLD_INTELLIGENCE_EVENT_ANALYTICS.md) for the broad event taxonomy and review criteria.
+
+
+## Underground Blacksite single-map rebuild — 2027-01-02
+
+The public Tactical Sandbox now has exactly one authored training world: `subterranean-blacksite-v2`. The previous city/daylight preset and map selector have been removed rather than retained as a fallback. The replacement layout is asymmetric and underground: decontamination airlocks, a dog-leg west ingress, a north power hall with machine rows, a reactor chamber, east generator wing, server vault, flooded service trench, maintenance workshop and offset cross-corridors. Each wing has different occlusion and cover geometry; darkness volumes do not block movement.
+
+All 16 agents carry working flashlights. The default beam is 18 degrees wide and 25 world units long; the renderer clamps it to the same narrow cone. In blackout volumes, the observer must actually face the target and illuminate it to see beyond close range. The flashlight is not an omnidirectional sight-radius bonus.
+
+Mobile simulation now uses a 50 ms fixed step and a 30 Hz canvas target instead of a 100 ms / 18 Hz constrained-device cadence. Fighter gait and breathing use a continuous wall-clock animation clock between simulation ticks; movement positions remain interpolated between authoritative simulation steps. This improves visual continuity but does not claim a native 3D character animation system or guarantee 30 FPS on every phone.
+
+Regression coverage verifies the one-map policy, the new geometry, narrow-beam visibility and the continuous animation/render cadence. The page remains an abstract 2.5D tactical simulation, not a fully rendered 3D FPS level.
+
+
+### 3D presentation layer
+
+`world-intelligence-sandbox-3d.mjs` renders the same kernel state through Babylon.js. It creates a 3D industrial floor, full-height reinforced walls, room and corridor floors, containers, vehicles, server racks, pillars, machinery, rubble, water, elevation, blackout volumes, emergency lamps and overhead conduits. Each agent is a multi-part 3D soldier with torso, plate carrier, pack, helmet, arms, articulated legs, boots, rifle, health indicator and a narrow flashlight cone. Gait and idle breathing interpolate continuously from wall-clock time; the tactical kernel remains the source of agent position, facing, health and decisions.
+
+The 3D renderer loads Babylon.js from the local vendor path first and then public CDNs. If all renderer sources fail, the existing canvas tactical view remains as a compatibility fallback. The simulation kernel itself remains independent of Babylon and retains its existing deterministic tests.

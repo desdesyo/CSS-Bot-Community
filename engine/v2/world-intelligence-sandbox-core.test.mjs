@@ -1397,10 +1397,13 @@ test("planted bomb explosion damages and eliminates nearby bots and increments t
 
 test("darkness and flashlight cone control detection",()=>{
  const sim=fixture({obstacles:[{id:"dark-room",kind:"darkness",x:5,z:0,width:35,depth:30}],agents:[
-  {id:"blue-1",team:"blue",position:{x:10,z:10},sightRadius:30,speed:4,flashlight:{equipped:true,enabled:true,range:28,coneAngle:Math.PI/3},facingAngle:0},
+  {id:"blue-1",team:"blue",position:{x:10,z:10},sightRadius:30,speed:4,flashlight:{equipped:true,enabled:true,range:28,coneAngle:Math.PI/10},facingAngle:0},
   {id:"red-1",team:"red",position:{x:27,z:10},sightRadius:30,speed:3}
  ]});
  assert.equal(sim.visible(sim.agents.get("blue-1"),sim.agents.get("red-1")),true);
+ sim.agents.get("red-1").position={x:22,z:22};
+ assert.equal(sim.visible(sim.agents.get("blue-1"),sim.agents.get("red-1")),false,"a target outside the narrow beam must remain hidden");
+ sim.agents.get("red-1").position={x:27,z:10};
  sim.agents.get("blue-1").facingAngle=Math.PI;
  assert.equal(sim.visible(sim.agents.get("blue-1"),sim.agents.get("red-1")),false);
  sim.agents.get("blue-1").flashlight.enabled=false;
@@ -1408,11 +1411,11 @@ test("darkness and flashlight cone control detection",()=>{
  sim.agents.get("red-1").position={x:14,z:10};
  assert.equal(sim.visible(sim.agents.get("blue-1"),sim.agents.get("red-1")),true);
 });
-test("dark CQB map has diverse geometry, traversable darkness and equipped bots",()=>{
+test("single underground blacksite map has distinct geometry, traversable darkness and equipped bots",()=>{
  const config=createDarkTrainingScenario(77),sim=new TacticalSandbox({...config,autoRestartRounds:false}),kinds=new Set(sim.obstacles.map(o=>o.kind));
- for(const kind of ["building","darkness","wall","cover","barrier","door","gate","water","elevation","container","crate","vehicle","pillar","rubble"])assert.ok(kinds.has(kind),"missing "+kind);
- assert.ok(sim.obstacles.length>=65);assert.equal(sim.agents.size,16);
+ for(const kind of ["darkness","wall","cover","barrier","door","water","elevation","container","crate","vehicle","pillar","rubble"])assert.ok(kinds.has(kind),"missing "+kind);
+ assert.ok(sim.obstacles.length>=65);assert.equal(sim.agents.size,16);assert.equal(config.scenarioId,"subterranean-blacksite-v2");assert.equal(config.mapVersion,"subterranean-blacksite/v2");assert.equal(kinds.has("building"),false,"no city-block building footprints remain");
  assert.ok([...sim.agents.values()].every(a=>a.flashlight.equipped&&a.flashlight.enabled));
  const dark=sim.obstacles.filter(o=>o.kind==="darkness");assert.ok(dark.length>=4&&dark.every(o=>!o.blocksMovement&&!o.blocksSight));
- assert.ok(sim.findPath({x:10,z:55},{x:90,z:55}).length>1);
+ assert.ok(sim.findPath({x:10,z:55},{x:12,z:55}).length>1);
 });

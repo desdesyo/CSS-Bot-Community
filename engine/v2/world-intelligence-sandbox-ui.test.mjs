@@ -8,7 +8,7 @@ const moduleScript = html.match(/<script type="module">([\s\S]*?)<\/script>/)?.[
 
 test("public sandbox page exposes the required simulation controls and panels", () => {
   assert.ok(moduleScript, "module script must exist");
-  for (const id of ["start", "pause", "step", "reset", "speed", "map", "scenarioPreset", "flashlights", "agentList", "inspector", "events", "noise", "soundType", "soundEvent", "spawn", "block", "unblock", "gateOpen", "gateClose", "editorTool", "deleteSelected", "exportScenario", "importScenario", "scenarioJson", "editorStatus", "learningSamples", "learningStatus", "eventAnalyticsStatus", "eventAnalyticsProgress", "eventAnalyticsDetails", "eventAnalyticsCategories"]) {
+  for (const id of ["start", "pause", "step", "reset", "speed", "map", "flashlights", "agentList", "inspector", "events", "noise", "soundType", "soundEvent", "spawn", "block", "unblock", "gateOpen", "gateClose", "editorTool", "deleteSelected", "exportScenario", "importScenario", "scenarioJson", "editorStatus", "learningSamples", "learningStatus", "eventAnalyticsStatus", "eventAnalyticsProgress", "eventAnalyticsDetails", "eventAnalyticsCategories"]) {
     assert.match(html, new RegExp('id="' + id + '"'), "missing #" + id);
   }
   assert.match(moduleScript, /import\s*\{\s*SandboxEventAnalytics\s*\}\s*from\s*["\']\.\/world-intelligence-event-analytics\.mjs/);
@@ -168,12 +168,18 @@ test("team balance is one win-percentage sinusoid with T on the left and CT on t
  assert.doesNotMatch(html,/T · БАС|CT · ВЫСОКИЕ|НИЗКИЕ ЧАСТОТЫ|ВЫСОКИЕ ЧАСТОТЫ/);
 });
 
-test("sandbox exposes a separate night CQB polygon and flashlight beam visualization",()=>{
- assert.match(html,/value="dark-cqb"/);
- assert.match(html,/ПРОМЫШЛЕННЫЙ · НОЧНОЙ CQB/);
+test("sandbox contains only the underground blacksite map and renders a narrow flashlight beam smoothly",()=>{
+ assert.doesNotMatch(html,/scenarioPreset|ГОРОДСКОЙ · ДНЕВНОЙ|large-tactical-training-ground/);
+ assert.match(html,/ЕДИНСТВЕННЫЙ ПОЛИГОН · ПОДЗЕМНЫЙ BLACKSITE/);
  assert.match(moduleScript,/createDarkTrainingScenario\(seed\)/);
- assert.match(moduleScript,/dark-industrial-training-ground/);
+ assert.match(moduleScript,/20270102-blacksite-v2/);
  assert.match(moduleScript,/a\.flashlight\?\.equipped/);
- assert.match(moduleScript,/kind==="darkness"/);
  assert.match(html,/id="flashlights"/);
+ assert.match(html,/id="map3d"/);
+ assert.match(moduleScript,/createSandbox3DRenderer/);
+ assert.match(moduleScript,/BABYLON_RUNTIME=await loadBabylonRuntime/);
+ assert.match(moduleScript,/FIXED_STEP_SECONDS=\.05/);
+ assert.match(moduleScript,/CANVAS_RENDER_INTERVAL_MS=1000\/30/);
+ assert.match(moduleScript,/animationTime=performance\.now\(\)\/1000/);
+ assert.match(moduleScript,/Math\.PI\/10/);
 });
