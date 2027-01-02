@@ -210,6 +210,7 @@ export class TacticalSandbox {
       const saved=this.captainRelations[agent.id],brain=this.runtime.getAgent(agent.id),prior=brain?.social.get(captainId);if(!prior)continue;
       if(!saved||saved.captainId!==captainId){
         brain.social.adjust(captainId,"trust",.12);brain.social.adjust(captainId,"authority",.15);brain.social.adjust(captainId,"willingness",.1);brain.social.adjust(captainId,"competence",.05,{task:"general"});
+        const initial=brain.social.get(captainId);this.captainRelations[agent.id]={captainId,trust:initial.trust,authority:initial.authority,respect:initial.respect,willingness:initial.willingness,competence:brain.social.competence(captainId,"general")};
         continue;
       }
       for(const dimension of ["trust","authority","respect","willingness"])if(finite(saved[dimension]))brain.social.adjust(captainId,dimension,saved[dimension]-prior[dimension]);
