@@ -91,8 +91,8 @@ async function loadBabylonRuntime(){
 let ctx=canvas.getContext("2d",{alpha:false,desynchronized:true}),renderer3D=null;
 const BABYLON_RUNTIME=await loadBabylonRuntime();
 if(BABYLON_RUNTIME){
- try{renderer3D=createSandbox3DRenderer(BABYLON_RUNTIME,$("map3d"),{mobile:CONSTRAINED_DEVICE});$("map3d").style.display="block";canvas.style.opacity="0";window.__SOLO_SANDBOX_3D__={ready:true,engine:"Babylon.js"};}
- catch(error){console.error("3D sandbox renderer failed; retaining tactical 2.5D fallback",error);window.__SOLO_SANDBOX_3D__={ready:false,error:String(error.message||error)};}
+ try{$("map3d").style.display="block";renderer3D=createSandbox3DRenderer(BABYLON_RUNTIME,$("map3d"),{mobile:CONSTRAINED_DEVICE});renderer3D.resize();canvas.style.opacity="0";window.__SOLO_SANDBOX_3D__={ready:true,engine:"Babylon.js",width:$("map3d").width,height:$("map3d").height};}
+ catch(error){$("map3d").style.display="none";console.error("3D sandbox renderer failed; retaining tactical 2.5D fallback",error);window.__SOLO_SANDBOX_3D__={ready:false,error:String(error.message||error)};}
 }else window.__SOLO_SANDBOX_3D__={ready:false,error:"Babylon.js unavailable"};
 let activeBombBlast=null,sim,selected="CT-01",lastFrame=0,spawnIndex=0,selectedObstacle="block-a",eventUnsub=null,selectedObject={type:"agent",id:"CT-01"},editorSequence=0,roundSeed=20261230,latestSnapshot=null,simulationAccumulator=0,lastUiRender=0,lastCanvasDraw=0,lastLearningPersistAt=0,pendingEvents=[],lastDecisionSummary=new Map(),previousAgentPositions=new Map(),currentAgentPositions=new Map(),interpolationAlpha=1,renderFrameCount=0,renderFps=0,renderFpsWindowStart=0,renderFpsWindowFrames=0,terrainCanvas=null,projectedSceneCanvas=null,terrainSignature="";
 const LEARNING_STORAGE_KEY="solo.wg.tactical-learning.v1";
