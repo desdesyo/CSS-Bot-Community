@@ -22,7 +22,7 @@ for(const headshot of [false,true]){
   await page.evaluate(v=>window.__SOLO_SET_QA_CAMERA__(v),look);await page.waitForTimeout(800);
   await page.evaluate(()=>window.BABYLON.EngineStore.LastCreatedScene.activeCamera.getChildren().forEach(n=>n.setEnabled?.(false)));await page.waitForTimeout(300);await shoot(`r${round}-0-alive`);
   report['weapon'+round]=await page.evaluate(()=>{const s=window.BABYLON.EngineStore.LastCreatedScene;return{
-    holders:['bot-rifle-1','bot-pistol-1','bot-knife-1'].map(n=>{const t=s.transformNodes.find(x=>x.name===n);t.computeWorldMatrix(true);return{n,parent:t.parent?.name,enabled:t.isEnabled(),local:t.position.asArray().map(v=>+v.toFixed(2)),rot:t.rotation.asArray().map(v=>+v.toFixed(2)),q:!!t.rotationQuaternion,world:t.getAbsolutePosition().asArray().map(v=>+v.toFixed(2))};}),
+    holders:['bot-rifle-1','bot-pistol-1','bot-knife-1'].map(n=>{const t=s.transformNodes.find(x=>x.name===n);t.computeWorldMatrix(true);return{n,parent:t.parent?.name,enabled:t.isEnabled(),local:[t.position.x,t.position.y,t.position.z].map(v=>Math.round(v*100)/100),rot:[t.rotation?.x,t.rotation?.y,t.rotation?.z],q:!!t.rotationQuaternion,world:[t.getAbsolutePosition().x,t.getAbsolutePosition().y,t.getAbsolutePosition().z].map(v=>Math.round(v*100)/100)};}),
     hands:s.transformNodes.filter(n=>n.name.startsWith('soldier-1-')&&/right.?hand|hand.?r|left.?hand|hand.?l/i.test(n.name)).map(n=>n.name)};});
   report['death'+round]=await page.evaluate(h=>window.__SOLO_BOT_TEST_HOOK__.testBotDeath(h),headshot);
   for(const [i,advance] of [[1,.12],[2,.3],[3,4]]){await page.evaluate(t=>{window.__SOLO_BOT_TEST_HOOK__.botDeathStatus(t,true);},advance);await page.waitForTimeout(500);await shoot(`r${round}-${i}`);}
