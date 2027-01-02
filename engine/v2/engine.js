@@ -2581,6 +2581,16 @@ async function boot() {
          advancePlayerToxicWater:(steps=22,stepSeconds=.05)=>{const count=Math.max(1,Math.min(240,Math.floor(Number(steps)||1))),dt=Math.max(.005,Math.min(.05,Number(stepSeconds)||.05));for(let i=0;i<count;i++)updatePlayerToxicWaterExposure(dt);return{hp:state.hp,dead:state.playerDead,poisonExposureSeconds:state.poisonExposureSeconds};},
         testPlayerToxicWater:()=>{if(!POISON_RIVER_MODE||!state.started)throw new Error('Start the Poison River round before the player hazard test');const p=POISON_RIVER_STAGE1_MODE?getStage1WaterProbe():poisonRiverChannelToWorld(0,0),floor=activeMapWalkHeight(p.x,p.z),water=activeMapWaterAt(p.x,p.z,floor);if(!water)throw new Error('QA water position is not inside the toxic river: '+JSON.stringify({p,floor,water}));state.keys.clear();state.joy.x=0;state.joy.y=0;state.cameraMode=false;state.jumpVelocity=0;state.hp=100;state.playerDead=false;state.poisonExposureSeconds=0;state.spawnProtectedUntil=0;state.spectatorBotId=null;camera.position.set(p.x,floor+1.72,p.z);state.jumpGroundY=camera.position.y;$('health').textContent='HP 100';gameLogEvent('qa-player-toxic-water-entry',{x:p.x,z:p.z,footY:floor});return{position:p,footY:floor,water,expectedDamage:[12,16,20,24,28]};},
          restorePlayerAfterHazard:()=>{state.hp=100;state.playerDead=false;state.poisonExposureSeconds=0;state.spawnProtectedUntil=0;state.spectatorBotId=null;state.cameraMode=false;state.jumpVelocity=0;state.keys.clear();camera.position.set(playerSpawn.x,activeMapWalkHeight(playerSpawn.x,playerSpawn.z)+1.72,playerSpawn.z);state.jumpGroundY=camera.position.y;$('health').textContent='HP 100';return{hp:state.hp,dead:state.playerDead,position:{x:camera.position.x,z:camera.position.z}};},
+        botWeaponStatus:()=>state.bots.map(bot=>{
+          const holder=bot.weapons?.rifle,muzzle=bot.weapons?.muzzles?.rifle;
+          holder?.computeWorldMatrix(true);muzzle?.computeWorldMatrix(true);bot.rightHand?.computeWorldMatrix(true);
+          const hand=bot.rightHand?.getAbsolutePosition?.(),weapon=holder?.getAbsolutePosition?.(),point=muzzle?.getAbsolutePosition?.();
+          const handDistance=hand&&weapon?BABYLON.Vector3.Distance(hand,weapon):null;
+          const muzzleDistance=point?BABYLON.Vector3.Distance(bot.root.position,point):null;
+          const forward=holder?BABYLON.Vector3.TransformNormal(new BABYLON.Vector3(0,0,1),holder.getWorldMatrix()).normalize():null;
+          const facing=new BABYLON.Vector3(Math.sin(bot.root.rotation.y),0,Math.cos(bot.root.rotation.y));
+          return{id:bot.id,weaponModel:holder?.metadata?.weaponModel||'fallback',meshCount:holder?.getChildMeshes(false).length||0,rightHand:!!bot.rightHand,leftHand:!!bot.rig?.leftHand,handDistance,muzzleDistance,muzzlePosition:point?{x:point.x,y:point.y,z:point.z}:null,muzzleForwardDot:forward?BABYLON.Vector3.Dot(forward,facing):null};
+        }),
         testBotDeath:(headshot=false)=>{
           const bot=state.bots.find(candidate=>candidate.alive&&candidate.team==='enemy');
           if(!bot||!state.started)throw new Error('Start a round with a living enemy before the death test');
