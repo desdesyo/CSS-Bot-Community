@@ -2139,3 +2139,12 @@ test('WorldForge Poison River has three distinct passages sharing height zero',a
  assert.equal(map.isPoisonRiverWaterAt(tunnel.x,tunnel.z,0),false);
  assert.equal(map.POISON_RIVER_SPEC.crossings.length,3);
 });
+
+
+test('bot AK-74 grip sync runs after each skeletal pose and is removed with its bot root',async()=>{
+ const engine=await readFile(new URL('./engine.js',import.meta.url),'utf8');
+ assert.match(engine,/import \{ attachBotAK74, syncBotAK74Grip \}/);
+ assert.match(engine,/scene\.onBeforeRenderObservable\.add\(\(\)=>\{/);
+ assert.match(engine,/syncBotAK74Grip\(BABYLON,botGripState\)/);
+ assert.match(engine,/root\.onDisposeObservable\.add\(\(\)=>scene\.onBeforeRenderObservable\.remove\(gripSync\)\)/);
+});
