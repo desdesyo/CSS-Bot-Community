@@ -862,6 +862,17 @@ test('spectator and timed round result UI exists in the shipped page', async () 
   for (const id of ['spectatorHud','spectatorLabel','spectatorPrev','spectatorNext','roundEnd','roundWinner','roundReason','roundCountdown']) assert.match(source, new RegExp('id="'+id+'"'));
 });
 
+test('round transition preserves player and bot state and resets only the round timer', async () => {
+  const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
+  assert.match(engine, /state\.roundWinnerAt=endedAt\+7000;state\.roundEndAt=endedAt\+10000/);
+  assert.match(engine, /if\(state\.roundEnding&&\$\('roundEnd'\)\.hidden&&now>=state\.roundWinnerAt\)\$\('roundEnd'\)\.hidden=false/);
+  const transition = engine.match(/if\(now>=state\.roundEndAt\)\{([^}]+)\}/)?.[1] || '';
+  assert.match(transition, /state\.roundEnding=false/);
+  assert.match(transition, /state\.roundTime=180/);
+  assert.match(transition, /state\.roundNumber\+\+/);
+  assert.doesNotMatch(transition, /start\(\)|state\.hp\s*=|weaponAmmo\s*=|weaponReserve\s*=|bot\.health\s*=|bot\.alive\s*=|bot\.root\.position/);
+});
+
 
 test('map batches rendered wall colliders but preserves individual gameplay AABBs', async () => {
   const source = await readFile(new URL('./wet-ground-map.mjs', import.meta.url), 'utf8');
@@ -1362,7 +1373,7 @@ test('gamepad input is polled every render frame and maps standard axes and butt
  assert.match(engine,/if\(rising\(2\)\)reload\(\)/);
  assert.doesNotMatch(engine,/if\(rising\(0\)\)selectWeapon/);
  assert.match(engine,/buttons\[7\].value/);
- assert.match(engine,/pollGamepadInput\(dt\);\s*if\(state\.started\)\s*\{\s*updatePlayer\(dt\)/);
+ assert.match(engine,/engine\.runRenderLoop\(\(\)=>\{[\s\S]*?pollGamepadInput\(dt\);\s*if\(state\.started&&state\.roundEnding\)\{\s*updatePlayer\(dt\);\s*\}else if\(state\.started\)\s*\{\s*updatePlayer\(dt\)/);
  assert.match(engine,/state\.gamepadMove\.y/);
  assert.match(engine,/gamepad-input-active/);
 });
@@ -1543,7 +1554,7 @@ test('gamepad connection swaps touch controls for an on-screen control legend', 
  assert.match(html,/body\.gamepad-connected #touch\{display:none!important\}/);
  assert.match(html,/id="gamepadHint" hidden/);
  assert.match(engine,/function setGamepadHudActive\(active\)/);
- assert.match(engine,/pollGamepadInput\(dt\);\s*if\(state\.started\)/);
+ assert.match(engine,/pollGamepadInput\(dt\);\s*if\(state\.started&&state\.roundEnding\)\{\s*updatePlayer\(dt\);\s*\}else if\(state\.started\)/);
  assert.match(engine,/setGamepadHudActive\(true\)/);
  assert.match(engine,/setGamepadHudActive\(false\)/);
 });
