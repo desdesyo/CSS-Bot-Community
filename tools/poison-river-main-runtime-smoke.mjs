@@ -3,10 +3,13 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 const root=process.cwd();
-const out=join(root,'artifacts/poison-river-runtime');
+const mobileSmoke=process.env.SOLO_POISON_RIVER_MOBILE==='1';
+const out=join(root,mobileSmoke?'artifacts/poison-river-runtime-mobile':'artifacts/poison-river-runtime');
 await mkdir(out,{recursive:true});
 const browser=await chromium.launch({headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
-const page=await browser.newPage({viewport:{width:1440,height:900},deviceScaleFactor:1});
+const page=await browser.newPage(mobileSmoke
+  ?{viewport:{width:844,height:390},deviceScaleFactor:1,isMobile:true,hasTouch:true,userAgent:'Mozilla/5.0 (Linux; Android 14; Mobile) AppleWebKit/537.36 Chrome/131.0.0.0 Mobile Safari/537.36'}
+  :{viewport:{width:1440,height:900},deviceScaleFactor:1});
 const pageErrors=[],consoleErrors=[];
 page.on('pageerror',error=>pageErrors.push(String(error?.stack||error)));
 page.on('console',message=>{if(message.type()==='error')consoleErrors.push(message.text());});
@@ -241,6 +244,8 @@ try{
   if(!bridgeTraversal?.finished)throw new Error('Live bot failed to cross the timber bridge: '+JSON.stringify({bridgeTest,bridgeSteps:bridgeRun.steps,bridgeTraversal,stagnantBatches:bridgeRun.stagnantBatches}));
   const after=await page.evaluate(()=>window.__SOLO_RUNTIME_AUDIT__());
   if(pageErrors.length)throw new Error('Browser runtime errors: '+pageErrors.join('\\n'));
+  const shaderErrors=consoleErrors.filter(message=>/shader|program link|WebGL.*(?:error|invalid)|GL_INVALID/i.test(message));
+  if(shaderErrors.length)throw new Error('Ground/material shader compilation errors: '+shaderErrors.join('\\n'));
   await captureRuntimeScreenshot(page,join(out,'poison-river-live-gameplay.png'),'image/png');
   const ragdollAcceptance=[];
   for(const headshot of [false,true]){
