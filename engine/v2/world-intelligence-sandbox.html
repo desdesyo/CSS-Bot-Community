@@ -483,6 +483,8 @@ window.addEventListener("keydown",e=>{
 // Mobile defaults keep expensive diagnostic overlays opt-in; the full view remains available from the toggles.
 if(matchMedia("(pointer:coarse)").matches){$("halos").checked=false;$("paths").checked=false;}
 $("halos").onchange=()=>draw(latestSnapshot,interpolationAlpha);$("paths").onchange=()=>draw(latestSnapshot,interpolationAlpha);
+$("intentVisibility").onchange=()=>{if(renderer3D){renderer3D.setShowIntents($("intentVisibility").checked);if(latestSnapshot)renderer3D.render(latestSnapshot,sim,1,(id,p)=>p,()=>({vx:0,vz:0}),selected);}};
+$("flashlights").onchange=()=>{if(renderer3D){renderer3D.setShowFlashlights($("flashlights").checked);if(latestSnapshot)renderer3D.render(latestSnapshot,sim,1,(id,p)=>p,()=>({vx:0,vz:0}),selected);}else draw(latestSnapshot,interpolationAlpha);};
 $("noise").onclick=()=>{sim.trigger("noise",{position:{x:90,z:55},radius:38,sourceId:"unknown-noise"});render()};
 $("soundEvent").onclick=()=>{sim.trigger("sound-event",{soundType:$("soundType").value,position:{x:90,z:55}});render()};
 $("spawn").onclick=()=>{spawnIndex++;const x=142+(spawnIndex%3)*5,z=35+(spawnIndex%4)*8;sim.trigger("enemy-spawn",{id:"T-extra-"+spawnIndex,team:"T",position:{x,z},sightRadius:18,speed:3});render()};
