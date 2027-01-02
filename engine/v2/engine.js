@@ -923,10 +923,16 @@ function damageBot(bot,damage,credit=false,sourceId=null) {
   if(!bot?.alive)return;
   const source=state.bots.find(candidate=>candidate.id===sourceId&&candidate.alive);
   if(source&&source.team!==bot.team){bot.lastThreatPosition={x:source.root.position.x,y:source.root.position.y,z:source.root.position.z};bot.lastThreatAt=performance.now();bot.lastThreatId=source.id;gameLogEvent('bot-threat-reported',{id:bot.id,team:bot.team,threatId:source.id,position:bot.lastThreatPosition});}
-  const previousHp=bot.health;
-  bot.health=Math.max(0,bot.health-Math.max(0,damage));
-  gameLogEvent('bot-damaged',{id:bot.id,team:bot.team,damage:+Math.max(0,damage).toFixed(1),previousHp,remainingHp:bot.health,credited:credit});
-  if(bot.health===0)killBot(bot,credit,{headshot:bot.lastHitHeadshot,from:source?.root.position||null});
+  // Keep HP authoritative and finite. A malformed display/state value must not
+  // turn subtraction into NaN and silently prevent the death/ragdoll transition.
+  const rawHp=Number(bot.health);
+  const previousHp=Number.isFinite(rawHp)?Math.min(100,Math.max(0,rawHp)):100;
+  const rawDamage=Number(damage);
+  const requestedDamage=Number.isFinite(rawDamage)?Math.max(0,rawDamage):0;
+  const appliedDamage=Math.min(previousHp,requestedDamage);
+  bot.health=Math.max(0,previousHp-appliedDamage);
+  gameLogEvent('bot-damaged',{id:bot.id,team:bot.team,damage:+appliedDamage.toFixed(1),requestedDamage:+requestedDamage.toFixed(1),previousHp,remainingHp:bot.health,credited:credit});
+  if(bot.health<=0)killBot(bot,credit,{headshot:bot.lastHitHeadshot,from:source?.root.position||null});
   bot.lastHitHeadshot=false;
 }
 function isBotMeshDescendant(mesh,root){
@@ -2608,8 +2614,13 @@ async function boot() {
         testBotDeath:(headshot=false)=>{
           const bot=state.bots.find(candidate=>candidate.alive&&candidate.team==='enemy');
           if(!bot||!state.started)throw new Error('Start a round with a living enemy before the death test');
-          bot.lastHitHeadshot=Boolean(headshot);damageBot(bot,1000,true);
-          return {id:bot.id,ragdoll:Boolean(bot.ragdoll),ragdollAttempted:Boolean(bot.ragdollAttempted),ragdollFailure:bot.ragdollFailure||null,x:bot.root.position.x,y:bot.root.position.y,z:bot.root.position.z,yaw:bot.root.rotation.y};
+          // Isolate the exact gameplay threshold: one bot starts at 100 HP and
+          // dies after exactly 100 cumulative damage, not an artificial overkill.
+          bot.health=100;bot.lastHitHeadshot=Boolean(headshot);
+          damageBot(bot,60,true);const hpAfterFirstHit=bot.health;
+          if(hpAfterFirstHit!==40||!bot.alive)throw new Error('Bot HP did not decrease by the first 60 damage: '+JSON.stringify({id:bot.id,hp:hpAfterFirstHit,alive:bot.alive}));
+          damageBot(bot,40,true);
+          return {id:bot.id,hpAfterFirstHit,hpAfterLethalHit:bot.health,alive:bot.alive,ragdoll:Boolean(bot.ragdoll),ragdollAttempted:Boolean(bot.ragdollAttempted),ragdollFailure:bot.ragdollFailure||null,x:bot.root.position.x,y:bot.root.position.y,z:bot.root.position.z,yaw:bot.root.rotation.y};
         },
         botDeathStatus:(advance=0,hold=false)=>{
           if(hold&&state.roundEnding)state.roundEndAt=performance.now()+600000;

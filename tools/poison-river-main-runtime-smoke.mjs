@@ -207,7 +207,8 @@ try{
   const ragdollAcceptance=[];
   for(const headshot of [false,true]){
     const death=await page.evaluate(value=>window.__SOLO_BOT_TEST_HOOK__.testBotDeath(value),headshot);
-    if(!death.ragdoll)throw new Error('Bot death did not enter ragdoll state: '+JSON.stringify({headshot,death}));
+    if(death.hpAfterFirstHit!==40||death.hpAfterLethalHit!==0||death.alive)throw new Error('Bot did not die after exactly 100 cumulative damage: '+JSON.stringify({headshot,death}));
+    if(!death.ragdoll)throw new Error('Bot death did not enter ragdoll state after 100 cumulative damage: '+JSON.stringify({headshot,death}));
     const statuses=await page.evaluate(()=>window.__SOLO_BOT_TEST_HOOK__.botDeathStatus(4,true));
     const corpse=statuses.find(item=>item.id===death.id);
     if(!corpse||!corpse.asleep||corpse.seconds<.8)throw new Error('Bot ragdoll did not settle: '+JSON.stringify({headshot,death,corpse}));

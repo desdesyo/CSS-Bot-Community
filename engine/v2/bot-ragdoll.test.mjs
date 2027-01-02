@@ -44,3 +44,13 @@ test('the game starts the ragdoll on death, keeps it moving after the round ends
   assert.match(engine,/if\(!state\.paused\)updateBotRagdolls\(dt\)/);
   assert.match(engine,/resetBotDeath\(bot\);bot\.root\.setEnabled\(true\)/);
 });
+
+
+test('bot HP stays finite and ragdoll death is triggered by exactly 100 cumulative damage', async()=>{
+  const engine=await readFile(new URL('./engine.js',import.meta.url),'utf8');
+  assert.match(engine,/const previousHp=Number\.isFinite\(rawHp\)\?Math\.min\(100,Math\.max\(0,rawHp\)\):100/);
+  assert.match(engine,/const appliedDamage=Math\.min\(previousHp,requestedDamage\)/);
+  assert.match(engine,/if\(bot\.health<=0\)killBot\(bot,credit/);
+  assert.match(engine,/damageBot\(bot,60,true\);const hpAfterFirstHit=bot\.health[\s\S]*?damageBot\(bot,40,true\)/);
+  assert.doesNotMatch(engine,/damageBot\(bot,1000,true\)/);
+});
