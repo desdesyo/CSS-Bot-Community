@@ -11,7 +11,7 @@ export function createSandbox3DRenderer(B, canvas, {mobile=false}={}) {
   const camera=new B.ArcRotateCamera("blacksite-camera",-Math.PI/2,.75,220,new B.Vector3(0,0,0),scene);
   camera.lowerRadiusLimit=125;camera.upperRadiusLimit=270;camera.wheelPrecision=38;camera.pinchPrecision=75;camera.panningSensibility=0;camera.inertia=.72;camera.attachControl(canvas,true);
   const ambient=new B.HemisphericLight("blacksite-ambient",new B.Vector3(0,1,0),scene);ambient.intensity=.42;ambient.groundColor=new B.Color3(.035,.045,.055);
-  const key=new B.DirectionalLight("blacksite-key",new B.Vector3(-.35,-1,.28),scene);key.intensity=.48;key.position=new B.Vector3(35,90,-35);
+  const key=new B.DirectionalLight("blacksite-key",new B.Vector3(-.35,-1,.28),scene);key.intensity=.65;key.position=new B.Vector3(35,90,-35);
   const mats={};
   const material=(name,color,roughness=.85,metallic=0,emissive=null,alpha=1)=>{
     if(mats[name])return mats[name];
