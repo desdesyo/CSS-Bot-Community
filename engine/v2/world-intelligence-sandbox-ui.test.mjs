@@ -249,3 +249,19 @@ test("3D soldiers have readable tactical silhouettes rather than capsule-only ma
  assert.match(renderer3dSource,/rifle-barrel/);
  assert.match(renderer3dSource,/shoulder/);
 });
+
+test("3D soldier front, rifle and flashlight share a forward axis and face movement",()=>{
+ assert.match(renderer3dSource,/depth:1\.05/);
+ assert.match(renderer3dSource,/beam\.rotation\.x=Math\.PI\/2/);
+ assert.match(renderer3dSource,/const yaw=Math\.PI\/2-angle/);
+ assert.match(renderer3dSource,/motionAngle=Math\.hypot\(motion\.vx,motion\.vz\)/);
+});
+test("public sandbox restores an explicit bot-intent visibility toggle in the 3D view",()=>{
+ assert.match(html,/id="intentVisibility"/);
+ assert.match(moduleScript,/renderer3D\.setShowIntents\(\$\("intentVisibility"\)\?\.checked!==false\)/);
+ assert.match(renderer3dSource,/setShowIntents\(value\)/);
+ assert.match(renderer3dSource,/CreateLines\("intent-"/);
+});
+test("event feed preserves individual events instead of collapsing same-tick triggers",()=>{
+ assert.match(moduleScript,/const key=String\(e\.id\|\|e\.tick\+":"\+place\)/);
+});
