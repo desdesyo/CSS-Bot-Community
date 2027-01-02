@@ -29,3 +29,14 @@ test('bot weapons follow the biped hand bones and start at finite positions',asy
  // Babylon's copyFrom needs a Vector3: a plain {x,y,z} object turned every bot weapon position into NaN.
  assert.doesNotMatch(engine,/holder\.position\.copyFrom\(offset\)/);
 });
+
+test('bot line of sight and projectiles originate from the held weapon muzzle, not the chest',async()=>{
+ const {readFile}=await import('node:fs/promises');
+ const engine=await readFile(new URL('./engine.js',import.meta.url),'utf8');
+ assert.match(engine,/bot-rifle-muzzle-/);
+ assert.match(engine,/bot-pistol-muzzle-/);
+ assert.match(engine,/function getBotWeaponMuzzle\\(bot\\)/);
+ assert.equal((engine.match(/getBotWeaponMuzzle\\(bot\\)/g)||[]).length,3);
+ assert.match(engine,/spawnProjectile\\(origin,direction,bot\\.team/);
+ assert.doesNotMatch(engine,/spawnProjectile\\(origin\\.add\\(direction\\.scale\\(\\.42\\)\\),direction,bot\\.team/);
+});

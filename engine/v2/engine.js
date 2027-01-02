@@ -442,6 +442,7 @@ function createBotWeapon(root,id,team){
     m.parent=parent;m.position.set(...pos);m.material=material;m.isPickable=false;m.receiveShadows=true;return m;
   };
   const rifle=build('bot-rifle',{x:.22,y:1.24,z:.20});
+  const rifleMuzzle=new BABYLON.TransformNode('bot-rifle-muzzle-'+id,scene);rifleMuzzle.parent=rifle;rifleMuzzle.position.set(0,.015,.64);
   make(rifle,'bot rifle receiver',[0,0,0],[.105,.09,.27],botWeaponMaterials.body);
   make(rifle,'bot rifle handguard',[0,.005,.25],[.085,.075,.28],botWeaponMaterials.body);
   make(rifle,'bot rifle barrel',[0,.015,.48],[.035,.035,.24],botWeaponMaterials.metal);
@@ -451,6 +452,7 @@ function createBotWeapon(root,id,team){
   make(rifle,'bot rifle grip',[0,-.105,-.045],[.07,.16,.075],botWeaponMaterials.grip);
   make(rifle,'bot rifle optic',[0,.075,.015],[.065,.055,.09],botWeaponMaterials.grip);
   const pistol=build('bot-pistol',{x:.19,y:1.22,z:.23});
+  const pistolMuzzle=new BABYLON.TransformNode('bot-pistol-muzzle-'+id,scene);pistolMuzzle.parent=pistol;pistolMuzzle.position.set(0,.015,.19);
   make(pistol,'bot pistol slide',[0,.015,.06],[.075,.07,.25],botWeaponMaterials.metal);
   make(pistol,'bot pistol frame',[0,-.04,.10],[.07,.07,.17],botWeaponMaterials.body);
   make(pistol,'bot pistol grip',[0,-.12,.16],[.065,.15,.08],botWeaponMaterials.grip);
@@ -459,7 +461,12 @@ function createBotWeapon(root,id,team){
   make(knife,'bot knife guard',[0,.025,-.005],[.095,.018,.025],botWeaponMaterials.metal);
   make(knife,'bot knife blade',[0,.025,-.16],[.045,.018,.27],botWeaponMaterials.knife);
   pistol.setEnabled(false);knife.setEnabled(false);
-  return {rifle,pistol,knife};
+  return {rifle,pistol,knife,muzzles:{rifle:rifleMuzzle,pistol:pistolMuzzle}};
+}
+function getBotWeaponMuzzle(bot){
+  const muzzle=bot?.weapons?.muzzles?.[bot.activeWeapon||'rifle'];
+  if(muzzle){muzzle.computeWorldMatrix(true);return muzzle.getAbsolutePosition().clone();}
+  return bot.root.position.add(new BABYLON.Vector3(0,1.48,0));
 }
 function getSelectedMapSpawn(team) {
   if(POISON_RIVER_STAGE1_MODE)return getStage1Spawn(team);
@@ -560,7 +567,7 @@ function updateBotAI() {
     let chosen=null,chosenDistance=Infinity;
     const visibleCandidates=[];
     for(const candidate of candidates){
-      const origin=bot.root.position.add(new BABYLON.Vector3(0,1.48,0));
+      const origin=getBotWeaponMuzzle(bot);
       const aim=candidate.kind==='player'?candidate.position.add(new BABYLON.Vector3(0,-.25,0)):candidate.position.add(new BABYLON.Vector3(0,1.28,0));
       const delta=aim.subtract(origin),distance=delta.length();
       if(distance<1.25||distance>40)continue;
@@ -687,12 +694,12 @@ function updateBotAI() {
           }else{
             bot[magazine]--;
             bot.fireAt=now+(chosen.kind==='suppression'?420:isPistol?1250:1450)+Math.random()*(chosen.kind==='suppression'?180:isPistol?450:550);
-            const origin=bot.root.position.add(new BABYLON.Vector3(0,1.48,0));
+            const origin=getBotWeaponMuzzle(bot);
             const aim=chosen.kind==='player'?target.add(new BABYLON.Vector3(0,-.12,0)):target.add(new BABYLON.Vector3(0,1.28,0));
             const direction=aim.subtract(origin).normalize();
             const spread=chosen.kind==='suppression'?.145:isPistol?.105:.082;
             direction.x+=(Math.random()-.5)*spread;direction.y+=(Math.random()-.5)*spread*.7;direction.z+=(Math.random()-.5)*spread;direction.normalize();
-            spawnProjectile(origin.add(direction.scale(.42)),direction,bot.team,isPistol?36:42,bot.id,isPistol?12:9);
+            spawnProjectile(origin,direction,bot.team,isPistol?36:42,bot.id,isPistol?12:9);
             if(chosen.kind==='suppression')gameLogEvent('bot-suppressive-fire',{id:bot.id,team:bot.team,threatId:chosen.threatId,sourceAllyId:chosen.sourceAllyId,position:{x:+target.x.toFixed(2),z:+target.z.toFixed(2)},weapon:bot.activeWeapon});
              else gameLogEvent('bot-shot',{id:bot.id,team:bot.team,target:chosen.kind==='player'?'player':chosen.bot?.id||null,weapon:bot.activeWeapon,distance:+chosenDistance.toFixed(2),ammo:bot[magazine]});
             bot.weaponKick=Math.min(.16,bot.weaponKick+(isPistol?.09:.055));
