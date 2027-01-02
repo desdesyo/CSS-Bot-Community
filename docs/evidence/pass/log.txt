@@ -1,1 +1,15 @@
-exit 0
+node:internal/modules/run_main:123
+    triggerUncaughtException(
+    ^
+
+page.evaluate: Error: Start a round with a living enemy before the death test
+    at Object.testBotDeath (http://127.0.0.1:4200/engine/v2/engine.js?v=20270101-stage1-flashlight-wired-r15:2569:41)
+    at eval (eval at evaluate (:377:30), <anonymous>:1:34)
+    at UtilityScript.evaluate (<anonymous>:379:16)
+    at UtilityScript.<anonymous> (<anonymous>:1:47)
+    at /home/runner/work/CSS-Bot-Community/CSS-Bot-Community/tools/gofuture-capture.mjs:27:36 {
+  log: []
+}
+
+Node.js v22.24.0
+exit 1
