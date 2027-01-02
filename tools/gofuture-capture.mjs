@@ -20,25 +20,21 @@ const measure=frames=>page.evaluate(async frames=>{
   times.sort((a,b)=>a-b);
   return{ms:+times[times.length>>1].toFixed(1),active:s.getActiveMeshes().length};
 },frames);
-// Each variant is applied on top of the previous ones.
-const variants={
-  base:()=>{},
-  noFlashlight:s=>s.getLightByName('PR flashlight').setEnabled(false),
-  noShadows:s=>{s.shadowsEnabled=false;},
-  noFxaa:s=>{for(const p of [...s.activeCamera._postProcesses])if(p)s.activeCamera.detachPostProcess(p);},
-  noFillLight:s=>s.lights[2].setEnabled(false),
-  unlitPbr:s=>{for(const m of s.materials)if(m.getClassName()==='PBRMaterial')m.unlit=true;},
-  noFog:s=>{s.fogEnabled=false;}
-};
-for(const [name,apply] of Object.entries(variants)){
-  await page.evaluate(code=>{const s=window.BABYLON.EngineStore.LastCreatedScene;s.getEngine().stopRenderLoop();for(const m of s.materials)m.unfreeze?.();eval('('+code+')')(s);s.markAllMaterialsAsDirty(63);},apply.toString());
-  report[name]={};
-  for(const [view,camera] of Object.entries(views)){
-    await page.evaluate(v=>window.__SOLO_SET_QA_CAMERA__(v),camera);
-    await measure(2);await page.waitForTimeout(1500);
-    report[name][view]=await measure(9);
-    if(view!=='sky'){const url=await page.evaluate(()=>{const s=window.BABYLON.EngineStore.LastCreatedScene,e=s.getEngine();e.beginFrame();s.render();e.endFrame();return e.getRenderingCanvas().toDataURL('image/png');});await writeFile(`${out}/${name}-${view}.png`,Buffer.from(url.split(',')[1],'base64'));}
-    await writeFile(`${out}/report.json`,JSON.stringify(report));
-  }
+await page.evaluate(()=>window.__SOLO_SET_QA_CAMERA__({x:0,y:1,z:-60,pitch:.55,yaw:0}));
+await page.evaluate(()=>{const s=window.BABYLON.EngineStore.LastCreatedScene;s.getEngine().stopRenderLoop();});
+await page.waitForTimeout(1000);await measure(3);
+report.base=await measure(9);
+report.activeByMaterial=await page.evaluate(()=>{const s=window.BABYLON.EngineStore.LastCreatedScene,g={};for(const m of s.getActiveMeshes().data.slice(0,s.getActiveMeshes().length)){const k=(m.material?.name||'none').replace(/[-\s]?\d+$/,'');const e=g[k]||={meshes:0,tris:0};e.meshes++;e.tris+=Math.round(m.getTotalIndices()/3*(m.thinInstanceCount||1));}return Object.entries(g).sort((a,b)=>b[1].meshes-a[1].meshes);});
+// Hide one group at a time: the saving is what that group costs.
+const groups=['^PR ground grass','^PR ground pebbles','^PR forest understory','^PR forest instanced','^PR outer','^PR forest rock','^PR gate','backdrop|mountain','^PR natural ground|terrain|ground','water','bridge','tank','tunnel','soldier|bot','fence'];
+report.hide={};
+for(const pattern of groups){
+  report.hide[pattern]=await page.evaluate(p=>{const s=window.BABYLON.EngineStore.LastCreatedScene,re=new RegExp(p,'i'),set=s.meshes.filter(m=>m.isVisible&&(re.test(m.name)||re.test(m.material?.name||'')));for(const m of set)m.isVisible=false;window.__hidden=set;return{count:set.length,names:[...new Set(set.map(m=>m.name.replace(/[-\s]?-?\d.*$/,'')))].slice(0,5)};},pattern);
+  Object.assign(report.hide[pattern],await measure(7));
+  await page.evaluate(()=>{for(const m of window.__hidden)m.isVisible=true;});
+  await writeFile(`${out}/report.json`,JSON.stringify(report));
 }
+await page.evaluate(()=>{const s=window.BABYLON.EngineStore.LastCreatedScene;s.getEngine().setHardwareScalingLevel(s.getEngine().getHardwareScalingLevel()*2);});
+report.quarterPixels=await measure(7);
+await writeFile(`${out}/report.json`,JSON.stringify(report));
 await browser.close();
