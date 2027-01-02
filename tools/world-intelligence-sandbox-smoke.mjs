@@ -56,6 +56,15 @@ try {
       cameraZoom: window.__SOLO_SANDBOX_3D__?.zoom ?? null,
       visualAgents: window.__SOLO_SANDBOX_3D__?.getDiagnostics?.()?.agents?.length ?? 0,
       visibleAgents: window.__SOLO_SANDBOX_3D__?.getDiagnostics?.()?.visibleAgentCount ?? 0,
+      bodyMeshCount: window.__SOLO_SANDBOX_3D__?.getDiagnostics?.()?.bodyMeshCount ?? 0,
+      visibleBodyMeshCount: window.__SOLO_SANDBOX_3D__?.getDiagnostics?.()?.visibleBodyMeshCount ?? 0,
+      perAgentBodyMeshes: window.__SOLO_SANDBOX_3D__?.getDiagnostics?.()?.perAgentBodyMeshes ?? [],
+      projectedSoldierHeights: window.__SOLO_SANDBOX_3D__?.getDiagnostics?.()?.perAgentBodyMeshes?.map(a => ({ id:a.id, height:a.projectedHeightPx })) ?? [],
+      projectedParts: window.__SOLO_SANDBOX_3D__?.getDiagnostics?.()?.projectedParts?.slice(0,2) ?? [],
+      map2dOpacity: getComputedStyle(document.querySelector("#map")).opacity,
+      map3dDisplay: getComputedStyle(document.querySelector("#map3d")).display,
+      map3dOpacity: getComputedStyle(document.querySelector("#map3d")).opacity,
+      map3dRect: (()=>{const r=document.querySelector("#map3d").getBoundingClientRect();return{x:r.x,y:r.y,width:r.width,height:r.height}})(),
       offscreenAgents: window.__SOLO_SANDBOX_3D__?.getDiagnostics?.()?.agents?.filter(a => !a.inViewport).map(a => a.id) ?? [],
       renderer3DWidth: document.querySelector("#map3d")?.width || 0,
       renderer3DHeight: document.querySelector("#map3d")?.height || 0,
@@ -67,7 +76,7 @@ try {
       initial.width !== 180 || initial.height !== 110 || initial.obstacles < 20 ||
       initial.objectives.join(",") !== "A,B" || initial.canvas.width < 500 || initial.canvas.height < 300 ||
       !initial.paused || !initial.round || !["A", "B"].includes(initial.round.siteId) ||
-      initial.scenarioId !== "subterranean-blacksite-v2" || !initial.renderer3D || initial.renderer3DWidth < 300 || initial.renderer3DHeight < 200 || initial.cameraZoom !== 1 || initial.visualAgents !== initial.agents || initial.visibleAgents !== initial.agents || initial.offscreenAgents.length > 0 || !initial.loaded || !initial.score || initial.score.T !== 0 || initial.score.CT !== 0 || initial.scoreboard.t !== "0" || initial.scoreboard.ct !== "0" || !initial.scoreboard.waveform || !initial.scoreboard.victoryHidden) {
+      initial.scenarioId !== "subterranean-blacksite-v2" || !initial.renderer3D || initial.renderer3DWidth < 300 || initial.renderer3DHeight < 200 || initial.cameraZoom !== 1 || initial.visualAgents !== initial.agents || initial.visibleAgents !== initial.agents || initial.offscreenAgents.length > 0 || initial.visibleBodyMeshCount < 16*10 || initial.perAgentBodyMeshes.some(a=>a.parts<10 || a.projectedHeightPx<12) || !initial.loaded || !initial.score || initial.score.T !== 0 || initial.score.CT !== 0 || initial.scoreboard.t !== "0" || initial.scoreboard.ct !== "0" || !initial.scoreboard.waveform || !initial.scoreboard.victoryHidden) {
     throw new Error("Unified training world initial state is incomplete: " + JSON.stringify(initial));
   }
 
@@ -166,6 +175,8 @@ try {
   await page.locator("#halos").click();
   await page.locator("#paths").click();
   await page.screenshot({ path: out + "/intelligence-sandbox-inspector.png", fullPage: true });
+  await page.locator("#map3d").screenshot({ path: out + "/intelligence-sandbox-3d-canvas.png" });
+  await page.locator("#map").screenshot({ path: out + "/intelligence-sandbox-2d-canvas.png" });
   await page.setViewportSize({ width: 390, height: 844 });
   const mobile = await page.evaluate(() => {
     const r = document.querySelector("#map").getBoundingClientRect();
