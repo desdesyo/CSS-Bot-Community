@@ -81,7 +81,7 @@ async function loadBabylonRuntime(){
  if(window.BABYLON)return window.BABYLON;
  for(const src of ["./vendor/babylon.js","https://cdn.babylonjs.com/babylon.js","https://cdn.jsdelivr.net/npm/babylonjs@7.54.3/babylon.js"]){
   try{
-   await new Promise((resolve,reject)=>{const script=document.createElement("script");script.src=src;script.async=true;script.onload=resolve;script.onerror=()=>reject(new Error("Babylon unavailable: "+src));document.head.appendChild(script);});
+   await new Promise((resolve,reject)=>{const script=document.createElement("script"),timer=setTimeout(()=>reject(new Error("Babylon load timeout: "+src)),4500);script.src=src;script.async=true;script.onload=()=>{clearTimeout(timer);resolve();};script.onerror=()=>{clearTimeout(timer);reject(new Error("Babylon unavailable: "+src));};document.head.appendChild(script);});
    if(window.BABYLON)return window.BABYLON;
   }catch(error){console.warn(error.message);}
  }
