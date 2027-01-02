@@ -1,0 +1,18 @@
+node:internal/modules/run_main:123
+    triggerUncaughtException(
+    ^
+
+page.evaluate: TypeError: Cannot read properties of undefined (reading 'toFixed')
+    at eval (eval at evaluate (:377:30), <anonymous>:2:228)
+    at Array.map (<anonymous>)
+    at eval (eval at evaluate (:377:30), <anonymous>:2:218)
+    at Array.map (<anonymous>)
+    at eval (eval at evaluate (:377:30), <anonymous>:2:58)
+    at UtilityScript.evaluate (<anonymous>:379:16)
+    at UtilityScript.<anonymous> (<anonymous>:1:47)
+    at /home/runner/work/CSS-Bot-Community/CSS-Bot-Community/tools/gofuture-capture.mjs:24:37 {
+  log: []
+}
+
+Node.js v22.24.0
+exit 1
