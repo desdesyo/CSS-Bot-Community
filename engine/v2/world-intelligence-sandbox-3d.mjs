@@ -15,7 +15,7 @@ export function createSandbox3DRenderer(B, canvas, {mobile=false}={}) {
   scene.ambientColor=new B.Color3(.12,.14,.16);scene.skipPointerMovePicking=true;
   const camera=new B.ArcRotateCamera("blacksite-camera",-Math.PI/2,.78,220,new B.Vector3(0,0,0),scene);
   camera.mode=B.Camera.ORTHOGRAPHIC_CAMERA;camera.panningSensibility=0;camera.inertia=0;camera.lowerRadiusLimit=95;camera.upperRadiusLimit=235;camera.attachControl(canvas,true);
-  let zoom=1.2;function fitCamera(){const aspect=Math.max(.5,canvas.clientWidth/Math.max(1,canvas.clientHeight)),halfWidth=94/zoom,halfHeight=halfWidth/aspect;camera.orthoLeft=-halfWidth;camera.orthoRight=halfWidth;camera.orthoTop=halfHeight;camera.orthoBottom=-halfHeight;}fitCamera();
+  let zoom=1.5;function fitCamera(){const aspect=Math.max(.5,canvas.clientWidth/Math.max(1,canvas.clientHeight)),halfWidth=94/zoom,halfHeight=halfWidth/aspect;camera.orthoLeft=-halfWidth;camera.orthoRight=halfWidth;camera.orthoTop=halfHeight;camera.orthoBottom=-halfHeight;}fitCamera();
   const ambient=new B.HemisphericLight("blacksite-ambient",new B.Vector3(0,1,0),scene);ambient.intensity=.55;ambient.groundColor=new B.Color3(.035,.045,.055);
   const key=new B.DirectionalLight("blacksite-key",new B.Vector3(-.35,-1,.28),scene);key.intensity=.65;key.position=new B.Vector3(35,90,-35);
   const mats={};
@@ -125,7 +125,7 @@ export function createSandbox3DRenderer(B, canvas, {mobile=false}={}) {
       if(merged){merged.parent=root;merged.material=group.material;merged.isPickable=false;rigid.push(merged);}
       else rigid.push(...group.meshes);
     }
-    root.scaling.set(1.9,1.9,1.9);
+    root.scaling.set(2.2,2.2,2.2);
     return {root,legs,arms,beam,agent,flashlightActive:false,alive:null,lastAngle:NaN,lastPosition:null,rigidMeshes:rigid,intentLine:null};
   }
   function mergeStaticGeometry(){
