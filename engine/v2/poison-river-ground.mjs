@@ -174,21 +174,32 @@ const PR_SOFT=`
       vec2 dx=dFdx(q)*512.0,dy=dFdy(q)*512.0;
       return textureLod(map,q,0.25*log2(max(dot(dx,dx)*dot(dy,dy),1.0))).rgb;
     }`;
+const PR_ROUGH=`
+    float prFon(float mu){float m=1.0-mu;
+      float g=dot(mat2(0.0571085289,-0.332181442,0.491881867,0.0714429953)*vec2(m,m*m),vec2(1.0,m*m));
+      return (1.0+0.78*g)/(1.0+0.287793*0.78);}
+    vec3 prRough(vec3 rho,vec3 n,vec3 v,float nv,vec3 l){
+      float nl=max(0.0,dot(n,l));if(nl<=0.0)return vec3(0.0);
+      float s=dot(l,v)-nl*nv,t=s>0.0?s/max(max(nl,nv),0.0001):s;
+      float af=1.0/(1.0+0.287793*0.78),avg=af*(1.0+0.072488*0.78);
+      vec3 single=vec3(af*(1.0+0.78*t));
+      vec3 multi=rho*avg/(vec3(1.0)-rho*(1.0-avg))*max(0.0000001,1.0-prFon(nv))*max(0.0000001,1.0-prFon(nl))/max(0.0000001,1.0-avg);
+      return (single+multi)*nl;
+    }`;
 const FAST_FRAGMENT={
   CUSTOM_FRAGMENT_DEFINITIONS:FRAGMENT.CUSTOM_FRAGMENT_DEFINITIONS.replace('vec3 prLayer(',PR_SOFT+`
     vec3 prLayer(`).replace('texture2D(map,q).rgb','prSoft(map,q)')+`
-    varying vec3 vPrNormal;`,
+    varying vec3 vPrNormal;`+PR_ROUGH,
   CUSTOM_FRAGMENT_UPDATE_DIFFUSE:`{
     vec3 surfaceAlbedo=vec3(0.0);
     ${FRAGMENT.CUSTOM_FRAGMENT_UPDATE_ALBEDO.replace('texture2D(prDirt,prXZ/47.0)','prSoft(prDirt,prXZ/47.0).rgbb').replace('texture2D(prRock,prXZ/131.0)','prSoft(prRock,prXZ/131.0).rgbb')}
     vec3 n=normalize(vPrNormal);
     ${FRAGMENT.CUSTOM_FRAGMENT_BEFORE_LIGHTS.replaceAll('normalW','n')}
-    // Шероховатый грунт отражает не по Ламберту (модель Орена — Наяра, как в PBR):
-    // против солнца он темнее, по солнцу светлее.
+    // Шероховатый грунт отражает не по Ламберту: та же диффузная модель (EON), что в PBR.
     vec3 v=normalize(vEyePosition.xyz-vPrPos);float nv=max(0.0,dot(n,v));
-    #define PR_ROUGH(L) (0.816*(1.0+0.78*(dot(L,v)-max(0.0,dot(n,L))*nv)/((dot(L,v)-max(0.0,dot(n,L))*nv)>0.0?max(max(dot(n,L),nv),0.001):1.0)))
+    vec3 rho=clamp(surfaceAlbedo,vec3(0.1),vec3(1.0));
     vec3 light=mix(prHemiGround,prHemiSky,n.y*0.5+0.5)
-      +prSunColor*max(0.0,dot(n,prSunDirection))*PR_ROUGH(prSunDirection)+prFillColor*max(0.0,dot(n,prFillDirection))*PR_ROUGH(prFillDirection)
+      +prRough(rho,n,v,nv,prSunDirection)*prSunColor+prRough(rho,n,v,nv,prFillDirection)*prFillColor
       +(n.y>0.0?mix(prEnvSide,prEnvUp,n.y):mix(prEnvSide,prEnvDown,-n.y));
     if(prFlash.w>0.0){
       vec3 toLight=prFlash.xyz-vPrPos;float d2=max(dot(toLight,toLight),0.25);vec3 l=toLight*inversesqrt(d2);
