@@ -136,7 +136,7 @@ export function poseBotSupportHand(B,bot){
   const bones=rig?.poseBones||[];
   const upper=bones.find(item=>/\\bl[ _]upperarm\\b|left.*upper.?arm/.test(item.name))?.node;
   const fore=bones.find(item=>/\\bl[ _]forearm\\b|left.*forearm/.test(item.name))?.node;
-  if(!B?.Vector3||!B?.Quaternion||!root||!right||!left||!support||!upper||!fore)return false;
+  if(!B?.Vector3||!B?.Quaternion||!root||!right||!left||!support||!upper||!fore){if(bot?.weapons)bot.weapons.supportHandIK=false;return false;}
   root.computeWorldMatrix(true);right.computeWorldMatrix(true);
   const yaw=root.rotation.y||0,forward=new B.Vector3(Math.sin(yaw),0,Math.cos(yaw));
   const rightAxis=new B.Vector3(Math.cos(yaw),0,-Math.sin(yaw));
@@ -157,5 +157,5 @@ export function poseBotSupportHand(B,bot){
   if(!rotateBoneToward(B,upper,elbow.subtract(shoulder),desiredElbow.subtract(shoulder)))return false;
   fore.computeWorldMatrix(true);left.computeWorldMatrix(true);
   const newElbow=fore.getAbsolutePosition().clone(),newHand=left.getAbsolutePosition().clone();
-  return rotateBoneToward(B,fore,newHand.subtract(newElbow),target.subtract(newElbow));
+  const passed=rotateBoneToward(B,fore,newHand.subtract(newElbow),target.subtract(newElbow));\n  bot.weapons.supportHandIK=passed;\n  return passed;
 }
