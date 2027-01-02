@@ -203,6 +203,10 @@ try{
     await captureRuntimeScreenshot(page,join(out,headshot?'poison-river-bot-headshot-ragdoll.png':'poison-river-bot-ragdoll.png'),'image/png');
     await page.evaluate(()=>window.__SOLO_BOT_TEST_HOOK__.testNextRound());
     await page.waitForFunction(()=>window.__SOLO_RUNTIME_AUDIT__?.()?.gameplay?.started===true,null,{polling:100,timeout:30000});
+    await page.waitForFunction(()=>{
+      const status=window.__SOLO_BOT_TEST_HOOK__?.botWeaponStatus?.();
+      return Array.isArray(status)&&status.length>0&&status.every(bot=>bot.weaponModel==='ak74-classic-01.glb'&&bot.meshCount>=2&&bot.rightHand&&bot.leftHand);
+    },null,{polling:100,timeout:20000});
   }
   const hazardStart=await page.evaluate(()=>window.__SOLO_BOT_TEST_HOOK__.testPlayerToxicWater());
   const damageSequence=[];
