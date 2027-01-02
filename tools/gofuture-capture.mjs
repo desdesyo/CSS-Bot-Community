@@ -18,11 +18,11 @@ for(const headshot of [false,true]){
   await page.waitForTimeout(1500);
   const bot=await page.evaluate(()=>{const s=window.BABYLON.EngineStore.LastCreatedScene,r=s.transformNodes.find(n=>n.name==='bot-1');return{x:r.position.x,y:r.position.y,z:r.position.z,yaw:r.rotation.y};});
   // Stand 4 m to the side of the bot and look at it.
-  const side={x:bot.x+Math.cos(bot.yaw)*3.6,z:bot.z-Math.sin(bot.yaw)*3.6},look={x:side.x,y:bot.y+1.7,z:side.z,yaw:Math.atan2(bot.x-side.x,bot.z-side.z),pitch:.24};
+  const side={x:bot.x+Math.cos(bot.yaw)*3.1,z:bot.z-Math.sin(bot.yaw)*3.1},look={x:side.x,y:bot.y+2.6,z:side.z,yaw:Math.atan2(bot.x-side.x,bot.z-side.z),pitch:.58};
   await page.evaluate(v=>window.__SOLO_SET_QA_CAMERA__(v),look);await page.waitForTimeout(800);
-  await shoot(`r${round}-0-alive`);
+  await page.evaluate(()=>window.BABYLON.EngineStore.LastCreatedScene.activeCamera.getChildren().forEach(n=>n.setEnabled?.(false)));await page.waitForTimeout(300);await shoot(`r${round}-0-alive`);
   report['death'+round]=await page.evaluate(h=>window.__SOLO_BOT_TEST_HOOK__.testBotDeath(h),headshot);
-  for(const [i,ms] of [[1,80],[2,250],[3,2500]]){await page.waitForTimeout(ms);await shoot(`r${round}-${i}`);}
+  for(const [i,at] of [[1,.15],[2,.45],[3,99]]){await page.waitForFunction(t=>window.__SOLO_BOT_TEST_HOOK__.botDeathStatus().every(s=>s.asleep||s.seconds>=t),at,{timeout:60000});await shoot(`r${round}-${i}`);}
   report['state'+round]=await page.evaluate(()=>window.__SOLO_BOT_TEST_HOOK__.botDeathStatus().map(s=>({asleep:s.asleep,seconds:s.seconds,y:Object.fromEntries(Object.entries(s.particles).map(([k,p])=>[k,[+p.x.toFixed(2),+p.y.toFixed(2),+p.z.toFixed(2)]]))})));
 }
 report.after=await page.evaluate(()=>window.__SOLO_BOT_TEST_HOOK__.botDeathStatus().length);
