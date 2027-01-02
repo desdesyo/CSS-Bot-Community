@@ -21,8 +21,15 @@ for(const headshot of [false,true]){
   const side={x:bot.x+Math.cos(bot.yaw)*3.1,z:bot.z-Math.sin(bot.yaw)*3.1},look={x:side.x,y:bot.y+2.6,z:side.z,yaw:Math.atan2(bot.x-side.x,bot.z-side.z),pitch:.58};
   await page.evaluate(v=>window.__SOLO_SET_QA_CAMERA__(v),look);await page.waitForTimeout(800);
   await page.evaluate(()=>window.BABYLON.EngineStore.LastCreatedScene.activeCamera.getChildren().forEach(n=>n.setEnabled?.(false)));await page.waitForTimeout(300);await shoot(`r${round}-0-alive`);
+  report['weapon'+round]=await page.evaluate(()=>{const s=window.BABYLON.EngineStore.LastCreatedScene;return{
+    holders:['bot-rifle-1','bot-pistol-1','bot-knife-1'].map(n=>{const t=s.transformNodes.find(x=>x.name===n);t.computeWorldMatrix(true);return{n,parent:t.parent?.name,enabled:t.isEnabled(),local:t.position.asArray().map(v=>+v.toFixed(2)),rot:t.rotation.asArray().map(v=>+v.toFixed(2)),q:!!t.rotationQuaternion,world:t.getAbsolutePosition().asArray().map(v=>+v.toFixed(2))};}),
+    hands:s.transformNodes.filter(n=>n.name.startsWith('soldier-1-')&&/right.?hand|hand.?r|left.?hand|hand.?l/i.test(n.name)).map(n=>n.name)};});
   report['death'+round]=await page.evaluate(h=>window.__SOLO_BOT_TEST_HOOK__.testBotDeath(h),headshot);
   for(const [i,advance] of [[1,.12],[2,.3],[3,4]]){await page.evaluate(t=>{window.__SOLO_BOT_TEST_HOOK__.botDeathStatus(t,true);},advance);await page.waitForTimeout(500);await shoot(`r${round}-${i}`);}
+  const dead=await page.evaluate(()=>window.__SOLO_BOT_TEST_HOOK__.botDeathStatus(0,true)[0].particles);
+  // Look across the fallen body.
+  const mid={x:(dead.pelvis.x+dead.chest.x)/2,z:(dead.pelvis.z+dead.chest.z)/2},ax=dead.head.x-dead.pelvis.x,az=dead.head.z-dead.pelvis.z,al=Math.hypot(ax,az)||1,eye={x:mid.x-az/al*2.6,z:mid.z+ax/al*2.6};
+  await page.evaluate(v=>window.__SOLO_SET_QA_CAMERA__(v),{x:eye.x,y:bot.y+2.2,z:eye.z,yaw:Math.atan2(mid.x-eye.x,mid.z-eye.z),pitch:.62});await page.waitForTimeout(600);await shoot(`r${round}-4`);
   report['state'+round]=await page.evaluate(()=>window.__SOLO_BOT_TEST_HOOK__.botDeathStatus(0,true).map(s=>({asleep:s.asleep,seconds:s.seconds,y:Object.fromEntries(Object.entries(s.particles).map(([k,p])=>[k,[+p.x.toFixed(2),+p.y.toFixed(2),+p.z.toFixed(2)]]))})));
   await page.evaluate(()=>window.__SOLO_BOT_TEST_HOOK__.testNextRound());
 }
