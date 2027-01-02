@@ -184,7 +184,8 @@ const PR_ROUGH=`
       float af=1.0/(1.0+0.287793*0.78),avg=af*(1.0+0.072488*0.78);
       vec3 single=vec3(af*(1.0+0.78*t));
       vec3 multi=rho*avg/(vec3(1.0)-rho*(1.0-avg))*max(0.0000001,1.0-prFon(nv))*max(0.0000001,1.0-prFon(nl))/max(0.0000001,1.0-avg);
-      return (single+multi)*nl;
+      // 1/PI — как в PBR-шейдере движка: прямой свет солнца делится, небо — нет.
+      return (single+multi)*nl*0.3183099;
     }`;
 const FAST_FRAGMENT={
   CUSTOM_FRAGMENT_DEFINITIONS:FRAGMENT.CUSTOM_FRAGMENT_DEFINITIONS.replace('vec3 prLayer(',PR_SOFT+`
@@ -206,7 +207,9 @@ const FAST_FRAGMENT={
       float cone=max(0.0,dot(-l,prFlashDirection.xyz));
       if(cone>prFlashDirection.w)light+=vec3(0.92,0.96,1.0)*(prFlash.w/d2)*pow(cone,18.0)*max(0.0,dot(n,l));
     }
-    baseColor.rgb=pow(surfaceAlbedo*light,vec3(1.0/2.2));
+    // Слабый отблеск неба под скользящим углом (зеркальная часть PBR).
+    float gloss=0.018+0.05*pow(1.0-nv,4.0);
+    baseColor.rgb=pow(surfaceAlbedo*light+prEnvSide*gloss,vec3(1.0/2.2));
   }`,
 };
 const FAST_UNIFORMS=['prHemiGround','prHemiSky','prSunColor','prSunDirection','prFillColor','prFillDirection','prEnvUp','prEnvSide','prEnvDown'];

@@ -5,7 +5,7 @@ const out='docs/evidence/pass';await mkdir(out,{recursive:true});
 const browser=await chromium.launch({headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
 const report={errors:[]};
 const views={down:{x:30,z:-40,pitch:.55,yaw:0},level:{x:30,z:-40,pitch:.05,yaw:0},sky:{x:30,z:-40,pitch:-1.2,yaw:0},mid:{x:30,y:5,z:10,pitch:.3,yaw:-1.6},hill:{x:-40,y:14,z:40,pitch:.25,yaw:2.2},woods:{x:50,z:60,pitch:.25,yaw:.6},tunnel:{x:'tunnel',z:'tunnel',pitch:.12,yaw:0}};
-for(const mode of []){
+for(const mode of ['pbr','fast']){
   const root=mode==='pbr'?'/baseline':'';
   const context=await browser.newContext({viewport:{width:873,height:393},deviceScaleFactor:2,isMobile:true,hasTouch:true}),page=await context.newPage();
   page.on('pageerror',e=>report.errors.push(String(e)));
@@ -28,9 +28,4 @@ for(const mode of []){
   }
   await context.close();
 }
-{const context=await browser.newContext({viewport:{width:873,height:393},isMobile:true,hasTouch:true}),page=await context.newPage();await page.goto('http://127.0.0.1:4200/engine/v2/index.html?map=poison-river-stage1&qa=1&ground=pbr',{waitUntil:'domcontentloaded'});
-await page.waitForFunction(()=>window.BABYLON?.EngineStore?.LastCreatedScene&&document.querySelector('#overlay')?.dataset.engineState==='ready',null,{timeout:240000});await page.waitForTimeout(4000);
-await writeFile(`${out}/shaders.txt`,await page.evaluate(()=>{const s=window.BABYLON.EngineStore.LastCreatedScene,mesh=s.getMeshByName('PR terrain'),effect=mesh.subMeshes[0].effect||mesh.subMeshes[0].getEffect?.();
-const lights=s.lights.map(l=>[l.name,l.getScaledIntensity(),l.falloffType,l.specular?.asArray?.()]);const m=mesh.material;
-return JSON.stringify({lights,envI:[s.environmentIntensity,m.environmentIntensity,m.directIntensity,s.environmentTexture?.level,s.environmentTexture?.rotationY],brdf:m.brdf&&{model:m.brdf.baseDiffuseModel},rough:m.baseDiffuseRoughness})+'\n=== DEFINES\n'+effect.defines+'\n=== FRAGMENT\n'+effect.fragmentSourceCode;}));await context.close();}
 await browser.close();
