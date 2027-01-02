@@ -136,6 +136,12 @@ try{
   }
   const startedImmediately=await page.evaluate(()=>window.__SOLO_RUNTIME_AUDIT__?.()?.gameplay?.started===true);
   if(!startedImmediately)await page.waitForFunction(()=>{const audit=window.__SOLO_RUNTIME_AUDIT__;return typeof audit==='function'&&audit()?.gameplay?.started===true;},null,{polling:100,timeout:30000});
+  await page.waitForFunction(()=>{
+    const status=window.__SOLO_BOT_TEST_HOOK__?.botWeaponStatus?.();
+    return Array.isArray(status)&&status.length>0&&status.every(bot=>bot.weaponModel==='ak74-classic-01.glb'&&bot.meshCount>=2&&bot.rightHand&&bot.leftHand&&Number.isFinite(bot.handDistance)&&bot.handDistance<.25&&Number.isFinite(bot.muzzleDistance)&&bot.muzzleDistance<1.5&&bot.muzzleForwardDot>.85);
+  },null,{polling:100,timeout:20000});
+  const botWeaponStatus=await page.evaluate(()=>window.__SOLO_BOT_TEST_HOOK__.botWeaponStatus());
+  if(botWeaponStatus.some(bot=>bot.weaponModel!=='ak74-classic-01.glb'||bot.meshCount<2||!bot.rightHand||!bot.leftHand||!(bot.handDistance<.25)||!(bot.muzzleDistance<1.5)||!(bot.muzzleForwardDot>.85)))throw new Error('Bot AK-74 hand/muzzle alignment failed: '+JSON.stringify(botWeaponStatus));
   const shadowCoordination=await page.evaluate(()=>window.__SOLO_BOT_TEST_HOOK__.testWorldIntelligenceShadow());
   const shadowTasks=new Set(shadowCoordination.assignments.map(item=>item.task));
   const shadowTargets=new Set(shadowCoordination.assignments.map(item=>item.target.x.toFixed(2)+":"+item.target.z.toFixed(2)));
@@ -186,6 +192,22 @@ try{
   const after=await page.evaluate(()=>window.__SOLO_RUNTIME_AUDIT__());
   if(pageErrors.length)throw new Error('Browser runtime errors: '+pageErrors.join('\\n'));
   await captureRuntimeScreenshot(page,join(out,'poison-river-live-gameplay.png'),'image/png');
+  const ragdollAcceptance=[];
+  for(const headshot of [false,true]){
+    const death=await page.evaluate(value=>window.__SOLO_BOT_TEST_HOOK__.testBotDeath(value),headshot);
+    if(!death.ragdoll)throw new Error('Bot death did not enter ragdoll state: '+JSON.stringify({headshot,death}));
+    const statuses=await page.evaluate(()=>window.__SOLO_BOT_TEST_HOOK__.botDeathStatus(4,true));
+    const corpse=statuses.find(item=>item.id===death.id);
+    if(!corpse||!corpse.asleep||corpse.seconds<.8)throw new Error('Bot ragdoll did not settle: '+JSON.stringify({headshot,death,corpse}));
+    ragdollAcceptance.push({headshot,id:death.id,settled:corpse.asleep,simulationSeconds:corpse.seconds});
+    await captureRuntimeScreenshot(page,join(out,headshot?'poison-river-bot-headshot-ragdoll.png':'poison-river-bot-ragdoll.png'),'image/png');
+    await page.evaluate(()=>window.__SOLO_BOT_TEST_HOOK__.testNextRound());
+    await page.waitForFunction(()=>window.__SOLO_RUNTIME_AUDIT__?.()?.gameplay?.started===true,null,{polling:100,timeout:30000});
+    await page.waitForFunction(()=>{
+      const status=window.__SOLO_BOT_TEST_HOOK__?.botWeaponStatus?.();
+      return Array.isArray(status)&&status.length>0&&status.every(bot=>bot.weaponModel==='ak74-classic-01.glb'&&bot.meshCount>=2&&bot.rightHand&&bot.leftHand);
+    },null,{polling:100,timeout:20000});
+  }
   const hazardStart=await page.evaluate(()=>window.__SOLO_BOT_TEST_HOOK__.testPlayerToxicWater());
   const damageSequence=[];
   for(const expectedHp of [88,72,52,28,0]){await page.evaluate(()=>window.__SOLO_BOT_TEST_HOOK__.advancePlayerToxicWater(22,.05));const vitals=await page.evaluate(()=>window.__SOLO_RUNTIME_AUDIT__().player);damageSequence.push({hp:vitals.hp,dead:vitals.dead,exposureSeconds:vitals.poisonExposureSeconds});if(vitals.hp!==expectedHp)throw new Error('Live toxic-water damage mismatch: expected HP '+expectedHp+', received '+JSON.stringify(vitals));}
@@ -195,7 +217,7 @@ try{
   if(claudeStage1){
     sourceStreamView=before.mapStats.sourceStream;
   }
-  const report={schema:'poison-river-runtime-v4',createdAt:new Date().toISOString(),url,mapMode:before.runtime.mapMode,botCount:before.runtime.bots.length,initial:before.runtime,sourceStreamView,shadowCoordination,playerMovementAcceptance,noclipAcceptance,bridgeTest,bridgeSteps:bridgeRun.steps,bridgeTraversal,after,hazardStart,damageSequence,errors:pageErrors};
+  const report={schema:'poison-river-runtime-v5',createdAt:new Date().toISOString(),url,mapMode:before.runtime.mapMode,botCount:before.runtime.bots.length,initial:before.runtime,sourceStreamView,shadowCoordination,playerMovementAcceptance,noclipAcceptance,botWeaponStatus,bridgeTest,bridgeSteps:bridgeRun.steps,bridgeTraversal,ragdollAcceptance,after,hazardStart,damageSequence,errors:pageErrors};
   await writeFile(join(out,'poison-river-runtime-report.json'),JSON.stringify(report,null,2)+'\\n');
   console.log(JSON.stringify({ok:true,botCount:report.botCount,shadowCoordination,playerMovementAcceptance,noclipAcceptance,bridgeSteps:bridgeRun.steps,bridgeTraversal,damageSequence,report:join(out,'poison-river-runtime-report.json')},null,2));
 }catch(error){

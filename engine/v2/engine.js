@@ -16,7 +16,8 @@ import { createSiteHoldRoute, getBotTacticalRole, getBotCombatPlan } from './bot
 import { chooseBotCoverPosition } from './bot-cover.mjs?v=20261201-cover-r1';
 import { selectSquadSuppressionTarget } from './bot-suppression.mjs?v=20261201-suppression-r1';
 import { WorldIntelligenceGameAdapter } from './world-intelligence-game-adapter.mjs?v=20261231-map-independent-learning-r4';
-import { loadHumanBotAssets, createHumanBot, animateHumanBot, stopHumanBot, classifyBotHitZone } from './human-bots.mjs?v=20261204-head-hitbox-r3';
+import { loadHumanBotAssets, createHumanBot, animateHumanBot, updateHumanBotAnimation, stopHumanBot, classifyBotHitZone } from './human-bots.mjs?v=20270102-actions-r1';
+import { startBotRagdoll } from './bot-ragdoll.mjs?v=20270102-death-r1';
 import { createWeaponViewmodel } from './weapon-viewmodel.mjs?v=20261229-muzzle-flash-r1';
 import { createAudioEngine } from './audio/audio-engine.mjs?v=20261130-audio-echo-r3';
 import { SOLO_AUDIO_ASSETS } from './audio/audio-assets.mjs?v=solo-audio-release-r1';
@@ -27,6 +28,7 @@ import { buildWG2Map } from './wg2-map.mjs?v=wg2-city-backdrop-3d-20261129';
 import { buildWG2CityV3 } from './wg2-city-v3.mjs?v=wg2-city-v3-authored-blocks-r7';
 import { buildPoisonRiverStage1Map, getStage1Spawn, getStage1Objective, sampleStage1WalkHeight, isStage1Walkable, isStage1WaterAt, isStage1ChannelAt, isStage1TunnelAt, findStage1Route, getStage1JumpRoute, findStage1JumpPadAt, getStage1WaterProbe, getStage1BridgeRoute, getStage1TunnelRoute } from './poison-river-stage1-runtime.mjs?v=stage1-flashlight-wired-r11';
 import { createAK74Viewmodel } from './ak74-viewmodel.mjs?v=ak74-modeler-r1';
+import { attachBotAK74 } from './bot-ak74.mjs?v=20270102-bot-equip-r1';
 import { RELOAD_SECONDS } from './ak74-animation.mjs';
 import { createPlayerMotor } from './player-physics.mjs?v=weight-r1';
 import { addTracerStreak, spawnBulletMark } from './weapon-effects.mjs';
@@ -278,6 +280,13 @@ function makeBot(id, team, x,z, waypoints) {
   human.body.metadata={...(human.body.metadata||{}),botId:id,botHitZone:'body'};human.head.metadata={...(human.head.metadata||{}),botId:id,botHitZone:'head'};
   root.position.set(x,(POISON_RIVER_MODE?activeMapWalkHeight(x,z):0)+human.floorOffset,z);
   const weapons=createBotWeapon(root,id,team);
+  const fallbackRifleMeshes=weapons.rifle.getChildMeshes(false);
+  attachBotAK74(BABYLON,scene,weapons.rifle,id).then(result=>{
+    for(const mesh of fallbackRifleMeshes)mesh.dispose(false,false);
+    weapons.muzzles.rifle.position.copyFrom(result.muzzlePosition);
+    weapons.supportHandPosition=result.supportHandPosition;
+    weapons.rifle.metadata={...(weapons.rifle.metadata||{}),weaponModel:'ak74-classic-01.glb',weaponModelSource:'shared-player-ak74-asset'};
+  }).catch(error=>console.warn('[SOLO] Bot AK-74 asset unavailable; keeping fallback rifle:',error));
   configureBotVisuals(root.getChildMeshes(false),[human.body,human.head],BOT_VISUALS_ENABLED);
   state.bots.push({id,team,root,body:human.body,head:human.head,rig:human.rig,weapons,rifle:weapons.rifle,activeWeapon:'rifle',rightHand:human.rig.rightHand,ammo:30,reserve:90,pistolAmmo:12,pistolReserve:36,reloadUntil:0,meleeUntil:0,weaponKick:0,fireAt:0,deadAt:0,spawn:{x,z},floorOffset:human.floorOffset,faction:z<0?'T':'CT',role:getBotTacticalRole(z<0?'T':'CT',id),waypoints,baseWaypoints:waypoints.map(p=>p.slice()),index:0,speed:team==='enemy'?2.05:1.9,phase:id*.73,health:100,alive:true,navPath:[],navIndex:0,navGoal:null,repathAt:0,target:null,combatState:'patrol',combatStrafeAt:0,combatSide:id%2?1:-1,coverGoal:null,coverTarget:null,coverUntil:0,coverArrivedAt:0,nextCoverScanAt:0,lastThreatPosition:null,lastThreatAt:0,lastThreatId:null,suppressionThreatId:null,routeCompleted:false,jumpOffset:0,jumpVelocity:0,jumpBaseHeight:null,jumpTargetPad:null,stuckSince:0,lastProgressX:x,lastProgressZ:z,lastProgressAt:performance.now(),pathFailures:0});
   return root;
@@ -435,12 +444,13 @@ function createBotWeapon(root,id,team){
       knife:mat('bot knife steel','#69716d',.3,.72)
     };
   }
-  const build=(name,offset)=>{const holder=new BABYLON.TransformNode(name+'-'+id,scene);holder.parent=root;holder.position.copyFrom(offset);return holder;};
+  const build=(name,offset)=>{const holder=new BABYLON.TransformNode(name+'-'+id,scene);holder.parent=root;holder.position.set(offset.x,offset.y,offset.z);return holder;};
   const make=(parent,name,pos,size,material)=>{
     const m=BABYLON.MeshBuilder.CreateBox(name+'-'+id,{width:size[0],height:size[1],depth:size[2]},scene);
     m.parent=parent;m.position.set(...pos);m.material=material;m.isPickable=false;m.receiveShadows=true;return m;
   };
   const rifle=build('bot-rifle',{x:.22,y:1.24,z:.20});
+  const rifleMuzzle=new BABYLON.TransformNode('bot-rifle-muzzle-'+id,scene);rifleMuzzle.parent=rifle;rifleMuzzle.position.set(0,.015,.64);
   make(rifle,'bot rifle receiver',[0,0,0],[.105,.09,.27],botWeaponMaterials.body);
   make(rifle,'bot rifle handguard',[0,.005,.25],[.085,.075,.28],botWeaponMaterials.body);
   make(rifle,'bot rifle barrel',[0,.015,.48],[.035,.035,.24],botWeaponMaterials.metal);
@@ -450,6 +460,7 @@ function createBotWeapon(root,id,team){
   make(rifle,'bot rifle grip',[0,-.105,-.045],[.07,.16,.075],botWeaponMaterials.grip);
   make(rifle,'bot rifle optic',[0,.075,.015],[.065,.055,.09],botWeaponMaterials.grip);
   const pistol=build('bot-pistol',{x:.19,y:1.22,z:.23});
+  const pistolMuzzle=new BABYLON.TransformNode('bot-pistol-muzzle-'+id,scene);pistolMuzzle.parent=pistol;pistolMuzzle.position.set(0,.015,.19);
   make(pistol,'bot pistol slide',[0,.015,.06],[.075,.07,.25],botWeaponMaterials.metal);
   make(pistol,'bot pistol frame',[0,-.04,.10],[.07,.07,.17],botWeaponMaterials.body);
   make(pistol,'bot pistol grip',[0,-.12,.16],[.065,.15,.08],botWeaponMaterials.grip);
@@ -458,7 +469,12 @@ function createBotWeapon(root,id,team){
   make(knife,'bot knife guard',[0,.025,-.005],[.095,.018,.025],botWeaponMaterials.metal);
   make(knife,'bot knife blade',[0,.025,-.16],[.045,.018,.27],botWeaponMaterials.knife);
   pistol.setEnabled(false);knife.setEnabled(false);
-  return {rifle,pistol,knife};
+  return {rifle,pistol,knife,muzzles:{rifle:rifleMuzzle,pistol:pistolMuzzle}};
+}
+function getBotWeaponMuzzle(bot){
+  const muzzle=bot?.weapons?.muzzles?.[bot.activeWeapon||'rifle'];
+  if(muzzle){muzzle.computeWorldMatrix(true);return muzzle.getAbsolutePosition().clone();}
+  return bot.root.position.add(new BABYLON.Vector3(0,1.48,0));
 }
 function getSelectedMapSpawn(team) {
   if(POISON_RIVER_STAGE1_MODE)return getStage1Spawn(team);
@@ -559,7 +575,7 @@ function updateBotAI() {
     let chosen=null,chosenDistance=Infinity;
     const visibleCandidates=[];
     for(const candidate of candidates){
-      const origin=bot.root.position.add(new BABYLON.Vector3(0,1.48,0));
+      const origin=getBotWeaponMuzzle(bot);
       const aim=candidate.kind==='player'?candidate.position.add(new BABYLON.Vector3(0,-.25,0)):candidate.position.add(new BABYLON.Vector3(0,1.28,0));
       const delta=aim.subtract(origin),distance=delta.length();
       if(distance<1.25||distance>40)continue;
@@ -686,15 +702,16 @@ function updateBotAI() {
           }else{
             bot[magazine]--;
             bot.fireAt=now+(chosen.kind==='suppression'?420:isPistol?1250:1450)+Math.random()*(chosen.kind==='suppression'?180:isPistol?450:550);
-            const origin=bot.root.position.add(new BABYLON.Vector3(0,1.48,0));
+            const origin=getBotWeaponMuzzle(bot);
             const aim=chosen.kind==='player'?target.add(new BABYLON.Vector3(0,-.12,0)):target.add(new BABYLON.Vector3(0,1.28,0));
             const direction=aim.subtract(origin).normalize();
             const spread=chosen.kind==='suppression'?.145:isPistol?.105:.082;
             direction.x+=(Math.random()-.5)*spread;direction.y+=(Math.random()-.5)*spread*.7;direction.z+=(Math.random()-.5)*spread;direction.normalize();
-            spawnProjectile(origin.add(direction.scale(.42)),direction,bot.team,isPistol?36:42,bot.id,isPistol?12:9);
+            spawnProjectile(origin,direction,bot.team,isPistol?36:42,bot.id,isPistol?12:9);
             if(chosen.kind==='suppression')gameLogEvent('bot-suppressive-fire',{id:bot.id,team:bot.team,threatId:chosen.threatId,sourceAllyId:chosen.sourceAllyId,position:{x:+target.x.toFixed(2),z:+target.z.toFixed(2)},weapon:bot.activeWeapon});
              else gameLogEvent('bot-shot',{id:bot.id,team:bot.team,target:chosen.kind==='player'?'player':chosen.bot?.id||null,weapon:bot.activeWeapon,distance:+chosenDistance.toFixed(2),ammo:bot[magazine]});
             bot.weaponKick=Math.min(.16,bot.weaponKick+(isPistol?.09:.055));
+            bot.animationFirePending=true;
           }
         }
       }
@@ -717,15 +734,9 @@ function updateBotAI() {
   persistWorldIntelligenceLearning(false,now);
 }
 function updateBotMotion(dt) {
+  const now=performance.now();
   for(const bot of state.bots) {
-    if(!bot.alive){
-      if(bot.deadAt){
-        const t=Math.min(1,(performance.now()-bot.deadAt)/520);
-        bot.root.rotation.x=bot.deathStartX+t*1.28;bot.root.position.y=-.12*t;
-        if(t>=1)bot.deadAt=0;
-      }
-      continue;
-    }
+    if(!bot.alive)continue;
     let goal=null;
     if(bot.navPath?.length&&bot.navIndex<bot.navPath.length){
       goal=bot.navPath[bot.navIndex];
@@ -796,6 +807,8 @@ function updateBotMotion(dt) {
       }
       animateHumanBot(bot.rig,actualMove>.02,bot.speed>2.7&&actualMove>.02);
     }else animateHumanBot(bot.rig,false,false);
+    updateHumanBotAnimation(bot.rig,dt,{moving:bot.rig.current==='walk'||bot.rig.current==='run',running:bot.rig.current==='run',crouched:bot.combatState==='cover'||bot.combatState==='seek-cover',airborne:(bot.jumpOffset||0)>.01,reloading:(bot.reloadUntil||0)>now,fired:!!bot.animationFirePending});
+    bot.animationFirePending=false;
       if(POISON_RIVER_MODE){
         const footY=bot.root.position.y-(bot.floorOffset||0)-bot.jumpOffset;
         if(activeMapWaterAt(bot.root.position.x,bot.root.position.z,footY)){
@@ -873,12 +886,28 @@ function spawnMetalImpactSparks(point,normal,velocity){
     metalImpactSparks.push({mesh:line,velocity:dir.scale(1.2+Math.random()*2.1),life:.09+Math.random()*.09,maxLife:.18});
   }
 }
-function killBot(bot,credit=false) {
+// Runs every frame, also after the round has ended, until each body has settled.
+function updateBotRagdolls(dt){
+  for(const bot of state.bots)if(bot.ragdollActive)bot.ragdollActive=bot.ragdoll.update(dt);
+}
+function startBotDeath(bot,credit,impact){
+  const from=impact?.from||(credit?scene.activeCamera?.globalPosition:null);
+  try{
+    bot.ragdoll=startBotRagdoll(BABYLON,bot,{
+      groundHeight:POISON_RIVER_MODE?activeMapWalkHeight:()=>0,
+      blocked:POISON_RIVER_MODE?(x,z)=>!activeMapWalkable(x,z):null,
+      from,headshot:Boolean(impact?.headshot)
+    });
+    bot.ragdollActive=Boolean(bot.ragdoll);
+  }catch(error){console.warn('[SOLO] Bot ragdoll unavailable:',error);bot.ragdoll=null;bot.ragdollActive=false;}
+}
+function resetBotDeath(bot){bot.ragdoll?.restore();bot.ragdoll=null;bot.ragdollActive=false;}
+function killBot(bot,credit=false,impact=null) {
   if(!bot||!bot.alive)return;
   gameLogEvent('bot-killed',{id:bot.id,team:bot.team,credited:credit,position:{x:+bot.root.position.x.toFixed(2),z:+bot.root.position.z.toFixed(2)}});
-  bot.health=0;bot.alive=false;bot.deadAt=performance.now();bot.deathStartX=bot.root.rotation.x;
+  bot.health=0;bot.alive=false;bot.deadAt=performance.now();
   bot.body.isPickable=false;bot.head.isPickable=false;bot.combatState='dead';bot.target=null;bot.navPath=[];
-  stopHumanBot(bot.rig);if(credit){state.kills++;$('kills').textContent='KILLS '+state.kills}
+  stopHumanBot(bot.rig);startBotDeath(bot,credit,impact);if(credit){state.kills++;$('kills').textContent='KILLS '+state.kills}
   if(state.playerDead&&bot.team==='ally'&&bot.id===state.spectatorBotId)cycleSpectator(1);
   if(state.playerDead&&bot.team==='ally'&&!aliveAllies().length)endRound(false,'TEAM ELIMINATED');
   if(bot.team==='enemy'&&state.bots.filter(other=>other.team==='enemy'&&other.alive).length===0)endRound(true,'ALL ENEMIES ELIMINATED');
@@ -890,7 +919,8 @@ function damageBot(bot,damage,credit=false,sourceId=null) {
   const previousHp=bot.health;
   bot.health=Math.max(0,bot.health-Math.max(0,damage));
   gameLogEvent('bot-damaged',{id:bot.id,team:bot.team,damage:+Math.max(0,damage).toFixed(1),previousHp,remainingHp:bot.health,credited:credit});
-  if(bot.health===0)killBot(bot,credit);
+  if(bot.health===0)killBot(bot,credit,{headshot:bot.lastHitHeadshot,from:source?.root.position||null});
+  bot.lastHitHeadshot=false;
 }
 function isBotMeshDescendant(mesh,root){
  if(!mesh||!root)return false;
@@ -920,7 +950,7 @@ function resolvePlayerHitscan(slot) {
   if(bot?.alive&&bot.team==='enemy'){
     const headshot=isBotHeadHit(mesh,bot);
     const damage=headshot?100:34;
-    damageBot(bot,damage,true);
+    bot.lastHitHeadshot=headshot;damageBot(bot,damage,true);
     gameLogEvent('shot-hit',{slot,target:bot.id,damage,headshot,distance:+hit.distance.toFixed(2),remainingHp:bot.health});
     return;
   }
@@ -942,7 +972,7 @@ function updateBulletPhysics(dt) {
     if(hit?.hit&&hit.pickedMesh){
       if(isMetalImpactSurface(hit.pickedMesh))spawnMetalImpactSparks(hit.pickedPoint,hit.getNormal?.(true),p.velocity);
       const bot=findBotForHitMesh(hit.pickedMesh);
-      if(bot&&bot.alive&&bot.team!==p.ownerTeam&&p.damage>0)damageBot(bot,isBotHeadHit(hit.pickedMesh,bot)?Math.max(100,p.damage*2):p.damage,p.ownerId==='player',p.ownerId);
+      if(bot&&bot.alive&&bot.team!==p.ownerTeam&&p.damage>0){bot.lastHitHeadshot=isBotHeadHit(hit.pickedMesh,bot);damageBot(bot,isBotHeadHit(hit.pickedMesh,bot)?Math.max(100,p.damage*2):p.damage,p.ownerId==='player',p.ownerId);}
       if(hit.pickedMesh.name==='player-hitbox'&&p.ownerTeam==='enemy'&&performance.now()>=state.spawnProtectedUntil){
         const damage=p.damage?Math.max(2,Math.round(p.damage*.22)):6,previousHp=state.hp;state.hp=Math.max(0,state.hp-damage);gameLogEvent('player-damaged',{sourceBot:p.ownerId,weapon:'projectile',damage,previousHp,remainingHp:state.hp});$('health').textContent='HP '+state.hp;
         if(state.hp===0)handlePlayerDeath('projectile');
@@ -1640,14 +1670,15 @@ function refreshViewportAfterRotation(){
 function endRound(won,reason='ROUND COMPLETE'){
   if(state.roundEnding)return;
   if(state.cameraMode)toggleCameraMode(false);
-  state.roundEnding=true;state.roundEndAt=performance.now()+5200;state.playerDead=true;state.started=false;$('weaponBar').hidden=true;$('weaponBar').setAttribute('aria-hidden','true');state.paused=false;state.firing=false;state.reloading=false;
+  state.roundEnding=true;state.roundEndAt=performance.now()+(reason==='ALL ENEMIES ELIMINATED'?6700:5200);state.playerDead=true;state.started=false;$('weaponBar').hidden=true;$('weaponBar').setAttribute('aria-hidden','true');state.paused=false;state.firing=false;state.reloading=false;
   $('spectatorHud').hidden=true;$('weaponBar').style.display='none';
   const winnerTeam=won?state.playerTeam:(state.playerTeam==='CT'?'T':'CT');
   $('roundWinner').textContent=winnerTeam==='CT'?'COUNTER-TERRORISTS WIN':'TERRORISTS WIN';
   $('roundWinner').dataset.winner=winnerTeam;
   $('roundReason').textContent=reason==='TIME EXPIRED'?'ВРЕМЯ РАУНДА ИСТЕКЛО':reason==='TEAM ELIMINATED'?'КОМАНДА УНИЧТОЖЕНА':reason==='ALL ENEMIES ELIMINATED'?'ВСЕ ПРОТИВНИКИ УСТРАНЕНЫ':reason;
   $('roundCountdown').textContent='СЛЕДУЮЩИЙ РАУНД ЧЕРЕЗ 5';
-  $('roundEnd').hidden=false;
+  state.roundPanelAt=performance.now()+(reason==='ALL ENEMIES ELIMINATED'?1500:0);
+  $('roundEnd').hidden=reason==='ALL ENEMIES ELIMINATED';
   gameLogEvent('round-ended',{winner:winnerTeam,playerTeam:state.playerTeam,won,reason,round:state.roundNumber,kills:state.kills});
   startButton.disabled=true;
 }
@@ -1666,7 +1697,7 @@ function start() {
   if(state.playerDead){
     state.hp=100;state.poisonExposureSeconds=0;state.weaponAmmo={rifle:RIFLE_MAG_SIZE,pistol:12};state.weaponReserve={rifle:RIFLE_START_RESERVE,pistol:48};state.kills=0;state.roundTime=180;state.simTime=0;state.aiAccumulator=0;state.playerDead=false;state.reloading=false;state.spectatorBotId=null;weaponRoot?.setEnabled(true);$('spectatorHud').hidden=true;$('weaponBar').hidden=true;$('weaponBar').setAttribute('aria-hidden','true');$('weaponBar').style.setProperty('display','none','important');for(const p of state.projectiles)p.mesh.dispose();state.projectiles.length=0;
     worldIntelligenceGameAdapter.reset();
-    for(const bot of state.bots){bot.worldBrainLastTargetId=null;bot.poisonExposureSeconds=0;bot.health=100;bot.ammo=30;bot.reserve=90;bot.pistolAmmo=12;bot.pistolReserve=36;bot.reloadUntil=0;bot.fireAt=0;bot.meleeUntil=0;bot.target=null;bot.alive=true;bot.root.setEnabled(true);bot.waypoints=bot.baseWaypoints.map(p=>p.slice());bot.routeCompleted=false;bot.index=0;bot.deadAt=0;bot.root.position.set(bot.spawn.x,(POISON_RIVER_MODE?activeMapWalkHeight(bot.spawn.x,bot.spawn.z):0)+bot.floorOffset,bot.spawn.z);bot.jumpOffset=0;bot.jumpVelocity=0;bot.jumpBaseHeight=null;bot.jumpTargetPad=null;bot.root.rotation.set(0,0,0);bot.body.isPickable=true;bot.head.isPickable=true;bot.navPath=[];bot.navIndex=0;bot.navGoal=null;bot.repathAt=0;bot.combatState='patrol';bot.stuckSince=0;bot.lastProgressX=bot.spawn.x;bot.lastProgressZ=bot.spawn.z;bot.lastProgressAt=performance.now();bot.pathFailures=0;bot.coverGoal=null;bot.coverTarget=null;bot.coverUntil=0;bot.coverArrivedAt=0;bot.nextCoverScanAt=0;bot.lastThreatPosition=null;bot.lastThreatAt=0;bot.lastThreatId=null;bot.suppressionThreatId=null;}
+    for(const bot of state.bots){bot.worldBrainLastTargetId=null;bot.poisonExposureSeconds=0;bot.health=100;bot.ammo=30;bot.reserve=90;bot.pistolAmmo=12;bot.pistolReserve=36;bot.reloadUntil=0;bot.fireAt=0;bot.meleeUntil=0;bot.target=null;bot.alive=true;resetBotDeath(bot);bot.root.setEnabled(true);bot.waypoints=bot.baseWaypoints.map(p=>p.slice());bot.routeCompleted=false;bot.index=0;bot.deadAt=0;bot.root.position.set(bot.spawn.x,(POISON_RIVER_MODE?activeMapWalkHeight(bot.spawn.x,bot.spawn.z):0)+bot.floorOffset,bot.spawn.z);bot.jumpOffset=0;bot.jumpVelocity=0;bot.jumpBaseHeight=null;bot.jumpTargetPad=null;bot.root.rotation.set(0,0,0);bot.body.isPickable=true;bot.head.isPickable=true;bot.navPath=[];bot.navIndex=0;bot.navGoal=null;bot.repathAt=0;bot.combatState='patrol';bot.stuckSince=0;bot.lastProgressX=bot.spawn.x;bot.lastProgressZ=bot.spawn.z;bot.lastProgressAt=performance.now();bot.pathFailures=0;bot.coverGoal=null;bot.coverTarget=null;bot.coverUntil=0;bot.coverArrivedAt=0;bot.nextCoverScanAt=0;bot.lastThreatPosition=null;bot.lastThreatAt=0;bot.lastThreatId=null;bot.suppressionThreatId=null;}
     $('health').textContent='HP 100';$('ammo').textContent=state.weaponSlot==='knife'?'MELEE':state.weaponAmmo[state.weaponSlot]+' / '+state.weaponReserve[state.weaponSlot];$('round').textContent=MAP_EDIT_MODE?'РЕДАКТОР':'ROUND '+String(state.roundNumber).padStart(2,'0');$('kills').textContent=MAP_EDIT_MODE?'':'KILLS 0';$('timer').textContent=MAP_EDIT_MODE?'БЕЗ РАУНДА':'03:00';
     status.textContent='Графическое ядро готово. Запусти тестовую сцену.';startButton.textContent='ЗАПУСК';
   }
@@ -2552,6 +2583,32 @@ async function boot() {
          advancePlayerToxicWater:(steps=22,stepSeconds=.05)=>{const count=Math.max(1,Math.min(240,Math.floor(Number(steps)||1))),dt=Math.max(.005,Math.min(.05,Number(stepSeconds)||.05));for(let i=0;i<count;i++)updatePlayerToxicWaterExposure(dt);return{hp:state.hp,dead:state.playerDead,poisonExposureSeconds:state.poisonExposureSeconds};},
         testPlayerToxicWater:()=>{if(!POISON_RIVER_MODE||!state.started)throw new Error('Start the Poison River round before the player hazard test');const p=POISON_RIVER_STAGE1_MODE?getStage1WaterProbe():poisonRiverChannelToWorld(0,0),floor=activeMapWalkHeight(p.x,p.z),water=activeMapWaterAt(p.x,p.z,floor);if(!water)throw new Error('QA water position is not inside the toxic river: '+JSON.stringify({p,floor,water}));state.keys.clear();state.joy.x=0;state.joy.y=0;state.cameraMode=false;state.jumpVelocity=0;state.hp=100;state.playerDead=false;state.poisonExposureSeconds=0;state.spawnProtectedUntil=0;state.spectatorBotId=null;camera.position.set(p.x,floor+1.72,p.z);state.jumpGroundY=camera.position.y;$('health').textContent='HP 100';gameLogEvent('qa-player-toxic-water-entry',{x:p.x,z:p.z,footY:floor});return{position:p,footY:floor,water,expectedDamage:[12,16,20,24,28]};},
          restorePlayerAfterHazard:()=>{state.hp=100;state.playerDead=false;state.poisonExposureSeconds=0;state.spawnProtectedUntil=0;state.spectatorBotId=null;state.cameraMode=false;state.jumpVelocity=0;state.keys.clear();camera.position.set(playerSpawn.x,activeMapWalkHeight(playerSpawn.x,playerSpawn.z)+1.72,playerSpawn.z);state.jumpGroundY=camera.position.y;$('health').textContent='HP 100';return{hp:state.hp,dead:state.playerDead,position:{x:camera.position.x,z:camera.position.z}};},
+        botWeaponStatus:()=>state.bots.map(bot=>{
+          const holder=bot.weapons?.rifle,muzzle=bot.weapons?.muzzles?.rifle;
+          holder?.computeWorldMatrix(true);muzzle?.computeWorldMatrix(true);bot.rightHand?.computeWorldMatrix(true);
+          const hand=bot.rightHand?.getAbsolutePosition?.(),weapon=holder?.getAbsolutePosition?.(),point=muzzle?.getAbsolutePosition?.();
+          const leftNode=bot.rig?.leftHand;leftNode?.computeWorldMatrix(true);
+          const leftHand=leftNode?.getAbsolutePosition?.();
+          const support=bot.weapons?.supportHandPosition&&holder?BABYLON.Vector3.TransformCoordinates(bot.weapons.supportHandPosition,holder.getWorldMatrix()):null;
+          const supportHandDistance=leftHand&&support?BABYLON.Vector3.Distance(leftHand,support):null;
+          const handDistance=hand&&weapon?BABYLON.Vector3.Distance(hand,weapon):null;
+          const muzzleDistance=point?BABYLON.Vector3.Distance(bot.root.position,point):null;
+          const forward=holder?BABYLON.Vector3.TransformNormal(new BABYLON.Vector3(0,0,1),holder.getWorldMatrix()).normalize():null;
+          const facing=new BABYLON.Vector3(Math.sin(bot.root.rotation.y),0,Math.cos(bot.root.rotation.y));
+          return{id:bot.id,weaponModel:holder?.metadata?.weaponModel||'fallback',meshCount:holder?.getChildMeshes(false).length||0,rightHand:!!bot.rightHand,leftHand:!!bot.rig?.leftHand,handDistance,supportHandDistance,muzzleDistance,muzzlePosition:point?{x:point.x,y:point.y,z:point.z}:null,muzzleForwardDot:forward?BABYLON.Vector3.Dot(forward,facing):null};
+        }),
+        testBotDeath:(headshot=false)=>{
+          const bot=state.bots.find(candidate=>candidate.alive&&candidate.team==='enemy');
+          if(!bot||!state.started)throw new Error('Start a round with a living enemy before the death test');
+          bot.lastHitHeadshot=Boolean(headshot);damageBot(bot,1000,true);
+          return {id:bot.id,ragdoll:Boolean(bot.ragdoll),x:bot.root.position.x,y:bot.root.position.y,z:bot.root.position.z,yaw:bot.root.rotation.y};
+        },
+        botDeathStatus:(advance=0,hold=false)=>{
+          if(hold&&state.roundEnding)state.roundEndAt=performance.now()+600000;
+          for(let i=0;i<Math.min(600,Math.round(advance*60));i++)updateBotRagdolls(1/60);
+          return state.bots.filter(bot=>!bot.alive&&bot.ragdoll).map(bot=>({id:bot.id,asleep:bot.ragdoll.sim.asleep,seconds:bot.ragdoll.sim.time,particles:bot.ragdoll.sim.particles}));
+        },
+        testNextRound:()=>{if(state.roundEnding)state.roundEndAt=performance.now();},
         testWorldIntelligenceShadow:()=>{
           const liveBots=state.bots.filter(bot=>bot.alive);
           const liveTeams=[...new Set(liveBots.map(bot=>bot.team))].map(value=>({value,members:liveBots.filter(bot=>bot.team===value)})).sort((a,b)=>b.members.length-a.members.length);
@@ -2606,6 +2663,7 @@ async function boot() {
             // still detected by the smoke runner's per-batch position delta.
             for(const bot of state.bots)if(bot.jumpTestActive){bot.lastProgressAt=performance.now();bot.stuckSince=0;}
             updateBotMotion(dt);
+            updateBotRagdolls(dt);
             state.simTime+=dt;
             advanced++;
           }
@@ -2659,7 +2717,9 @@ async function boot() {
           if(state.playerDead)updateSpectatorCamera();
         }
       }
+      if(!state.paused)updateBotRagdolls(dt);
       state.lastUpdateMs=performance.now()-updateStarted;
+      if(state.roundEnding&&$('roundEnd').hidden&&now>=state.roundPanelAt)$('roundEnd').hidden=false;
       if(state.roundEnding){const seconds=Math.max(0,Math.ceil((state.roundEndAt-now)/1000));$('roundCountdown').textContent=seconds>0?'СЛЕДУЮЩИЙ РАУНД ЧЕРЕЗ '+seconds:'ЗАГРУЗКА СЛЕДУЮЩЕГО РАУНДА';if(now>=state.roundEndAt){state.roundEnding=false;state.roundNumber++;$('roundEnd').hidden=true;start();}}
       if(state.started&&now-state.minimapAt>=120){drawMinimap();state.minimapAt=now;}
       captureGameplayLog(rawDt,now);

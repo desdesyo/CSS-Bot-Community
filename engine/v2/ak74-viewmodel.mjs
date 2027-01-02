@@ -55,7 +55,7 @@ export function createAK74Viewmodel(B,scene,camera){
   const handle=node('ak74-charging-handle',gun);
 
   // Меши автомата создаются сразу (их учитывает фонарь и диагностика), геометрия приходит из GLB.
-  const gunMaterial=(name,metallic,roughness)=>{const m=new B.PBRMaterial(name,scene);m.albedoColor=B.Color3.White();m.metallic=metallic;m.roughness=roughness;m.environmentIntensity=.9;m.backFaceCulling=false;return m;};
+  const gunMaterial=(name,metallic,roughness)=>{const m=new B.PBRMaterial(name,scene);m.albedoColor=B.Color3.White();m.metallic=metallic;m.roughness=roughness;m.environmentIntensity=.9;m.backFaceCulling=true;return m;};
   const finish={metal:gunMaterial('ak74 steel',.6,.46),matte:gunMaterial('ak74 wood and bakelite',0,.42)};
   const owners={body:gun,magazine,handle},slots=new Map();
   for(const group of Object.keys(owners))for(const kind of Object.keys(finish)){

@@ -41,3 +41,8 @@ test('both hands hold the rifle: right one on the pistol grip, left one under th
 test('portrait screens pull the weapon towards the centre',()=>{
   assert.match(source,/restForAspect\(engine\.getRenderWidth\(\)\/engine\.getRenderHeight\(\)\)/);
 });
+
+test('opaque AK-74 GLB surfaces use back-face culling on mobile',()=>{
+ assert.ok(source.includes('m.backFaceCulling=true'));
+ assert.ok(!source.includes('m.backFaceCulling=false'));
+});

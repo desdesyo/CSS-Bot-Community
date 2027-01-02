@@ -1,0 +1,74 @@
+import { parseAK74Glb, ak74PartGroup } from './ak74-asset.mjs';
+
+const AK74_ASSET='./assets/ak74/ak74-classic-01.glb?v=modeler-v1';
+const sceneCache=new WeakMap();
+const rotateForward=p=>({x:p[2],y:p[1],z:-p[0]});
+const bounds=positions=>{
+  const min=[Infinity,Infinity,Infinity],max=[-Infinity,-Infinity,-Infinity];
+  for(let i=0;i<positions.length;i+=3)for(let axis=0;axis<3;axis++){
+    min[axis]=Math.min(min[axis],positions[i+axis]);
+    max[axis]=Math.max(max[axis],positions[i+axis]);
+  }
+  return{min,max};
+};
+function partPoint(part,atMinX=false){
+  const b=bounds(part.positions);
+  return[atMinX?b.min[0]:(b.min[0]+b.max[0])/2,(b.min[1]+b.max[1])/2,(b.min[2]+b.max[2])/2];
+}
+async function loadSceneAsset(B,scene){
+  let promise=sceneCache.get(scene);
+  if(!promise){
+    promise=fetch(new URL(AK74_ASSET,import.meta.url)).then(response=>{
+      if(!response.ok)throw new Error('AK-74 GLB HTTP '+response.status);
+      return response.arrayBuffer();
+    }).then(buffer=>{
+      const parts=parseAK74Glb(buffer);
+      const grip=parts.find(part=>part.name==='pistol_grip');
+      const muzzle=parts.find(part=>part.name==='muzzle_brake');
+      const handguard=parts.find(part=>part.name==='lower_handguard');
+      if(!grip||!muzzle||!handguard)throw new Error('AK-74 GLB is missing the grip, handguard or muzzle anchor');
+      const merged=new Map();
+      for(const part of parts){
+        const key=ak74PartGroup(part.name)+'|'+(part.metal?'metal':'matte');
+        let data=merged.get(key);
+        if(!data)merged.set(key,data={positions:[],normals:[],colors:[],indices:[]});
+        const first=data.positions.length/3;
+        data.positions.push(...part.positions);data.normals.push(...part.normals);data.colors.push(...part.colors);
+        for(const index of part.indices)data.indices.push(first+index);
+      }
+      return{merged,gripPoint:partPoint(grip),muzzlePoint:partPoint(muzzle,true),supportHandPoint:partPoint(handguard)};
+    }).catch(error=>{sceneCache.delete(scene);throw error;});
+    sceneCache.set(scene,promise);
+  }
+  return promise;
+}
+
+/** Adds the same Modeler GLB used by the player's AK-74 to one bot's hand holder. */
+export async function attachBotAK74(B,scene,holder,id){
+  if(!B?.Mesh||!B?.VertexData||!holder)throw new TypeError('Babylon scene and bot weapon holder are required');
+  const asset=await loadSceneAsset(B,scene);
+  const root=new B.TransformNode('bot-ak74-'+id,scene);
+  root.parent=holder;root.rotation.y=Math.PI/2;
+  const grip=rotateForward(asset.gripPoint);
+  root.position.set(-grip.x,-grip.y,-grip.z);
+  const materials={
+    metal:new B.PBRMaterial('bot AK-74 steel shared',scene),
+    matte:new B.PBRMaterial('bot AK-74 wood and polymer shared',scene)
+  };
+  materials.metal.albedoColor=B.Color3.White();materials.metal.metallic=.6;materials.metal.roughness=.46;materials.metal.backFaceCulling=true;
+  materials.matte.albedoColor=B.Color3.White();materials.matte.metallic=0;materials.matte.roughness=.42;materials.matte.backFaceCulling=true;
+  for(const [key,data] of asset.merged){
+    const mesh=new B.Mesh('bot-ak74-'+id+'-'+key,scene);
+    const geometry=new B.VertexData();Object.assign(geometry,data);geometry.applyToMesh(mesh,true);
+    mesh.parent=root;mesh.material=key.endsWith('|metal')?materials.metal:materials.matte;
+    mesh.useVertexColors=true;mesh.hasVertexAlpha=false;mesh.isPickable=false;mesh.receiveShadows=false;
+  }
+  const muzzle=rotateForward([
+    asset.muzzlePoint[0]-asset.gripPoint[0],
+    asset.muzzlePoint[1]-asset.gripPoint[1],
+    asset.muzzlePoint[2]-asset.gripPoint[2]
+  ]);
+  root.metadata={weaponModel:'ak74-classic-01.glb',weaponModelSource:'shared-player-ak74-asset',gripAnchor:'pistol_grip',muzzleAnchor:'muzzle_brake'};
+  const support=rotateForward([asset.supportHandPoint[0]-asset.gripPoint[0],asset.supportHandPoint[1]-asset.gripPoint[1],asset.supportHandPoint[2]-asset.gripPoint[2]]);
+  return{root,muzzlePosition:new B.Vector3(muzzle.x,muzzle.y,muzzle.z),supportHandPosition:new B.Vector3(support.x,support.y,support.z),metadata:root.metadata};
+}
