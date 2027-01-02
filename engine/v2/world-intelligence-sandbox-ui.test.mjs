@@ -199,7 +199,7 @@ test("Babylon renderer builds a volumetric blacksite and articulated flashlight-
  assert.match(renderer3dSource,/CreateCylinder/);
  assert.match(renderer3dSource,/CreateBox/);
  assert.match(renderer3dSource,/SpotLight/);
- assert.doesNotMatch(renderer3dSource,/B\.Mesh\.MergeMeshes\(/);
+ assert.match(renderer3dSource,/B\.Mesh\.MergeMeshes\(group\.meshes,false/);assert.doesNotMatch(renderer3dSource,/B\.Mesh\.MergeMeshes\(group\.meshes,true/);
  assert.match(renderer3dSource,/renderScale=headless\?1\.75:1\.0/);assert.match(renderer3dSource,/camera\.mode=B\.Camera\.ORTHOGRAPHIC_CAMERA/);assert.match(renderer3dSource,/Keep per-agent body parts as child meshes/);assert.match(renderer3dSource,/bodyMeshes:\[\.\.\.rigid\.filter\(mesh=>mesh!==beam\),\.\.\.legs,\.\.\.arms\]/);assert.match(renderer3dSource,/rigidMeshes:rigid/);assert.match(renderer3dSource,/b\.alive!==a\.alive/);
  assert.equal((renderer3dSource.match(/new B\.SpotLight/g)||[]).length,1);
  assert.match(renderer3dSource,/Math\.tan/);
