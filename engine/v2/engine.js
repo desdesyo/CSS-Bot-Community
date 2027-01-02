@@ -734,6 +734,7 @@ function updateBotAI() {
   persistWorldIntelligenceLearning(false,now);
 }
 function updateBotMotion(dt) {
+  const now=performance.now();
   for(const bot of state.bots) {
     if(!bot.alive)continue;
     let goal=null;
