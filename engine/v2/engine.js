@@ -2630,7 +2630,7 @@ async function boot() {
           for(let i=0;i<Math.min(600,Math.round(advance*60));i++)updateBotRagdolls(1/60);
           return state.bots.filter(bot=>!bot.alive&&bot.ragdoll).map(bot=>({id:bot.id,asleep:bot.ragdoll.sim.asleep,seconds:bot.ragdoll.sim.time,particles:bot.ragdoll.sim.particles}));
         },
-        testNextRound:()=>{const expectedRound=state.roundNumber+1;if(state.roundEnding)state.roundEndAt=performance.now();return{currentRound:state.roundNumber,expectedRound,roundEnding:state.roundEnding};},
+        testNextRound:()=>{const expectedRound=state.roundNumber+1;if(!state.roundEnding)endRound(false,'QA ROUND TRANSITION');state.roundEndAt=performance.now();return{currentRound:state.roundNumber,expectedRound,roundEnding:state.roundEnding};},
         testWorldIntelligenceShadow:()=>{
           const liveBots=state.bots.filter(bot=>bot.alive);
           const liveTeams=[...new Set(liveBots.map(bot=>bot.team))].map(value=>({value,members:liveBots.filter(bot=>bot.team===value)})).sort((a,b)=>b.members.length-a.members.length);
