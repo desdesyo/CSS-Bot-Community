@@ -216,7 +216,7 @@ test("public sandbox is top-down 2D with glowing team dots and perception halos"
 
 test("sandbox renderer is strictly orthographic and removes inherited 3D building offsets",()=>{
  assert.match(moduleScript,/Strict orthographic top-down transform/);
- assert.doesNotMatch(moduleScript,/CAMERA\.sx|CAMERA\.sz|helicopter-facing|facade extrusion|projected independently/);
+ assert.doesNotMatch(moduleScript,/CAMERA\.|helicopter-facing|oblique projection|projected independently/);
  assert.match(moduleScript,/flat footprint only/);
  assert.match(moduleScript,/Math\.min\(sim\.width,\(screenX-canvas\.width\*\.5\)/);
 });
