@@ -142,22 +142,22 @@ export function poseBotSupportHand(B,bot){
   const rightAxis=new B.Vector3(Math.cos(yaw),0,-Math.sin(yaw));
   const scale=Number.isFinite(bot.weapons.gripScale)?bot.weapons.gripScale:1;
   const target=right.getAbsolutePosition().add(forward.scale(support.z*scale)).add(rightAxis.scale(support.x*scale)).add(B.Axis.Y.scale(support.y*scale));
-  upper.computeWorldMatrix(true);fore.computeWorldMatrix(true);left.computeWorldMatrix(true);
-  const shoulder=upper.getAbsolutePosition().clone(),elbow=fore.getAbsolutePosition().clone(),hand=left.getAbsolutePosition().clone();
-  const upperLength=B.Vector3.Distance(shoulder,elbow),foreLength=B.Vector3.Distance(elbow,hand);
-  if(upperLength<.05||foreLength<.05)return false;
-  const toTarget=target.subtract(shoulder),distance=toTarget.length();
-  const minReach=Math.abs(upperLength-foreLength)+.005,maxReach=upperLength+foreLength-.005;
-  const reach=B.Scalar.Clamp(distance,minReach,maxReach),axis=toTarget.scale(1/Math.max(distance,1e-6));
-  const bend=elbow.subtract(shoulder),projected=bend.subtract(axis.scale(B.Vector3.Dot(bend,axis)));
-  if(projected.lengthSquared()<1e-6)projected.copyFrom(B.Vector3.Cross(axis,Math.abs(axis.y)<.9?B.Axis.Y:B.Axis.X));
-  const bendDir=projected.normalize();
-  const cosine=B.Scalar.Clamp((upperLength*upperLength+reach*reach-foreLength*foreLength)/(2*upperLength*reach),-1,1);
-  const desiredElbow=shoulder.add(axis.scale(upperLength*cosine)).add(bendDir.scale(upperLength*Math.sqrt(Math.max(0,1-cosine*cosine))));
-  if(!rotateBoneToward(B,upper,elbow.subtract(shoulder),desiredElbow.subtract(shoulder))){bot.weapons.supportHandIK=false;return false;}
-  fore.computeWorldMatrix(true);left.computeWorldMatrix(true);
-  const newElbow=fore.getAbsolutePosition().clone(),newHand=left.getAbsolutePosition().clone();
-  const passed=rotateBoneToward(B,fore,newHand.subtract(newElbow),target.subtract(newElbow));
+  let error=Infinity;
+  for(let iteration=0;iteration<8;iteration++){
+    fore.computeWorldMatrix(true);left.computeWorldMatrix(true);
+    let elbow=fore.getAbsolutePosition().clone(),hand=left.getAbsolutePosition().clone();
+    if(!rotateBoneToward(B,fore,hand.subtract(elbow),target.subtract(elbow)))break;
+    upper.computeWorldMatrix(true);fore.computeWorldMatrix(true);left.computeWorldMatrix(true);
+    const shoulder=upper.getAbsolutePosition().clone();
+    elbow=fore.getAbsolutePosition().clone();hand=left.getAbsolutePosition().clone();
+    if(!rotateBoneToward(B,upper,hand.subtract(shoulder),target.subtract(shoulder)))break;
+    left.computeWorldMatrix(true);
+    error=B.Vector3.Distance(left.getAbsolutePosition(),target);
+    if(error<.012)break;
+  }
+  bot.weapons.supportHandIKTarget={x:target.x,y:target.y,z:target.z};
+  bot.weapons.supportHandIKError=error;
+  const passed=error<.06;
   bot.weapons.supportHandIK=passed;
   return passed;
 }
