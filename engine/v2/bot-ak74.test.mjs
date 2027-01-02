@@ -40,7 +40,8 @@ test('animated right and left hand anchors drive the bot AK-74 grip and handguar
  assert.ok(source.includes('right.getAbsolutePosition()'));
  assert.ok(source.includes('left.getAbsolutePosition()'));
  assert.ok(source.includes('holder.rotationQuaternion=rotation'));
- assert.ok(source.includes('holder.scaling.setAll(desiredLength/sourceLength)'));
+ assert.ok(source.includes('bot.weapons.gripScale=B.Scalar.Clamp(desiredLength/sourceLength,.85,1.15)'));
+ assert.ok(source.includes('holder.scaling.setAll(bot.weapons.gripScale)'));
  const engine=readFileSync(new URL('./engine.js',import.meta.url),'utf8');
  assert.ok(engine.includes('syncBotAK74Grip(BABYLON,botGripState)'));
  assert.ok(engine.includes('scene.onBeforeRenderObservable.add'));
