@@ -1677,3 +1677,18 @@ test("all assigned sandbox squads leave their spawns instead of camping on block
  assert.ok(moved.length>=9,"at least 9 of 12 agents must leave spawn and make meaningful progress: "+JSON.stringify(diagnostics));
  assert.ok(diagnostics.filter(agent=>agent.stuck>=1.5).length<=4,"persistent navigation stalls must not strand most of a squad: "+JSON.stringify(diagnostics));
 });
+
+
+test("dark training map gives both demolition sites equivalent spawn access and preserves the B vault",()=>{
+ const config=createDarkTrainingScenario(20270102);
+ const t=config.agents.filter(agent=>agent.team==="T"),ct=config.agents.filter(agent=>agent.team==="CT");
+ const a=config.objectives.find(site=>site.id==="A"),b=config.objectives.find(site=>site.id==="B");
+ const mean=(agents,site)=>agents.reduce((sum,agent)=>sum+distanceForTest(agent.position,site.position),0)/agents.length;
+ const spread=[mean(t,a),mean(t,b),mean(ct,a),mean(ct,b)];
+ assert.ok(Math.abs(spread[0]-spread[1])<2,"T must not have a deterministic closer site: "+JSON.stringify(spread));
+ assert.ok(Math.abs(spread[2]-spread[3])<2,"CT must not have a deterministic closer site: "+JSON.stringify(spread));
+ assert.ok(Math.abs(spread[0]-spread[2])<2,"the two teams must have comparable access to A: "+JSON.stringify(spread));
+ assert.ok(Math.abs(spread[1]-spread[3])<2,"the two teams must have comparable access to B: "+JSON.stringify(spread));
+ assert.ok(config.obstacles.some(obstacle=>obstacle.id==="bunker-vault-west"&&obstacle.x===91));
+ assert.ok(b.position.x>=94&&b.position.x<=114&&b.position.z>=76&&b.position.z<=92);
+});
