@@ -1415,6 +1415,7 @@ test("single underground blacksite map has distinct geometry, traversable darkne
  const config=createDarkTrainingScenario(77),sim=new TacticalSandbox({...config,autoRestartRounds:false}),kinds=new Set(sim.obstacles.map(o=>o.kind));
  for(const kind of ["darkness","wall","cover","barrier","door","gate","water","elevation","container","crate","vehicle","pillar","rubble"])assert.ok(kinds.has(kind),"missing "+kind);
  assert.ok(sim.obstacles.length>=65);assert.equal(sim.agents.size,16);assert.equal(config.scenarioId,"subterranean-blacksite-v2");assert.equal(config.mapVersion,"subterranean-blacksite/v2");assert.equal(kinds.has("building"),false,"no city-block building footprints remain");
+ assert.ok(sim.findPath({x:7,z:43},{x:22,z:85}).length>0,"T spawn must reach the server-vault objective through the open airlock");
  assert.ok([...sim.agents.values()].every(a=>a.flashlight.equipped&&a.flashlight.enabled));
  const dark=sim.obstacles.filter(o=>o.kind==="darkness");assert.ok(dark.length>=4&&dark.every(o=>!o.blocksMovement&&!o.blocksSight));
 });
