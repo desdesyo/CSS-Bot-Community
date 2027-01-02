@@ -172,7 +172,7 @@ test("sandbox contains only the underground blacksite map and renders a narrow f
  assert.doesNotMatch(html,/scenarioPreset|ГОРОДСКОЙ · ДНЕВНОЙ|large-tactical-training-ground/);
  assert.match(html,/ЕДИНСТВЕННЫЙ ПОЛИГОН · ПОДЗЕМНЫЙ BLACKSITE/);
  assert.match(moduleScript,/createDarkTrainingScenario\(seed\)/);
- assert.match(moduleScript,/subterranean-blacksite-v2/);
+ assert.match(moduleScript,/20270102-blacksite-v2/);
  assert.match(moduleScript,/a\.flashlight\?\.equipped/);
  assert.match(html,/id="flashlights"/);
  assert.match(moduleScript,/FIXED_STEP_SECONDS=\.05/);
