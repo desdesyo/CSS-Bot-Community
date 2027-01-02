@@ -780,6 +780,26 @@ test("planted T carrier leaves the device and takes a reachable covered overwatc
  assert.ok(sim.events.some(event=>event.type==="bomb-overwatch-position-selected"));
 });
 
+test("post-plant watch-position pathfinding is throttled while CT has not discovered the bomb",()=>{
+ const sim=new TacticalSandbox({seed:7813,width:100,height:64,autoEvents:false,roundMode:"demolition",
+  agents:[{id:"T-1",team:"T",position:{x:10,z:10}},{id:"T-2",team:"T",position:{x:14,z:12}},{id:"CT-1",team:"CT",position:{x:90,z:10}},{id:"CT-2",team:"CT",position:{x:90,z:56}}],
+  objectives:[{id:"A",position:{x:50,z:8}},{id:"B",position:{x:50,z:56}}]});
+ const site=sim.objectives.find(objective=>objective.id===sim.roundController.siteId);
+ sim.roundController.phase="planted";sim.roundController.device={id:"test-bomb",siteId:site.id,plantedAt:0,position:{...site.position}};sim.roundController.remaining=30;
+ let pathCalls=0,postPlantRoleAssignments=0;
+ sim.findPath=()=>{pathCalls++;return[];};
+ const assign=sim.coordinator.assignPostPlant.bind(sim.coordinator);
+ sim.coordinator.assignPostPlant=(...args)=>{postPlantRoleAssignments++;return assign(...args);};
+ sim.refreshTeamAssignments(true);
+ const initialPathCalls=pathCalls;
+ assert.ok(initialPathCalls>0,"the first watch-position attempt should evaluate reachable candidates");
+ assert.equal(postPlantRoleAssignments,0,"CT without confirmed bomb knowledge must not repeatedly reset attacker watch assignments");
+ for(let i=0;i<6;i++){sim.time+=.1;sim.refreshTeamAssignments(false);}
+ assert.equal(pathCalls,initialPathCalls,"failed pathfinding must wait for the strategic retry interval instead of repeating every simulation tick");
+ assert.equal(postPlantRoleAssignments,0);
+ assert.ok(sim.nextBombWatchRetryAt>sim.time);
+});
+
 test("assigned CT defuser keeps bomb priority over a flank when contact is visible",()=>{
   const sim=new TacticalSandbox({seed:781,width:100,height:64,autoEvents:false,roundMode:"demolition",
     roundOptions:{plantDuration:1,bombTimer:20,defuseDuration:2},

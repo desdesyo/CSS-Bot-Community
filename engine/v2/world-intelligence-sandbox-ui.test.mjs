@@ -249,7 +249,8 @@ test("monitoring controls live outside the clipped map viewport and sound reacti
  assert.match(moduleScript,/CANVAS_RENDER_INTERVAL_MS=1000\/\(CONSTRAINED_DEVICE\?30:60\)/);
  assert.match(moduleScript,/sound-contact-heard/);
  assert.match(moduleScript,/sound-investigation-started/);
- assert.match(moduleScript,/marker\.age\/marker\.ttl/);
+ assert.doesNotMatch(moduleScript,/const eventMarkers=\[\]/);
+ assert.match(moduleScript,/flushEvents\(\)/);
 });
 
 test("simulation and canvas cadence are bounded to avoid catch-up rendering spikes",()=>{
@@ -261,14 +262,15 @@ test("simulation and canvas cadence are bounded to avoid catch-up rendering spik
 });
 
 
-test("sandbox exposes seven independent requested monitoring layers and event markers",()=>{
+test("sandbox keeps event telemetry but never draws expensive world-space event markers",()=>{
  for(const id of ["flashlights","objectiveRings","viewCone","healthZones","bombCarrier","healthBars","paths"])assert.match(html,new RegExp('id="'+id+'"'));
  for(const id of ["viewCone","healthZones","bombCarrier"])assert.match(moduleScript,new RegExp('\\$\\("'+id+'"\\)\\.checked'));
  assert.match(moduleScript,/if\(\$\("paths"\)\.checked&&a\.perception\.intent\?\.target\)/);
  assert.match(moduleScript,/if\(\$\("intentVisibility"\)\.checked&&a\.teamTarget\)/);
- assert.match(moduleScript,/const eventMarkers=\[\]/);
- assert.match(moduleScript,/ordnance-thrown/);
- assert.match(moduleScript,/weapon-fired/);
+ assert.doesNotMatch(moduleScript,/const eventMarkers=\[\]/);
+ assert.match(moduleScript,/bomb-overwatch-position-selected/);
+ assert.match(moduleScript,/flushEvents\(\)/);
+ assert.match(moduleScript,/snap\.events/);
 });
 test("sandbox HUD displays the 115-second round timer and staged 7+3 second transition",()=>{
  assert.match(html,/id="roundClock"/);

@@ -266,31 +266,8 @@ function draw(snap=latestSnapshot,alpha=interpolationAlpha){if(!snap)return;reco
    for(const hit of activeBombBlast.hits||[])if(hit.eliminated){const dead=mapPoint(hit.position),fade=Math.max(.15,1-age/2.6);ctx.save();ctx.globalAlpha=fade;ctx.strokeStyle="#ff5b50";ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(dead.x-7,dead.y-7);ctx.lineTo(dead.x+7,dead.y+7);ctx.moveTo(dead.x+7,dead.y-7);ctx.lineTo(dead.x-7,dead.y+7);ctx.stroke();ctx.fillStyle="#ffe0d7";ctx.font="bold 10px system-ui";ctx.fillText("ПОГИБ",dead.x+10,dead.y-8);ctx.restore();}
   }
  }
- // Restore world-space event markers: events are time-bounded and anchored to the actor/target position.
- const eventMarkers=[];
- for(const event of snap.events){
-  const age=snap.time-event.time,ttl=event.type.startsWith("sound-")?18:7;if(age<0||age>ttl)continue;
-  const data=event.data||{};let position=data.position??data.target??data.targetPosition??null;
-  if(!position&&data.agentId){const actor=snap.agents.find(agent=>agent.id===data.agentId);if(actor)position=actor.position;}
-  if(!position&&data.shooterId){const actor=snap.agents.find(agent=>agent.id===data.shooterId);if(actor)position=actor.position;}
-  if(!position&&data.targetId){const target=snap.agents.find(agent=>agent.id===data.targetId);if(target)position=target.position;}
-  if(!position&&data.objectiveId){const objective=snap.world.objectives.find(item=>item.id===data.objectiveId);if(objective)position=objective.position;}
-  if(!position&&data.siteId){const objective=snap.world.objectives.find(item=>item.id===data.siteId);if(objective)position=objective.position;}
-  if(!position||!Number.isFinite(position.x)||!Number.isFinite(position.z))continue;
-  const styles={
-   "weapon-fired":["!","#ffcf70"],"weapon-hit":["×","#ff756c"],"agent-eliminated":["×","#ff514d"],
-   "ordnance-thrown":["G","#f5d36a"],"ordnance-detonated":["✹","#ff985c"],"ordnance-throw-failed":["!","#ff8c70"],
-   "noise-heard":["?","#a8d7e8"],"sound-contact-heard":["?","#9edbff"],"sound-investigation-started":["↗","#f5d36a"],"team-sound-report-received":["R","#9edbff"],"captain-elected":["★","#f5d36a"],"captain-order-issued":["!","#f5d36a"],"captain-order-followed":["✓","#7de0b0"],"captain-order-adapted":["↗","#9edbff"],"captain-order-declined":["↘","#ff9c86"],"bomb-overwatch-position-selected":["◎","#7de0b0"],"bomb-planted":["B","#f5d36a"],"bomb-blast":["✹","#ff645c"],
-   "objective-captured":["◎","#7de0b0"],"navigation-stalled":["!","#f5a66a"],"navigation-target-adjusted":["↗","#9edbff"]
-  };
-  const style=styles[event.type];if(style)eventMarkers.push({event,position,age,ttl,glyph:style[0],color:style[1]});
- }
- for(const marker of eventMarkers){
-  const p=mapPoint(marker.position),fade=Math.max(.22,1-marker.age/marker.ttl),radius=7+Math.sin(marker.age*5)*1.2;
-  ctx.save();ctx.globalAlpha=fade;ctx.fillStyle="#101820";ctx.strokeStyle=marker.color;ctx.lineWidth=2;ctx.beginPath();ctx.arc(p.x,p.y,radius,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.fillStyle=marker.color;ctx.font="bold 10px system-ui";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(marker.glyph,p.x,p.y);ctx.restore();
- }
  const agents=snap.agents;
- window.__SOLO_SANDBOX_RENDER__={mode:"top-down-2d",agentMarkers:agents.filter(a=>a.alive).length,zoom:mapZoom,halos:$("halos").checked,viewCone:$("viewCone").checked,healthZones:$("healthZones").checked,bombCarrier:$("bombCarrier").checked,healthBars:$("healthBars").checked,paths:$("paths").checked,eventMarkers:eventMarkers.length};
+ window.__SOLO_SANDBOX_RENDER__={mode:"top-down-2d",agentMarkers:agents.filter(a=>a.alive).length,zoom:mapZoom,halos:$("halos").checked,viewCone:$("viewCone").checked,healthZones:$("healthZones").checked,bombCarrier:$("bombCarrier").checked,healthBars:$("healthBars").checked,paths:$("paths").checked,eventMarkers:0};
  for(const a of agents){if(!a.alive)continue;const visualPosition=interpolatedAgentPosition(a.id,a.position,alpha),p=mapPoint(visualPosition),col=a.team==="CT"?"#5aa9ff":"#ff6b68";
  if($("halos").checked){ctx.fillStyle=a.team==="CT"?"rgba(65,145,235,.10)":"rgba(235,75,75,.09)";ctx.strokeStyle=col+"88";ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(p.x,p.y,a.sightRadius/sim.width*w*mapZoom,0,Math.PI*2);ctx.fill();ctx.stroke();}
  if($("viewCone").checked){const angle=a.facingAngle??(a.team==="CT"?Math.PI:0),half=Math.PI/3,range=a.sightRadius;const left=mapPoint({x:visualPosition.x+Math.cos(angle-half)*range,z:visualPosition.z+Math.sin(angle-half)*range}),right=mapPoint({x:visualPosition.x+Math.cos(angle+half)*range,z:visualPosition.z+Math.sin(angle+half)*range});ctx.save();ctx.fillStyle=col+"16";ctx.strokeStyle=col+"66";ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(left.x,left.y);ctx.arc(p.x,p.y,range/sim.width*w*mapZoom,angle-half,angle+half);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore();}

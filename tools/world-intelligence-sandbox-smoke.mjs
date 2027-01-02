@@ -184,8 +184,8 @@ try {
   await page.locator("#unblock").click();
   const unblocked = await page.evaluate(() => window.__SOLO_TACTICAL_SANDBOX__.obstacles.find(o => o.id === "custom-obstacle-2")?.active === false);
   const mapEventMarkers=await page.evaluate(()=>window.__SOLO_SANDBOX_RENDER__?.eventMarkers??0);
-  if (!noise || mapEventMarkers<1 || spawned !== 14 || !gate || !gateOpen || !gateClosed || !blocked || !unblocked) {
-    throw new Error("Live training-ground triggers failed: " + JSON.stringify({ noise, mapEventMarkers, spawned, gate, gateOpen, gateClosed, blocked, unblocked }));
+  if (!noise || mapEventMarkers!==0 || spawned !== 14 || !gate || !gateOpen || !gateClosed || !blocked || !unblocked) {
+    throw new Error("Live training-ground triggers or marker-disable check failed: " + JSON.stringify({ noise, mapEventMarkers, spawned, gate, gateOpen, gateClosed, blocked, unblocked }));
   }
 
   await page.locator("#agentList .agent").first().click();
