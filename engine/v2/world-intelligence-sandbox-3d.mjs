@@ -5,7 +5,7 @@
 export function createSandbox3DRenderer(B, canvas, {mobile=false}={}) {
   if(!B?.Engine||!B?.Scene||!canvas)throw new TypeError("Babylon engine and canvas are required");
   const engine=new B.Engine(canvas,true,{preserveDrawingBuffer:false,stencil:true,antialias:false,powerPreference:"high-performance"},true);
-  engine.setHardwareScalingLevel(mobile?1.0:.85);engine.setHardwareScalingLevel(mobile?1.0:.85);
+  engine.setHardwareScalingLevel(mobile?1.0:.85);
   const scene=new B.Scene(engine);scene.clearColor=new B.Color4(.012,.02,.028,1);
   scene.ambientColor=new B.Color3(.12,.14,.16);scene.skipPointerMovePicking=true;
   const camera=new B.ArcRotateCamera("blacksite-camera",-Math.PI/2,.78,220,new B.Vector3(0,0,0),scene);
