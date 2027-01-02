@@ -58,7 +58,7 @@ export function createDarkTrainingScenario(seed=20270102) {
   add("door",43,80,2,8,"trench-access",{open:true});
   // South-west server vault: offset chambers and server racks, deep shadow pockets.
   add("wall",9,72,2,25,"vault-west"); add("wall",9,72,27,2,"vault-north");
-  add("wall",34,72,2,25,"vault-east"); add("wall",9,95,27,2,"vault-south");
+  add("wall",34,72,2,10,"vault-east-upper"); add("wall",34,89,2,8,"vault-east-lower"); add("wall",9,95,27,2,"vault-south");
   add("darkness",12,76,19,16,"vault-blackout");
   add("container",14,78,4,12,"server-rack-a"); add("container",23,78,4,12,"server-rack-b");
   add("cover",28,87,4,2,"vault-console"); add("door",34,82,2,7,"vault-door",{open:true});
