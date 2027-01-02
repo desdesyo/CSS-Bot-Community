@@ -1360,6 +1360,7 @@ test('bridge traversal QA restores the tested bot state before normal simulation
  assert.match(engine,/bot\.root\.rotation\.copyFrom\(saved\.rotation\)/);
  assert.match(engine,/bot\.body\.isPickable=saved\.bodyPickable;bot\.head\.isPickable=saved\.headPickable/);
  assert.match(engine,/bot-bridge-test-state-restored/);
+ assert.match(engine,/restoredState=finished\?\{alive:bot\.alive,health:bot\.health,x:bot\.root\.position\.x,z:bot\.root\.position\.z,enabled:bot\.root\.isEnabled\(\)\}:null/);
 });
 
 test('gamepad input is polled every render frame and maps standard axes and buttons', async () => {
