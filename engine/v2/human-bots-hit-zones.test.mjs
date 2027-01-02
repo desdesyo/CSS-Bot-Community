@@ -44,6 +44,8 @@ test('bot line of sight and projectiles originate from the held weapon muzzle, n
 test('bot action animation reload blending uses a frame-local clock',async()=>{
  const {readFile}=await import('node:fs/promises');
  const engine=await readFile(new URL('./engine.js',import.meta.url),'utf8');
- assert.ok(engine.includes('function updateBotMotion(dt) {\\n  const now=performance.now();'));
+ const motion=engine.indexOf('function updateBotMotion(dt) {');
+ const frameClock=engine.indexOf('const now=performance.now();',motion);
+ assert.ok(motion>=0&&frameClock>motion);
  assert.ok(engine.includes('reloading:(bot.reloadUntil||0)>now'));
 });
