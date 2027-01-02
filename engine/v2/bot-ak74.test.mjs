@@ -28,6 +28,8 @@ test('bot weapon attaches by pistol-grip anchor and publishes a muzzle-brake anc
  assert.ok(source.includes('pistol_grip'));
  assert.ok(source.includes('muzzle_brake'));
  assert.ok(source.includes('muzzlePosition'));
+ assert.ok(source.includes('lower_handguard'));
+ assert.ok(source.includes('supportHandPosition'));
  assert.ok(source.includes('root.rotation.y=Math.PI/2'));
  assert.ok(source.includes('backFaceCulling=true'));
  assert.ok(!source.includes('backFaceCulling=false'));

@@ -284,6 +284,7 @@ function makeBot(id, team, x,z, waypoints) {
   attachBotAK74(BABYLON,scene,weapons.rifle,id).then(result=>{
     for(const mesh of fallbackRifleMeshes)mesh.dispose(false,false);
     weapons.muzzles.rifle.position.copyFrom(result.muzzlePosition);
+    weapons.supportHandPosition=result.supportHandPosition;
     weapons.rifle.metadata={...(weapons.rifle.metadata||{}),weaponModel:'ak74-classic-01.glb',weaponModelSource:'shared-player-ak74-asset'};
   }).catch(error=>console.warn('[SOLO] Bot AK-74 asset unavailable; keeping fallback rifle:',error));
   configureBotVisuals(root.getChildMeshes(false),[human.body,human.head],BOT_VISUALS_ENABLED);
@@ -2585,11 +2586,15 @@ async function boot() {
           const holder=bot.weapons?.rifle,muzzle=bot.weapons?.muzzles?.rifle;
           holder?.computeWorldMatrix(true);muzzle?.computeWorldMatrix(true);bot.rightHand?.computeWorldMatrix(true);
           const hand=bot.rightHand?.getAbsolutePosition?.(),weapon=holder?.getAbsolutePosition?.(),point=muzzle?.getAbsolutePosition?.();
+          const leftNode=bot.rig?.leftHand;leftNode?.computeWorldMatrix(true);
+          const leftHand=leftNode?.getAbsolutePosition?.();
+          const support=bot.weapons?.supportHandPosition&&holder?BABYLON.Vector3.TransformCoordinates(bot.weapons.supportHandPosition,holder.getWorldMatrix()):null;
+          const supportHandDistance=leftHand&&support?BABYLON.Vector3.Distance(leftHand,support):null;
           const handDistance=hand&&weapon?BABYLON.Vector3.Distance(hand,weapon):null;
           const muzzleDistance=point?BABYLON.Vector3.Distance(bot.root.position,point):null;
           const forward=holder?BABYLON.Vector3.TransformNormal(new BABYLON.Vector3(0,0,1),holder.getWorldMatrix()).normalize():null;
           const facing=new BABYLON.Vector3(Math.sin(bot.root.rotation.y),0,Math.cos(bot.root.rotation.y));
-          return{id:bot.id,weaponModel:holder?.metadata?.weaponModel||'fallback',meshCount:holder?.getChildMeshes(false).length||0,rightHand:!!bot.rightHand,leftHand:!!bot.rig?.leftHand,handDistance,muzzleDistance,muzzlePosition:point?{x:point.x,y:point.y,z:point.z}:null,muzzleForwardDot:forward?BABYLON.Vector3.Dot(forward,facing):null};
+          return{id:bot.id,weaponModel:holder?.metadata?.weaponModel||'fallback',meshCount:holder?.getChildMeshes(false).length||0,rightHand:!!bot.rightHand,leftHand:!!bot.rig?.leftHand,handDistance,supportHandDistance,muzzleDistance,muzzlePosition:point?{x:point.x,y:point.y,z:point.z}:null,muzzleForwardDot:forward?BABYLON.Vector3.Dot(forward,facing):null};
         }),
         testBotDeath:(headshot=false)=>{
           const bot=state.bots.find(candidate=>candidate.alive&&candidate.team==='enemy');

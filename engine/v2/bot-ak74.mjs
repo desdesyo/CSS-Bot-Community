@@ -25,7 +25,8 @@ async function loadSceneAsset(B,scene){
       const parts=parseAK74Glb(buffer);
       const grip=parts.find(part=>part.name==='pistol_grip');
       const muzzle=parts.find(part=>part.name==='muzzle_brake');
-      if(!grip||!muzzle)throw new Error('AK-74 GLB is missing the pistol grip or muzzle brake anchor');
+      const handguard=parts.find(part=>part.name==='lower_handguard');
+      if(!grip||!muzzle||!handguard)throw new Error('AK-74 GLB is missing the grip, handguard or muzzle anchor');
       const merged=new Map();
       for(const part of parts){
         const key=ak74PartGroup(part.name)+'|'+(part.metal?'metal':'matte');
@@ -35,7 +36,7 @@ async function loadSceneAsset(B,scene){
         data.positions.push(...part.positions);data.normals.push(...part.normals);data.colors.push(...part.colors);
         for(const index of part.indices)data.indices.push(first+index);
       }
-      return{merged,gripPoint:partPoint(grip),muzzlePoint:partPoint(muzzle,true)};
+      return{merged,gripPoint:partPoint(grip),muzzlePoint:partPoint(muzzle,true),supportHandPoint:partPoint(handguard)};
     }).catch(error=>{sceneCache.delete(scene);throw error;});
     sceneCache.set(scene,promise);
   }
@@ -68,5 +69,6 @@ export async function attachBotAK74(B,scene,holder,id){
     asset.muzzlePoint[2]-asset.gripPoint[2]
   ]);
   root.metadata={weaponModel:'ak74-classic-01.glb',weaponModelSource:'shared-player-ak74-asset',gripAnchor:'pistol_grip',muzzleAnchor:'muzzle_brake'};
-  return{root,muzzlePosition:new B.Vector3(muzzle.x,muzzle.y,muzzle.z),metadata:root.metadata};
+  const support=rotateForward([asset.supportHandPoint[0]-asset.gripPoint[0],asset.supportHandPoint[1]-asset.gripPoint[1],asset.supportHandPoint[2]-asset.gripPoint[2]]);
+  return{root,muzzlePosition:new B.Vector3(muzzle.x,muzzle.y,muzzle.z),supportHandPosition:new B.Vector3(support.x,support.y,support.z),metadata:root.metadata};
 }
