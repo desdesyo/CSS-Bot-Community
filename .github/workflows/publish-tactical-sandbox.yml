@@ -1,4 +1,4 @@
-name: Publish SOLO Tactical Sandbox
+name: Publish SOLO Tactical Sandbox # blacksite final visual pass
 
 on:
   push:
