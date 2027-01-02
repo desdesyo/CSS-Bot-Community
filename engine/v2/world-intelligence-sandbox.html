@@ -49,7 +49,7 @@ canvas{display:block;width:100%;height:auto;aspect-ratio:1.55;touch-action:manip
 <main>
 <div class="toolbar">
 <button id="start" class="primary">▶ ЗАПУСК</button><button id="pause">Ⅱ ПАУЗА</button><button id="step">＋ ШАГ</button><button id="reset">↺ СБРОС</button>
-<label class="sub">ПОЛИГОН <select id="scenarioPreset" aria-label="Учебный полигон"><option value="urban">ГОРОДСКОЙ · ДНЕВНОЙ</option><option value="dark-cqb">ПРОМЫШЛЕННЫЙ · НОЧНОЙ CQB</option></select></label><span class="sub">180 × 110 · 16 АГЕНТОВ · ДВА РАЗНЫХ ПОЛИГОНА</span><span class="sub keyboard-hint" title="Пробел — запуск/пауза · +/− — скорость · Esc — сброс">⌨ ПРОБЕЛ запуск · +/− скорость · Esc сброс</span>
+<span class="sub">ЕДИНСТВЕННЫЙ ПОЛИГОН · ПОДЗЕМНЫЙ BLACKSITE · 16 АГЕНТОВ</span><span class="sub keyboard-hint" title="Пробел — запуск/пауза · +/− — скорость · Esc — сброс">⌨ ПРОБЕЛ запуск · +/− скорость · Esc сброс</span>
 <label class="speed">СКОРОСТЬ <input id="speed" type="range" min=".25" max="8" step=".25" value="1"><b id="speedValue">1×</b></label>
 </div>
 <section class="match-hud" aria-label="Счёт и активность команд">
@@ -70,8 +70,8 @@ canvas{display:block;width:100%;height:auto;aspect-ratio:1.55;touch-action:manip
 </aside>
 </div>
 <script type="module">
-import { TacticalSandbox } from "./world-intelligence-sandbox-core.mjs?v=20270102-dark-cqb-r1";
-import { createDarkTrainingScenario } from "./world-intelligence-dark-training-map.mjs?v=20270102-dark-cqb-r1";
+import { TacticalSandbox } from "./world-intelligence-sandbox-core.mjs?v=20270102-blacksite-v2";
+import { createDarkTrainingScenario } from "./world-intelligence-dark-training-map.mjs?v=20270102-blacksite-v2";
 import { SandboxEventAnalytics } from "./world-intelligence-event-analytics.mjs?v=20270102-event-analytics-r1";
 const eventAnalytics=new SandboxEventAnalytics();
 const $=id=>document.getElementById(id),canvas=$("map");
@@ -122,36 +122,13 @@ function drawBuildingVolumes(obstacles){
 }
 function createScenario(seed=roundSeed){
  if(sim)persistLearningState(true);lastDecisionSummary.clear();
- const roles=["entry","support","anchor","scout","rifle"],weapons=["smg","rifle","sniper","smg","rifle"],agents=[];
- for(let i=0;i<8;i++){
-  const role=roles[i%roles.length],weapon=weapons[i%weapons.length];
-  agents.push({id:"T-"+String(i+1).padStart(2,"0"),team:"T",role,weapon,position:{x:10+(i%4)*4,z:34+Math.floor(i/4)*34},sightRadius:22,speed:3.5,ordnance:{he:1,smoke:1,flash:1}});
-  agents.push({id:"CT-"+String(i+1).padStart(2,"0"),team:"CT",role,weapon,position:{x:170-(i%4)*4,z:34+Math.floor(i/4)*34},sightRadius:22,speed:3.5,ordnance:{he:1,smoke:1,flash:1}});
- }
- const obstacles=[
-  {id:"north-block-a",kind:"building",x:34,z:10,width:17,depth:12},{id:"north-cover-a",kind:"cover",x:56,z:13,width:8,depth:3},
-  {id:"north-wall-a",kind:"wall",x:73,z:7,width:2,depth:19},{id:"north-block-b",kind:"building",x:91,z:8,width:15,depth:13},
-  {id:"north-cover-b",kind:"cover",x:114,z:16,width:10,depth:3},{id:"north-ridge",kind:"elevation",x:135,z:7,width:15,depth:12,elevation:3},
-  {id:"west-warehouse",kind:"building",x:24,z:38,width:18,depth:20},{id:"west-cover-1",kind:"cover",x:47,z:43,width:3,depth:10},
-  {id:"mid-maze-a",kind:"wall",x:61,z:34,width:20,depth:2},{id:"mid-maze-b",kind:"wall",x:61,z:34,width:2,depth:17},
-  {id:"mid-cover-a",kind:"cover",x:88,z:39,width:9,depth:3},{id:"mid-building",kind:"building",x:103,z:35,width:15,depth:19},
-  {id:"mid-cover-b",kind:"cover",x:124,z:53,width:3,depth:10},{id:"east-warehouse",kind:"building",x:138,z:39,width:17,depth:19},
-  {id:"south-block-a",kind:"building",x:34,z:83,width:17,depth:14},{id:"south-cover-a",kind:"cover",x:57,z:91,width:10,depth:3},
-  {id:"south-wall-a",kind:"wall",x:77,z:86,width:2,depth:17},{id:"south-block-b",kind:"building",x:92,z:87,width:15,depth:14},
-  {id:"south-cover-b",kind:"cover",x:116,z:98,width:9,depth:3},{id:"south-ridge",kind:"elevation",x:137,z:89,width:14,depth:12,elevation:2},
-  {id:"shallow-water-west",kind:"water",x:8,z:8,width:16,depth:13,movementCost:1.8},
-  {id:"shallow-water-east",kind:"water",x:155,z:88,width:16,depth:14,movementCost:1.7},
-  {id:"central-gate",kind:"gate",x:86,z:68,width:8,depth:2,open:true},
-  {id:"south-flank-cover",kind:"cover",x:70,z:75,width:11,depth:3},{id:"north-flank-cover",kind:"cover",x:101,z:27,width:11,depth:3}
- ];
- const config=$("scenarioPreset")?.value==="dark-cqb"?createDarkTrainingScenario(seed):{seed,width:180,height:110,agents,obstacles,objectives:[
-  {id:"A",position:{x:90,z:18},captureRadius:5,captureTime:999},
-  {id:"B",position:{x:90,z:92},captureRadius:5,captureTime:999}
- ],eventInterval:12,autoEvents:false,roundMode:"demolition",roundOptions:{bombTimer:45,plantDuration:3.2,defuseDuration:5,spacing:10,refreshSeconds:3},scenarioId:"large-tactical-training-ground",mapVersion:"large-training-ground/v1"};
- sim=new TacticalSandbox({...config,learningState:loadLearningState(),learningConfig:TRAINING_LEARNING_CONFIG});previousAgentPositions=captureAgentPositions();currentAgentPositions=new Map(previousAgentPositions);interpolationAlpha=1;simulationAccumulator=0;
- sim.scenarioId=config.scenarioId??"large-tactical-training-ground";window.__SOLO_TACTICAL_SANDBOX__=sim;
- selected=config.agents[0].id;selectedObject={type:"agent",id:selected};eventUnsub?.();eventUnsub=sim.subscribe(renderEvent);eventAnalytics.ingestLearningExport(loadLearningState());eventAnalytics.ingest({type:"round-started",time:sim.time,data:{roundNumber:sim.roundController?.roundNumber??1}});renderEventAnalytics(eventAnalytics.report());
- sim.emit("scenario-loaded",{scenario:sim.scenarioId,agentCount:config.agents.length,mapVersion:config.mapVersion??"large-training-ground/v1"});render();
+ const config=createDarkTrainingScenario(seed);
+ sim=new TacticalSandbox({...config,learningState:loadLearningState(),learningConfig:TRAINING_LEARNING_CONFIG});
+ previousAgentPositions=captureAgentPositions();currentAgentPositions=new Map(previousAgentPositions);interpolationAlpha=1;simulationAccumulator=0;
+ sim.scenarioId=config.scenarioId;window.__SOLO_TACTICAL_SANDBOX__=sim;
+ selected=config.agents[0].id;selectedObject={type:"agent",id:selected};eventUnsub?.();eventUnsub=sim.subscribe(renderEvent);
+ eventAnalytics.ingestLearningExport(loadLearningState());eventAnalytics.ingest({type:"round-started",time:sim.time,data:{roundNumber:sim.roundController?.roundNumber??1}});renderEventAnalytics(eventAnalytics.report());
+ sim.emit("scenario-loaded",{scenario:sim.scenarioId,agentCount:config.agents.length,mapVersion:config.mapVersion});render();
 }
 function renderEventAnalytics(report){const status=$("eventAnalyticsStatus"),details=$("eventAnalyticsDetails"),progress=$("eventAnalyticsProgress"),categories=$("eventAnalyticsCategories");if(!status||!details||!progress)return;const pct=Math.min(100,report.noNoveltyRounds/report.noveltyRoundLimit*100);status.textContent=report.saturated?"ПОЛИГОН ДОСТИГ ПРЕДВАРИТЕЛЬНОГО НАСЫЩЕНИЯ":`Без новых типов, сигнатур и последовательностей: ${report.noNoveltyRounds}/${report.noveltyRoundLimit} раундов`;progress.style.width=pct+"%";details.textContent=`Раундов: ${report.roundsObserved} · событий: ${report.totalEvents} · типов: ${report.distinctEventTypes} · сигнатур: ${report.distinctSignatures} · последовательностей: ${report.distinctMotifs} · связок: ${report.distinctMotifs} · покрытие каталога: ${report.catalogConceptsObserved}/${report.catalogConceptsTotal} · история обучения: ${report.learningHistory.rounds} раундов / ${report.learningHistory.actionContexts} контекстов. Наблюдение пассивное: каталог не запускает и не требует события.`;if(categories)categories.textContent=report.categories.map(item=>item.label+": "+item.concepts+"/"+item.total).join(" · ");window.__SOLO_EVENT_ANALYTICS__=report;}
 function renderEvent(e){
@@ -203,22 +180,32 @@ function draw(snap=latestSnapshot,alpha=interpolationAlpha){if(!snap)return;rend
    if(!terrainCanvas)terrainCanvas=document.createElement("canvas");
    terrainCanvas.width=w;terrainCanvas.height=h;const terrain=terrainCanvas.getContext("2d");
    // Urban district ground: asphalt streets, sidewalks, planted courtyards and detailed rooftops.
-   const nightMap=sim.scenarioId==="dark-industrial-training-ground";
+   const nightMap=true;
    terrain.fillStyle=nightMap?"#20292b":"#77796f";terrain.fillRect(0,0,w,h);
    const sx=w/sim.width, sz=h/sim.height;
    const rect=(x,y,ww,hh,fill,stroke=null,lw=1)=>{terrain.fillStyle=fill;terrain.fillRect(x,y,ww,hh);if(stroke){terrain.strokeStyle=stroke;terrain.lineWidth=lw;terrain.strokeRect(x,y,ww,hh);}};
-   // Grass lots and small green courtyards between city blocks.
-   rect(0,0,w,h,nightMap?"#20292b":"#77796f");
-   for(let gy=0;gy<5;gy++)for(let gx=0;gx<7;gx++){
-    const x=(gx*27+4)*sx,y=(gy*23+4)*sz;
-    rect(x,y,Math.min(18*sx,w-x),Math.min(13*sz,h-y),nightMap?(((gx+gy)%2)?"#293434":"#303a35"):(((gx+gy)%2)?"#858875":"#8a8c7b"));
-   }
-   // Main asphalt streets with concrete sidewalks and lane markings.
-   const roadH=(z,width)=>{const y=z*sz,hh=width*sz;rect(0,y-3*sz,w,hh+6*sz,"#b2b0a5");rect(0,y,w,hh,nightMap?"#171f24":"#42484a");terrain.strokeStyle="#d4cda9";terrain.lineWidth=2;terrain.setLineDash([18,16]);terrain.beginPath();terrain.moveTo(0,y+hh/2);terrain.lineTo(w,y+hh/2);terrain.stroke();terrain.setLineDash([]);};
-   const roadV=(x,width)=>{const xx=x*sx,ww=width*sx;rect(xx-3*sx,0,ww+6*sx,h,"#b2b0a5");rect(xx,0,ww,h,nightMap?"#171f24":"#42484a");terrain.strokeStyle="#d4cda9";terrain.lineWidth=2;terrain.setLineDash([18,16]);terrain.beginPath();terrain.moveTo(xx+ww/2,0);terrain.lineTo(xx+ww/2,h);terrain.stroke();terrain.setLineDash([]);};
-   roadH(29,9);roadH(69,10);roadV(83,9);roadV(128,8);
-   // Crosswalks at major intersections.
-   for(const [cx,cy] of [[83,29],[83,69],[128,29],[128,69]]){for(let k=-3;k<=3;k++){rect((cx-5+k*1.35)*sx,(cy-5)*sz,0.65*sx,2.2*sz,"#d8d8cf");rect((cx-5+k*1.35)*sx,(cy+3)*sz,0.65*sx,2.2*sz,"#d8d8cf");}}
+   // Blacksite floor plan: irregular reinforced-concrete chambers, dog-leg corridors,
+   // hazard hatches, service trenches and reactor rings. No city streets or suburban blocks.
+   rect(0,0,w,h,"#090f16");
+   const room=(x,y,ww,hh,fill="#202a31")=>{terrain.fillStyle=fill;terrain.fillRect(x*sx,y*sz,ww*sx,hh*sz);terrain.strokeStyle="#52616a";terrain.lineWidth=2;terrain.strokeRect(x*sx,y*sz,ww*sx,hh*sz);};
+   room(4,28,37,26,"#18232b");room(46,4,39,34,"#202a30");room(89,17,27,23,"#242b30");
+   room(131,6,35,42,"#1b252b");room(7,70,31,29,"#17242b");room(42,70,48,29,"#14242a");
+   room(117,60,45,39,"#1b252b");room(39,53,28,15,"#1a252c");
+   // Conduit corridors are dark strips with paired maintenance rails.
+   const corridor=(x,y,ww,hh)=>{rect(x*sx,y*sz,ww*sx,hh*sz,"#111b22","#3b4a52",1);terrain.strokeStyle="#64737a";terrain.lineWidth=2;terrain.beginPath();terrain.moveTo((x+1)*sx,(y+hh*.25)*sz);terrain.lineTo((x+ww-1)*sx,(y+hh*.25)*sz);terrain.moveTo((x+1)*sx,(y+hh*.75)*sz);terrain.lineTo((x+ww-1)*sx,(y+hh*.75)*sz);terrain.stroke();};
+   corridor(35,51,18,18);corridor(82,39,38,15);corridor(112,44,12,20);corridor(34,80,14,10);
+   // Reactor plinth, ring markings and concentric floor grooves.
+   terrain.save();terrain.translate(102*sx,29*sz);terrain.strokeStyle="#65737a";terrain.lineWidth=2;
+   for(let r=5;r<=16;r+=3){terrain.beginPath();terrain.ellipse(0,0,r*sx,r*sz,0,0,Math.PI*2);terrain.stroke();}
+   terrain.fillStyle="#101920";terrain.beginPath();terrain.ellipse(0,0,4*sx,4*sz,0,0,Math.PI*2);terrain.fill();
+   terrain.strokeStyle="#b18c52";terrain.setLineDash([5,4]);terrain.beginPath();terrain.ellipse(0,0,18*sx,15*sz,0,0,Math.PI*2);terrain.stroke();terrain.setLineDash([]);terrain.restore();
+   // Vault and flood trench have distinct floor materials.
+   rect(11*sx,74*sz,24*sx,20*sz,"#101a25");rect(48*sx,76*sz,34*sx,18*sz,"#10252b");
+   // Floor joints, numbered hatch plates and warning stripes.
+   terrain.strokeStyle="rgba(151,173,181,.16)";terrain.lineWidth=1;
+   for(let x=0;x<w;x+=24){terrain.beginPath();terrain.moveTo(x,0);terrain.lineTo(x,h);terrain.stroke();}
+   for(let y=0;y<h;y+=24){terrain.beginPath();terrain.moveTo(0,y);terrain.lineTo(w,y);terrain.stroke();}
+   for(const [x,y] of [[18,56],[57,42],[122,53],[97,72],[164,57]]){terrain.fillStyle="#b18c52";terrain.fillRect(x*sx,y*sz,7*sx,1.4*sz);terrain.fillRect(x*sx,(y+2)*sz,7*sx,1.4*sz);}
    // Curbs, building footprints, roofs, rooftop equipment and facade-side shadows.
    for(const o of snap.world.obstacles){
     const x=o.x*sx,z=o.z*sz,ww=o.width*sx,hh=o.depth*sz;
@@ -272,16 +259,7 @@ function draw(snap=latestSnapshot,alpha=interpolationAlpha){if(!snap)return;rend
      if(o.kind==="cover"){terrain.strokeStyle="#c2c2b5";terrain.lineWidth=1;terrain.beginPath();terrain.moveTo(x+2,z+hh/2);terrain.lineTo(x+ww-2,z+hh/2);terrain.stroke();}
     }
    }
-   // Parked cars along the curb and green street trees; deterministic placement.
-   const car=(x,y,angle=0)=>{terrain.save();terrain.translate(x*sx,y*sz);terrain.rotate(angle);rect(-5,-2.5,10,5,"#59666a","#303a3d",1);rect(-2.8,-1.8,5.6,3.6,"#9ba9aa");terrain.restore();};
-   [[17,25,0],[24,25,0],[72,64,Math.PI/2],[72,77,Math.PI/2],[116,25,0],[145,64,Math.PI/2],[151,64,Math.PI/2],[59,75,0],[19,75,0],[160,25,0]].forEach(p=>car(...p));
-   const tree=(x,y,r=3)=>{terrain.fillStyle="#536e4d";terrain.beginPath();terrain.arc(x*sx,y*sz,r*Math.min(sx,sz),0,Math.PI*2);terrain.fill();terrain.fillStyle="#78906a";terrain.beginPath();terrain.arc((x-.6)*sx,(y-.6)*sz,r*.62*Math.min(sx,sz),0,Math.PI*2);terrain.fill();terrain.strokeStyle="#40573d";terrain.lineWidth=1;terrain.stroke();};
-   [[7,19],[15,19],[26,33],[51,18],[67,18],[111,20],[151,17],[169,35],[17,54],[51,57],[95,55],[119,57],[166,82],[14,96],[60,101],[113,101],[157,103],[172,14],[32,72],[147,73]].forEach(p=>tree(...p));
-   // Fine asphalt texture / subtle block grid, kept low contrast for unit readability.
-   terrain.strokeStyle="rgba(235,232,218,.08)";terrain.lineWidth=1;
-   for(let x=0;x<w;x+=32){terrain.beginPath();terrain.moveTo(x,0);terrain.lineTo(x,h);terrain.stroke();}
-   for(let y=0;y<h;y+=32){terrain.beginPath();terrain.moveTo(0,y);terrain.lineTo(w,y);terrain.stroke();}
-   // Project the static city scene once. Re-projecting 18×11 terrain tiles and all
+   // No parked-car or tree dressing: the setting is a sealed underground complex.\n   // Project the static city scene once. Re-projecting 18×11 terrain tiles and all
    // building volumes on every animation frame was overwhelming mobile GPUs/CPUs.
    projectedSceneCanvas=document.createElement("canvas");projectedSceneCanvas.width=w;projectedSceneCanvas.height=h;
    const mainContext=ctx;ctx=projectedSceneCanvas.getContext("2d");ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,w,h);
@@ -317,7 +295,7 @@ function draw(snap=latestSnapshot,alpha=interpolationAlpha){if(!snap)return;rend
  for(const a of agents){if(!a.alive)continue;const visualPosition=interpolatedAgentPosition(a.id,a.position,alpha),p=mapPoint(visualPosition),col=a.team==="CT"?"#5aa9ff":"#ff6b68";
  if($("halos").checked){ctx.fillStyle=a.team==="CT"?"rgba(65,145,235,.10)":"rgba(235,75,75,.09)";ctx.strokeStyle=col+"88";ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(p.x,p.y,a.sightRadius/sim.width*w,0,Math.PI*2);ctx.fill();ctx.stroke();}
  if(a.flashlight?.equipped&&a.flashlight.enabled&&$("flashlights")?.checked){
-  const angle=a.facingAngle??(a.team==="CT"?Math.PI:0),range=a.flashlight.range,half=(a.flashlight.coneAngle??Math.PI/3)/2;
+  const angle=a.facingAngle??(a.team==="CT"?Math.PI:0),range=a.flashlight.range,half=Math.min(a.flashlight.coneAngle??Math.PI/10,Math.PI/10)/2;
   const edge1=mapPoint({x:visualPosition.x+Math.cos(angle-half)*range,z:visualPosition.z+Math.sin(angle-half)*range});
   const edge2=mapPoint({x:visualPosition.x+Math.cos(angle+half)*range,z:visualPosition.z+Math.sin(angle+half)*range});
   ctx.save();ctx.globalAlpha=.22;ctx.fillStyle=a.team==="CT"?"#a9dfff":"#ffe0a2";ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(edge1.x,edge1.y);ctx.quadraticCurveTo((edge1.x+edge2.x)/2,(edge1.y+edge2.y)/2-5,edge2.x,edge2.y);ctx.closePath();ctx.fill();ctx.globalAlpha=.85;ctx.strokeStyle=a.team==="CT"?"#9edbff":"#ffe0a2";ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(p.x+Math.cos(angle)*5,p.y+Math.sin(angle)*5);ctx.lineTo(p.x+Math.cos(angle)*10,p.y+Math.sin(angle)*10);ctx.stroke();ctx.restore();
@@ -331,9 +309,9 @@ function draw(snap=latestSnapshot,alpha=interpolationAlpha){if(!snap)return;rend
  const routeTarget=(a.route||[])[0]||a.perception.intent?.target||a.teamTarget;
  const worldHeading=moving?Math.atan2(vz,vx):(routeTarget?Math.atan2(routeTarget.z-visualPosition.z,routeTarget.x-visualPosition.x):(a.team==="CT"?Math.PI:0));let heading=Math.atan2(Math.cos(worldHeading)*CAMERA.tx+Math.sin(worldHeading)*CAMERA.ty,Math.cos(worldHeading)*CAMERA.sx+Math.sin(worldHeading)*CAMERA.sz);
  if(!Number.isFinite(heading))heading=0;
- const gait=sim.time*(moving?Math.min(13,Math.max(5,moveSpeed*2.8)):1.15)+(a.id.length*.73);
+ const animationTime=performance.now()\/1000;\n const gait=animationTime*(moving?Math.min(13,Math.max(5,moveSpeed*2.8)):1.15)+(a.id.length*.73);
  const stride=moving?Math.sin(gait):0, opposite=moving?Math.sin(gait+Math.PI):0;
- const breathe=Math.sin(sim.time*2.4+a.id.length)*.32;
+ const breathe=Math.sin(animationTime*2.4+a.id.length)*.32;
  const fired=[...(snap.events||[])].reverse().find(e=>e.type==="weapon-fired"&&(e.data?.shooterId===a.id||e.data?.agentId===a.id));
  const fireAge=fired?Math.max(0,sim.time-fired.time):99;
  const recoil=fireAge<.22?Math.sin((fireAge/.22)*Math.PI)*2.8:0;
@@ -413,7 +391,7 @@ function render(snap=sim.snapshot(),drawCanvas=true){latestSnapshot=snap;if(!sim
  $("inspector").innerHTML='<dl class="kv"><dt>ID / команда</dt><dd>'+a.id+' / '+a.team+'</dd><dt>Роль</dt><dd>'+a.role+'</dd><dt>Здоровье</dt><dd>'+a.health+' / '+a.maxHealth+'</dd><dt>Оружие</dt><dd>'+a.weapon+' · '+a.ammo+'</dd><dt>Гранаты HE / дым / flash / зажигательная</dt><dd>'+(a.ordnance?.he??0)+' / '+(a.ordnance?.smoke??0)+' / '+(a.ordnance?.flash??0)+' / '+(a.ordnance?.incendiary??0)+'</dd><dt>Ослепление</dt><dd>'+(a.flashRemaining>0?a.flashRemaining.toFixed(1)+'s':"нет")+'</dd><dt>Подавление</dt><dd>'+Math.round(a.suppression*100)+'%</dd><dt>Позиция</dt><dd>'+a.position.x.toFixed(1)+', '+a.position.z.toFixed(1)+'</dd><dt>Служебная метка координатора</dt><dd>'+(a.teamTask||"—")+' · точка '+(a.assignedSiteId||"—")+'</dd><dt>Цель координатора (диагностика)</dt><dd>'+(a.teamTarget?a.teamTarget.x.toFixed(1)+", "+a.teamTarget.z.toFixed(1):"—")+'</dd><dt>Действие</dt><dd>'+a.lastAction+'</dd><dt>Навигация</dt><dd>'+(a.navStuckTime??0).toFixed(1)+'s без прогресса · '+(a.navFailureCount??0)+' сбоев</dd><dt>Цель</dt><dd>'+String(a.goal??"—")+'</dd><dt>Обзор</dt><dd>'+a.sightRadius+' м условно</dd><dt>Наблюдения</dt><dd>'+evidence+'</dd><dt>Личная модель мира</dt><dd>здоровье '+Math.round((worldModel.healthRatio??1)*100)+'% · подавление '+Math.round((worldModel.suppression??0)*100)+'% · патроны '+(worldModel.ammo??"—")+' · союзники в поле восприятия '+(worldModel.allies??[]).length+' · видимые угрозы '+(worldModel.visibleThreatIds??[]).length+'</dd><dt>Знания агента (только его)</dt><dd data-knowledge>'+knowledgeRows+'</dd><dt>Радиообмен</dt><dd data-radio>'+radio+'</dd><dt>Гипотезы целей</dt><dd>'+rankedGoals+'</dd><dt>Решение</dt><dd>'+(a.perception.intent?.action||"ожидание")+'</dd><dt>Причины</dt><dd>'+(a.perception.intent?.reasonCodes?.join(", ")||"—")+'</dd><dt>Стратегическая цель</dt><dd>'+(a.perception.intent?.goalKey||"—")+' · '+(a.perception.intent?.commitment?.held?"удерживается":"может пересматриваться")+'</dd><dt>План / этап</dt><dd>'+(plan?(plan.id+" · "+(plan.currentStep+1)+"/"+plan.steps.length+" · "+(planStep?.id||"—")):"нет активного плана")+'</dd><dt>Сбои действий</dt><dd>'+Object.keys(decisionMemory.failures??{}).length+'</dd><dt>Выученные повторные ошибки</dt><dd>'+Object.entries(decisionMemory.lessons??{}).map(([key,item])=>key+" ×"+item.count+" · "+(item.lastReason||"причина не указана")).join("; ")+(Object.keys(decisionMemory.lessons??{}).length?"":"нет")+'</dd><dt>Смены стратегической цели</dt><dd>'+(decisionMemory.diagnostics?.goalSwitches??0)+' / '+(decisionMemory.diagnostics?.decisions??0)+' · '+Math.round((decisionMemory.diagnostics?.goalSwitchRate??0)*100)+'%</dd><dt>Накопленный опыт</dt><dd>'+(Object.entries(a.learning?.actions??{}).map(([action,item])=>action+" "+(item.value>=0?"+":"")+item.value.toFixed(2)+" ("+item.samples+")").join(" · ")||"пока нет данных")+'</dd></dl>';}
  else $("inspector").textContent="Выбери бойца, препятствие или цель на карте.";
  if(drawCanvas)draw(snap);}
-const FIXED_STEP_SECONDS=CONSTRAINED_DEVICE?.1:.05,UI_REFRESH_MS=CONSTRAINED_DEVICE?320:160,CANVAS_RENDER_INTERVAL_MS=CONSTRAINED_DEVICE?1000/18:1000/30,MAX_CATCH_UP_STEPS=CONSTRAINED_DEVICE?3:8;
+const FIXED_STEP_SECONDS=.05,UI_REFRESH_MS=CONSTRAINED_DEVICE?240:120,CANVAS_RENDER_INTERVAL_MS=1000/30,MAX_CATCH_UP_STEPS=CONSTRAINED_DEVICE?6:8;
 function frame(now){
  if(!lastFrame)lastFrame=now;
  const dt=Math.min(.1,Math.max(0,(now-lastFrame)/1000));lastFrame=now;
@@ -440,7 +418,7 @@ function setSimulationSpeed(value){const speed=Math.max(.25,Math.min(8,Math.roun
 $("start").onclick=startSimulation;$("pause").onclick=pauseSimulation;
 $("step").onclick=()=>{if(!sim.running)sim.start();previousAgentPositions=currentAgentPositions;sim.step(.25);currentAgentPositions=captureAgentPositions();interpolationAlpha=1;sim.pause();persistLearningState(true);render();};
 $("reset").onclick=resetSimulation;
-$("scenarioPreset").onchange=()=>{resetSimulation();editorStatus($("scenarioPreset").value==="dark-cqb"?"Загружен ночной промышленный полигон: фонари и тёмные зоны активны.":"Загружен дневной городской полигон.");};
+$("retiredScenarioPreset").onchange=()=>{resetSimulation();editorStatus($("retiredScenarioPreset").value==="dark-cqb"?"Загружен ночной промышленный полигон: фонари и тёмные зоны активны.":"Загружен дневной городской полигон.");};
 $("speed").oninput=e=>setSimulationSpeed(Number(e.target.value));
 window.addEventListener("keydown",e=>{
  const target=e.target,tag=target?.tagName?.toLowerCase();
