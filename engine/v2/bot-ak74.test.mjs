@@ -44,3 +44,12 @@ test('bot AK-74 grip is synced to both animated hand anchors after each rendered
  assert.match(source,/holder\.rotationQuaternion=rotation/);
  assert.match(source,/Number\.isFinite\(bot\.weapons\.gripScale\)/);
 });
+
+
+test('support hand uses a two-bone IK chain to reach the forward handguard instead of turning the rifle backward',()=>{
+ assert.match(source,/export function poseBotSupportHand/);
+ assert.match(source,/left.*upper\.?arm/);
+ assert.match(source,/left.*forearm/);
+ assert.match(source,/rotateBoneToward/);
+ assert.match(source,/right\.getAbsolutePosition\(\).*forward/);
+});
