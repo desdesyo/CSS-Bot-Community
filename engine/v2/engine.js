@@ -17,7 +17,7 @@ import { chooseBotCoverPosition } from './bot-cover.mjs?v=20261201-cover-r1';
 import { selectSquadSuppressionTarget } from './bot-suppression.mjs?v=20261201-suppression-r1';
 import { WorldIntelligenceGameAdapter } from './world-intelligence-game-adapter.mjs?v=20261231-map-independent-learning-r4';
 import { loadHumanBotAssets, createHumanBot, animateHumanBot, updateHumanBotAnimation, stopHumanBot, classifyBotHitZone } from './human-bots.mjs?v=20270102-actions-r1';
-import { startBotRagdoll } from './bot-ragdoll.mjs?v=20270102-death-r1';
+import { startBotRagdoll } from './bot-ragdoll.mjs?v=20270102-death-r2';
 import { createWeaponViewmodel } from './weapon-viewmodel.mjs?v=20261229-muzzle-flash-r1';
 import { createAudioEngine } from './audio/audio-engine.mjs?v=20261130-audio-echo-r3';
 import { SOLO_AUDIO_ASSETS } from './audio/audio-assets.mjs?v=solo-audio-release-r1';
@@ -892,12 +892,14 @@ function updateBotRagdolls(dt){
 }
 function startBotDeath(bot,credit,impact){
   const from=impact?.from||(credit?scene.activeCamera?.globalPosition:null);
+  bot.ragdollAttempted=true;bot.ragdollFailure={reason:'start-returned-null'};
   try{
     bot.ragdoll=startBotRagdoll(BABYLON,bot,{
       groundHeight:POISON_RIVER_MODE?activeMapWalkHeight:()=>0,
       blocked:POISON_RIVER_MODE?(x,z)=>!activeMapWalkable(x,z):null,
       from,headshot:Boolean(impact?.headshot)
     });
+    if(!bot.ragdoll&&!bot.ragdollFailure)bot.ragdollFailure={reason:'driver-returned-null-without-diagnostics'};
     bot.ragdollActive=Boolean(bot.ragdoll);
   }catch(error){bot.ragdollFailure={reason:'exception',message:String(error?.message||error),stack:String(error?.stack||'')};console.warn('[SOLO] Bot ragdoll unavailable:',error);bot.ragdoll=null;bot.ragdollActive=false;}
 }
@@ -2601,7 +2603,7 @@ async function boot() {
           const bot=state.bots.find(candidate=>candidate.alive&&candidate.team==='enemy');
           if(!bot||!state.started)throw new Error('Start a round with a living enemy before the death test');
           bot.lastHitHeadshot=Boolean(headshot);damageBot(bot,1000,true);
-          return {id:bot.id,ragdoll:Boolean(bot.ragdoll),ragdollFailure:bot.ragdollFailure||null,x:bot.root.position.x,y:bot.root.position.y,z:bot.root.position.z,yaw:bot.root.rotation.y};
+          return {id:bot.id,ragdoll:Boolean(bot.ragdoll),ragdollAttempted:Boolean(bot.ragdollAttempted),ragdollFailure:bot.ragdollFailure||null,x:bot.root.position.x,y:bot.root.position.y,z:bot.root.position.z,yaw:bot.root.rotation.y};
         },
         botDeathStatus:(advance=0,hold=false)=>{
           if(hold&&state.roundEnding)state.roundEndAt=performance.now()+600000;
