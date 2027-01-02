@@ -171,12 +171,12 @@ test("team balance is one win-percentage sinusoid with T on the left and CT on t
 test("sandbox contains only the underground blacksite map and renders a narrow flashlight beam smoothly",()=>{
  assert.doesNotMatch(html,/scenarioPreset|ГОРОДСКОЙ · ДНЕВНОЙ|large-tactical-training-ground/);
  assert.match(html,/ЕДИНСТВЕННЫЙ ПОЛИГОН · ПОДЗЕМНЫЙ BLACKSITE/);
- assert.match(moduleScript,/createDarkTrainingScenario\\(seed\\)/);
+ assert.match(moduleScript,/createDarkTrainingScenario\(seed\)/);
  assert.match(moduleScript,/subterranean-blacksite-v2/);
- assert.match(moduleScript,/a\\.flashlight\\?\\.equipped/);
+ assert.match(moduleScript,/a\.flashlight\?\.equipped/);
  assert.match(html,/id="flashlights"/);
- assert.match(moduleScript,/FIXED_STEP_SECONDS=\\.05/);
- assert.match(moduleScript,/CANVAS_RENDER_INTERVAL_MS=1000\\/30/);
- assert.match(moduleScript,/animationTime=performance\\.now\\(\\)\\/1000/);
- assert.match(moduleScript,/Math\\.PI\\/10/);
+ assert.match(moduleScript,/FIXED_STEP_SECONDS=\.05/);
+ assert.match(moduleScript,/CANVAS_RENDER_INTERVAL_MS=1000\/30/);
+ assert.match(moduleScript,/animationTime=performance\.now\(\)\/1000/);
+ assert.match(moduleScript,/Math\.PI\/10/);
 });
