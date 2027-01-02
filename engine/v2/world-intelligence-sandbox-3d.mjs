@@ -82,17 +82,15 @@ export function createSandbox3DRenderer(B, canvas, {mobile=false}={}) {
     const root=new B.TransformNode("agent-"+agent.id,scene);
     const team=agent.team==="CT",uniform=team?teamCT:teamT,helmet=team?helmetCT:helmetT;
     const part=(name,mesh,x,y,z,mat)=>{mesh.name=name+"-"+agent.id;mesh.parent=root;mesh.position.set(x,y,z);mesh.material=mat;mesh.isPickable=false;return mesh;};
-    part("torso",B.MeshBuilder.CreateCapsule("torso",{height:1.12,radius:.29,tessellation:8},scene),0,1.03,0,uniform);
-    part("plate-carrier",B.MeshBuilder.CreateBox("plate-carrier",{width:.54,height:.54,depth:.25},scene),0,1.08,-.035,gear);
-    part("head",B.MeshBuilder.CreateSphere("head",{diameter:.34,segments:10},scene),.02,1.78,0,skin);
-    part("helmet",B.MeshBuilder.CreateSphere("helmet",{diameter:.4,segments:10},scene),0,1.91,0,helmet);
+    part("torso",B.MeshBuilder.CreateCapsule("torso",{height:1.12,radius:.29,tessellation:6},scene),0,1.03,0,uniform);
+    part("helmet",B.MeshBuilder.CreateSphere("helmet",{diameter:.4,segments:8},scene),0,1.91,0,helmet);
     const legs=[],arms=[];
     for(const side of [-1,1]){
-      const leg=part("leg",B.MeshBuilder.CreateCapsule("leg",{height:.84,radius:.13,tessellation:7},scene),-.12,.46,side*.16,gear);legs.push(leg);
-      const arm=part("arm",B.MeshBuilder.CreateCapsule("arm",{height:.72,radius:.105,tessellation:7},scene),.12,1.2,side*.34,uniform);arm.rotation.z=side*.28;arms.push(arm);
+      const leg=part("leg",B.MeshBuilder.CreateCapsule("leg",{height:.84,radius:.13,tessellation:6},scene),-.12,.46,side*.16,gear);legs.push(leg);
+      const arm=part("arm",B.MeshBuilder.CreateCapsule("arm",{height:.72,radius:.105,tessellation:6},scene),.12,1.2,side*.34,uniform);arm.rotation.z=side*.28;arms.push(arm);
     }
     part("rifle",B.MeshBuilder.CreateBox("rifle",{width:1.05,height:.085,depth:.13},scene),.55,1.28,0,rifleMat);
-    const beam=part("flashlight-beam",B.MeshBuilder.CreateCylinder("flashlight-beam",{height:agent.flashlight?.range??25,diameterTop:.04,diameterBottom:2*(agent.flashlight?.range??25)*Math.tan((agent.flashlight?.coneAngle??Math.PI/10)/2),tessellation:10,sideOrientation:B.Mesh.DOUBLESIDE},scene),(agent.flashlight?.range??25)/2,1.2,0,team?beamCT:beamT);
+    const beam=part("flashlight-beam",B.MeshBuilder.CreateCylinder("flashlight-beam",{height:agent.flashlight?.range??25,diameterTop:.04,diameterBottom:2*(agent.flashlight?.range??25)*Math.tan((agent.flashlight?.coneAngle??Math.PI/10)/2),tessellation:8,sideOrientation:B.Mesh.DOUBLESIDE},scene),(agent.flashlight?.range??25)/2,1.2,0,team?beamCT:beamT);
     beam.rotation.z=-Math.PI/2;beam.isPickable=false;
     return {root,legs,arms,beam,agent};
   }
