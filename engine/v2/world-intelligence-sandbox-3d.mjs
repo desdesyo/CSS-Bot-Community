@@ -5,11 +5,11 @@
 export function createSandbox3DRenderer(B, canvas, {mobile=false}={}) {
   if(!B?.Engine||!B?.Scene||!canvas)throw new TypeError("Babylon engine and canvas are required");
   const engine=new B.Engine(canvas,true,{preserveDrawingBuffer:false,stencil:true,antialias:false,powerPreference:"high-performance"},true);
-  engine.setHardwareScalingLevel(mobile?1.6:2.0);
+  engine.setHardwareScalingLevel(mobile?1.15:1.0);
   const scene=new B.Scene(engine);scene.clearColor=new B.Color4(.012,.02,.028,1);
   scene.ambientColor=new B.Color3(.12,.14,.16);scene.skipPointerMovePicking=true;
   const camera=new B.ArcRotateCamera("blacksite-camera",-Math.PI/2,.75,220,new B.Vector3(0,0,0),scene);
-  camera.lowerRadiusLimit=125;camera.upperRadiusLimit=270;camera.wheelPrecision=38;camera.pinchPrecision=75;camera.panningSensibility=0;camera.inertia=.72;camera.attachControl(canvas,true);
+  camera.radius=170;camera.lowerRadiusLimit=95;camera.upperRadiusLimit=235;camera.wheelPrecision=32;camera.pinchPrecision=58;camera.panningSensibility=0;camera.inertia=.68;camera.attachControl(canvas,true);
   const ambient=new B.HemisphericLight("blacksite-ambient",new B.Vector3(0,1,0),scene);ambient.intensity=.42;ambient.groundColor=new B.Color3(.035,.045,.055);
   const key=new B.DirectionalLight("blacksite-key",new B.Vector3(-.35,-1,.28),scene);key.intensity=.65;key.position=new B.Vector3(35,90,-35);
   const mats={};
