@@ -1352,6 +1352,17 @@ test('small shop and spawn signs share one pre-baked atlas instead of individual
   assert.match(map, /signAtlas:\{gpuAtlasTextures:1,slots:signAtlasLabels\.length/);
 });
 
+test('bridge traversal QA restores the tested bot state before normal simulation resumes', async () => {
+ const engine=await readFile(new URL('./engine.js',import.meta.url),'utf8');
+ assert.match(engine,/jumpTestSavedState=\{properties:\{\.\.\.bot\},position:bot\.root\.position\.clone\(\),rotation:bot\.root\.rotation\.clone\(\)/);
+ assert.match(engine,/Object\.assign\(bot,saved\.properties\)/);
+ assert.match(engine,/bot\.root\.position\.copyFrom\(saved\.position\)/);
+ assert.match(engine,/bot\.root\.rotation\.copyFrom\(saved\.rotation\)/);
+ assert.match(engine,/bot\.body\.isPickable=saved\.bodyPickable;bot\.head\.isPickable=saved\.headPickable/);
+ assert.match(engine,/bot-bridge-test-state-restored/);
+ assert.match(engine,/restoredState=finished\?\{alive:bot\.alive,health:bot\.health,x:bot\.root\.position\.x,z:bot\.root\.position\.z,enabled:bot\.root\.isEnabled\(\)\}:null/);
+});
+
 test('gamepad input is polled every render frame and maps standard axes and buttons', async () => {
  const engine=await readFile(new URL('./engine.js',import.meta.url),'utf8');
  assert.match(engine,/function gamepadAxis\(value\)/);
@@ -1362,7 +1373,7 @@ test('gamepad input is polled every render frame and maps standard axes and butt
  assert.match(engine,/if\(rising\(2\)\)reload\(\)/);
  assert.doesNotMatch(engine,/if\(rising\(0\)\)selectWeapon/);
  assert.match(engine,/buttons\[7\].value/);
- assert.match(engine,/pollGamepadInput\(dt\);\s*if\(state\.started\)\s*\{\s*updatePlayer\(dt\)/);
+ assert.match(engine,/pollGamepadInput\(dt\);\s*if\(state\.started&&state\.roundEnding\)\{\s*updatePlayer\(dt\);\s*\}\s*else if\(state\.started\)\s*\{\s*updatePlayer\(dt\);/);
  assert.match(engine,/state\.gamepadMove\.y/);
  assert.match(engine,/gamepad-input-active/);
 });
@@ -1543,7 +1554,7 @@ test('gamepad connection swaps touch controls for an on-screen control legend', 
  assert.match(html,/body\.gamepad-connected #touch\{display:none!important\}/);
  assert.match(html,/id="gamepadHint" hidden/);
  assert.match(engine,/function setGamepadHudActive\(active\)/);
- assert.match(engine,/pollGamepadInput\(dt\);\s*if\(state\.started\)/);
+ assert.match(engine,/pollGamepadInput\(dt\);\s*if\(state\.started&&state\.roundEnding\)/);
  assert.match(engine,/setGamepadHudActive\(true\)/);
  assert.match(engine,/setGamepadHudActive\(false\)/);
 });
