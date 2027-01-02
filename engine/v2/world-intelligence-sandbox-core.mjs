@@ -521,10 +521,14 @@ export class TacticalSandbox {
     for(const event of this.events)if(event.type==="noise-heard"&&event.time<=this.time&&!this.consumedNoise.has(event.id)) {
       this.consumedNoise.add(event.id);
       for(const a of this.agents.values())if(a.alive&&a.id!==event.data.emitterId&&distance(a.position,event.data.position)<=event.data.radius) {
-        const soundEvidence={evidenceId:"sim-evidence:"+(++this.evidenceSequence),kind:"sound-contact",observerId:a.id,sourceId:event.data.sourceId,observedAt:event.time,receivedAt:this.time,confidence:event.data.confidence??.45,claim:event.data.claim??"possible-enemy-nearby",subjectId:"unknown",position:event.data.position,expiresAt:this.time+(event.data.soundType==="explosion"?6:10),tags:["sound:"+String(event.data.soundType??"unknown")]};
+        const soundEvidence={evidenceId:"sim-evidence:"+(++this.evidenceSequence),kind:"sound-contact",observerId:a.id,sourceId:event.data.sourceId,observedAt:event.time,receivedAt:this.time,confidence:event.data.confidence??.45,claim:event.data.claim??"possible-enemy-nearby",subjectId:"unknown",position:event.data.position,expiresAt:this.time+(event.data.soundType==="explosion"?18:24),tags:["sound:"+String(event.data.soundType??"unknown")]};
+        // A teammate's own shot is not a threat lead for that teammate; enemies still hear it.
+        if(event.data.emitterId&&this.agents.get(event.data.emitterId)?.team===a.team)continue;
         const accepted=this.runtime.ingest(a.id,soundEvidence,this.time);
-        const shareKey="sound:"+event.id+":"+a.id,last=this.lastShared.get(shareKey)??-Infinity;
-        if(accepted.accepted&&this.time-last>=2&&!event.data.emitterId) {
+        if(accepted.accepted)this.emit("sound-contact-heard",{agentId:a.id,position:event.data.position,soundType:event.data.soundType??"unknown",confidence:soundEvidence.confidence,claim:soundEvidence.claim,evidenceId:soundEvidence.evidenceId,sourceId:event.data.sourceId??"unknown"});
+        // Relay one observation per team/event rather than flooding teammates with duplicates.
+        const shareKey="sound:"+event.id+":"+a.team;
+        if(accepted.accepted&&!this.lastShared.has(shareKey)) {
           const recipients=[...this.agents.values()].filter(teammate=>teammate.alive&&teammate.team===a.team&&teammate.id!==a.id).map(teammate=>teammate.id);
           if(recipients.length) {
             const sent=this.runtime.communication.send({senderId:a.id,recipientIds:recipients,sentAt:this.time,latencyMs:.25,ttlMs:8,payload:{kind:"sound-contact",subjectId:"unknown",position:event.data.position,observedAt:event.time,confidence:(event.data.confidence??.45)*.82,claim:event.data.claim??"possible-enemy-nearby",tags:soundEvidence.tags}});
@@ -594,11 +598,12 @@ export class TacticalSandbox {
     }else{
       for(const objective of this.objectives){const enemyCaptured=objective.ownerTeam&&objective.ownerTeam!==agent.team&&brain.belief(objective.id,"enemy-captured-objective");if(objective.ownerTeam===null||enemyCaptured)goals.push({id:objective.id,kind:"objective",position:objective.position,action:"capture",moveAction:"move",interactionRange:objective.captureRadius,priority:enemyCaptured ? .92 : .78});}
     }
-    for(const evidence of brain.memory.recent(this.time,{kind:"sound-contact",minConfidence:.3}).filter(e=>e.position&&this.time-e.receivedAt<=10)){
+    for(const evidence of brain.memory.recent(this.time,{kind:"sound-contact",minConfidence:.3}).filter(e=>e.position&&this.time-e.receivedAt<=24)){
       if(confirmedBomb)continue;
       const soundTag=evidence.tags?.find(tag=>String(tag).startsWith("sound:"));
-      const soundPriority=soundTag==="sound:plant"||soundTag==="sound:defuse" ? .98 : soundTag==="sound:gunshot" ? .72 : soundTag==="sound:footsteps" ? .46 : clamp(evidence.confidence*.6);
-      goals.push({id:"sound-lead:"+evidence.evidenceId,kind:"investigate",sound:true,position:evidence.position,moveAction:"investigate",priority:soundPriority,urgent:soundTag==="sound:plant"||soundTag==="sound:defuse",interrupt:soundTag==="sound:plant"||soundTag==="sound:defuse",confidence:evidence.confidence});
+      const urgentSound=["sound:plant","sound:defuse","sound:gunshot"].includes(soundTag);
+      const soundPriority=soundTag==="sound:plant"||soundTag==="sound:defuse" ? .98 : soundTag==="sound:gunshot" ? .92 : soundTag==="sound:footsteps" ? .58 : clamp(evidence.confidence*.6);
+      goals.push({id:"sound-lead:"+evidence.evidenceId,kind:"investigate",sound:true,position:evidence.position,moveAction:"investigate",priority:soundPriority,urgent:urgentSound,interrupt:urgentSound,confidence:evidence.confidence});
     }
     const known=brain.buildWorldModel(this.time,{self:{position:agent.position,health:agent.health,maxHealth:agent.maxHealth,ammo:agent.ammo,suppression:agent.suppression},visibleThreatIds:visibleIds});
     const safePositions=[],alreadyProtected=known.threats.length>0&&known.threats.every(threat=>blockedByGeometry(threat.position,agent.position,this.obstacles,"sight"));
@@ -947,6 +952,7 @@ export class TacticalSandbox {
         agent.overwatchTargetId=String(intent.goalId).slice(10);agent.overwatchUntil=this.time+2.5;
         this.emit("overwatch-established",{agentId:agent.id,targetId:agent.overwatchTargetId,position:agent.position,duration:2.5});
       }
+      if(agent.goal!==intent.goalId&&String(intent.goalId).startsWith("sound-lead:"))this.emit("sound-investigation-started",{agentId:agent.id,position:intent.target,goalId:intent.goalId,action:intent.action,reason:"heard-sound"});
       agent.lastIntentId=intent.intentId;agent.lastAction=intent.action;agent.goal=intent.goalId;
       const beforePosition={...agent.position},result=this.resolveIntent(agent,intent,scaled);
       const learningReward=this.learningReward(agent,intent,result,beforePosition,scaled);
