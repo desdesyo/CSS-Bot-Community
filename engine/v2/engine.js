@@ -903,7 +903,7 @@ function startBotDeath(bot,credit,impact){
       from,headshot:Boolean(impact?.headshot)
     });
     if(!bot.ragdoll&&!bot.ragdollFailure)bot.ragdollFailure={reason:'driver-returned-null-without-diagnostics'};
-    bot.ragdollActive=Boolean(bot.ragdoll);
+    bot.ragdollActive=Boolean(bot.ragdoll);if(bot.ragdoll)bot.ragdollFailure=null;
   }catch(error){bot.ragdollFailure={reason:'exception',message:String(error?.message||error),stack:String(error?.stack||'')};console.warn('[SOLO] Bot ragdoll unavailable:',error);bot.ragdoll=null;bot.ragdollActive=false;}
 }
 function resetBotDeath(bot){bot.ragdoll?.restore();bot.ragdoll=null;bot.ragdollActive=false;}
