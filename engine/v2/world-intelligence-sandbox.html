@@ -77,6 +77,16 @@ const eventAnalytics=new SandboxEventAnalytics();
 const $=id=>document.getElementById(id),canvas=$("map");
 const CONSTRAINED_DEVICE=matchMedia("(max-width: 700px), (pointer: coarse)").matches||(navigator.deviceMemory&&navigator.deviceMemory<=4);
 if(CONSTRAINED_DEVICE){canvas.width=720;canvas.height=462;$("halos").checked=false;$("paths").checked=false;}
+async function loadBabylonRuntime(){
+ if(window.BABYLON)return window.BABYLON;
+ for(const src of ["./vendor/babylon.js","https://cdn.babylonjs.com/babylon.js","https://cdn.jsdelivr.net/npm/babylonjs@7.54.3/babylon.js"]){
+  try{
+   await new Promise((resolve,reject)=>{const script=document.createElement("script");script.src=src;script.async=true;script.onload=resolve;script.onerror=()=>reject(new Error("Babylon unavailable: "+src));document.head.appendChild(script);});
+   if(window.BABYLON)return window.BABYLON;
+  }catch(error){console.warn(error.message);}
+ }
+ return null;
+}
 let ctx=canvas.getContext("2d",{alpha:false,desynchronized:true}),renderer3D=null;
 const BABYLON_RUNTIME=await loadBabylonRuntime();
 if(BABYLON_RUNTIME){
