@@ -231,7 +231,8 @@ try{
   const cameraDuring=await page.evaluate(()=>window.__SOLO_RUNTIME_AUDIT__());
   const cameraTravel=Math.hypot(cameraDuring.camera.x-cameraBefore.camera.x,cameraDuring.camera.z-cameraBefore.camera.z);
   const cameraRise=cameraDuring.camera.y-cameraBefore.camera.y;
-  if(cameraDuring.camera.mode!=='noclip'||cameraTravel<1||cameraRise<.7)throw new Error('Noclip did not move freely in horizontal and vertical axes: '+JSON.stringify({cameraBefore:cameraBefore.camera,cameraDuring:cameraDuring.camera,cameraTravel,cameraRise}));
+  // A 320 ms input window can yield about 0.5 units of horizontal travel at low CI frame rates; require real movement without assuming a full second of travel.
+   if(cameraDuring.camera.mode!=='noclip'||cameraTravel<.35||cameraRise<.7)throw new Error('Noclip did not move freely in horizontal and vertical axes: '+JSON.stringify({cameraBefore:cameraBefore.camera,cameraDuring:cameraDuring.camera,cameraTravel,cameraRise}));
   await page.keyboard.press('F3');
   const cameraAfter=await page.evaluate(()=>window.__SOLO_RUNTIME_AUDIT__());
   if(cameraAfter.camera.mode!=='player')throw new Error('Free camera did not return to player collision mode: '+JSON.stringify(cameraAfter.camera));
