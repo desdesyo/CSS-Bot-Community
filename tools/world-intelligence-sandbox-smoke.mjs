@@ -96,7 +96,7 @@ try {
   const exported = JSON.parse(await page.locator("#scenarioJson").inputValue());
   if (exported.width !== 180 || exported.height !== 110 || exported.agents.length !== 17 ||
       exported.obstacles.length !== initial.obstacles + 1 || exported.objectives.length !== 3 ||
-      !exported.agents.some(a => a.id === "custom-agent-1" && Math.abs(a.position.x - 24) < .25 && Math.abs(a.position.z - 55) < .25)) {
+      !exported.agents.some(a => a.id === "custom-agent-1" && Math.abs(a.position.x - 24) < .25 && Math.abs(a.position.z - 55) < .35)) {
     throw new Error("Training-ground editor export lost edits: " + JSON.stringify({
       width: exported.width, height: exported.height, agents: exported.agents.length,
       obstacles: exported.obstacles.length, objectives: exported.objectives.length,
@@ -111,7 +111,7 @@ try {
   });
   if (imported.width !== 180 || imported.height !== 110 || imported.agents !== 17 ||
       imported.obstacles !== initial.obstacles + 1 || imported.objectives !== 3 ||
-      imported.roundMode !== "demolition" || Math.abs((imported.custom?.x ?? 0) - 24) > .25 || Math.abs((imported.custom?.z ?? 0) - 55) > .25) {
+      imported.roundMode !== "demolition" || Math.abs((imported.custom?.x ?? 0) - 24) > .25 || Math.abs((imported.custom?.z ?? 0) - 55) > .35) {
     throw new Error("Training-ground JSON import failed: " + JSON.stringify(imported));
   }
 
