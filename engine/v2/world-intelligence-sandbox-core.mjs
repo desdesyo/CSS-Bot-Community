@@ -91,7 +91,8 @@ function profileExperience(profile) {
   const lessonSamples=Object.values(profile.decisionMemory?.lessons??{}).reduce((sum,item)=>sum+Math.max(0,Number(item?.count)||0),0);
   return samples+actionSamples+lessonSamples;
 }
-function prepareCaptainRoster(agentInputs,learningState) {
+function prepareCaptainRoster(agentInputs,learningState,enabled=true) {
+  if(!enabled)return{captainIds:{},learningState};
   const source=learningState?.agents??{},teams=[...new Set(agentInputs.map(agent=>String(agent.team)))],captainIds={};
   for(const team of teams){
     const members=agentInputs.filter(agent=>String(agent.team)===team);
@@ -143,7 +144,7 @@ export class TacticalSandbox {
     if(!finite(roundVictoryBannerSeconds)||roundVictoryBannerSeconds<0)throw new RangeError("roundVictoryBannerSeconds must be non-negative");
     if(!finite(decisionIntervalSeconds)||decisionIntervalSeconds<=0||decisionIntervalSeconds>1)throw new RangeError("decisionIntervalSeconds must be in (0, 1]");
     // Production sandboxes auto-restart; one-round smoke harnesses opt out explicitly.
-    const captainRoster=prepareCaptainRoster(agents,learningState);this.captainIds={...captainRoster.captainIds};this.captainRelations=learningState?.captainRelations?clone(learningState.captainRelations):{};this.captainInitialized=true;this.seed=seed;this.random=new DeterministicRandom(seed);this.teamStrategyMemory=strategyMemory?clone(strategyMemory):(learningState?.strategyMemory?clone(learningState.strategyMemory):{sites:{},lastSiteId:null,rounds:0});this.roundLearningHistory=Array.isArray(learningState?.roundHistory)?clone(learningState.roundHistory).slice(-100):[];this.roundSequence=0;this.teamScore={T:0,CT:0};this.lastRoundResult=null;this.width=width;this.height=height;this.roundMode=roundMode;this.roundOptions={...roundOptions};this.learningConfig={...learningConfig};this.autoRestartRounds=autoRestartRounds!==false;this.roundDurationSeconds=roundDurationSeconds;this.roundIntermissionSeconds=roundIntermissionSeconds;this.roundVictoryBannerSeconds=roundVictoryBannerSeconds;this.decisionIntervalSeconds=decisionIntervalSeconds;this.roundDeadlineAt=null;this.roundVictoryAt=null;this.roundRestartAt=null;
+    const captainRoster=prepareCaptainRoster(agents,learningState,roundMode==="demolition");this.captainIds={...captainRoster.captainIds};this.captainRelations=learningState?.captainRelations?clone(learningState.captainRelations):{};this.captainInitialized=true;this.seed=seed;this.random=new DeterministicRandom(seed);this.teamStrategyMemory=strategyMemory?clone(strategyMemory):(learningState?.strategyMemory?clone(learningState.strategyMemory):{sites:{},lastSiteId:null,rounds:0});this.roundLearningHistory=Array.isArray(learningState?.roundHistory)?clone(learningState.roundHistory).slice(-100):[];this.roundSequence=0;this.teamScore={T:0,CT:0};this.lastRoundResult=null;this.width=width;this.height=height;this.roundMode=roundMode;this.roundOptions={...roundOptions};this.learningConfig={...learningConfig};this.autoRestartRounds=autoRestartRounds!==false;this.roundDurationSeconds=roundDurationSeconds;this.roundIntermissionSeconds=roundIntermissionSeconds;this.roundVictoryBannerSeconds=roundVictoryBannerSeconds;this.decisionIntervalSeconds=decisionIntervalSeconds;this.roundDeadlineAt=null;this.roundVictoryAt=null;this.roundRestartAt=null;
     this.time=0;this.tick=0;this.running=false;this.speed=1;this.eventInterval=eventInterval;this.nextAutoEvent=eventInterval;this.autoEvents=autoEvents;this.navigationRevision=0;this.pathGridCache=new Map();this.geometryCacheRevision=-1;this.cachedGeometry=null;
     this.agents=new Map();this.obstacles=[];this.objectives=[];this.events=[];this.consumedNoise=new Set();this.eventSequence=0;this.evidenceSequence=0;this.listeners=new Set();
     this.runtime=new GameBrainRuntime({seed,learningState:captainRoster.learningState,config:{...SECONDS_CONFIG,decision:{...SECONDS_CONFIG.decision,teamProposalThreshold:0},learning:this.learningConfig}});this.lastStatus=new Map();this.lastGunshot=new Map();this.damagedAt=new Map();this.ordnance=new TacticalOrdnance({friendlyFire:false});this.lastShared=new Map();this.roundExperience=new Map();this.roundCaptainObservations=new Map();this.lastRoundCredit=[];this.creditedReports=new Set();this.creditedSupport=new Set();
@@ -367,7 +368,7 @@ export class TacticalSandbox {
   }
   addAgent(input) {
     const agent=normalizeAgent(input);if(agent.position.x<0||agent.position.z<0||agent.position.x>this.width||agent.position.z>this.height)throw new RangeError("agent position is outside world bounds");if(this.agents.has(agent.id))throw new Error("duplicate sandbox agent: "+agent.id);
-    agent.captain=this.captainIds[agent.team]===agent.id;const brain=this.runtime.registerAgent({id:agent.id,team:agent.team,learningId:"agent:"+agent.id});brain.config.decision.teamProposalThreshold=0;brain.beginEpisode();this.agents.set(agent.id,agent);
+    agent.captain=this.captainIds[agent.team]===agent.id;const registration={id:agent.id,team:agent.team,learningId:"agent:"+agent.id,...(this.roundMode==="demolition"?{}:{legacyLearningId:"team:"+agent.team+":role:"+agent.role})};const brain=this.runtime.registerAgent(registration);brain.config.decision.teamProposalThreshold=0;brain.beginEpisode();this.agents.set(agent.id,agent);
     this.emit("agent-added",{agentId:agent.id,team:agent.team,position:agent.position});return this.getAgent(agent.id);
   }
   addObstacle(input) {
@@ -440,7 +441,7 @@ export class TacticalSandbox {
     for(const a of this.agents.values()){a.position={...a.spawnPosition};a.alive=true;a.health=a.maxHealth;a.ammo=WEAPONS[a.weapon].magazine;a.fireCooldown=0;a.reloadRemaining=0;a.suppression=0;a.flashRemaining=0;a.ordnance={...a.spawnOrdnance};a.lastAction="spawn";a.lastIntentId=null;a.lastIntent=null;a.currentIntent=null;a.nextDecisionAt=null;a.lastDecisionAt=null;a.decisionPhaseOffset=null;a.knownThreats=[];a.goal=null;a.route=[];a.navTarget=null;a.navStuckTime=0;a.navFailureCount=0;a.navStallReported=false;a.searchTarget=null;a.searchCycle=0;a.arrivedGoal=null;}
     for(const objective of this.objectives){objective.ownerTeam=objective.spawnOwnerTeam;objective.progress={};objective.contested=false;}
     this.roundController=null;this.coordinator=null;this.roundRestartAt=null;this.ordnance=new TacticalOrdnance({friendlyFire:false});
-    const learningState=this.exportLearningState();this.runtime=new GameBrainRuntime({seed:this.seed,learningState,config:{...SECONDS_CONFIG,decision:{...SECONDS_CONFIG.decision,teamProposalThreshold:0},learning:this.learningConfig}});this.lastShared=new Map();this.lastStatus=new Map();this.lastGunshot=new Map();this.damagedAt=new Map();for(const a of this.agents.values()){const brain=this.runtime.registerAgent({id:a.id,team:a.team,learningId:"agent:"+a.id});brain.config.decision.teamProposalThreshold=0;brain.beginEpisode();}this.restoreCaptainRelationships();
+    const learningState=this.exportLearningState();this.runtime=new GameBrainRuntime({seed:this.seed,learningState,config:{...SECONDS_CONFIG,decision:{...SECONDS_CONFIG.decision,teamProposalThreshold:0},learning:this.learningConfig}});this.lastShared=new Map();this.lastStatus=new Map();this.lastGunshot=new Map();this.damagedAt=new Map();for(const a of this.agents.values()){const registration={id:a.id,team:a.team,learningId:"agent:"+a.id,...(this.roundMode==="demolition"?{}:{legacyLearningId:"team:"+a.team+":role:"+a.role})};const brain=this.runtime.registerAgent(registration);brain.config.decision.teamProposalThreshold=0;brain.beginEpisode();}this.restoreCaptainRelationships();
     if(!keepAgents){this.agents.clear();this.runtime=new GameBrainRuntime({seed:this.seed,learningState,config:{...SECONDS_CONFIG,learning:this.learningConfig}});}
     if(this.roundMode==="demolition"&&this.agents.size)this.initializeRound();
     this.emit("simulation-reset");return this.snapshot();
@@ -1103,10 +1104,8 @@ export class TacticalSandbox {
       const shouldDecide=!freeMovementIntermission&&this.time+1e-8>=agent.nextDecisionAt;
       let teamProposal=null;
       const captainId=this.coordinator?.getLeader(agent.team),captain=this.agents.get(String(captainId)),captainIntent=captain?.currentIntent;
-      if(shouldDecide&&agent.captain&&captainIntent?.intentId){
-        const issuedKey=[captainIntent.goalId??captainIntent.goalKey,captainIntent.action,captainIntent.target?JSON.stringify(captainIntent.target):""].join("|");
-        if(agent.captainOrderIssuedKey!==issuedKey){agent.captainOrderIssuedKey=issuedKey;this.emit("captain-order-issued",{captainId:agent.id,team:agent.team,roundNumber:this.coordinator?.roundNumber??null,action:captainIntent.action,goalId:captainIntent.goalId,target:captainIntent.target});}
-      }else if(shouldDecide&&captain&&captain.id!==agent.id&&captainIntent?.intentId){
+      const criticalInteraction=(cognitiveContext.affordances.goals??[]).some(goal=>goal.criticalObjective&&["plant","defuse"].includes(goal.action));
+      if(shouldDecide&&captain&&captain.id!==agent.id&&captainIntent?.intentId&&!criticalInteraction){
         const orderKey=[captain.id,captainIntent.goalId??captainIntent.goalKey,captainIntent.action,captainIntent.target?JSON.stringify(captainIntent.target):""].join("|");
         if(agent.captainOrderKey!==orderKey){
           agent.captainOrderKey=orderKey;agent.captainOrderResponseKey=null;
@@ -1125,6 +1124,10 @@ export class TacticalSandbox {
       }
       let intent=agent.currentIntent;
       if(shouldDecide){intent=this.runtime.decide(agent.id,{now:this.time,candidates,cognitiveContext,...(teamProposal?{teamProposal}:{})});agent.currentIntent=intent;agent.nextDecisionAt=agent.lastDecisionAt==null?this.time+this.decisionIntervalSeconds+agent.decisionPhaseOffset:agent.nextDecisionAt+this.decisionIntervalSeconds;agent.lastDecisionAt=this.time;}
+      if(shouldDecide&&agent.captain&&intent?.intentId){
+        const issuedKey=[intent.goalId??intent.goalKey,intent.action,intent.target?JSON.stringify(intent.target):""].join("|");
+        if(agent.captainOrderIssuedKey!==issuedKey){agent.captainOrderIssuedKey=issuedKey;this.emit("captain-order-issued",{captainId:agent.id,team:agent.team,roundNumber:this.coordinator?.roundNumber??null,action:intent.action,goalId:intent.goalId,target:intent.target});}
+      }
       if(shouldDecide&&teamProposal&&agent.captainOrderKey&&agent.captainOrderResponseKey!==agent.captainOrderKey&&intent?.teamResponse){
         const observation=this.roundCaptainObservations.get(agent.id)??{orders:0,followed:0,adapted:0,declined:0};
         if(intent.teamResponse==="follow"){observation.followed++;this.emit("captain-order-followed",{agentId:agent.id,captainId:captain.id,team:agent.team,action:intent.action,goalId:intent.goalId});}
