@@ -102,6 +102,14 @@ try{
     if(!before.mapStats?.geometry?.forest?.passed||before.mapStats.geometry.forest.treeCount!==280||before.mapStats.geometry.forest.grassCount<1800)throw new Error('Poison River WorldForge forest is incomplete: '+JSON.stringify(before.mapStats?.geometry?.forest));
   }
   await clickStart(page);
+  const startedImmediately=await page.evaluate(()=>window.__SOLO_RUNTIME_AUDIT__?.()?.gameplay?.started===true);
+  if(!startedImmediately)await page.waitForFunction(()=>{const audit=window.__SOLO_RUNTIME_AUDIT__;return typeof audit==='function'&&audit()?.gameplay?.started===true;},null,{polling:100,timeout:30000});
+  await page.waitForFunction(()=>{
+    const status=window.__SOLO_BOT_TEST_HOOK__?.botWeaponStatus?.();
+    return Array.isArray(status)&&status.length>0&&status.every(bot=>bot.weaponModel==='ak74-classic-01.glb'&&bot.meshCount>=2&&bot.rightHand&&bot.leftHand&&Number.isFinite(bot.handDistance)&&bot.handDistance<.12&&Number.isFinite(bot.muzzleDistance)&&Number.isFinite(bot.supportHandDistance)&&bot.supportHandDistance<.25&&Number.isFinite(bot.muzzleDistance)&&bot.muzzleDistance<1.5&&bot.muzzleForwardDot>.85);
+  },null,{polling:100,timeout:20000});
+  const botWeaponStatus=await page.evaluate(()=>window.__SOLO_BOT_TEST_HOOK__.botWeaponStatus());
+  if(botWeaponStatus.some(bot=>bot.weaponModel!=='ak74-classic-01.glb'||bot.meshCount<2||!bot.rightHand||!bot.leftHand||!(bot.handDistance<.12)||!(bot.muzzleDistance<1.5)||!(bot.muzzleForwardDot>.85)))throw new Error('Bot AK-74 hand/muzzle alignment failed: '+JSON.stringify(botWeaponStatus));
   if(claudeStage1){
     await page.keyboard.press('f');
     await page.waitForTimeout(120);
@@ -134,14 +142,6 @@ try{
      if(boardStory){const tx=boardStory.x,ty=boardStory.y+2,tz=boardStory.z,fx=tx+10,fy=ty+8,fz=tz-12,dx=tx-fx,dy=ty-fy,dz=tz-fz;await setView({x:fx,y:fy,z:fz,pitch:Math.atan2(-dy,Math.hypot(dx,dz)),yaw:Math.atan2(dx,dz)},'poison-river-ct-operation-board.png');}
     await page.evaluate(view=>window.__SOLO_SET_QA_CAMERA__({...view,walk:true}),{x:original.x,y:original.y,z:original.z,pitch:original.rotation?.x||0,yaw:original.rotation?.y||0});
   }
-  const startedImmediately=await page.evaluate(()=>window.__SOLO_RUNTIME_AUDIT__?.()?.gameplay?.started===true);
-  if(!startedImmediately)await page.waitForFunction(()=>{const audit=window.__SOLO_RUNTIME_AUDIT__;return typeof audit==='function'&&audit()?.gameplay?.started===true;},null,{polling:100,timeout:30000});
-  await page.waitForFunction(()=>{
-    const status=window.__SOLO_BOT_TEST_HOOK__?.botWeaponStatus?.();
-    return Array.isArray(status)&&status.length>0&&status.every(bot=>bot.weaponModel==='ak74-classic-01.glb'&&bot.meshCount>=2&&bot.rightHand&&bot.leftHand&&Number.isFinite(bot.handDistance)&&bot.handDistance<.25&&Number.isFinite(bot.muzzleDistance)&&bot.muzzleDistance<1.5&&bot.muzzleForwardDot>.85);
-  },null,{polling:100,timeout:20000});
-  const botWeaponStatus=await page.evaluate(()=>window.__SOLO_BOT_TEST_HOOK__.botWeaponStatus());
-  if(botWeaponStatus.some(bot=>bot.weaponModel!=='ak74-classic-01.glb'||bot.meshCount<2||!bot.rightHand||!bot.leftHand||!(bot.handDistance<.25)||!(bot.muzzleDistance<1.5)||!(bot.muzzleForwardDot>.85)))throw new Error('Bot AK-74 hand/muzzle alignment failed: '+JSON.stringify(botWeaponStatus));
   const shadowCoordination=await page.evaluate(()=>window.__SOLO_BOT_TEST_HOOK__.testWorldIntelligenceShadow());
   const shadowTasks=new Set(shadowCoordination.assignments.map(item=>item.task));
   const shadowTargets=new Set(shadowCoordination.assignments.map(item=>item.target.x.toFixed(2)+":"+item.target.z.toFixed(2)));
