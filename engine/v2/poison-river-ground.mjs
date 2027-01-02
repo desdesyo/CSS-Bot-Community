@@ -336,7 +336,7 @@ export function scatterGroundDetail(B,scene,mobile){
  * обрабатывала все вершины. Те же треугольники разложены по участкам, чтобы участки
  * вне кадра отсекались. Первый участок остаётся в исходном меше и сохраняет имя.
  */
-export export function splitIntoTiles(B,scene,mesh,size=48){
+export function splitIntoTiles(B,scene,mesh,size=48){
   const indices=mesh.getIndices?.(),kinds=mesh.getVerticesDataKinds?.();
   if(!indices?.length||!kinds?.length)return[mesh];
   const data=kinds.map(kind=>({kind,values:mesh.getVerticesData(kind),stride:mesh.getVertexBuffer(kind).getSize()}));
