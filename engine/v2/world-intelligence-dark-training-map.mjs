@@ -76,6 +76,7 @@ export function createDarkTrainingScenario(seed=20270102) {
   add("wall",89,51,2,13,"cross-corridor-baffle-a"); add("wall",110,44,2,17,"cross-corridor-baffle-b");
   add("cover",70,57,9,3,"cross-corridor-cover-a"); add("barrier",96,60,2,7,"cross-corridor-barrier");
   add("cover",112,52,6,3,"cross-corridor-cover-b");
+  add("gate",116,72,2,8,"workshop-security-gate",{open:true});
   // Two objective chambers are physically different: reactor controls vs server core.
   return {seed,width:180,height:110,agents,obstacles,objectives:[
     {id:"A",position:{x:102,z:29},captureRadius:4,captureTime:999},
