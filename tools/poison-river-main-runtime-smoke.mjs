@@ -106,11 +106,22 @@ try{
   const startedImmediately=await page.evaluate(()=>window.__SOLO_RUNTIME_AUDIT__?.()?.gameplay?.started===true);
   if(!startedImmediately)await page.waitForFunction(()=>{const audit=window.__SOLO_RUNTIME_AUDIT__;return typeof audit==='function'&&audit()?.gameplay?.started===true;},null,{polling:100,timeout:30000});
   await page.waitForFunction(()=>{
-    const status=window.__SOLO_BOT_TEST_HOOK__?.botWeaponStatus?.();
-    return Array.isArray(status)&&status.length>0&&status.every(bot=>bot.weaponModel==='ak74-classic-01.glb'&&bot.meshCount>=2&&bot.rightHand&&bot.leftHand&&bot.supportHandIK&&Number.isFinite(bot.handDistance)&&bot.handDistance<.12&&Number.isFinite(bot.supportHandDistance)&&bot.supportHandDistance<.25&&Number.isFinite(bot.muzzleDistance)&&bot.muzzleDistance<1.5&&bot.muzzleForwardDot>.85);
+    const hook=window.__SOLO_BOT_TEST_HOOK__,status=hook?.botWeaponStatus?.();
+    return typeof hook?.botWeaponStatus==='function'&&Array.isArray(status)&&status.length>0;
   },null,{polling:100,timeout:20000});
   const botWeaponStatus=await page.evaluate(()=>window.__SOLO_BOT_TEST_HOOK__.botWeaponStatus());
-  if(botWeaponStatus.some(bot=>bot.weaponModel!=='ak74-classic-01.glb'||bot.meshCount<2||!bot.rightHand||!bot.leftHand||!bot.supportHandIK||!(bot.handDistance<.12)||!(bot.supportHandDistance<.25)||!(bot.muzzleDistance<1.5)||!(bot.muzzleForwardDot>.85)))throw new Error('Bot AK-74 hand/muzzle alignment failed: '+JSON.stringify(botWeaponStatus));
+  const botWeaponFailures=botWeaponStatus.map(bot=>({id:bot.id,failures:[
+    ...(bot.weaponModel!=='ak74-classic-01.glb'?['wrong weapon model']:[]),
+    ...(bot.meshCount<2?['weapon mesh count < 2']:[]),
+    ...(!bot.rightHand?['right hand node missing']:[]),
+    ...(!bot.leftHand?['left hand node missing']:[]),
+    ...(!bot.supportHandIK?['support-arm IK did not converge']:[]),
+    ...(!(Number.isFinite(bot.handDistance)&&bot.handDistance<.12)?['grip distance >= 0.12m']:[]),
+    ...(!(Number.isFinite(bot.supportHandDistance)&&bot.supportHandDistance<.25)?['support-hand distance >= 0.25m']:[]),
+    ...(!(Number.isFinite(bot.muzzleDistance)&&bot.muzzleDistance<1.5)?['muzzle distance >= 1.5m']:[]),
+    ...(!(bot.muzzleForwardDot>.85)?['muzzle axis is not facing bot forward']:[])
+  ],measurements:bot}));
+  if(botWeaponFailures.some(bot=>bot.failures.length))throw new Error('Bot AK-74 alignment failed by bot ID: '+JSON.stringify(botWeaponFailures.filter(bot=>bot.failures.length)));
   if(claudeStage1){
     await page.keyboard.press('f');
     await page.waitForTimeout(120);
