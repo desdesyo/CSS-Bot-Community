@@ -63,7 +63,8 @@ jobs:
       - name: Syntax check
         run: |
           node --check engine/v2/world-intelligence-core.mjs
-          node --check engine/v2/world-intelligence-dark-training-map.mjs\n          node --check engine/v2/world-intelligence-sandbox-3d.mjs
+          node --check engine/v2/world-intelligence-dark-training-map.mjs
+          node --check engine/v2/world-intelligence-sandbox-3d.mjs
           node --check engine/v2/world-intelligence-sandbox-core.mjs
           node --check engine/v2/world-intelligence-event-analytics.mjs
           node --check engine/v2/world-intelligence-sandbox-ui.test.mjs
