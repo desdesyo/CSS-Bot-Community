@@ -879,10 +879,15 @@ test('bot route assignment distributes a team across authored lanes deterministi
   assert.match(source, /Spread soldiers across distinct authored lanes/);
   assert.match(source, /const steer=avoidLength/);
 });
-test('mobile bot hand-to-weapon synchronization is throttled, not disabled', async () => {
+test('bot AK-74 grip follows both animated hands after the skeleton pose is evaluated', async () => {
   const source = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
-  assert.match(source, /now>\s*=\s*\(bot\.handSyncAt\|\|0\)/);
-  assert.match(source, /bot\.handSyncAt=now\+\(mobile\?55:30\)/);
+  const weapon = await readFile(new URL('./bot-ak74.mjs', import.meta.url), 'utf8');
+  assert.match(source, /scene\.onBeforeRenderObservable\.add/);
+  assert.match(source, /syncBotAK74Grip\(BABYLON,botGripState\)/);
+  assert.match(weapon, /right\.getAbsolutePosition\(\)/);
+  assert.match(weapon, /left\.getAbsolutePosition\(\)/);
+  assert.match(weapon, /holder\.position\.copyFrom\(rightLocal\)/);
+  assert.match(weapon, /holder\.rotationQuaternion=rotation/);
 });
 test('bug reports include final map batching counters', async () => {
   const source = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
