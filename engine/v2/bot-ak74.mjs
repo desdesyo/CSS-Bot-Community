@@ -82,26 +82,22 @@ export function syncBotAK74Grip(B,bot){
   root.computeWorldMatrix(true);
   right.computeWorldMatrix(true);
   left.computeWorldMatrix(true);
-  const inverse=root.getWorldMatrix().clone().invert();
-  const rightLocal=B.Vector3.TransformCoordinates(right.getAbsolutePosition(),inverse);
-  const leftLocal=B.Vector3.TransformCoordinates(left.getAbsolutePosition(),inverse);
-  const desired=new B.Vector3(0,0,1),source=support.clone();
-  const sourceLength=source.length(),desiredLength=desired.length();
-  if(sourceLength<1e-4||desiredLength<1e-4)return false;
-  const from=source.scale(1/sourceLength),to=desired.scale(1/desiredLength);
-  const axis=B.Vector3.Cross(from,to),dot=B.Scalar.Clamp(B.Vector3.Dot(from,to),-1,1);
-  let rotation;
-  if(axis.lengthSquared()>1e-8)rotation=B.Quaternion.RotationAxis(axis.normalize(),Math.acos(dot));
-  else if(dot<0)rotation=B.Quaternion.RotationAxis(B.Axis.Y,Math.PI);
-  else rotation=B.Quaternion.Identity();
+  const inverse=root.getWorldMatrix().clone().invert(),bones=bot?.rig?.poseBones||[];
+  const leftUpper=bones.find(item=>/\\bl[ _]upperarm\\b|left.*upper.?arm/.test(item.name))?.node;
+  const rightUpper=bones.find(item=>/\\br[ _]upperarm\\b|right.*upper.?arm/.test(item.name))?.node;
+  if(!leftUpper||!rightUpper)return false;
+  leftUpper.computeWorldMatrix(true);rightUpper.computeWorldMatrix(true);
+  const leftShoulder=B.Vector3.TransformCoordinates(leftUpper.getAbsolutePosition(),inverse);
+  const rightShoulder=B.Vector3.TransformCoordinates(rightUpper.getAbsolutePosition(),inverse);
+  const chest=leftShoulder.add(rightShoulder).scale(.5);
+  chest.y-=.055;chest.z+=.08;
   if(!Number.isFinite(bot.weapons.gripScale)){
     bot.weapons.gripScale=1;
-    holder.scaling.setAll(bot.weapons.gripScale);
+    holder.scaling.setAll(1);
   }
-  holder.position.copyFrom(rightLocal);
+  holder.position.copyFrom(chest);
   const recoil=B.Quaternion.RotationAxis(B.Axis.X,-(bot.weaponKick||0));
-  rotation.multiplyInPlace(recoil);
-  holder.rotationQuaternion=rotation;
+  holder.rotationQuaternion=recoil;
   holder.computeWorldMatrix(true);
   return true;
 }
