@@ -89,7 +89,7 @@ function normalizeAgent(input) {
 }
 
 export class TacticalSandbox {
-  constructor({seed=1,width=100,height=70,agents=[],obstacles=[],objectives=[],eventInterval=12,autoEvents=false,roundMode="none",roundOptions={},learningState=null,learningConfig={},strategyMemory=null,autoRestartRounds=true,roundDurationSeconds=115,roundIntermissionSeconds=7,roundVictoryBannerSeconds=3,decisionIntervalSeconds=.2}={}) {
+  constructor({seed=1,width=100,height=70,agents=[],obstacles=[],objectives=[],eventInterval=12,autoEvents=false,roundMode="none",roundOptions={},learningState=null,learningConfig={},strategyMemory=null,autoRestartRounds=true,roundDurationSeconds=115,roundIntermissionSeconds=7,roundVictoryBannerSeconds=3,decisionIntervalSeconds=.1}={}) {
     if(!finite(width)||!finite(height)||width<=0||height<=0)throw new RangeError("world dimensions must be positive");
     if(!finite(eventInterval)||eventInterval<=0)throw new RangeError("eventInterval must be positive");
     if(!finite(roundDurationSeconds)||roundDurationSeconds<=0)throw new RangeError("roundDurationSeconds must be positive");
@@ -933,7 +933,7 @@ export class TacticalSandbox {
         affordances:this.agentAffordances(agent,visibleIds)
       };
       const freeMovementIntermission=this.roundRestartAt!==null&&this.roundVictoryAt!==null&&this.time<this.roundVictoryAt;
-      if(agent.nextDecisionAt==null){agent.nextDecisionAt=this.time;agent.decisionPhaseOffset=(stableHash(agent.id)%6)/100;agent.lastDecisionAt=null;}
+      if(agent.nextDecisionAt==null){agent.nextDecisionAt=this.time;agent.decisionPhaseOffset=0;agent.lastDecisionAt=null;}
       const shouldDecide=!freeMovementIntermission&&this.time+1e-8>=agent.nextDecisionAt;
       let intent=agent.currentIntent;
       if(shouldDecide){intent=this.runtime.decide(agent.id,{now:this.time,candidates,cognitiveContext});agent.currentIntent=intent;agent.nextDecisionAt=agent.lastDecisionAt==null?this.time+this.decisionIntervalSeconds+agent.decisionPhaseOffset:agent.nextDecisionAt+this.decisionIntervalSeconds;agent.lastDecisionAt=this.time;}
