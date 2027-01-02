@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { surfaceWeights, splitIntoTiles } from './poison-river-ground.mjs';
+import { surfaceWeights } from './poison-river-ground.mjs';
+import { readFile } from 'node:fs/promises';
+import { runInNewContext } from 'node:vm';
 import * as L from './poison-river-layout.mjs';
 
 test('every point of the map gets a bounded surface mix; trails are dirt',()=>{
@@ -13,7 +15,14 @@ test('every point of the map gets a bounded surface mix; trails are dirt',()=>{
 });
 
 
-test('terrain tiling preserves every triangle and its vertex attributes',()=>{
+test('terrain tiling preserves every triangle and its vertex attributes',async()=>{
+  const source=await readFile(new URL('./poison-river-ground.mjs',import.meta.url),'utf8');
+  const start=source.indexOf('function splitIntoTiles(');
+  assert.notEqual(start,-1,'terrain tiling helper must remain present');
+  const open=source.indexOf('{',start);let depth=0,end=-1;
+  for(let i=open;i<source.length;i++){if(source[i]==='{')depth++;else if(source[i]==='}'&&--depth===0){end=i+1;break;}}
+  assert.ok(end>open,'terrain tiling helper must be complete');
+  const splitIntoTiles=runInNewContext('('+source.slice(start,end)+')',{Float32Array,Map});
   const strides={position:3,normal:3,splat:4};
   class MockMesh{
     constructor(name){this.name=name;this.data={};this.indices=[];this.material={name:'ground'};this.receiveShadows=true;this.isPickable=false;this.useVertexColors=false;}
