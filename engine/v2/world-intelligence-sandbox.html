@@ -93,7 +93,7 @@ const mapPoint=p=>({x:canvas.width*.5+(p.x-sim.width/2)*(canvas.width/sim.width)
 function createScenario(seed=roundSeed){
  if(sim)persistLearningState(true);lastDecisionSummary.clear();
  const config=createDarkTrainingScenario(seed);
- sim=new TacticalSandbox({...config,learningState:loadLearningState(),learningConfig:TRAINING_LEARNING_CONFIG});
+ sim=new TacticalSandbox({...config,roundDurationSeconds:115,roundIntermissionSeconds:7,roundVictoryBannerSeconds:3,decisionIntervalSeconds:.1,learningState:loadLearningState(),learningConfig:TRAINING_LEARNING_CONFIG});
  previousAgentPositions=captureAgentPositions();currentAgentPositions=new Map(previousAgentPositions);interpolationAlpha=1;simulationAccumulator=0;
  sim.scenarioId=config.scenarioId;window.__SOLO_TACTICAL_SANDBOX__=sim;
  selected=config.agents[0].id;selectedObject={type:"agent",id:selected};eventUnsub?.();eventUnsub=sim.subscribe(renderEvent);
