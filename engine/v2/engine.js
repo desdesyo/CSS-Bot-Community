@@ -2603,7 +2603,7 @@ async function boot() {
         testBotDeath:(headshot=false)=>{
           const bot=state.bots.find(candidate=>candidate.alive&&candidate.team==='enemy');
           if(!bot||!state.started)throw new Error('Start a round with a living enemy before the death test');
-          bot.lastHitHeadshot=Boolean(headshot);damageBot(bot,1000,true);
+          bot.lastHitHeadshot=Boolean(headshot);damageBot(bot,Math.max(1,bot.health),true);
           const ragdollAudit=bot.rig?.skeleton?getRagdollBoneAudit(bot.rig.skeleton):null;return {id:bot.id,alive:bot.alive,health:bot.health,ragdoll:Boolean(bot.ragdoll),ragdollAttempted:Boolean(bot.ragdollAttempted),ragdollFailure:bot.ragdollFailure||null,ragdollAudit,x:bot.root.position.x,y:bot.root.position.y,z:bot.root.position.z,yaw:bot.root.rotation.y};
         },
         botDeathStatus:(advance=0,hold=false)=>{
