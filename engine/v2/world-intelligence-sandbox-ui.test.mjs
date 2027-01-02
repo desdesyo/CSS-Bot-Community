@@ -138,7 +138,7 @@ test("agent roster displays the brain's own strategic goal instead of coordinato
 });
 
 
-test("sandbox render adapts cadence and canvas quality on constrained devices while preserving desktop settings",()=>{assert.match(moduleScript,/CONSTRAINED_DEVICE/);assert.match(moduleScript,/canvas\.width=720;canvas\.height=462/);assert.match(moduleScript,/FIXED_STEP_SECONDS=\.05/);assert.match(moduleScript,/UI_REFRESH_MS=CONSTRAINED_DEVICE\?240:120/);assert.match(moduleScript,/CANVAS_RENDER_INTERVAL_MS=1000\/30/);assert.match(moduleScript,/MAX_CATCH_UP_STEPS=CONSTRAINED_DEVICE\?3:8/);assert.match(moduleScript,/sim\.step\(FIXED_STEP_SECONDS,\{includeSnapshot:false\}\)/);assert.match(moduleScript,/render\(sim\.snapshot\(\),false\)/);assert.match(moduleScript,/if\(drawCanvas\)\{if\(renderer3D\)/);assert.match(moduleScript,/function interpolatedAgentPosition/);assert.match(moduleScript,/draw\(latestSnapshot,interpolationAlpha\)/);assert.match(moduleScript,/terrainCanvas=document\.createElement\("canvas"\)/);assert.doesNotMatch(moduleScript,/CANVAS_REFRESH_MS/);});
+test("sandbox render adapts cadence and canvas quality on constrained devices while preserving desktop settings",()=>{assert.match(moduleScript,/CONSTRAINED_DEVICE/);assert.match(moduleScript,/canvas\.width=720;canvas\.height=462/);assert.match(moduleScript,/FIXED_STEP_SECONDS=\.05/);assert.match(moduleScript,/UI_REFRESH_MS=CONSTRAINED_DEVICE\?240:120/);assert.match(moduleScript,/CANVAS_RENDER_INTERVAL_MS=1000\/30/);assert.match(moduleScript,/MAX_CATCH_UP_STEPS=CONSTRAINED_DEVICE\?6:8/);assert.match(moduleScript,/sim\.step\(FIXED_STEP_SECONDS,\{includeSnapshot:false\}\)/);assert.match(moduleScript,/render\(sim\.snapshot\(\),false\)/);assert.match(moduleScript,/if\(drawCanvas\)\{if\(renderer3D\)/);assert.match(moduleScript,/recordSandboxPerformance/);assert.match(moduleScript,/function interpolatedAgentPosition/);assert.match(moduleScript,/draw\(latestSnapshot,interpolationAlpha\)/);assert.match(moduleScript,/terrainCanvas=document\.createElement\("canvas"\)/);assert.doesNotMatch(moduleScript,/CANVAS_REFRESH_MS/);});
 
 
 test("sandbox observes emitted events passively and exposes the 50-round novelty threshold",()=>{
@@ -169,7 +169,7 @@ test("team balance is one win-percentage sinusoid with T on the left and CT on t
 });
 
 test("sandbox contains only the underground blacksite map and renders a narrow flashlight beam smoothly",()=>{
- assert.doesNotMatch(html,/scenarioPreset|ГОРОДСКОЙ · ДНЕВНОЙ|large-tactical-training-ground/);
+ assert.doesNotMatch(html,/scenarioPreset|ГОРОДСКОЙ · ДНЕВНОЙ|large-tactical-training-ground|\$\(""\)/);
  assert.match(html,/ЕДИНСТВЕННЫЙ ПОЛИГОН · ПОДЗЕМНЫЙ BLACKSITE/);
  assert.match(moduleScript,/createDarkTrainingScenario\(seed\)/);
  assert.match(moduleScript,/20270102-blacksite-v2/);
@@ -182,4 +182,15 @@ test("sandbox contains only the underground blacksite map and renders a narrow f
  assert.match(moduleScript,/CANVAS_RENDER_INTERVAL_MS=1000\/30/);
  assert.match(moduleScript,/animationTime=performance\.now\(\)\/1000/);
  assert.match(moduleScript,/Math\.PI\/10/);
+});
+
+const renderer3dSource=readFileSync(new URL("./world-intelligence-sandbox-3d.mjs",import.meta.url),"utf8");
+test("Babylon renderer builds a volumetric blacksite and articulated flashlight-equipped soldiers",()=>{
+ assert.match(renderer3dSource,/new B\.ArcRotateCamera/);
+ assert.match(renderer3dSource,/CreateCapsule/);
+ assert.match(renderer3dSource,/CreateCylinder/);
+ assert.match(renderer3dSource,/CreateBox/);
+ assert.match(renderer3dSource,/SpotLight/);
+ assert.match(renderer3dSource,/Math\.tan/);
+ assert.match(renderer3dSource,/b\.legs\[0\]\.rotation\.z/);
 });
