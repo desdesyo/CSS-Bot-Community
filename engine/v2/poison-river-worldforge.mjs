@@ -83,7 +83,15 @@ export function poisonRiverWorldToLocal(x,z){return{x,z};}
 export function poisonRiverChannelToLocal(cross,along){const t=clamp((along+82)/164,0,1),p=riverCenter(t),f=riverFrame(t),tangentOffset=along-p.x;return{x:p.x+f.nx*cross-f.nz*tangentOffset,z:p.z+f.nz*cross+f.nx*tangentOffset};}
 export function poisonRiverLocalToChannel(x,z){const p=projectToRiver(x,z);return{cross:p.cross,along:p.along};}
 export function poisonRiverChannelToWorld(cross,along,tangentOffset=0){const t=clamp((along+82)/164,0,1),p=riverCenter(t),f=riverFrame(t),offset=along-p.x+tangentOffset;return{x:p.x+f.nx*cross-f.nz*offset,z:p.z+f.nz*cross+f.nx*offset};}
-export function advancePoisonRiverExposure(elapsedSeconds,deltaSeconds){const previous=Math.max(0,Number(elapsedSeconds)||0),next=previous+Math.max(0,Number(deltaSeconds)||0),previousSecond=Math.floor(previous+1e-9),second=Math.floor(next+1e-9),ticks=Math.max(0,second-previousSecond),damage=ticks===0?0:second===1?12:second===2?16:second===3?20:second===4?24:28;return{elapsedSeconds:next,second,ticks,damage,dead:second>=5};}
+export function advancePoisonRiverExposure(elapsedSeconds,deltaSeconds){
+ const previous=Math.max(0,Number(elapsedSeconds)||0),next=previous+Math.max(0,Number(deltaSeconds)||0);
+ const previousSecond=Math.floor(previous+1e-9),second=Math.floor(next+1e-9),firstTick=Math.max(1,previousSecond+1),lastTick=Math.min(5,second);
+ const damagePerSecond=[0,12,16,20,24,28];
+ let damage=0;
+ for(let tick=firstTick;tick<=lastTick;tick++)damage+=damagePerSecond[tick];
+ const ticks=Math.max(0,lastTick-firstTick+1);
+ return{elapsedSeconds:next,second,ticks,damage,dead:second>=5};
+}
 function mat(B,scene,name,color,rough=.88,metal=0,alpha=1){const m=new B.PBRMaterial(name,scene);m.albedoColor=B.Color3.FromHexString(color);m.roughness=rough;m.metallic=metal;m.alpha=alpha;if(alpha<1){m.transparencyMode=B.PBRMaterial.PBRMATERIAL_ALPHABLEND;m.backFaceCulling=false;}return m;}
 function meshFrom(B,scene,name,positions,indices,material,uvs=null){const m=new B.Mesh(name,scene),vd=new B.VertexData();vd.positions=positions;vd.indices=indices;if(uvs)vd.uvs=uvs;vd.normals=[];B.VertexData.ComputeNormals(positions,indices,vd.normals);vd.applyToMesh(m,true);m.material=material;m.checkCollisions=true;m.isPickable=true;return m;}
 function terrainMesh(B,scene,material){
