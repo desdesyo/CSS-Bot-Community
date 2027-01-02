@@ -265,3 +265,18 @@ test("public sandbox restores an explicit bot-intent visibility toggle in the 3D
 test("event feed preserves individual events instead of collapsing same-tick triggers",()=>{
  assert.match(moduleScript,/const key=String\(e\.id\|\|e\.tick\+":"\+place\)/);
 });
+
+test("3D visibility toggles directly control intents and flashlight beams",()=>{
+ assert.match(moduleScript,/\$\("intentVisibility"\)\.onchange/);
+ assert.match(moduleScript,/renderer3D\.setShowIntents\(\$\("intentVisibility"\)\.checked\)/);
+ assert.match(moduleScript,/\$\("flashlights"\)\.onchange/);
+ assert.match(moduleScript,/renderer3D\.setShowFlashlights\(\$\("flashlights"\)\.checked\)/);
+ assert.match(renderer3dSource,/setShowFlashlights\(value\)/);
+ assert.match(renderer3dSource,/showFlashlights&&b\.flashlightActive/);
+});
+test("3D mobile rendering prioritizes crisp pixels and readable soldier silhouettes",()=>{
+ assert.match(renderer3dSource,/antialias:true/);
+ assert.match(renderer3dSource,/renderScale=headless\?1\.75:1\.0/);
+ assert.match(renderer3dSource,/root\.scaling\.set\(1\.9,1\.9,1\.9\)/);
+ assert.match(renderer3dSource,/let zoom=1\.2/);
+});
