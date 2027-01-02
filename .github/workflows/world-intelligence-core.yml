@@ -1,4 +1,4 @@
-name: SOLO World Intelligence Core # blacksite-v2 post-merge CI trigger
+name: SOLO World Intelligence Core # blacksite-v2 final 3D camera validation
 on:
   pull_request:
     paths:
