@@ -933,10 +933,10 @@ export class TacticalSandbox {
         affordances:this.agentAffordances(agent,visibleIds)
       };
       const freeMovementIntermission=this.roundRestartAt!==null&&this.roundVictoryAt!==null&&this.time<this.roundVictoryAt;
-      if(agent.nextDecisionAt==null)agent.nextDecisionAt=this.time+(stableHash(agent.id)%20)/100;
+      if(agent.nextDecisionAt==null)agent.nextDecisionAt=this.time;
       const shouldDecide=!freeMovementIntermission&&this.time+1e-8>=agent.nextDecisionAt;
       let intent=agent.currentIntent;
-      if(shouldDecide){intent=this.runtime.decide(agent.id,{now:this.time,candidates,cognitiveContext});agent.currentIntent=intent;agent.nextDecisionAt=this.time+this.decisionIntervalSeconds;}
+      if(shouldDecide){intent=this.runtime.decide(agent.id,{now:this.time,candidates,cognitiveContext});agent.currentIntent=intent;agent.nextDecisionAt=this.time+this.decisionIntervalSeconds+(stableHash(agent.id)%20)/100;}
       if(!intent?.intentId)continue;
       const navigationIntent=["move","team-move","approach","reposition","walk","run","sprint","investigate","patrol","take-cover","capture","retreat","flank"].includes(String(intent.action??"").toLowerCase());
       if(!shouldDecide&&!navigationIntent)continue;
@@ -955,7 +955,7 @@ export class TacticalSandbox {
       const outcome=shouldDecide?this.runtime.recordOutcome(agent.id,intent.intentId,{...result,...(verified==null?{}:{learningReward:verified,learningSource:"sandbox-verified-outcome"})},this.time):{accepted:false,learning:null};
       if(outcome.learning)this.emit("agent-learning-updated",outcome.learning);
       if(!result.success){if(intent.action==="throw-grenade")this.emit("ordnance-throw-failed",{agentId:agent.id,ordnanceType:intent.ordnanceType,target:intent.target,reason:result.failureReason});else this.emit("movement-failed",{agentId:agent.id,action:intent.action,reason:result.failureReason});}
-      this.emit("agent-decision",{agentId:agent.id,team:agent.team,intent,success:result.success,actualResult:result.actualResult,outcomeAccepted:outcome.accepted});
+      if(shouldDecide)this.emit("agent-decision",{agentId:agent.id,team:agent.team,intent,success:result.success,actualResult:result.actualResult,outcomeAccepted:outcome.accepted});
     }
     this.updateObjectives(scaled);
     if(this.roundController) {
