@@ -214,8 +214,8 @@ try{
     if(!corpse||!corpse.asleep||corpse.seconds<.8)throw new Error('Bot ragdoll did not settle: '+JSON.stringify({headshot,death,corpse}));
     ragdollAcceptance.push({headshot,id:death.id,settled:corpse.asleep,simulationSeconds:corpse.seconds});
     await captureRuntimeScreenshot(page,join(out,headshot?'poison-river-bot-headshot-ragdoll.png':'poison-river-bot-ragdoll.png'),'image/png');
-    await page.evaluate(()=>window.__SOLO_BOT_TEST_HOOK__.testNextRound());
-    await page.waitForFunction(()=>window.__SOLO_RUNTIME_AUDIT__?.()?.gameplay?.started===true,null,{polling:100,timeout:30000});
+    const roundTransition=await page.evaluate(()=>window.__SOLO_BOT_TEST_HOOK__.testNextRound());
+    await page.waitForFunction(expectedRound=>{const game=window.__SOLO_RUNTIME_AUDIT__?.()?.gameplay;return game?.started===true&&game.round>=expectedRound&&game.roundEnding===false;},roundTransition.expectedRound,{polling:100,timeout:30000});
     await page.waitForFunction(()=>{
       const status=window.__SOLO_BOT_TEST_HOOK__?.botWeaponStatus?.();
       return Array.isArray(status)&&status.length>0&&status.every(bot=>bot.weaponModel==='ak74-classic-01.glb'&&bot.meshCount>=2&&bot.rightHand&&bot.leftHand);
@@ -223,7 +223,7 @@ try{
   }
   const hazardStart=await page.evaluate(()=>window.__SOLO_BOT_TEST_HOOK__.testPlayerToxicWater());
   const damageSequence=[];
-  for(const expectedHp of [88,72,52,28,0]){await page.evaluate(()=>window.__SOLO_BOT_TEST_HOOK__.advancePlayerToxicWater(22,.05));const vitals=await page.evaluate(()=>window.__SOLO_RUNTIME_AUDIT__().player);damageSequence.push({hp:vitals.hp,dead:vitals.dead,exposureSeconds:vitals.poisonExposureSeconds});if(vitals.hp!==expectedHp)throw new Error('Live toxic-water damage mismatch: expected HP '+expectedHp+', received '+JSON.stringify(vitals));}
+  for(const expectedHp of [88,72,52,28,0]){await page.evaluate(()=>window.__SOLO_BOT_TEST_HOOK__.advancePlayerToxicWater(22,.05));const vitals=await page.evaluate(()=>window.__SOLO_RUNTIME_AUDIT__().player);damageSequence.push({hp:vitals.hp,dead:vitals.dead,roundEnding:vitals.roundEnding,healthText:vitals.healthText,exposureSeconds:vitals.poisonExposureSeconds});const expectedLabel=expectedHp===0?'DEAD':'HP '+expectedHp;if(vitals.hp!==expectedHp||vitals.healthText!==expectedLabel)throw new Error('Live toxic-water health/HUD mismatch: expected '+JSON.stringify({hp:expectedHp,healthText:expectedLabel})+', received '+JSON.stringify(vitals));}
   if(!damageSequence[4].dead)throw new Error('Player survived five seconds in toxic water');
   await page.evaluate(()=>window.__SOLO_BOT_TEST_HOOK__.restorePlayerAfterHazard());
   let sourceStreamView=null;
