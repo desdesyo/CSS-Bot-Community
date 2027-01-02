@@ -40,3 +40,10 @@ test('bot line of sight and projectiles originate from the held weapon muzzle, n
  assert.ok(engine.includes('spawnProjectile(origin,direction,bot.team'));
  assert.ok(!engine.includes('spawnProjectile(origin.add(direction.scale(.42)),direction,bot.team'));
 });
+
+test('bot action animation reload blending uses a frame-local clock',async()=>{
+ const {readFile}=await import('node:fs/promises');
+ const engine=await readFile(new URL('./engine.js',import.meta.url),'utf8');
+ assert.ok(engine.includes('function updateBotMotion(dt) {\\n  const now=performance.now();'));
+ assert.ok(engine.includes('reloading:(bot.reloadUntil||0)>now'));
+});
