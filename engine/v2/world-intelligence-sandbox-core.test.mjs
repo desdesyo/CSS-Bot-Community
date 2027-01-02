@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { TacticalSandbox } from "./world-intelligence-sandbox-core.mjs";
+import { TacticalSandbox, captainObedienceProbability } from "./world-intelligence-sandbox-core.mjs";
 import { createDarkTrainingScenario } from "./world-intelligence-dark-training-map.mjs";
 
 const fixture=(extra={})=>new TacticalSandbox({seed:42,width:100,height:70,autoEvents:false,
@@ -9,6 +9,74 @@ const fixture=(extra={})=>new TacticalSandbox({seed:42,width:100,height:70,autoE
     {id:"red-1",team:"red",position:{x:25,z:10},sightRadius:30,speed:3}
   ],objectives:[{id:"A",position:{x:80,z:10}}],...extra});
 const distanceForTest=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
+
+test("captain obedience follows the staged round schedule and bottoms out at fifty percent",()=>{
+ assert.equal(captainObedienceProbability(1),1);
+ assert.equal(captainObedienceProbability(100),1);
+ assert.equal(captainObedienceProbability(101),.9);
+ assert.equal(captainObedienceProbability(200),.9);
+ assert.equal(captainObedienceProbability(201),.85);
+ assert.equal(captainObedienceProbability(301),.70);
+ assert.equal(captainObedienceProbability(401),.62);
+ assert.equal(captainObedienceProbability(750),.56);
+ assert.equal(captainObedienceProbability(1000),.5);
+ assert.equal(captainObedienceProbability(1200),.5);
+ assert.throws(()=>captainObedienceProbability(0),/positive integer/);
+});
+
+test("each sandbox team starts with one experienced captain and inexperienced followers",()=>{
+ const profile=(samples,value)=>({schema:"solo.wg.policy-learning/v1",samples,actions:{engage:{value,samples}},decisionMemory:{lessons:{}}});
+ const learningState={schema:"solo.wg.policy-learning/v1",agents:{
+  "agent:T-1":profile(3,.1),"agent:T-2":profile(20,.7),
+  "agent:CT-1":profile(16,.6),"agent:CT-2":profile(2,.1)
+ }};
+ const sim=new TacticalSandbox({seed:82,width:100,height:64,autoEvents:false,roundMode:"demolition",learningState,
+  agents:[{id:"T-1",team:"T",position:{x:10,z:10}},{id:"T-2",team:"T",position:{x:14,z:12}},{id:"CT-1",team:"CT",position:{x:90,z:10}},{id:"CT-2",team:"CT",position:{x:90,z:56}}],
+  objectives:[{id:"A",position:{x:50,z:8}},{id:"B",position:{x:50,z:56}}]});
+ assert.equal(sim.captainIds.T,"T-2");assert.equal(sim.captainIds.CT,"CT-1");
+ for(const team of ["T","CT"]){
+  const members=[...sim.agents.values()].filter(agent=>agent.team===team);
+  assert.equal(members.filter(agent=>agent.captain).length,1);
+  const captain=members.find(agent=>agent.captain),followers=members.filter(agent=>!agent.captain);
+  assert.ok(sim.runtime.getAgent(captain.id).learning.samples>0);
+  assert.ok(followers.every(agent=>sim.runtime.getAgent(agent.id).learning.samples===0));
+  assert.equal(sim.coordinator.getLeader(team),captain.id);
+ }
+ assert.deepEqual(sim.exportLearningState().captainIds,sim.captainIds);
+});
+
+test("captains issue real team proposals and each follower records an individual response",()=>{
+ const sim=new TacticalSandbox({seed:83,width:100,height:64,autoEvents:false,roundMode:"demolition",
+  agents:[{id:"T-1",team:"T",position:{x:10,z:10}},{id:"T-2",team:"T",position:{x:14,z:12}},{id:"CT-1",team:"CT",position:{x:90,z:10}},{id:"CT-2",team:"CT",position:{x:90,z:56}}],
+  objectives:[{id:"A",position:{x:50,z:8}},{id:"B",position:{x:50,z:56}}]});
+ sim.start();sim.step(.1);
+ const leaders=new Map(sim.roundSnapshot().leaders.map(item=>[item.team,item.leaderId]));
+ for(const team of ["T","CT"]){
+  const follower=[...sim.agents.values()].find(agent=>agent.team===team&&agent.id!==leaders.get(team));
+  assert.ok(follower);
+  const decision=sim.runtime.getAgent(follower.id).lastDecision;
+  assert.ok(["follow","adapt"].includes(decision?.teamResponse),team+" follower should process its captain's proposal");
+  assert.ok(sim.events.some(event=>event.type==="captain-order-followed"&&event.data.agentId===follower.id)||sim.events.some(event=>event.type==="captain-order-adapted"&&event.data.agentId===follower.id));
+ }
+ assert.ok(sim.events.some(event=>event.type==="captain-order-issued"));
+});
+
+test("every non-captain evaluates the captain individually without obedience penalties",()=>{
+ const sim=new TacticalSandbox({seed:84,width:100,height:64,autoEvents:false,roundMode:"demolition",
+  agents:[{id:"T-1",team:"T",position:{x:10,z:10}},{id:"T-2",team:"T",position:{x:14,z:12}},{id:"CT-1",team:"CT",position:{x:90,z:10}},{id:"CT-2",team:"CT",position:{x:90,z:56}}],
+  objectives:[{id:"A",position:{x:50,z:8}},{id:"B",position:{x:50,z:56}}]});
+ const tCaptain=sim.captainIds.T,ctCaptain=sim.captainIds.CT,tFollower=[...sim.agents.values()].find(agent=>agent.team==="T"&&!agent.captain),ctFollower=[...sim.agents.values()].find(agent=>agent.team==="CT"&&!agent.captain);
+ const tBrain=sim.runtime.getAgent(tFollower.id),ctBrain=sim.runtime.getAgent(ctFollower.id),tBefore=tBrain.social.get(tCaptain),ctBefore=ctBrain.social.get(ctCaptain);
+ sim.roundCaptainObservations.set(tFollower.id,{orders:4,followed:2,adapted:1,declined:1});
+ sim.roundCaptainObservations.set(ctFollower.id,{orders:4,followed:1,adapted:1,declined:2});
+ const evaluations=sim.evaluateCaptainLeadership({winner:"T"});
+ assert.equal(evaluations.length,2);
+ assert.ok(tBrain.social.get(tCaptain).trust>tBefore.trust);
+ assert.ok(ctBrain.social.get(ctCaptain).trust<ctBefore.trust);
+ assert.equal(sim.captainRelations[tFollower.id].captainId,tCaptain);
+ assert.equal(sim.captainRelations[ctFollower.id].captainId,ctCaptain);
+ assert.equal(evaluations.find(item=>item.agentId===tFollower.id).declined,1,"refusing an order is recorded, not punished");
+});
 
 test("simulation is paused by default and advances only after start",()=>{
   const sim=fixture();assert.equal(sim.running,false);const before=sim.snapshot();
@@ -688,6 +756,29 @@ test("planted-site response creates one CT defuse intent while teammates cover s
   assert.ok(actions.filter(x=>!x.candidates.some(c=>c.action==="defuse")).every(x=>x.candidates.some(c=>c.action==="team-move"&&c.reasonCodes.includes("brain-generated-goal"))));
 });
 
+
+test("planted T carrier leaves the device and takes a reachable covered overwatch position",()=>{
+ const sim=new TacticalSandbox({seed:7812,width:100,height:64,autoEvents:false,roundMode:"demolition",
+  agents:[{id:"T-1",team:"T",position:{x:10,z:10}},{id:"T-2",team:"T",position:{x:14,z:12}},{id:"CT-1",team:"CT",position:{x:90,z:10}},{id:"CT-2",team:"CT",position:{x:90,z:56}}],
+  obstacles:[{id:"A-crate",kind:"crate",x:36,z:6,width:4,depth:4},{id:"B-crate",kind:"crate",x:36,z:54,width:4,depth:4}],
+  objectives:[{id:"A",position:{x:50,z:8}},{id:"B",position:{x:50,z:56}}]});
+ const site=sim.objectives.find(objective=>objective.id===sim.roundController.siteId);
+ sim.roundController.phase="planted";sim.roundController.device={id:"test-bomb",siteId:site.id,plantedAt:1,position:{...site.position}};sim.roundController.remaining=30;
+ sim.refreshTeamAssignments(true);
+ const attackers=[...sim.agents.values()].filter(agent=>agent.team==="T"&&agent.alive);
+ assert.equal(attackers.length,2);
+ const targets=attackers.map(agent=>sim.coordinator.get(agent.id));
+ assert.ok(targets.every(assignment=>assignment.watchPosition&&assignment.target));
+ assert.ok(targets.every(assignment=>distanceForTest(assignment.target,site.position)>=7&&distanceForTest(assignment.target,site.position)<=15),"no T bot should remain on top of the bomb");
+ assert.ok(new Set(targets.map(assignment=>Math.round(assignment.target.x)+":"+Math.round(assignment.target.z))).size===2,"attackers should spread across watch angles");
+ assert.ok(targets.some(assignment=>assignment.coverId),"watch positions should prefer available cover");
+ for(const assignment of targets){
+  assert.ok(sim.findPath(site.position,assignment.target).length>0,"watch position must be reachable");
+  assert.equal(sim.canSeePoint({alive:true,flashRemaining:0,sightRadius:100,position:assignment.target},site.position),true,"watch position must retain line of sight to the bomb");
+  assert.ok(!sim.obstacles.some(obstacle=>obstacle.active!==false&&obstacle.blocksMovement&&assignment.target.x>=obstacle.x&&assignment.target.x<=obstacle.x+obstacle.width&&assignment.target.z>=obstacle.z&&assignment.target.z<=obstacle.z+obstacle.depth));
+ }
+ assert.ok(sim.events.some(event=>event.type==="bomb-overwatch-position-selected"));
+});
 
 test("assigned CT defuser keeps bomb priority over a flank when contact is visible",()=>{
   const sim=new TacticalSandbox({seed:781,width:100,height:64,autoEvents:false,roundMode:"demolition",
