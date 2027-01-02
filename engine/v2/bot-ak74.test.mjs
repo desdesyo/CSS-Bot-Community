@@ -34,3 +34,13 @@ test('bot weapon attaches by pistol-grip anchor and publishes a muzzle-brake anc
  assert.ok(source.includes('backFaceCulling=true'));
  assert.ok(!source.includes('backFaceCulling=false'));
 });
+
+
+test('bot AK-74 grip is synced to both animated hand anchors after each rendered pose',()=>{
+ assert.match(source,/export function syncBotAK74Grip/);
+ assert.match(source,/rightLocal/);
+ assert.match(source,/leftLocal/);
+ assert.match(source,/holder\.position\.copyFrom\(rightLocal\)/);
+ assert.match(source,/holder\.rotationQuaternion=rotation/);
+ assert.match(source,/Number\.isFinite\(bot\.weapons\.gripScale\)/);
+});
