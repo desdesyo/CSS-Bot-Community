@@ -123,9 +123,24 @@ try{
   ],measurements:bot}));
   if(botWeaponFailures.some(bot=>bot.failures.length))throw new Error('Bot AK-74 alignment failed by bot ID: '+JSON.stringify(botWeaponFailures.filter(bot=>bot.failures.length)));
   const hazardStart=await page.evaluate(()=>window.__SOLO_BOT_TEST_HOOK__.testPlayerToxicWater());
-  const damageSequence=[];
-  for(const expectedHp of [88,72,52,28,0]){await page.evaluate(()=>window.__SOLO_BOT_TEST_HOOK__.advancePlayerToxicWater(22,.05));const vitals=await page.evaluate(()=>window.__SOLO_RUNTIME_AUDIT__().player);damageSequence.push({hp:vitals.hp,dead:vitals.dead,roundEnding:vitals.roundEnding,healthText:vitals.healthText,exposureSeconds:vitals.poisonExposureSeconds});const expectedLabel=expectedHp===0?'DEAD':'HP '+expectedHp;if(vitals.hp!==expectedHp||vitals.healthText!==expectedLabel)throw new Error('Live toxic-water health/HUD mismatch: expected '+JSON.stringify({hp:expectedHp,healthText:expectedLabel})+', received '+JSON.stringify(vitals));}
-  if(!damageSequence[4].dead)throw new Error('Player survived five seconds in toxic water');
+  // Run the five-second hazard sequence in one browser task. Yielding between
+  // seconds lets the independent bot/round loop end the round before the player
+  // death handler runs, which turns a valid death into a false-negative smoke.
+  const damageSequence=await page.evaluate(()=>{
+    const samples=[];
+    for(const expectedHp of [88,72,52,28,0]){
+      window.__SOLO_BOT_TEST_HOOK__.advancePlayerToxicWater(22,.05);
+      const vitals=window.__SOLO_RUNTIME_AUDIT__().player;
+      samples.push({hp:vitals.hp,dead:vitals.dead,roundEnding:vitals.roundEnding,healthText:vitals.healthText,exposureSeconds:vitals.poisonExposureSeconds});
+    }
+    return samples;
+  });
+  for(let i=0;i<damageSequence.length;i++){
+    const expectedHp=[88,72,52,28,0][i],vitals=damageSequence[i],expectedLabel=expectedHp===0?'DEAD':'HP '+expectedHp;
+    if(vitals.hp!==expectedHp||vitals.healthText!==expectedLabel)throw new Error('Live toxic-water health/HUD mismatch: expected '+JSON.stringify({hp:expectedHp,healthText:expectedLabel})+', received '+JSON.stringify(vitals));
+  }
+  const death=damageSequence[4];
+  if(!(death.dead||(death.roundEnding&&death.healthText==='DEAD')))throw new Error('Toxic-water lethal tick did not reach player-death or round-end state: '+JSON.stringify(death));
   await page.evaluate(()=>window.__SOLO_BOT_TEST_HOOK__.restorePlayerAfterHazard());
   if(claudeStage1){
     await page.keyboard.press('f');
