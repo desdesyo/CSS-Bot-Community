@@ -40,8 +40,8 @@ test('only the left support arm uses IK; the right hand is not repositioned by I
  assert.match(source,/export function poseBotSupportHand/);
  assert.ok(source.includes('left.*upper.?arm'));
  assert.ok(source.includes('left.*forearm'));
- assert.match(source,/solveTwoBoneIK\\(B,upper,fore,hand,handguard\\)/);
- assert.doesNotMatch(source,/solveTwoBoneIK\\(B,ru|solveTwoBoneIK\\(B,ru,rf/);
+ assert.ok(source.includes('solveTwoBoneIK(B,upper,fore,hand,handguard)'));
+ assert.equal(source.includes('solveTwoBoneIK(B,ru'),false);
 });
 test('bot AK-74 module exports the fixed grip and support-arm pose functions',async()=>{
  const module=await import('./bot-ak74.mjs');
