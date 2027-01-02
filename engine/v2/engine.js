@@ -899,7 +899,7 @@ function startBotDeath(bot,credit,impact){
       from,headshot:Boolean(impact?.headshot)
     });
     bot.ragdollActive=Boolean(bot.ragdoll);
-  }catch(error){console.warn('[SOLO] Bot ragdoll unavailable:',error);bot.ragdoll=null;bot.ragdollActive=false;}
+  }catch(error){bot.ragdollFailure={reason:'exception',message:String(error?.message||error),stack:String(error?.stack||'')};console.warn('[SOLO] Bot ragdoll unavailable:',error);bot.ragdoll=null;bot.ragdollActive=false;}
 }
 function resetBotDeath(bot){bot.ragdoll?.restore();bot.ragdoll=null;bot.ragdollActive=false;}
 function killBot(bot,credit=false,impact=null) {
@@ -2601,7 +2601,7 @@ async function boot() {
           const bot=state.bots.find(candidate=>candidate.alive&&candidate.team==='enemy');
           if(!bot||!state.started)throw new Error('Start a round with a living enemy before the death test');
           bot.lastHitHeadshot=Boolean(headshot);damageBot(bot,1000,true);
-          return {id:bot.id,ragdoll:Boolean(bot.ragdoll),x:bot.root.position.x,y:bot.root.position.y,z:bot.root.position.z,yaw:bot.root.rotation.y};
+          return {id:bot.id,ragdoll:Boolean(bot.ragdoll),ragdollFailure:bot.ragdollFailure||null,x:bot.root.position.x,y:bot.root.position.y,z:bot.root.position.z,yaw:bot.root.rotation.y};
         },
         botDeathStatus:(advance=0,hold=false)=>{
           if(hold&&state.roundEnding)state.roundEndAt=performance.now()+600000;
