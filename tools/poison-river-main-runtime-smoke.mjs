@@ -122,6 +122,11 @@ try{
     ...(!(bot.muzzleForwardDot>.85)?['muzzle axis is not facing bot forward']:[])
   ],measurements:bot}));
   if(botWeaponFailures.some(bot=>bot.failures.length))throw new Error('Bot AK-74 alignment failed by bot ID: '+JSON.stringify(botWeaponFailures.filter(bot=>bot.failures.length)));
+  const hazardStart=await page.evaluate(()=>window.__SOLO_BOT_TEST_HOOK__.testPlayerToxicWater());
+  const damageSequence=[];
+  for(const expectedHp of [88,72,52,28,0]){await page.evaluate(()=>window.__SOLO_BOT_TEST_HOOK__.advancePlayerToxicWater(22,.05));const vitals=await page.evaluate(()=>window.__SOLO_RUNTIME_AUDIT__().player);damageSequence.push({hp:vitals.hp,dead:vitals.dead,roundEnding:vitals.roundEnding,healthText:vitals.healthText,exposureSeconds:vitals.poisonExposureSeconds});const expectedLabel=expectedHp===0?'DEAD':'HP '+expectedHp;if(vitals.hp!==expectedHp||vitals.healthText!==expectedLabel)throw new Error('Live toxic-water health/HUD mismatch: expected '+JSON.stringify({hp:expectedHp,healthText:expectedLabel})+', received '+JSON.stringify(vitals));}
+  if(!damageSequence[4].dead)throw new Error('Player survived five seconds in toxic water');
+  await page.evaluate(()=>window.__SOLO_BOT_TEST_HOOK__.restorePlayerAfterHazard());
   if(claudeStage1){
     await page.keyboard.press('f');
     await page.waitForTimeout(120);
@@ -221,11 +226,6 @@ try{
       return Array.isArray(status)&&status.length>0&&status.every(bot=>bot.weaponModel==='ak74-classic-01.glb'&&bot.meshCount>=2&&bot.rightHand&&bot.leftHand);
     },null,{polling:100,timeout:20000});
   }
-  const hazardStart=await page.evaluate(()=>window.__SOLO_BOT_TEST_HOOK__.testPlayerToxicWater());
-  const damageSequence=[];
-  for(const expectedHp of [88,72,52,28,0]){await page.evaluate(()=>window.__SOLO_BOT_TEST_HOOK__.advancePlayerToxicWater(22,.05));const vitals=await page.evaluate(()=>window.__SOLO_RUNTIME_AUDIT__().player);damageSequence.push({hp:vitals.hp,dead:vitals.dead,roundEnding:vitals.roundEnding,healthText:vitals.healthText,exposureSeconds:vitals.poisonExposureSeconds});const expectedLabel=expectedHp===0?'DEAD':'HP '+expectedHp;if(vitals.hp!==expectedHp||vitals.healthText!==expectedLabel)throw new Error('Live toxic-water health/HUD mismatch: expected '+JSON.stringify({hp:expectedHp,healthText:expectedLabel})+', received '+JSON.stringify(vitals));}
-  if(!damageSequence[4].dead)throw new Error('Player survived five seconds in toxic water');
-  await page.evaluate(()=>window.__SOLO_BOT_TEST_HOOK__.restorePlayerAfterHazard());
   let sourceStreamView=null;
   if(claudeStage1){
     sourceStreamView=before.mapStats.sourceStream;
