@@ -56,6 +56,9 @@ try {
       cameraZoom: window.__SOLO_SANDBOX_3D__?.zoom ?? null,
       visualAgents: window.__SOLO_SANDBOX_3D__?.getDiagnostics?.()?.agents?.length ?? 0,
       visibleAgents: window.__SOLO_SANDBOX_3D__?.getDiagnostics?.()?.visibleAgentCount ?? 0,
+      bodyMeshCount: window.__SOLO_SANDBOX_3D__?.getDiagnostics?.()?.bodyMeshCount ?? 0,
+      visibleBodyMeshCount: window.__SOLO_SANDBOX_3D__?.getDiagnostics?.()?.visibleBodyMeshCount ?? 0,
+      perAgentBodyMeshes: window.__SOLO_SANDBOX_3D__?.getDiagnostics?.()?.perAgentBodyMeshes ?? [],
       offscreenAgents: window.__SOLO_SANDBOX_3D__?.getDiagnostics?.()?.agents?.filter(a => !a.inViewport).map(a => a.id) ?? [],
       renderer3DWidth: document.querySelector("#map3d")?.width || 0,
       renderer3DHeight: document.querySelector("#map3d")?.height || 0,
@@ -67,7 +70,7 @@ try {
       initial.width !== 180 || initial.height !== 110 || initial.obstacles < 20 ||
       initial.objectives.join(",") !== "A,B" || initial.canvas.width < 500 || initial.canvas.height < 300 ||
       !initial.paused || !initial.round || !["A", "B"].includes(initial.round.siteId) ||
-      initial.scenarioId !== "subterranean-blacksite-v2" || !initial.renderer3D || initial.renderer3DWidth < 300 || initial.renderer3DHeight < 200 || initial.cameraZoom !== 1 || initial.visualAgents !== initial.agents || initial.visibleAgents !== initial.agents || initial.offscreenAgents.length > 0 || !initial.loaded || !initial.score || initial.score.T !== 0 || initial.score.CT !== 0 || initial.scoreboard.t !== "0" || initial.scoreboard.ct !== "0" || !initial.scoreboard.waveform || !initial.scoreboard.victoryHidden) {
+      initial.scenarioId !== "subterranean-blacksite-v2" || !initial.renderer3D || initial.renderer3DWidth < 300 || initial.renderer3DHeight < 200 || initial.cameraZoom !== 1 || initial.visualAgents !== initial.agents || initial.visibleAgents !== initial.agents || initial.offscreenAgents.length > 0 || initial.visibleBodyMeshCount < 16*10 || initial.perAgentBodyMeshes.some(a=>a.parts<10) || !initial.loaded || !initial.score || initial.score.T !== 0 || initial.score.CT !== 0 || initial.scoreboard.t !== "0" || initial.scoreboard.ct !== "0" || !initial.scoreboard.waveform || !initial.scoreboard.victoryHidden) {
     throw new Error("Unified training world initial state is incomplete: " + JSON.stringify(initial));
   }
 
