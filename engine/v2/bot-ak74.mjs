@@ -54,8 +54,8 @@ export async function attachBotAK74(B,scene,holder,id){
     metal:new B.PBRMaterial('bot AK-74 steel shared',scene),
     matte:new B.PBRMaterial('bot AK-74 wood and polymer shared',scene)
   };
-  materials.metal.albedoColor=B.Color3.White();materials.metal.metallic=.6;materials.metal.roughness=.46;materials.metal.backFaceCulling=false;
-  materials.matte.albedoColor=B.Color3.White();materials.matte.metallic=0;materials.matte.roughness=.42;materials.matte.backFaceCulling=false;
+  materials.metal.albedoColor=B.Color3.White();materials.metal.metallic=.6;materials.metal.roughness=.46;materials.metal.backFaceCulling=true;
+  materials.matte.albedoColor=B.Color3.White();materials.matte.metallic=0;materials.matte.roughness=.42;materials.matte.backFaceCulling=true;
   for(const [key,data] of asset.merged){
     const mesh=new B.Mesh('bot-ak74-'+id+'-'+key,scene);
     const geometry=new B.VertexData();Object.assign(geometry,data);geometry.applyToMesh(mesh,true);
