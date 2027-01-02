@@ -288,6 +288,15 @@ function makeBot(id, team, x,z, waypoints) {
     weapons.rifle.metadata={...(weapons.rifle.metadata||{}),weaponModel:'ak74-classic-01.glb',weaponModelSource:'shared-player-ak74-asset'};
   }).catch(error=>console.warn('[SOLO] Bot AK-74 asset unavailable; keeping fallback rifle:',error));
   configureBotVisuals(root.getChildMeshes(false),[human.body,human.head],BOT_VISUALS_ENABLED);
+  const gripSync=scene.onBeforeRenderObservable.add(()=>{
+    if(!root.isDisposed()&&human.rig.rightHand&&weapons.rifle&&!weapons.rifle.isDisposed()){
+      root.computeWorldMatrix(true);human.rig.rightHand.computeWorldMatrix(true);
+      const inverse=root.getWorldMatrix().clone().invert();
+      const local=BABYLON.Vector3.TransformCoordinates(human.rig.rightHand.getAbsolutePosition(),inverse);
+      weapons.rifle.position.copyFrom(local);
+    }
+  });
+  root.onDisposeObservable.add(()=>scene.onBeforeRenderObservable.remove(gripSync));
   state.bots.push({id,team,root,body:human.body,head:human.head,rig:human.rig,weapons,rifle:weapons.rifle,activeWeapon:'rifle',rightHand:human.rig.rightHand,ammo:30,reserve:90,pistolAmmo:12,pistolReserve:36,reloadUntil:0,meleeUntil:0,weaponKick:0,fireAt:0,deadAt:0,spawn:{x,z},floorOffset:human.floorOffset,faction:z<0?'T':'CT',role:getBotTacticalRole(z<0?'T':'CT',id),waypoints,baseWaypoints:waypoints.map(p=>p.slice()),index:0,speed:team==='enemy'?2.05:1.9,phase:id*.73,health:100,alive:true,navPath:[],navIndex:0,navGoal:null,repathAt:0,target:null,combatState:'patrol',combatStrafeAt:0,combatSide:id%2?1:-1,coverGoal:null,coverTarget:null,coverUntil:0,coverArrivedAt:0,nextCoverScanAt:0,lastThreatPosition:null,lastThreatAt:0,lastThreatId:null,suppressionThreatId:null,routeCompleted:false,jumpOffset:0,jumpVelocity:0,jumpBaseHeight:null,jumpTargetPad:null,stuckSince:0,lastProgressX:x,lastProgressZ:z,lastProgressAt:performance.now(),pathFailures:0});
   return root;
 }
@@ -827,12 +836,7 @@ function updateBotMotion(dt) {
       bot.root.rotation.y=Math.atan2(Math.sin(bot.root.rotation.y),Math.cos(bot.root.rotation.y));
     }
     const held=bot.weapons?.[bot.activeWeapon||'rifle'];
-    if(bot.rightHand&&held&&(!mobile||now>=(bot.handSyncAt||0))){
-      bot.handSyncAt=now+(mobile?55:30);
-      bot.root.computeWorldMatrix(true);bot.rightHand.computeWorldMatrix(true);
-      const inverse=bot.root.getWorldMatrix().clone().invert();
-      const local=BABYLON.Vector3.TransformCoordinates(bot.rightHand.getAbsolutePosition(),inverse);
-      held.position.set(local.x+.02,local.y-.025,local.z+.05);
+    if(bot.rightHand&&held){
       bot.weaponKick=Math.max(0,(bot.weaponKick||0)-dt*.8);
       held.rotation.x=-bot.weaponKick;
       if(bot.rig.rightHand){bot.rig.rightHand.rotation.x=bot.activeWeapon==='knife'?-0.22:-0.12;bot.rig.rightHand.rotation.z=bot.activeWeapon==='knife'?.08:0;}
