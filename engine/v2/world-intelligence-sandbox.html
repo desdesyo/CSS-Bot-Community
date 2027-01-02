@@ -80,7 +80,7 @@ const CONSTRAINED_DEVICE=matchMedia("(max-width: 700px), (pointer: coarse)").mat
 if(CONSTRAINED_DEVICE){canvas.width=720;canvas.height=462;$("halos").checked=false;$("paths").checked=false;}
 async function loadBabylonRuntime(){
  if(window.BABYLON)return window.BABYLON;
- for(const src of ["./vendor/babylon.js","https://cdn.babylonjs.com/babylon.js","https://cdn.jsdelivr.net/npm/babylonjs@7.54.3/babylon.js"]){
+ for(const src of ["https://cdn.babylonjs.com/babylon.js","https://cdn.jsdelivr.net/npm/babylonjs@7.54.3/babylon.js"]){
   try{
    await new Promise((resolve,reject)=>{const script=document.createElement("script"),timer=setTimeout(()=>reject(new Error("Babylon load timeout: "+src)),4500);script.src=src;script.async=true;script.onload=()=>{clearTimeout(timer);resolve();};script.onerror=()=>{clearTimeout(timer);reject(new Error("Babylon unavailable: "+src));};document.head.appendChild(script);});
    if(window.BABYLON)return window.BABYLON;
@@ -189,8 +189,12 @@ function flushEvents(){
 }
 function captureAgentPositions(){const positions=new Map();for(const agent of sim.agents.values())positions.set(agent.id,{x:agent.position.x,z:agent.position.z});return positions;}
 function interpolatedAgentPosition(id,fallback,alpha=interpolationAlpha){if(!sim.running||alpha>=1)return fallback;const from=previousAgentPositions.get(id),to=currentAgentPositions.get(id);if(!from||!to)return fallback;return{x:from.x+(to.x-from.x)*alpha,z:from.z+(to.z-from.z)*alpha};}
-function draw(snap=latestSnapshot,alpha=interpolationAlpha){if(!snap)return;renderFrameCount++;if(!renderFpsWindowStart)renderFpsWindowStart=performance.now();renderFpsWindowFrames++;const perfNow=performance.now();if(perfNow-renderFpsWindowStart>=1000){renderFps=renderFpsWindowFrames*1000/(perfNow-renderFpsWindowStart);renderFpsWindowFrames=0;renderFpsWindowStart=perfNow;}window.__SOLO_SANDBOX_PERF__={renderFps,renderFrameCount,tick:sim.tick,simTime:sim.time,agents:sim.agents.size,interpolationAlpha:alpha};
- const w=canvas.width,h=canvas.height;
+function recordSandboxPerformance(alpha=interpolationAlpha){
+ renderFrameCount++;if(!renderFpsWindowStart)renderFpsWindowStart=performance.now();renderFpsWindowFrames++;
+ const perfNow=performance.now();if(perfNow-renderFpsWindowStart>=1000){renderFps=renderFpsWindowFrames*1000/(perfNow-renderFpsWindowStart);renderFpsWindowFrames=0;renderFpsWindowStart=perfNow;}
+ window.__SOLO_SANDBOX_PERF__={renderFps,renderFrameCount,tick:sim.tick,simTime:sim.time,agents:sim.agents.size,interpolationAlpha:alpha};
+}
+function draw(snap=latestSnapshot,alpha=interpolationAlpha){if(!snap)return;recordSandboxPerformance(alpha); const w=canvas.width,h=canvas.height;
   const terrainKey=JSON.stringify([sim.scenarioId,sim.width,sim.height,snap.world.obstacles.map(o=>[o.id,o.x,o.z,o.width,o.depth,o.kind,o.active,o.open])]);
   if(!terrainCanvas||terrainKey!==terrainSignature){
    if(!terrainCanvas)terrainCanvas=document.createElement("canvas");
@@ -426,7 +430,7 @@ function frame(now){
   if(learningDirty&&now-lastLearningPersistAt>=5000)persistLearningState();
   if(!latestSnapshot||now-lastUiRender>=UI_REFRESH_MS){render(sim.snapshot(),false);lastUiRender=now;}
   if(now-lastCanvasDraw>=CANVAS_RENDER_INTERVAL_MS){
-   if(renderer3D)renderer3D.render(latestSnapshot,sim,interpolationAlpha,(id,p,a)=>interpolatedAgentPosition(id,p,a),(id)=>{const from=previousAgentPositions.get(id),to=currentAgentPositions.get(id);return from&&to?{vx:(to.x-from.x)/FIXED_STEP_SECONDS,vz:(to.z-from.z)/FIXED_STEP_SECONDS}:{vx:0,vz:0};},selected);
+   if(renderer3D){recordSandboxPerformance(interpolationAlpha);renderer3D.render(latestSnapshot,sim,interpolationAlpha,(id,p,a)=>interpolatedAgentPosition(id,p,a),(id)=>{const from=previousAgentPositions.get(id),to=currentAgentPositions.get(id);return from&&to?{vx:(to.x-from.x)/FIXED_STEP_SECONDS,vz:(to.z-from.z)/FIXED_STEP_SECONDS}:{vx:0,vz:0};},selected);}
    else draw(latestSnapshot,interpolationAlpha);
    lastCanvasDraw=now;
   }
