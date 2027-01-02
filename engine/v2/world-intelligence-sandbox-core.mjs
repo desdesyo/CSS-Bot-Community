@@ -671,10 +671,11 @@ export class TacticalSandbox {
       }
     }
     const clustered=visibleThreats.filter(threat=>visibleThreats.some(other=>other.id!==threat.id&&distance(threat.position,other.position)<=7));
-    if(!defuseGoal&&(agent.ordnance?.he??0)>0&&clustered.length){
-      const target={x:clustered.reduce((sum,t)=>sum+t.position.x,0)/clustered.length,z:clustered.reduce((sum,t)=>sum+t.position.z,0)/clustered.length};
+    if(!defuseGoal&&(agent.ordnance?.he??0)>0&&visibleThreats.length){
+      const targets=clustered.length?clustered:visibleThreats.slice(0,1);
+      const target={x:targets.reduce((sum,t)=>sum+t.position.x,0)/targets.length,z:targets.reduce((sum,t)=>sum+t.position.z,0)/targets.length};
       const friendlyRisk=[...brain.teammates.values()].some(ally=>ally.position&&distance(ally.position,target)<=8)||[...this.agents.values()].some(ally=>ally.alive&&ally.team===agent.team&&ally.id!==agent.id&&distance(ally.position,target)<=7&&!blockedByGeometry(agent.position,ally.position,this.obstacles,"sight"));
-      if(!friendlyRisk)ordnanceOptions.push({type:"he",goalId:clustered[0].id,target,utility:.82,risk:0,confidence:Math.max(...clustered.map(t=>t.confidence))});
+      if(!friendlyRisk)ordnanceOptions.push({type:"he",goalId:targets[0].id,target,utility:clustered.length?.88:.84,risk:0,confidence:Math.max(...targets.map(t=>t.confidence)),urgent:clustered.length>1});
     }
     const committedObjective=Boolean(round&&this.coordinator&&((agent.id===round.carrierId&&["attack","planting"].includes(round.phase))||(round.phase==="defusing"&&round.defuserId===agent.id)||goals.some(goal=>goal.criticalObjective===true)));
     return {committedObjective,goals,safePositions,ordnanceOptions,weapon:{canEngage:true,range:weapon.range,approachAction:"team-move",magazine:weapon.magazine,canReload:agent.ammo<weapon.magazine},learningContext:{role:agent.role,task:"autonomous"},maxTravelDistance:Math.hypot(this.width,this.height)*.6};
@@ -821,7 +822,18 @@ export class TacticalSandbox {
   }
   moveAgent(agent,intent,dt) {
     if(!intent||!["move","investigate","patrol","take-cover","capture","team-move","retreat","flank"].includes(intent.action)||!intent.target){agent.route=[];agent.navTarget=null;agent.navStuckTime=0;agent.navFailureCount=0;agent.navStallReported=false;return {success:true,actualResult:{stationary:true}};}
-    const target=point(intent.target),targetChanged=!agent.navTarget||distance(agent.navTarget,target)>1;
+    const requestedTarget=point(intent.target);
+    let target=requestedTarget;
+    if(this.obstacles.some(o=>obstacleBlocks(o,"movement")&&containsPoint(requestedTarget,o))){
+      let best=null;
+      for(let radius=1.5;radius<=10&&!best;radius+=1.25)for(let angle=0;angle<Math.PI*2;angle+=Math.PI/8){
+        const candidate={x:clamp(requestedTarget.x+Math.cos(angle)*radius,1,this.width-1),z:clamp(requestedTarget.z+Math.sin(angle)*radius,1,this.height-1)};
+        if(this.obstacles.some(o=>obstacleBlocks(o,"movement")&&containsPoint(candidate,o)))continue;
+        if(!best||distance(candidate,requestedTarget)<distance(best,requestedTarget))best=candidate;
+      }
+      if(best){target=best;this.emit("navigation-target-adjusted",{agentId:agent.id,requestedTarget,target,reason:"assigned-target-inside-blocking-geometry"});}
+    }
+    const targetChanged=!agent.navTarget||distance(agent.navTarget,target)>1;
     if(distance(agent.position,target)>.05)agent.facingAngle=Math.atan2(target.z-agent.position.z,target.x-agent.position.x);
     if(targetChanged){agent.navTarget={...target};agent.navStuckTime=0;agent.navFailureCount=0;agent.navStallReported=false;agent.route=[];agent.navPathIndex=0;}
     const fail=(reason,waypoint=null)=>{
