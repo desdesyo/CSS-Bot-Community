@@ -53,3 +53,10 @@ test('support hand uses a two-bone IK chain to reach the forward handguard inste
  assert.match(source,/rotateBoneToward/);
  assert.match(source,/right\.getAbsolutePosition\(\).*forward/);
 });
+
+
+test('bot AK-74 module loads with the two-hand IK and grip-sync exports',async()=>{
+ const module=await import('./bot-ak74.mjs');
+ assert.equal(typeof module.poseBotSupportHand,'function');
+ assert.equal(typeof module.syncBotAK74Grip,'function');
+});
