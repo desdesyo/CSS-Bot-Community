@@ -16,7 +16,7 @@ import { createSiteHoldRoute, getBotTacticalRole, getBotCombatPlan } from './bot
 import { chooseBotCoverPosition } from './bot-cover.mjs?v=20261201-cover-r1';
 import { selectSquadSuppressionTarget } from './bot-suppression.mjs?v=20261201-suppression-r1';
 import { WorldIntelligenceGameAdapter } from './world-intelligence-game-adapter.mjs?v=20261231-map-independent-learning-r4';
-import { loadHumanBotAssets, createHumanBot, animateHumanBot, stopHumanBot, classifyBotHitZone } from './human-bots.mjs?v=20261204-head-hitbox-r3';
+import { loadHumanBotAssets, createHumanBot, animateHumanBot, stopHumanBot, classifyBotHitZone } from './human-bots.mjs?v=20270102-hands-r4';
 import { startBotRagdoll } from './bot-ragdoll.mjs?v=20270102-death-r1';
 import { createWeaponViewmodel } from './weapon-viewmodel.mjs?v=20261229-muzzle-flash-r1';
 import { createAudioEngine } from './audio/audio-engine.mjs?v=20261130-audio-echo-r3';
@@ -436,7 +436,7 @@ function createBotWeapon(root,id,team){
       knife:mat('bot knife steel','#69716d',.3,.72)
     };
   }
-  const build=(name,offset)=>{const holder=new BABYLON.TransformNode(name+'-'+id,scene);holder.parent=root;holder.position.copyFrom(offset);return holder;};
+  const build=(name,offset)=>{const holder=new BABYLON.TransformNode(name+'-'+id,scene);holder.parent=root;holder.position.set(offset.x,offset.y,offset.z);return holder;};
   const make=(parent,name,pos,size,material)=>{
     const m=BABYLON.MeshBuilder.CreateBox(name+'-'+id,{width:size[0],height:size[1],depth:size[2]},scene);
     m.parent=parent;m.position.set(...pos);m.material=material;m.isPickable=false;m.receiveShadows=true;return m;

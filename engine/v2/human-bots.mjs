@@ -100,6 +100,10 @@ export async function loadHumanBotAssets(B, scene) {
 
 export function computeGroundingOffset(modelMinY, groundY = 0.035) { return Number.isFinite(modelMinY) ? groundY - modelMinY : groundY; }
 
+// Covers both "RightHand" rigs and 3ds Max biped names such as "Bip01 R Hand".
+export const BOT_RIGHT_HAND=/right.?hand|hand.?r$|\bR[ _]Hand$/i;
+export const BOT_LEFT_HAND=/left.?hand|hand.?l$|\bL[ _]Hand$/i;
+
 export function classifyBotHitZone(mesh) {
   if(!mesh)return null;
   if(mesh.metadata?.botHitZone==='head'||mesh.metadata?.botHitZone==='body')return mesh.metadata.botHitZone;
@@ -168,12 +172,12 @@ export function createHumanBot(B, scene, shadowGen, root, team, id, assets, isMo
   }
   let rightHand = null, leftHand = null;
   for (const [name,node] of nodeByName) {
-    if (/right.?hand|hand.?r|mixamorig:RightHand/i.test(name)) { rightHand=node; }
-    if (/left.?hand|hand.?l|mixamorig:LeftHand/i.test(name)) { leftHand=node; }
+    if (BOT_RIGHT_HAND.test(name)) { rightHand=node; }
+    if (BOT_LEFT_HAND.test(name)) { leftHand=node; }
   }
   for (const [name,node] of boneByName) {
-    if (!rightHand && /right.?hand|hand.?r|mixamorig:RightHand/i.test(name)) rightHand=node;
-    if (!leftHand && /left.?hand|hand.?l|mixamorig:LeftHand/i.test(name)) leftHand=node;
+    if (!rightHand && BOT_RIGHT_HAND.test(name)) rightHand=node;
+    if (!leftHand && BOT_LEFT_HAND.test(name)) leftHand=node;
   }
 
   const tintedMaterials = new Set();

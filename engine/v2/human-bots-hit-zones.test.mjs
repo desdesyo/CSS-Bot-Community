@@ -18,3 +18,14 @@ test('body proxy ends below the head hitbox so torso rays cannot mask headshots'
  assert.match(source,/height:1\.32,radius:\.28/);
  assert.match(source,/body\.position\.y=\.83/);
 });
+
+test('bot weapons follow the biped hand bones and start at finite positions',async()=>{
+ const {BOT_RIGHT_HAND,BOT_LEFT_HAND}=await import('./human-bots.mjs');
+ assert.ok(BOT_RIGHT_HAND.test('soldier-1-Bip01 R Hand'));assert.ok(BOT_LEFT_HAND.test('soldier-1-Bip01 L Hand'));
+ assert.ok(BOT_RIGHT_HAND.test('mixamorig:RightHand'));assert.ok(!BOT_RIGHT_HAND.test('soldier-1-Bip01 L Hand'));
+ assert.ok(!BOT_RIGHT_HAND.test('soldier-1-Bip01 R Finger0'));
+ const {readFile}=await import('node:fs/promises');
+ const engine=await readFile(new URL('./engine.js',import.meta.url),'utf8');
+ // Babylon's copyFrom needs a Vector3: a plain {x,y,z} object turned every bot weapon position into NaN.
+ assert.doesNotMatch(engine,/holder\.position\.copyFrom\(offset\)/);
+});
