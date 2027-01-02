@@ -14,7 +14,9 @@ on:
       - "engine/v2/engine.test.mjs"
       - "engine/v2/poison-river-layout.mjs"
       - "engine/v2/poison-river-layout.test.mjs"
-      - "engine/v2/poison-river-source-stream.test.mjs engine/v2/poison-river-toxic-water.test.mjs engine/v2/poison-river-ground.test.mjs"
+      - "engine/v2/poison-river-source-stream.test.mjs"
+      - "engine/v2/poison-river-toxic-water.test.mjs"
+      - "engine/v2/poison-river-ground.test.mjs"
       - "engine/v2/poison-river-stage1-runtime.mjs"
       - "engine/v2/poison-river-stage1-forest.mjs"
       - "engine/v2/poison-river-stage1-forest.test.mjs"
@@ -29,9 +31,7 @@ on:
       - "engine/v2/wg2-city-v3.test.mjs"
       - "tools/poison-river-browser-smoke.test.mjs"
       - "engine/v2/poison-river-worldforge.mjs"
-      - "engine/v2/poison-river-toxic-water.test.mjs"
       - "engine/v2/poison-river-ground.mjs"
-      - "engine/v2/poison-river-ground.test.mjs"
       - "engine/v2/poison-river-blueprint-contract.mjs"
       - "engine/v2/poison-river-blueprint-v1.mjs"
       - "engine/v2/poison-river-stage1-author-geometry.mjs"
@@ -87,7 +87,7 @@ jobs:
         run: |
           node --check engine/v2/bot-ak74.mjs
           node --check engine/v2/engine.js
-          node --test engine/v2/poison-river-layout.test.mjs engine/v2/poison-river-map.test.mjs engine/v2/engine.test.mjs engine/v2/poison-river-source-stream.test.mjs engine/v2/poison-river-stage1-forest.test.mjs engine/v2/poison-river-stage1-audio.test.mjs engine/v2/poison-river-stage1-environment.test.mjs engine/v2/poison-river-stage1-story-props.test.mjs engine/v2/worldforge-runtime-handoff.test.mjs engine/v2/poison-river-blueprint-contract.test.mjs engine/v2/wg2-city-v3.test.mjs tools/poison-river-browser-smoke.test.mjs
+          node --test engine/v2/poison-river-layout.test.mjs engine/v2/poison-river-map.test.mjs engine/v2/engine.test.mjs engine/v2/poison-river-source-stream.test.mjs engine/v2/poison-river-toxic-water.test.mjs engine/v2/poison-river-ground.test.mjs engine/v2/poison-river-stage1-forest.test.mjs engine/v2/poison-river-stage1-audio.test.mjs engine/v2/poison-river-stage1-environment.test.mjs engine/v2/poison-river-stage1-story-props.test.mjs engine/v2/worldforge-runtime-handoff.test.mjs engine/v2/poison-river-blueprint-contract.test.mjs engine/v2/wg2-city-v3.test.mjs tools/poison-river-browser-smoke.test.mjs
       - name: Install browser runtime
         run: |
           npm install --no-save playwright
