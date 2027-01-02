@@ -131,7 +131,7 @@ export class TacticalSandbox {
     for(const agent of this.agents.values()){
       agent.position={...agent.spawnPosition};agent.alive=true;agent.health=agent.maxHealth;agent.ammo=WEAPONS[agent.weapon].magazine;
       agent.fireCooldown=0;agent.reloadRemaining=0;agent.suppression=0;agent.flashRemaining=0;agent.ordnance={...agent.spawnOrdnance};
-      agent.lastAction="spawn";agent.lastIntentId=null;agent.lastIntent=null;agent.currentIntent=null;agent.nextDecisionAt=null;agent.goal=null;agent.route=[];agent.navTarget=null;
+      agent.lastAction="spawn";agent.lastIntentId=null;agent.lastIntent=null;agent.currentIntent=null;agent.nextDecisionAt=null;agent.lastDecisionAt=null;agent.decisionPhaseOffset=null;agent.goal=null;agent.route=[];agent.navTarget=null;
       agent.navStuckTime=0;agent.navFailureCount=0;agent.navStallReported=false;agent.searchTarget=null;agent.searchCycle=0;agent.arrivedGoal=null;
       agent.teamTask=null;agent.teamTarget=null;agent.assignedSiteId=null;
       this.runtime.getAgent(agent.id)?.beginEpisode();
@@ -277,7 +277,7 @@ export class TacticalSandbox {
   pause(){this.running=false;this.emit("simulation-paused");return this.snapshot();}
   reset({keepAgents=true}={}) {
     this.running=false;this.time=0;this.tick=0;this.roundDeadlineAt=null;this.roundVictoryAt=null;this.roundRestartAt=null;this.nextAutoEvent=this.eventInterval;this.events=[];this.consumedNoise.clear();this.eventSequence=0;this.evidenceSequence=0;
-    for(const a of this.agents.values()){a.position={...a.spawnPosition};a.alive=true;a.health=a.maxHealth;a.ammo=WEAPONS[a.weapon].magazine;a.fireCooldown=0;a.reloadRemaining=0;a.suppression=0;a.flashRemaining=0;a.ordnance={...a.spawnOrdnance};a.lastAction="spawn";a.lastIntentId=null;a.lastIntent=null;a.currentIntent=null;a.nextDecisionAt=null;a.knownThreats=[];a.goal=null;a.route=[];a.navTarget=null;a.navStuckTime=0;a.navFailureCount=0;a.navStallReported=false;a.searchTarget=null;a.searchCycle=0;a.arrivedGoal=null;}
+    for(const a of this.agents.values()){a.position={...a.spawnPosition};a.alive=true;a.health=a.maxHealth;a.ammo=WEAPONS[a.weapon].magazine;a.fireCooldown=0;a.reloadRemaining=0;a.suppression=0;a.flashRemaining=0;a.ordnance={...a.spawnOrdnance};a.lastAction="spawn";a.lastIntentId=null;a.lastIntent=null;a.currentIntent=null;a.nextDecisionAt=null;a.lastDecisionAt=null;a.decisionPhaseOffset=null;a.knownThreats=[];a.goal=null;a.route=[];a.navTarget=null;a.navStuckTime=0;a.navFailureCount=0;a.navStallReported=false;a.searchTarget=null;a.searchCycle=0;a.arrivedGoal=null;}
     for(const objective of this.objectives){objective.ownerTeam=objective.spawnOwnerTeam;objective.progress={};objective.contested=false;}
     this.roundController=null;this.coordinator=null;this.roundRestartAt=null;this.ordnance=new TacticalOrdnance({friendlyFire:false});
     const learningState=this.runtime.exportLearningState();this.runtime=new GameBrainRuntime({seed:this.seed,learningState,config:{...SECONDS_CONFIG,learning:this.learningConfig}});this.lastShared=new Map();this.lastStatus=new Map();this.lastGunshot=new Map();this.damagedAt=new Map();for(const a of this.agents.values())this.runtime.registerAgent({id:a.id,team:a.team,learningId:"agent:"+a.id}).beginEpisode();
@@ -933,10 +933,10 @@ export class TacticalSandbox {
         affordances:this.agentAffordances(agent,visibleIds)
       };
       const freeMovementIntermission=this.roundRestartAt!==null&&this.roundVictoryAt!==null&&this.time<this.roundVictoryAt;
-      if(agent.nextDecisionAt==null)agent.nextDecisionAt=this.time;
+      if(agent.nextDecisionAt==null){agent.nextDecisionAt=this.time;agent.decisionPhaseOffset=(stableHash(agent.id)%20)/100;agent.lastDecisionAt=null;}
       const shouldDecide=!freeMovementIntermission&&this.time+1e-8>=agent.nextDecisionAt;
       let intent=agent.currentIntent;
-      if(shouldDecide){intent=this.runtime.decide(agent.id,{now:this.time,candidates,cognitiveContext});agent.currentIntent=intent;agent.nextDecisionAt=this.time+this.decisionIntervalSeconds+(stableHash(agent.id)%20)/100;}
+      if(shouldDecide){intent=this.runtime.decide(agent.id,{now:this.time,candidates,cognitiveContext});agent.currentIntent=intent;agent.nextDecisionAt=agent.lastDecisionAt==null?this.time+this.decisionIntervalSeconds+agent.decisionPhaseOffset:agent.nextDecisionAt+this.decisionIntervalSeconds;agent.lastDecisionAt=this.time;}
       if(!intent?.intentId)continue;
       const navigationIntent=["move","team-move","approach","reposition","walk","run","sprint","investigate","patrol","take-cover","capture","retreat","flank"].includes(String(intent.action??"").toLowerCase());
       if(!shouldDecide&&!navigationIntent)continue;
