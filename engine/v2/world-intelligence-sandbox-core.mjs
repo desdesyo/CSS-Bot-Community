@@ -216,7 +216,7 @@ export class TacticalSandbox {
     if(!this.coordinator)return;
     const teams=[...new Set([...this.agents.values()].map(agent=>agent.team))];
     for(const team of teams){
-      const previousId=this.captainIds[team]??this.coordinator.getLeader(team);
+      const previousId=this.captainIds[team]??this.coordinator.getLeader(team),currentLeaderId=this.coordinator.getLeader(team);
       let captain=this.agents.get(String(previousId));
       if(!captain?.alive){
         const candidates=[...this.agents.values()].filter(agent=>agent.alive&&agent.team===team).sort((a,b)=>{
@@ -229,9 +229,9 @@ export class TacticalSandbox {
       if(!captain)continue;
       for(const agent of this.agents.values())if(agent.team===team)agent.captain=agent.id===captain.id;
       this.coordinator.leaders.set(team,captain.id);
-      if(previousId!==captain.id){
-        this.coordinator.history.push({time:this.time,type:"commander-elected",team,leaderId:captain.id,reason:previousId?"captain-succession":"experienced-captain"});
-        this.emit("captain-elected",{team,captainId:captain.id,previousCaptainId:previousId??null,reason:previousId?"succession":"experienced-captain"});
+      if(currentLeaderId!==captain.id){
+        this.coordinator.history.push({time:this.time,type:"commander-elected",team,leaderId:captain.id,reason:previousId&&previousId!==captain.id?"captain-succession":"experienced-captain"});
+        this.emit("captain-elected",{team,captainId:captain.id,previousCaptainId:currentLeaderId??null,reason:previousId&&previousId!==captain.id?"succession":"experienced-captain"});
       }
     }
   }
@@ -246,6 +246,7 @@ export class TacticalSandbox {
     if(!this.coordinator||!site?.position)return[];
     const attackers=[...this.agents.values()].filter(agent=>agent.alive&&agent.team===this.coordinator.attackingTeam);
     if(!attackers.length)return[];
+    if(attackers.every(agent=>this.coordinator.get(agent.id)?.watchPosition))return[];
     const coverObjects=this.obstacles.filter(obstacle=>obstacle.active!==false&&obstacle.cover>=.25&&obstacleBlocks(obstacle,"movement"));
     const candidates=[];
     for(const radius of [8,10,12,14])for(let index=0;index<24;index++){
