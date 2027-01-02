@@ -198,6 +198,13 @@ export class BombRoundController {
     }
     return this.snapshot();
   }
+  expire(now=this.time) {
+    if(!finite(now))throw new RangeError("round expiry time must be finite");
+    if(!["attack","planting"].includes(this.phase))return this.snapshot();
+    this.time=now;this.phase="time-expired";this.winner=this.config.defendingTeam;this.reason="round-time-expired";
+    this.record("round-ended",{winner:this.winner,reason:this.reason});
+    return this.snapshot();
+  }
   startPlant(agent,site,now=this.time) {
     if(this.phase!=="attack"||!agent?.alive||agent.team!==this.config.attackingTeam||id(agent.id)!==this.carrierId||id(site?.id)!==this.siteId)return{success:false,reason:"plant-not-authorized"};
     if(dist(agent.position,site.position)>this.config.plantRadius)return{success:false,reason:"outside-plant-radius"};
