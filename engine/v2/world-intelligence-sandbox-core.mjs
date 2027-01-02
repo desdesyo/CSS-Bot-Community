@@ -962,6 +962,19 @@ export class TacticalSandbox {
     const brain=this.runtime.getAgent(a.id);
     return Object.freeze({...clone(a),learning:brain.learningSnapshot(),perception:Object.freeze({sightRadius:a.sightRadius,knowledge:brain.knowledge(this.time),knownEvidence:brain.memory.snapshot(this.time),beliefs:Object.freeze([...brain.beliefs.values()]),intent:brain.lastDecision??null})});
   }
+  learningSummary(){
+    const profiles=new Map();
+    for(const agent of this.agents.values()){
+      const brain=this.runtime.getAgent(agent.id);
+      if(brain&&!profiles.has(brain.learningId))profiles.set(brain.learningId,brain.exportLearningState());
+    }
+    let samples=0,actions=0,agents=0,mistakes=0;
+    for(const profile of profiles.values())if(profile?.samples||Object.keys(profile?.decisionMemory?.lessons??{}).length){
+      agents++;samples+=profile.samples??0;actions+=Object.keys(profile.actions??{}).length;
+      mistakes+=Object.values(profile.decisionMemory?.lessons??{}).reduce((sum,item)=>sum+item.count,0);
+    }
+    return Object.freeze({samples,agents,actions,mistakes,schema:"solo.wg.policy-learning/v1"});
+  }
   exportLearningState(){
     const state=clone(this.runtime.exportLearningState()),roleProfiles=new Map();
     for(const agent of this.agents.values()){
@@ -985,6 +998,6 @@ export class TacticalSandbox {
     return Object.freeze({...state,strategyMemory:clone(this.teamStrategyMemory),roundHistory:clone(this.roundLearningHistory)});
   }
   snapshot() {
-    return Object.freeze({time:this.time,tick:this.tick,running:this.running,speed:this.speed,roundRestartAt:this.roundRestartAt,roundIntermissionRemaining:this.roundRestartAt===null?null:Math.max(0,this.roundRestartAt-this.time),learning:this.runtime.learningSummary(),score:Object.freeze({...this.teamScore}),lastRoundResult:this.lastRoundResult?Object.freeze({...this.lastRoundResult}):null,world:Object.freeze({width:this.width,height:this.height,obstacles:clone(this.obstacles),objectives:clone(this.objectives)}),round:this.roundSnapshot(),ordnance:this.ordnance.snapshot(),agents:Object.freeze([...this.agents.values()].map(a=>this.getAgent(a.id))),events:Object.freeze(this.events.slice(-120))});
+    return Object.freeze({time:this.time,tick:this.tick,running:this.running,speed:this.speed,roundRestartAt:this.roundRestartAt,roundIntermissionRemaining:this.roundRestartAt===null?null:Math.max(0,this.roundRestartAt-this.time),learning:this.learningSummary(),score:Object.freeze({...this.teamScore}),lastRoundResult:this.lastRoundResult?Object.freeze({...this.lastRoundResult}):null,world:Object.freeze({width:this.width,height:this.height,obstacles:clone(this.obstacles),objectives:clone(this.objectives)}),round:this.roundSnapshot(),ordnance:this.ordnance.snapshot(),agents:Object.freeze([...this.agents.values()].map(a=>this.getAgent(a.id))),events:Object.freeze(this.events.slice(-120))});
   }
 }
