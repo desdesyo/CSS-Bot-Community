@@ -1460,7 +1460,11 @@ test("sandbox gives every bot an independent persistent learning profile",()=>{
  assert.ok(!saved.agents["agent:T-entry-2"]||saved.agents["agent:T-entry-2"].samples===0);
  const restored=new TacticalSandbox({seed:771,width:100,height:64,autoEvents:false,agents,learningState:saved});
  assert.equal(restored.runtime.getAgent("T-entry-1").learning.samples,1);
- assert.equal(restored.runtime.getAgent("T-entry-2").learning.samples,0);
+ assert.equal(restored.runtime.getAgent("T-entry-2").learning.samples,1,"same-role bots may bootstrap from exported team knowledge, but own separate copies");
+ assert.notEqual(restored.runtime.getAgent("T-entry-1").learning,restored.runtime.getAgent("T-entry-2").learning);
+ restored.runtime.learnFromFeedback("T-entry-1","engage",-.8,"verified-independent-outcome",2,{role:"entry",task:"combat"});
+ assert.equal(restored.runtime.getAgent("T-entry-1").learning.samples,2);
+ assert.equal(restored.runtime.getAgent("T-entry-2").learning.samples,1,"subsequent personal learning must not leak between bots");
  assert.equal(restored.runtime.getAgent("CT-entry-1").learning.samples,0);
  assert.equal(restored.exportLearningState().schema,saved.schema);
 });
