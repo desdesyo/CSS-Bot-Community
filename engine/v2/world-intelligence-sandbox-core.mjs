@@ -272,14 +272,24 @@ export class TacticalSandbox {
       const ranked=available.map(candidate=>({...candidate,score:candidate.score-distance(agent.position,candidate.position)*.08})).sort((a,b)=>b.score-a.score||a.position.x-b.position.x||a.position.z-b.position.z);
       let choice=null;
       for(const candidate of ranked.slice(0,18)){
-        if(this.findPath(agent.position,candidate.position,{riskAgent:agent}).length){choice=candidate;break;}
+        if(this.findPath(agent.position,candidate.position,{riskAgent:agent}).length){choice={...candidate,lineOfSight:true};break;}
       }
-      if(!choice)choice=ranked[0]??null;
+      if(!choice){
+        const fallback=[];
+        for(const radius of [8,10,12,14,16,18])for(let index=0;index<24;index++){
+          const angle=index*Math.PI/12,position={x:site.position.x+Math.cos(angle)*radius,z:site.position.z+Math.sin(angle)*radius};
+          if(position.x<1||position.z<1||position.x>this.width-1||position.z>this.height-1)continue;
+          if(this.obstacles.some(obstacle=>obstacleBlocks(obstacle,"movement")&&position.x>=obstacle.x-.8&&position.x<=obstacle.x+obstacle.width+.8&&position.z>=obstacle.z-.8&&position.z<=obstacle.z+obstacle.depth+.8))continue;
+          if(selected.some(item=>distance(item.position,position)<6))continue;
+          if(this.findPath(agent.position,position,{riskAgent:agent}).length)fallback.push({position,coverId:null,coverScore:0,score:-Math.abs(radius-10)-distance(agent.position,position)*.08,lineOfSight:!blockedByGeometry(position,site.position,this.obstacles,"sight")});
+        }
+        fallback.sort((a,b)=>b.score-a.score);choice=fallback[0]??null;
+      }
       if(!choice)continue;
       selected.push(choice);
       const carrier=agent.id===this.roundController?.carrierId;
-      this.coordinator.assignments.set(agent.id,{...(prior??{agentId:agent.id,team:agent.team,siteId:String(site.id)}),task:carrier?"bomb-overwatch":(selected.length===2?"bomb-guard-cover":selected.length===3?"bomb-guard-flank":"bomb-guard-reserve"),target:{...choice.position},updatedAt:this.time,watchPosition:true,coverId:choice.coverId});
-      if(!prior?.target||distance(prior.target,choice.position)>.75)this.emit("bomb-overwatch-position-selected",{agentId:agent.id,siteId:String(site.id),position:choice.position,coverId:choice.coverId,distance:distance(choice.position,site.position)});
+      this.coordinator.assignments.set(agent.id,{...(prior??{agentId:agent.id,team:agent.team,siteId:String(site.id)}),task:carrier?"bomb-overwatch":(selected.length===2?"bomb-guard-cover":selected.length===3?"bomb-guard-flank":"bomb-guard-reserve"),target:{...choice.position},updatedAt:this.time,watchPosition:true,coverId:choice.coverId,lineOfSight:choice.lineOfSight!==false});
+      if(!prior?.target||distance(prior.target,choice.position)>.75)this.emit("bomb-overwatch-position-selected",{agentId:agent.id,siteId:String(site.id),position:choice.position,coverId:choice.coverId,distance:distance(choice.position,site.position),lineOfSight:choice.lineOfSight!==false});
     }
     return selected;
   }
