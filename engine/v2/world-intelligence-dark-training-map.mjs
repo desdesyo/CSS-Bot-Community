@@ -80,6 +80,6 @@ export function createDarkTrainingScenario(seed=20270102) {
   // Two objective chambers are physically different: reactor controls vs server core.
   return {seed,width:180,height:110,agents,obstacles,objectives:[
     {id:"A",position:{x:102,z:29},captureRadius:4,captureTime:999},
-    {id:"B",position:{x:104,z:85},captureRadius:4,captureTime:999}
+    {id:"B",position:{x:102,z:85},captureRadius:4,captureTime:999}
   ],eventInterval:12,autoEvents:false,roundMode:"demolition",roundOptions:{bombTimer:45,plantDuration:3.2,defuseDuration:5,spacing:9,refreshSeconds:2.4},scenarioId:"subterranean-blacksite-v2",mapVersion:"subterranean-blacksite/v2"};
 }
