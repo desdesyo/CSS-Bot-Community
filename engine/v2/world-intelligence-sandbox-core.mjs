@@ -1105,8 +1105,10 @@ export class TacticalSandbox {
       const shouldDecide=!freeMovementIntermission&&this.time+1e-8>=agent.nextDecisionAt;
       let teamProposal=null;
       const captainId=this.coordinator?.getLeader(agent.team),captain=this.agents.get(String(captainId)),captainIntent=captain?.currentIntent;
-      const criticalInteraction=(cognitiveContext.affordances.goals??[]).some(goal=>goal.criticalObjective&&["plant","defuse"].includes(goal.action));
-      if(shouldDecide&&captain&&captain.id!==agent.id&&captainIntent?.intentId&&!criticalInteraction){
+      const affordanceGoals=cognitiveContext.affordances.goals??[],criticalInteraction=affordanceGoals.some(goal=>goal.criticalObjective&&["plant","defuse"].includes(goal.action));
+      const captainCombatOrder=["engage","suppress","throw-grenade"].includes(captainIntent?.action);
+      const immediateThreat=visibleIds.length>0&&!captainCombatOrder,urgentPersonalGoal=affordanceGoals.some(goal=>goal.urgent||goal.interrupt)&&!captainCombatOrder;
+      if(shouldDecide&&captain&&captain.id!==agent.id&&captainIntent?.intentId&&!criticalInteraction&&!immediateThreat&&!urgentPersonalGoal){
         const orderKey=[captain.id,captainIntent.goalId??captainIntent.goalKey,captainIntent.action,captainIntent.target?JSON.stringify(captainIntent.target):""].join("|");
         if(agent.captainOrderKey!==orderKey){
           agent.captainOrderKey=orderKey;agent.captainOrderResponseKey=null;
