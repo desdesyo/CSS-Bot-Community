@@ -1683,15 +1683,18 @@ function refreshViewportAfterRotation(){
 function endRound(won,reason='ROUND COMPLETE'){
   if(state.roundEnding)return;
   if(state.cameraMode)toggleCameraMode(false);
-  state.roundEnding=true;state.roundEndAt=performance.now()+7000;state.playerDead=true;state.started=false;$('weaponBar').hidden=true;$('weaponBar').setAttribute('aria-hidden','true');state.paused=false;state.firing=false;state.reloading=false;
+  const endedAt=performance.now();
+  state.roundEnding=true;state.roundWinnerAt=endedAt+7000;state.roundEndAt=endedAt+10000;
+  // Seven seconds of unobstructed free movement, then a three-second winner card.
+  state.playerDead=false;state.started=true;$('weaponBar').hidden=true;$('weaponBar').setAttribute('aria-hidden','true');state.paused=false;state.firing=false;state.reloading=false;
   $('spectatorHud').hidden=true;$('weaponBar').style.display='none';
   const winnerTeam=won?state.playerTeam:(state.playerTeam==='CT'?'T':'CT');
   $('roundWinner').textContent=winnerTeam==='CT'?'COUNTER-TERRORISTS WIN':'TERRORISTS WIN';
   $('roundWinner').dataset.winner=winnerTeam;
   $('roundReason').textContent=reason==='TIME EXPIRED'?'ВРЕМЯ РАУНДА ИСТЕКЛО':reason==='TEAM ELIMINATED'?'КОМАНДА УНИЧТОЖЕНА':reason==='ALL ENEMIES ELIMINATED'?'ВСЕ ПРОТИВНИКИ УСТРАНЕНЫ':reason;
-  $('roundCountdown').textContent='СЛЕДУЮЩИЙ РАУНД ЧЕРЕЗ 7';
-  state.roundPanelAt=performance.now()+(reason==='ALL ENEMIES ELIMINATED'?1500:0);
-  $('roundEnd').hidden=reason==='ALL ENEMIES ELIMINATED';
+  $('roundCountdown').textContent='СЛЕДУЮЩИЙ РАУНД ЧЕРЕЗ 3';
+  state.roundPanelAt=endedAt+7000;
+  $('roundEnd').hidden=true;
   gameLogEvent('round-ended',{winner:winnerTeam,playerTeam:state.playerTeam,won,reason,round:state.roundNumber,kills:state.kills});
   startButton.disabled=true;
 }
@@ -2717,7 +2720,9 @@ async function boot() {
       const updateStarted=performance.now();
       syncStage1Weapon();
       pollGamepadInput(dt);
-      if(state.started) {
+      if(state.started&&state.roundEnding){
+        updatePlayer(dt);
+      }else if(state.started) {
         updatePlayer(dt);weaponViewmodel?.update(dt,Math.max(Math.hypot(state.joy.x,state.joy.y),Math.hypot(state.gamepadMove.x,state.gamepadMove.y),state.keys.has('KeyW')||state.keys.has('KeyA')||state.keys.has('KeyS')||state.keys.has('KeyD')?1:0,(state.keys.has('ShiftLeft')||state.keys.has('ShiftRight'))?1.25:0));resolvePlayerMeleeImpact();updateBulletPhysics(dt);if(ak74Viewmodel)ak74Viewmodel.update(dt,{speed:motorFrame.speed,grounded:motorFrame.grounded,vy:motorFrame.vy,dip:motorFrame.offset});if(BOT_SYSTEM_ENABLED){updateBotMotion(dt);updateAimAssist(dt);state.aiAccumulator+=dt;state.roundTime-=dt;}state.simTime+=dt;
         if(!MAP_EDIT_MODE&&state.firing&&now-state.lastShot>=105)fire();
         if(now-state.lastHud>=250){
@@ -2738,8 +2743,8 @@ async function boot() {
       }
       if(!state.paused)updateBotRagdolls(dt);
       state.lastUpdateMs=performance.now()-updateStarted;
-      if(state.roundEnding&&$('roundEnd').hidden&&now>=state.roundPanelAt)$('roundEnd').hidden=false;
-      if(state.roundEnding){const seconds=Math.max(0,Math.ceil((state.roundEndAt-now)/1000));$('roundCountdown').textContent=seconds>0?'СЛЕДУЮЩИЙ РАУНД ЧЕРЕЗ '+seconds:'ЗАГРУЗКА СЛЕДУЮЩЕГО РАУНДА';if(now>=state.roundEndAt){state.roundEnding=false;state.roundNumber++;$('roundEnd').hidden=true;start();}}
+      if(state.roundEnding&&$('roundEnd').hidden&&now>=state.roundWinnerAt)$('roundEnd').hidden=false;
+      if(state.roundEnding){const seconds=Math.max(0,Math.ceil((state.roundEndAt-now)/1000));$('roundCountdown').textContent=seconds>0?'СЛЕДУЮЩИЙ РАУНД ЧЕРЕЗ '+seconds:'ЗАГРУЗКА СЛЕДУЮЩЕГО РАУНДА';if(now>=state.roundEndAt){state.roundEnding=false;state.playerDead=true;state.roundNumber++;$('roundEnd').hidden=true;start();}}
       if(state.started&&now-state.minimapAt>=120){drawMinimap();state.minimapAt=now;}
       captureGameplayLog(rawDt,now);
       const frameIntervalMs=rawDt*1000;
