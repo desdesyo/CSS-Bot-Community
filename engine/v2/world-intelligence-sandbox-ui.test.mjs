@@ -187,7 +187,7 @@ test("sandbox contains only the underground blacksite map and renders a narrow f
  assert.match(moduleScript,/createSandbox3DRenderer/);
  assert.match(moduleScript,/BABYLON_RUNTIME=await loadBabylonRuntime/);
  assert.match(moduleScript,/FIXED_STEP_SECONDS=\.05/);
- assert.match(moduleScript,/CANVAS_RENDER_INTERVAL_MS=1000\/\(CONSTRAINED_DEVICE\?24:30\)/);
+ assert.match(moduleScript,/CANVAS_RENDER_INTERVAL_MS=1000\/\(CONSTRAINED_DEVICE\?15:30\)/);
  assert.match(moduleScript,/animationTime=performance\.now\(\)\/1000/);
  assert.match(moduleScript,/Math\.PI\/10/);
 });
