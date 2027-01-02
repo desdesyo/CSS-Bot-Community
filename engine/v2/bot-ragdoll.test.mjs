@@ -1,36 +1,26 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { createRagdollSim, mapRagdollBones, STANDING_POSE, RAGDOLL_PARTICLES } from './bot-ragdoll.mjs';
+import { createFallSim, mapRagdollBones } from './bot-ragdoll.mjs';
 
-const pose=(ground=0)=>Object.fromEntries(RAGDOLL_PARTICLES.map(name=>{const [x,y,z]=STANDING_POSE[name];return[name,{x,y:y+ground,z}];}));
-const run=(sim,seconds=6)=>{for(let i=0;i<seconds*60;i++)sim.step(1/60);return sim.particles;};
-const length=(p,a,b)=>Math.hypot(p[a].x-p[b].x,p[a].y-p[b].y,p[a].z-p[b].z);
+const run=(sim,seconds=4)=>{for(let i=0;i<seconds*60;i++)sim.step(1/60);return sim;};
 
-test('a shot body falls away from the shooter, lies on the ground and then stops simulating',()=>{
-  const sim=createRagdollSim(pose(),{direction:{x:1,z:0}}),p=run(sim);
+test('a shot bot drops flat within a second, away from the shooter, and stops updating',()=>{
+  const sim=createFallSim({yaw:0,from:{x:0,z:5}});
+  run(sim,1.2);
   assert.equal(sim.asleep,true);
   assert.equal(sim.step(1/60),false);
-  for(const name of RAGDOLL_PARTICLES){assert.ok(p[name].y>=-1e-6,name+' sank');assert.ok(p[name].y<.6,name+' stayed up at '+p[name].y);}
-  assert.ok(p.chest.x>.25,'chest x='+p.chest.x);
+  assert.ok(sim.direction.z<-.9);
+  assert.ok(Math.abs(sim.angle-Math.PI/2)<1e-6);
 });
-test('limbs keep their length',()=>{
-  const start=pose(),p=run(createRagdollSim(start,{direction:{x:0,z:-1},headshot:true}));
-  for(const [a,b] of [['pelvis','chest'],['shoulderL','elbowL'],['elbowR','handR'],['hipL','kneeL'],['kneeR','footR']])
-    assert.ok(Math.abs(length(p,a,b)-length(start,a,b))<.04,a+'-'+b);
+test('a shot from behind drops the body forward',()=>{
+  assert.ok(createFallSim({yaw:0,from:{x:0,z:-5}}).direction.z>.9);
 });
-test('the body comes to rest on raised and sloped terrain instead of dropping to zero',()=>{
-  const ground=(x,z)=>4+x*.1,p=run(createRagdollSim(pose(4),{groundHeight:ground,direction:{x:0,z:1}}));
-  for(const name of RAGDOLL_PARTICLES)assert.ok(p[name].y>=ground(p[name].x,p[name].z)-1e-6,name);
-  assert.ok(p.chest.y<4.6);
-});
-test('walls stop the fall',()=>{
-  const p=run(createRagdollSim(pose(),{direction:{x:1,z:0},blocked:x=>x>.5}));
-  for(const name of RAGDOLL_PARTICLES)assert.ok(p[name].x<=.56,name+' went through the wall: '+p[name].x);
-});
-test('death without a shooter still collapses',()=>{
-  const p=run(createRagdollSim(pose(),{}));
-  assert.ok(p.head.y<.6);
+test('the body rests along a slope and does not fall into a wall',()=>{
+  const up=createFallSim({yaw:0,from:{x:0,z:5},groundHeight:(x,z)=>-z*.2});
+  assert.ok(up.maxAngle<Math.PI/2);
+  const wall=createFallSim({yaw:0,from:{x:0,z:5},blocked:(x,z)=>z<-.5});
+  assert.ok(wall.direction.z>.9);
 });
 test('maps biped and mixamo bone names, preferring the upper spine',()=>{
   const biped=mapRagdollBones(['Bip01 Pelvis','Bip01 Spine','Bip01 Spine1','Bip01 Spine2','Bip01 Neck','Bip01 Head','Bip01 R UpperArm','Bip01 L UpperArm','Bip01 L Forearm','Bip01 R Hand','Bip01 L Thigh','Bip01 R Calf','Bip01 L Foot']);

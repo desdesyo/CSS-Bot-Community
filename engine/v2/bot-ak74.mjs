@@ -1,4 +1,5 @@
-import { parseAK74Glb, ak74PartGroup } from './ak74-asset.mjs';
+import { parseAK74Glb, ak74PartGroup } from './ak74-asset.mjs?v=winding-r2';
+import { mapRagdollBones, fromTo, refreshChain, rotateBone, worldPosition } from './bot-ragdoll.mjs?v=20270102-fall-r3';
 
 const AK74_ASSET='./assets/ak74/ak74-classic-01.glb?v=modeler-v1';
 const sceneCache=new WeakMap();
@@ -74,56 +75,71 @@ export async function attachBotAK74(B,scene,holder,id){
 }
 
 
-/** Keep one rigid, forward-facing AK-74 mount on the animated right-hand grip point. */
+const armCache=new WeakMap();
+function armNodes(rig){
+  if(!rig?.skeleton)return null;
+  let nodes=armCache.get(rig);
+  if(!nodes){
+    const transforms=new Map();
+    for(const bone of rig.skeleton.bones){const node=bone.getTransformNode?.();if(node)transforms.set(bone.name,node);}
+    const names=mapRagdollBones([...transforms.keys()]);
+    nodes={};for(const [part,name] of Object.entries(names))nodes[part]=transforms.get(name);
+    armCache.set(rig,nodes);
+  }
+  return nodes;
+}
+
+// Grip position relative to the base of the neck: in front of the right side of the chest.
+export const GRIP_FROM_NECK=Object.freeze([.08,-.24,.15]);
+
+/** Hold the rifle level and pointing forward in front of the chest; it follows the torso bob only. */
 export function syncBotAK74Grip(B,bot){
-  const holder=bot?.weapons?.rifle,right=bot?.rightHand,root=bot?.root;
-  if(!B?.Vector3||!B?.Quaternion||!holder||!right||!root)return false;
-  root.computeWorldMatrix(true);
-  right.computeWorldMatrix(true);
-  const inverse=root.getWorldMatrix().clone().invert();
-  const gripLocal=B.Vector3.TransformCoordinates(right.getAbsolutePosition(),inverse);
-  // The wrist pivot is not the palm contact point. Use one fixed anatomical offset for every rig.
-  const gripOffset=new B.Vector3(-.12,.08,-.04);
-  gripLocal.addInPlace(gripOffset);
-  bot.weapons.gripMountOffset={x:gripOffset.x,y:gripOffset.y,z:gripOffset.z};
-  holder.position.copyFrom(gripLocal);
+  const holder=bot?.weapons?.rifle,root=bot?.root;
+  if(!B?.Vector3||!B?.Quaternion||!holder||!root)return false;
+  const neck=armNodes(bot.rig)?.neck;
+  let position=new B.Vector3(.12,1.22,.2);
+  if(neck){
+    root.computeWorldMatrix(true);refreshChain(neck,root);
+    const local=B.Vector3.TransformCoordinates(neck.getAbsolutePosition(),root.getWorldMatrix().clone().invert());
+    position=local.add(new B.Vector3(...GRIP_FROM_NECK));
+  }
+  holder.position.copyFrom(position);
   holder.rotationQuaternion=B.Quaternion.RotationAxis(B.Axis.X,-(bot.weaponKick||0));
   holder.computeWorldMatrix(true);
   return true;
 }
 
-/** Two-bone IK for the left support arm only. */
-function solveTwoBoneIK(B,upper,fore,hand,target){
-  upper.computeWorldMatrix(true);fore.computeWorldMatrix(true);hand.computeWorldMatrix(true);
-  const shoulder=upper.getAbsolutePosition().clone(),elbow=fore.getAbsolutePosition().clone(),end=hand.getAbsolutePosition().clone();
-  const l1=B.Vector3.Distance(shoulder,elbow),l2=B.Vector3.Distance(elbow,end);
-  const delta=target.subtract(shoulder),distance=delta.length(),max=l1+l2-.01,min=Math.abs(l1-l2)+.01;
-  const reach=B.Scalar.Clamp(distance,min,max),axis=delta.scale(1/Math.max(distance,1e-6));
-  const reachable=shoulder.add(axis.scale(reach));
-  const bend=elbow.subtract(shoulder),projected=bend.subtract(axis.scale(B.Vector3.Dot(bend,axis)));
-  if(projected.lengthSquared()<1e-6)projected.copyFrom(B.Vector3.Cross(axis,Math.abs(axis.y)<.9?B.Axis.Y:B.Axis.X));
-  const bendDir=projected.normalize(),cos=B.Scalar.Clamp((l1*l1+reach*reach-l2*l2)/(2*l1*reach),-1,1);
-  const desiredElbow=shoulder.add(axis.scale(l1*cos)).add(bendDir.scale(l1*Math.sqrt(Math.max(0,1-cos*cos))));
-  const parentInverse=upper.getWorldMatrix().clone().invert();
-  fore.position.copyFrom(B.Vector3.TransformCoordinates(desiredElbow,parentInverse));
-  fore.computeWorldMatrix(true);
-  const foreInverse=fore.getWorldMatrix().clone().invert();
-  hand.position.copyFrom(B.Vector3.TransformCoordinates(reachable,foreInverse));
-  hand.computeWorldMatrix(true);
-  return {error:B.Vector3.Distance(hand.getAbsolutePosition(),target),reachableError:B.Vector3.Distance(hand.getAbsolutePosition(),reachable),upperLength:l1,foreLength:l2,targetDistance:distance};
+/** Two-bone IK by rotation only: bones are never moved, so the skinned arm cannot stretch. */
+function reachArm(B,root,upper,fore,hand,target,pole){
+  refreshChain(hand,root);
+  const shoulder=worldPosition(upper),elbow=worldPosition(fore),wrist=worldPosition(hand);
+  const l1=B.Vector3.Distance(shoulder,elbow),l2=B.Vector3.Distance(elbow,wrist);
+  const delta=target.subtract(shoulder),distance=delta.length();
+  const reach=Math.max(Math.abs(l1-l2)+.01,Math.min(l1+l2-.005,distance)),axis=delta.scale(1/Math.max(distance,1e-6));
+  let bend=pole.subtract(axis.scale(B.Vector3.Dot(pole,axis)));
+  if(bend.lengthSquared()<1e-6)bend=B.Vector3.Cross(axis,B.Axis.X);
+  bend.normalize();
+  const cos=Math.max(-1,Math.min(1,(l1*l1+reach*reach-l2*l2)/(2*l1*reach)));
+  const newElbow=shoulder.add(axis.scale(l1*cos)).add(bend.scale(l1*Math.sqrt(1-cos*cos)));
+  rotateBone(B,root,upper,fromTo(B,elbow.subtract(shoulder),newElbow.subtract(shoulder)));
+  refreshChain(hand,root);
+  const movedElbow=worldPosition(fore);
+  rotateBone(B,root,fore,fromTo(B,worldPosition(hand).subtract(movedElbow),shoulder.add(axis.scale(reach)).subtract(movedElbow)));
+  refreshChain(hand,root);
+  return B.Vector3.Distance(worldPosition(hand),target);
 }
 
-/** Move only the support arm to the fixed AK-74 handguard anchor; never reposition the rifle. */
-export function poseBotSupportHand(B,bot){
-  const bones=bot?.rig?.poseBones||[],holder=bot?.weapons?.rifle,support=bot?.weapons?.supportHandPosition;
-  const find=pattern=>bones.find(item=>pattern.test(item.name))?.node;
-  const upper=find(/\bl[ _]upperarm\b|left.*upper.?arm/),fore=find(/\bl[ _]forearm\b|left.*forearm/),hand=bot?.rig?.leftHand;
-  if(!B?.Vector3||!holder||!support||!upper||!fore||!hand){if(bot?.weapons)bot.weapons.supportHandIK=false;return false;}
+/** Right hand on the pistol grip, left hand under the handguard. */
+export function poseBotArms(B,bot){
+  const nodes=armNodes(bot?.rig),holder=bot?.weapons?.rifle,support=bot?.weapons?.supportHandPosition,root=bot?.root;
+  const done=value=>{if(bot?.weapons)bot.weapons.supportHandIK=value;return value;};
+  if(!nodes||!holder||!support||!root)return done(false);
+  if(!['shoulderL','elbowL','handL','shoulderR','elbowR','handR'].every(part=>nodes[part]))return done(false);
   holder.computeWorldMatrix(true);
-  const handguard=B.Vector3.TransformCoordinates(support,holder.getWorldMatrix());
-  const result=solveTwoBoneIK(B,upper,fore,hand,handguard);
-  bot.weapons.supportHandIKError=result.error;
-  bot.weapons.supportHandIKDebug={left:result};
-  bot.weapons.supportHandIK=result.error<.06;
-  return bot.weapons.supportHandIK;
+  const world=holder.getWorldMatrix(),frame=root.getWorldMatrix();
+  const at=v=>B.Vector3.TransformCoordinates(v,world),aim=(x,y,z)=>B.Vector3.TransformNormal(new B.Vector3(x,y,z),frame);
+  // The wrist bone sits a little behind and outside the palm that holds the weapon.
+  reachArm(B,root,nodes.shoulderR,nodes.elbowR,nodes.handR,at(new B.Vector3(.04,-.01,-.06)),aim(.6,-1,-.3));
+  bot.weapons.supportHandIKError=reachArm(B,root,nodes.shoulderL,nodes.elbowL,nodes.handL,at(new B.Vector3(support.x-.04,support.y-.03,support.z-.03)),aim(-.6,-1,0));
+  return done(bot.weapons.supportHandIKError<.08);
 }

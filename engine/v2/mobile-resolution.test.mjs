@@ -13,14 +13,14 @@ test('slow frames lower resolution step by step but never below the floor',()=>{
 });
 test('full resolution returns once there is headroom, with backoff after a relapse',()=>{
   const memory=warm();
-  assert.equal(run(memory,.75,20,5),.875);
+  assert.equal(run(memory,.75,16,5),.875);
   assert.equal(run(memory,.875,60,2),.75);
-  assert.equal(run(memory,.75,20,9),.75);
-  assert.equal(run(memory,.75,20,1),.875);
-  assert.equal(run(warm(),.75,20,10),1);
+  assert.equal(run(memory,.75,16,9),.75);
+  assert.equal(run(memory,.75,16,1),.875);
+  assert.equal(run(warm(),.75,16,10),1);
 });
 test('frames inside the budget band and invalid input change nothing',()=>{
-  assert.equal(run(warm(),.875,33,30),.875);
+  assert.equal(run(warm(),.875,20,30),.875);
   assert.equal(run({},1,500,RESOLUTION_POLICY.warmupWindows),1);
   assert.equal(nextRenderScale({}, {medianMs:NaN,scale:1}),1);
   assert.equal(medianOf([50,10,30]),30);

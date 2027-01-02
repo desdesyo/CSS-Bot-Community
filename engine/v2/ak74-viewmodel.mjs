@@ -1,5 +1,5 @@
 // Вид от первого лица: АК-74 в двух руках, отдача, затвор, гильзы, перезарядка.
-import { parseAK74Glb, ak74PartGroup } from './ak74-asset.mjs';
+import { parseAK74Glb, ak74PartGroup } from './ak74-asset.mjs?v=winding-r2';
 import { RIGHT_HAND, LEFT_HAND } from './ak74-hands.mjs';
 import { createMuzzleFlash } from './weapon-effects.mjs';
 import { reloadPose, createRecoil } from './ak74-animation.mjs';

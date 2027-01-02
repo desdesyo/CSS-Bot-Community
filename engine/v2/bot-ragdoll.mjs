@@ -1,110 +1,52 @@
-// Bot death animation and ragdoll.
-// A tiny position-based (Verlet) skeleton starts from the pose the bot had when it
-// was killed: the knees give way, the shot pushes the torso, then gravity and the
-// terrain take over. Once the body settles it is no longer simulated, so a corpse
-// costs nothing per frame. The simulation is plain math (no Babylon) and testable.
+// Bot death: the body drops dead and topples as one piece, like a felled figure.
+// Bones are only rotated (never moved or stretched), so the skinned mesh keeps its
+// shape: knees buckle briefly, the arms go limp and the whole body falls flat.
+// The fall itself is plain math (no Babylon) and testable.
 
-export const RAGDOLL_PARTICLES=Object.freeze([
-  'pelvis','chest','neck','head','shoulderL','shoulderR','elbowL','elbowR','handL','handR',
-  'hipL','hipR','kneeL','kneeR','footL','footR'
-]);
-const RADIUS={pelvis:.14,chest:.16,neck:.09,head:.13,shoulderL:.10,shoulderR:.10,elbowL:.06,elbowR:.06,handL:.05,handR:.05,hipL:.11,hipR:.11,kneeL:.08,kneeR:.08,footL:.07,footR:.07};
-// Rigid links (bones plus the braces that keep the rib cage and pelvis from folding).
-const LINKS=[
-  ['pelvis','chest'],['chest','neck'],['neck','head'],['pelvis','neck'],
-  ['neck','shoulderL'],['neck','shoulderR'],['chest','shoulderL'],['chest','shoulderR'],['shoulderL','shoulderR'],
-  ['pelvis','hipL'],['pelvis','hipR'],['hipL','hipR'],['chest','hipL'],['chest','hipR'],['shoulderL','hipL'],['shoulderR','hipR'],['shoulderL','hipR'],['shoulderR','hipL'],
-  ['shoulderL','elbowL'],['elbowL','handL'],['shoulderR','elbowR'],['elbowR','handR'],
-  ['hipL','kneeL'],['kneeL','footL'],['hipR','kneeR'],['kneeR','footR']
-];
-// Minimum distances as a fraction of the starting limb chain: joints cannot fold flat,
-// the head cannot sink into the chest and the legs cannot pass through each other.
-const MINIMUMS=[
-  ['shoulderL','handL','elbowL',.38],['shoulderR','handR','elbowR',.38],
-  ['hipL','footL','kneeL',.5],['hipR','footR','kneeR',.5],
-  ['chest','head','neck',.9]
-];
-const SEPARATE=[['kneeL','kneeR',.17],['footL','footR',.16],['handL','chest',.2],['handR','chest',.2],['kneeL','chest',.3],['kneeR','chest',.3]];
+export const FALL_STEP=1/60;
+const LIMP_SECONDS=.4,LIFT=.13,REACH=1.6;
 
-export const RAGDOLL_STEP=1/60;
-const GRAVITY=-9.81,DRAG=.992,ITERATIONS=8,MAX_SECONDS=4,SETTLE_SECONDS=.35,SETTLE_SPEED=.06;
+// Picks where the body can fall: away from the shooter, mostly along its own facing.
+export function chooseFallDirection({x=0,z=0,yaw=0,from=null,blocked=null}){
+  const forward={x:Math.sin(yaw),z:Math.cos(yaw)},right={x:forward.z,z:-forward.x};
+  let ax=from?x-from.x:-forward.x,az=from?z-from.z:-forward.z;
+  const length=Math.hypot(ax,az);
+  if(length>1e-6){ax/=length;az/=length;}else{ax=-forward.x;az=-forward.z;}
+  const sign=ax*forward.x+az*forward.z>0?1:-1;
+  let px=forward.x*sign*.7+ax*.3,pz=forward.z*sign*.7+az*.3;
+  const pl=Math.hypot(px,pz)||1;px/=pl;pz/=pl;
+  const options=[{x:px,z:pz},{x:-px,z:-pz},right,{x:-right.x,z:-right.z}];
+  const free=d=>!blocked||![.6,1.1,REACH].some(s=>blocked(x+d.x*s,z+d.z*s));
+  return options.find(free)||options[0];
+}
 
-const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z);
-
-export function createRagdollSim(points,{groundHeight=()=>0,blocked=null,direction=null,headshot=false,forward={x:0,z:1}}={}){
-  const particles={};
-  for(const name of RAGDOLL_PARTICLES){
-    const p=points[name];
-    if(!p||![p.x,p.y,p.z].every(Number.isFinite))throw new Error('Ragdoll pose is missing '+name);
-    particles[name]={x:p.x,y:p.y,z:p.z,px:p.x,py:p.y,pz:p.z,r:RADIUS[name]};
-  }
-  const links=LINKS.map(([a,b])=>[particles[a],particles[b],distance(particles[a],particles[b])]);
-  const minimums=MINIMUMS.map(([a,b,middle,fraction])=>[particles[a],particles[b],(distance(particles[a],particles[middle])+distance(particles[middle],particles[b]))*fraction]);
-  const separations=SEPARATE.map(([a,b,d])=>[particles[a],particles[b],Math.min(d,distance(particles[a],particles[b]))]);
-  const push=(name,vx,vy,vz)=>{const p=particles[name];p.px-=vx*RAGDOLL_STEP;p.py-=vy*RAGDOLL_STEP;p.pz-=vz*RAGDOLL_STEP;};
-  // Death animation: the legs give way (knees forward, hips down)...
-  const fl=Math.hypot(forward.x,forward.z)||1,fx=forward.x/fl,fz=forward.z/fl;
-  for(const knee of ['kneeL','kneeR'])push(knee,fx*1.5,0,fz*1.5);
-  push('pelvis',0,-1.1,0);
-  // ...and the hit throws the upper body away from the shooter.
-  const dl=direction?Math.hypot(direction.x,direction.z):0;
-  const dx=dl>1e-6?direction.x/dl:-fx,dz=dl>1e-6?direction.z/dl:-fz,force=dl>1e-6?1:.35;
-  push('chest',dx*2.6*force,.25,dz*2.6*force);
-  push('neck',dx*2.2*force,0,dz*2.2*force);
-  push('head',dx*(headshot?4.6:1.8)*force,headshot?.5:0,dz*(headshot?4.6:1.8)*force);
-  push(headshot?'shoulderL':'shoulderR',dx*3.1*force,0,dz*3.1*force);
-
-  const sim={particles,time:0,still:0,asleep:false};
-  let carry=0;
-
-  function solve(a,b,rest,onlyWhenCloser){
-    const dx=b.x-a.x,dy=b.y-a.y,dz=b.z-a.z,length=Math.sqrt(dx*dx+dy*dy+dz*dz);
-    if(length<1e-6||(onlyWhenCloser&&length>=rest))return;
-    const k=(length-rest)/length*.5;
-    a.x+=dx*k;a.y+=dy*k;a.z+=dz*k;b.x-=dx*k;b.y-=dy*k;b.z-=dz*k;
-  }
-  function collide(p){
-    // Walls: a particle may not move from open ground into blocked ground.
-    if(blocked&&blocked(p.x,p.z)&&!blocked(p.px,p.pz)){p.x=p.px;p.z=p.pz;}
-    const floor=groundHeight(p.x,p.z)+p.r;
-    if(p.y<floor){p.y=floor;p.px+=(p.x-p.px)*.45;p.pz+=(p.z-p.pz)*.45;if(p.py<p.y)p.py=p.y;}
-  }
+// Inverted-pendulum topple around the feet with one small bounce on impact.
+export function createFallSim({x=0,z=0,yaw=0,from=null,groundHeight=()=>0,blocked=null,headshot=false}={}){
+  const direction=chooseFallDirection({x,z,yaw,from,blocked});
+  const ground=groundHeight(x,z),end=groundHeight(x+direction.x*REACH,z+direction.z*REACH);
+  // On a slope the body rests along the terrain instead of floating or sinking.
+  const slope=Math.max(-.6,Math.min(.6,Math.atan2(end-ground,REACH)));
+  const sim={direction,ground,maxAngle:Math.PI/2-slope,angle:0,time:0,asleep:false,lift:LIFT};
+  let speed=headshot?2.2:1.3,bounced=false,carry=0;
   function substep(){
-    let fastest=0;
-    for(const p of Object.values(particles)){
-      const vx=(p.x-p.px)*DRAG,vy=(p.y-p.py)*DRAG,vz=(p.z-p.pz)*DRAG;
-      p.px=p.x;p.py=p.y;p.pz=p.z;
-      p.x+=vx;p.y+=vy+GRAVITY*RAGDOLL_STEP*RAGDOLL_STEP;p.z+=vz;
+    speed+=(9*Math.sin(sim.angle)+2.5)*FALL_STEP;
+    sim.angle+=speed*FALL_STEP;sim.time+=FALL_STEP;
+    if(sim.angle>=sim.maxAngle){
+      sim.angle=sim.maxAngle;
+      if(!bounced&&speed>1.5){bounced=true;speed=-speed*.14;}else speed=0;
     }
-    for(let i=0;i<ITERATIONS;i++){
-      for(const [a,b,rest] of links)solve(a,b,rest,false);
-      for(const [a,b,rest] of minimums)solve(a,b,rest,true);
-      for(const [a,b,rest] of separations)solve(a,b,rest,true);
-      for(const p of Object.values(particles))collide(p);
-    }
-    for(const p of Object.values(particles))fastest=Math.max(fastest,Math.hypot(p.x-p.px,p.y-p.py,p.z-p.pz)/RAGDOLL_STEP);
-    sim.time+=RAGDOLL_STEP;
-    sim.still=fastest<SETTLE_SPEED?sim.still+RAGDOLL_STEP:0;
-    if((sim.time>.8&&sim.still>=SETTLE_SECONDS)||sim.time>=MAX_SECONDS)sim.asleep=true;
+    if((sim.angle>=sim.maxAngle&&speed===0&&sim.time>=LIMP_SECONDS)||sim.time>=3){sim.angle=sim.maxAngle;sim.asleep=true;}
   }
   // Returns true while the pose may have changed.
   sim.step=dt=>{
     if(sim.asleep)return false;
     carry=Math.min(.1,carry+Math.max(0,dt));
     let moved=false;
-    while(carry>=RAGDOLL_STEP&&!sim.asleep){carry-=RAGDOLL_STEP;substep();moved=true;}
+    while(carry>=FALL_STEP&&!sim.asleep){carry-=FALL_STEP;substep();moved=true;}
     return moved;
   };
   return sim;
 }
-
-// Starting joint positions in bot-local space for the built-in soldier (and as the
-// fallback for any joint a skinned model does not name).
-export const STANDING_POSE=Object.freeze({
-  pelvis:[0,.9,0],chest:[0,1.2,0],neck:[0,1.5,0],head:[0,1.72,0],
-  shoulderL:[-.2,1.42,0],shoulderR:[.2,1.42,0],elbowL:[-.38,1.14,0],elbowR:[.38,1.14,0],handL:[-.42,.86,.08],handR:[.42,.86,.08],
-  hipL:[-.14,.86,0],hipR:[.14,.86,0],kneeL:[-.15,.47,.03],kneeR:[.15,.47,.03],footL:[-.15,.09,0],footR:[.15,.09,0]
-});
 
 const BONE_PATTERNS={
   pelvis:[/pelvis$/i,/hips$/i],chest:[/spine2$/i,/chest$/i,/spine1$/i,/spine$/i],neck:/neck$/i,head:/head$/i,
@@ -126,12 +68,6 @@ export function mapRagdollBones(names){
   return mapped;
 }
 
-// Order matters: parents are posed before their children.
-const SKINNED_CHAIN=[
-  ['shoulderL','elbowL'],['elbowL','handL'],['shoulderR','elbowR'],['elbowR','handR'],
-  ['hipL','kneeL'],['kneeL','footL'],['hipR','kneeR'],['kneeR','footR']
-];
-
 function snapshot(node){
   return {node,position:node.position.clone(),scaling:node.scaling.clone(),rotation:node.rotation.clone(),quaternion:node.rotationQuaternion?.clone()||null};
 }
@@ -140,7 +76,7 @@ function restoreSnapshot({node,position,scaling,rotation,quaternion}){
   node.rotationQuaternion=quaternion?quaternion.clone():null;
 }
 
-function fromTo(B,from,to){
+export function fromTo(B,from,to){
   const a=from.normalizeToNew(),b=to.normalizeToNew(),dot=Math.max(-1,Math.min(1,B.Vector3.Dot(a,b)));
   let axis=B.Vector3.Cross(a,b);
   if(axis.length()<1e-6){
@@ -149,8 +85,8 @@ function fromTo(B,from,to){
   }
   return B.Matrix.RotationAxis(axis.normalize(),Math.acos(dot));
 }
-const worldPosition=node=>{node.computeWorldMatrix(true);return node.getAbsolutePosition().clone();};
-function refreshChain(node,root){
+export const worldPosition=node=>{node.computeWorldMatrix(true);return node.getAbsolutePosition().clone();};
+export function refreshChain(node,root){
   const chain=[];
   for(let current=node;current&&current!==root;current=current.parent)chain.push(current);
   root.computeWorldMatrix(true);
@@ -158,7 +94,7 @@ function refreshChain(node,root){
 }
 
 // Rotates (and optionally moves) a bone in world space, then writes the local transform back.
-function rotateBone(B,root,node,rotation,moveTo=null){
+export function rotateBone(B,root,node,rotation,moveTo=null){
   refreshChain(node,root);
   const world=node.getWorldMatrix().clone(),origin=world.getTranslation(),target=moveTo||origin;
   const desired=world.multiply(B.Matrix.Translation(-origin.x,-origin.y,-origin.z)).multiply(rotation).multiply(B.Matrix.Translation(target.x,target.y,target.z));
@@ -169,89 +105,46 @@ function rotateBone(B,root,node,rotation,moveTo=null){
   refreshChain(node,root);
 }
 
-function skinnedDriver(B,bot){
+// Relaxed limb directions in body space (x = outward, y = up, z = forward).
+const LIMP=[
+  ['shoulderL','elbowL',-.38,-.92,.04],['elbowL','handL',-.24,-.95,.16],
+  ['shoulderR','elbowR',.38,-.92,.04],['elbowR','handR',.24,-.95,.16],
+  ['hipL','kneeL',-.09,-1,.05,.42],['kneeL','footL',-.05,-1,-.05,-.48],
+  ['hipR','kneeR',.09,-1,.05,.22],['kneeR','footR',.05,-1,-.05,-.28]
+];
+
+function limpPose(B,bot){
   const transforms=new Map();
-  for(const bone of bot.rig.skeleton.bones){const node=bone.getTransformNode?.();if(node)transforms.set(bone.name,node);}
+  for(const bone of bot.rig?.skeleton?.bones||[]){const node=bone.getTransformNode?.();if(node)transforms.set(bone.name,node);}
   const names=mapRagdollBones([...transforms.keys()]),nodes={};
   for(const [part,name] of Object.entries(names))nodes[part]=transforms.get(name);
-  const required=['pelvis','neck','shoulderL','shoulderR','hipL','hipR'];
-  if(required.some(part=>!nodes[part]))return null;
   const saved=[...new Set(Object.values(nodes))].map(snapshot);
-  const initial={};
-  for(const name of RAGDOLL_PARTICLES)if(nodes[name]){refreshChain(nodes[name],bot.root);initial[name]=nodes[name].getAbsolutePosition().clone();}
-  const vector=p=>new B.Vector3(p.x,p.y,p.z);
-  // The head bone sits at the base of the skull: simulate the centre of the head instead.
-  if(initial.head&&initial.neck)initial.head.addInPlace(initial.head.subtract(initial.neck).normalize().scale(.12));
-  // Turns the bone so that its segment and its left-right axis follow the particles.
-  function orient(bone,upChild,left,right,targetUp,targetRight,moveTo=null){
-    refreshChain(bone,bot.root);
-    const currentUp=worldPosition(upChild).subtract(worldPosition(bone));
-    const first=fromTo(B,currentUp,targetUp);
-    const currentRight=B.Vector3.TransformNormal(worldPosition(right).subtract(worldPosition(left)),first);
-    const axis=targetUp.normalizeToNew();
-    const flat=v=>v.subtract(axis.scale(B.Vector3.Dot(v,axis)));
-    const a=flat(currentRight),b=flat(targetRight);
-    const twist=a.length()>1e-5&&b.length()>1e-5?fromTo(B,a,b):B.Matrix.Identity();
-    rotateBone(B,bot.root,bone,first.multiply(twist),moveTo);
-  }
   return {
-    initial,
-    apply(particles){
+    apply(time,yaw){
       for(const item of saved)restoreSnapshot(item);
-      const v=name=>vector(particles[name]);
-      const spineTop=nodes.chest||nodes.neck;
-      orient(nodes.pelvis,spineTop,nodes.hipL,nodes.hipR,v('chest').subtract(v('pelvis')),v('hipR').subtract(v('hipL')),v('pelvis'));
-      if(nodes.chest)orient(nodes.chest,nodes.neck,nodes.shoulderL,nodes.shoulderR,v('neck').subtract(v('chest')),v('shoulderR').subtract(v('shoulderL')));
-      const aim=(part,child,from,to)=>{
-        if(!nodes[part]||!nodes[child])return;
-        refreshChain(nodes[part],bot.root);
-        const current=worldPosition(nodes[child]).subtract(worldPosition(nodes[part]));
-        rotateBone(B,bot.root,nodes[part],fromTo(B,current,v(to).subtract(v(from))));
-      };
-      aim('neck','head','neck','head');
-      for(const [part,child] of SKINNED_CHAIN)aim(part,child,part,child);
-    },
-    restore(){for(const item of saved)restoreSnapshot(item);}
-  };
-}
-
-// The built-in low-poly soldier is a set of parts parented to the bot root.
-function partsDriver(B,bot){
-  const parts=bot.root.getChildMeshes(false).filter(mesh=>mesh.name.startsWith('fallback-')&&mesh.parent===bot.root);
-  const saved=parts.map(snapshot),used={};
-  const segments=parts.map(mesh=>{
-    const kind=mesh.name.split('-')[1],side=mesh.position.x<0?'L':'R';
-    used[kind+side]=true;
-    const map={torso:['pelvis','neck',.5],vest:['pelvis','neck',.52],head:['head','head',0],helmet:['neck','head',1.5],arm:['shoulder'+side,'hand'+side,.5],leg:['hip'+side,'foot'+side,.5],boot:['foot'+side,'foot'+side,0]};
-    return map[kind]?{mesh,segment:map[kind]}:null;
-  }).filter(Boolean);
-  return {
-    initial:{},
-    apply(particles){
-      bot.root.computeWorldMatrix(true);
-      const inverse=bot.root.getWorldMatrix().clone().invert();
-      const local=name=>B.Vector3.TransformCoordinates(new B.Vector3(particles[name].x,particles[name].y,particles[name].z),inverse);
-      const up=local('neck').subtract(local('pelvis'));
-      for(const {mesh,segment:[a,b,t]} of segments){
-        const start=local(a),end=local(b),position=B.Vector3.Lerp(start,end,t),along=a===b?up:end.subtract(start);
-        // Capsules and boxes are modelled upright; limbs run downwards from their first joint.
-        const axis=a.startsWith('shoulder')||a.startsWith('hip')?along.scale(-1):along;
-        const matrix=fromTo(B,new B.Vector3(0,1,0),axis),quaternion=new B.Quaternion();
-        matrix.decompose(new B.Vector3(),quaternion,new B.Vector3());
-        mesh.position.copyFrom(position);mesh.rotationQuaternion=quaternion;
+      const k=Math.min(1,time/LIMP_SECONDS),buckle=Math.sin(Math.PI*Math.min(1,time/.6));
+      const sin=Math.sin(yaw),cos=Math.cos(yaw);
+      for(const [part,child,x,y,z,bend=0] of LIMP){
+        const node=nodes[part],next=nodes[child];if(!node||!next)continue;
+        refreshChain(node,bot.root);
+        const current=worldPosition(next).subtract(worldPosition(node)).normalize();
+        const forward=z+bend*buckle;
+        const target=new B.Vector3(x*cos+forward*sin,y,forward*cos-x*sin).normalize();
+        rotateBone(B,bot.root,node,fromTo(B,current,B.Vector3.Lerp(current,target,k*.92).normalize()));
       }
     },
     restore(){for(const item of saved)restoreSnapshot(item);}
   };
 }
 
+const GRAVITY=-9.81;
 // The weapon leaves the hand, tumbles and comes to rest lying flat.
 function weaponDrop(B,bot,holder,groundHeight,direction){
   if(!holder)return null;
   const saved=snapshot(holder);
   bot.root.computeWorldMatrix(true);holder.computeWorldMatrix(true);
   const position=holder.getAbsolutePosition().clone(),yaw=bot.root.rotation.y;
-  holder.parent=null;holder.position.copyFrom(position);holder.rotation.set(0,yaw,0);
+  holder.parent=null;holder.position.copyFrom(position);holder.rotationQuaternion=null;holder.rotation.set(0,yaw,0);
   const velocity={x:(direction?.x||0)*1.1,y:.8,z:(direction?.z||0)*1.1};
   let resting=false,roll=0;
   return {
@@ -264,46 +157,41 @@ function weaponDrop(B,bot,holder,groundHeight,direction){
       if(holder.position.y<=floor){holder.position.y=floor;holder.rotation.z=Math.PI/2;resting=true;}
     },
     get resting(){return resting;},
-    restore(){holder.parent=bot.root;restoreSnapshot(saved);holder.rotation.set(0,0,0);}
+    restore(){holder.parent=bot.root;holder.rotation.set(0,0,0);restoreSnapshot(saved);}
   };
 }
 
 export function startBotRagdoll(B,bot,{groundHeight,blocked=null,from=null,headshot=false}){
-  const length=from?Math.hypot(bot.root.position.x-from.x,bot.root.position.z-from.z):0;
-  const direction=length>1e-6?{x:(bot.root.position.x-from.x)/length,z:(bot.root.position.z-from.z)/length}:null;
-  const boneNames=bot.rig.skeleton?.bones?.map(bone=>String(bone.name||''))||[];
-  const transformNames=bot.rig.skeleton?.bones?.filter(bone=>bone.getTransformNode?.()).map(bone=>String(bone.name||''))||[];
-  const mapped=mapRagdollBones(transformNames);
-  const required=['pelvis','neck','shoulderL','shoulderR','hipL','hipR'];
-  const driver=bot.rig.skeleton?skinnedDriver(B,bot):partsDriver(B,bot);
-  if(!driver){
-    bot.ragdollFailure={reason:'skinned-driver-missing-required-bones',boneNames,transformNames,mapped,missingRequired:required.filter(name=>!mapped[name])};
-    return null;
+  const root=bot.root,start=root.position.clone(),yaw=root.rotation.y;
+  const sim=createFallSim({x:start.x,z:start.z,yaw,from,groundHeight,blocked,headshot});
+  const limbs=limpPose(B,bot);
+  const weapon=weaponDrop(B,bot,bot.weapons?.[bot.activeWeapon||'rifle'],groundHeight,sim.direction);
+  const up=new B.Vector3(0,1,0),fall=new B.Vector3(sim.direction.x,0,sim.direction.z);
+  let axis=B.Vector3.Cross(up,fall).normalize();
+  const probe=B.Vector3.TransformCoordinates(up,B.Matrix.RotationAxis(axis,.5));
+  if(B.Vector3.Dot(probe,fall)<0)axis=axis.scale(-1);
+  const feet=new B.Vector3(start.x,sim.ground,start.z),stand=start.subtract(feet);
+  function apply(){
+    // Bones are posed while the body is still upright, then the whole body tips over.
+    root.rotationQuaternion=null;root.position.copyFrom(start);root.computeWorldMatrix(true);
+    limbs.apply(sim.time,yaw);
+    const tilt=B.Matrix.RotationAxis(axis,sim.angle);
+    const position=feet.add(B.Vector3.TransformCoordinates(stand,tilt));
+    position.y+=sim.lift*Math.sin(Math.min(Math.PI/2,sim.angle));
+    root.position.copyFrom(position);
+    root.rotationQuaternion=B.Quaternion.RotationAxis(axis,sim.angle).multiply(B.Quaternion.RotationAxis(up,yaw));
+    root.computeWorldMatrix(true);
   }
-  bot.ragdollFailure=null;
-  bot.root.computeWorldMatrix(true);
-  const matrix=bot.root.getWorldMatrix(),points={};
-  const floorLift=bot.floorOffset||0;
-  for(const name of RAGDOLL_PARTICLES){
-    const [x,y,z]=STANDING_POSE[name];
-    points[name]=driver.initial[name]||B.Vector3.TransformCoordinates(new B.Vector3(x,y-floorLift,z),matrix);
-  }
-  const yaw=bot.root.rotation.y;
-  const sim=createRagdollSim(points,{groundHeight,blocked,direction,headshot,forward:{x:Math.sin(yaw),z:Math.cos(yaw)}});
-  const weapon=weaponDrop(B,bot,bot.weapons?.[bot.activeWeapon||'rifle'],groundHeight,direction);
-  // The skinned mesh keeps its standing bounds, so a fallen body must not be frustum culled by them.
-  const meshes=bot.root.getChildMeshes(false).filter(mesh=>mesh.isVisible&&mesh.visibility>0),culling=meshes.map(mesh=>mesh.alwaysSelectAsActiveMesh);
-  for(const mesh of meshes)mesh.alwaysSelectAsActiveMesh=true;
   return {
     sim,
     update(dt){
-      if(sim.step(dt))driver.apply(sim.particles);
+      if(sim.step(dt))apply();
       weapon?.step(Math.min(.05,dt));
       return !sim.asleep||Boolean(weapon&&!weapon.resting);
     },
     restore(){
-      driver.restore();weapon?.restore();
-      meshes.forEach((mesh,index)=>{mesh.alwaysSelectAsActiveMesh=culling[index];});
+      root.rotationQuaternion=null;root.position.copyFrom(start);
+      limbs.restore();weapon?.restore();
     }
   };
 }

@@ -1,0 +1,31 @@
+name: Temporary gofuture render capture
+on:
+  push:
+    branches: [fix/poison-river-ragdoll-audio-20270102]
+permissions:
+  contents: write
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+      - run: |
+          set +e
+          mkdir -p docs/evidence/pass
+          python3 -m http.server 4200 --bind 127.0.0.1 >/tmp/head.log 2>&1 &
+          sleep 3
+          timeout 600 node tools/gofuture-capture.mjs > docs/evidence/pass/log.txt 2>&1
+          echo "exit $?" >> docs/evidence/pass/log.txt
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/evidence/pass
+          git commit -m "Temporary render evidence [skip ci]"
+          git push
