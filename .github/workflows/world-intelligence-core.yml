@@ -22,13 +22,11 @@ on:
       - "engine/v2/world-intelligence-tactical-round.test.mjs"
       - "engine/v2/world-intelligence-ordnance.mjs"
       - "engine/v2/world-intelligence-ordnance.test.mjs"
-      - "engine/v2/engine.js"
       - "tools/world-intelligence-sandbox-smoke.mjs"
       - "tools/world-intelligence-round-batch.mjs"
       - "tools/world-intelligence-agent-behavior-batch.mjs"
       - "docs/WORLD_INTELLIGENCE_CORE.md"
       - "docs/WORLD_INTELLIGENCE_SANDBOX.md"
-      - ".github/workflows/world-intelligence-core.yml"
   push:
     branches: [main, fix/single-underground-cqb-smooth-simulation-20270102, feat/solo-world-intelligence-core, feat/solo-intelligence-sandbox-core, feat/solo-intelligence-cover-roles, feat/solo-world-intelligence-game-adapter, feat/solo-world-intelligence-tactical-control, feat/solo-tactical-intelligence-2-rounds]
     paths:
@@ -45,11 +43,9 @@ on:
       - "engine/v2/world-intelligence-game-adapter.test.mjs"
       - "engine/v2/world-intelligence-tactical-round.mjs"
       - "engine/v2/world-intelligence-tactical-round.test.mjs"
-      - "engine/v2/engine.js"
       - "tools/world-intelligence-sandbox-smoke.mjs"
       - "docs/WORLD_INTELLIGENCE_CORE.md"
       - "docs/WORLD_INTELLIGENCE_SANDBOX.md"
-      - ".github/workflows/world-intelligence-core.yml"
   workflow_dispatch:
 permissions:
   contents: read
