@@ -1501,7 +1501,7 @@ test("sandbox keeps all 16 agents on a bounded 10 Hz decision cadence",()=>{
  sim.start();for(let i=0;i<10;i++)sim.step(.1);
  const counts=new Map([...sim.agents.keys()].map(id=>[id,0]));
  for(const event of sim.events)if(event.type==="agent-decision")counts.set(event.data.agentId,(counts.get(event.data.agentId)||0)+1);
- assert.ok([...counts.values()].every(count=>count>=8&&count<=10),each agent receives a bounded 10 Hz decision budget: "+JSON.stringify([...counts]));
+ assert.ok([...counts.values()].every(count=>count>=8&&count<=10),"each agent receives a bounded 10 Hz decision budget: "+JSON.stringify([...counts]));
  assert.ok([...sim.agents.values()].some(agent=>distanceForTest(agent.position,agent.spawnPosition)>1),"movement continues between deliberation ticks");
 });
 test("navigation recovers when a team assignment lands inside blocking geometry",()=>{
