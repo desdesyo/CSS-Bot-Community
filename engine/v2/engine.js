@@ -5,7 +5,7 @@ const QA_MODE = new URLSearchParams(location.search).get('qa') === '1';
 const AK74_DIAGNOSTIC_OFF = new URLSearchParams(location.search).get('ak74') === 'off';
 import { updateMobileFallback } from './gameplay-performance-governor.mjs?v=20261204-720p-first-r1';
 import { createPerformanceHud } from './performance-diagnostics.mjs?v=mobile-profiler-r2';
-import { medianOf, nextRenderScale, RESOLUTION_POLICY } from './mobile-resolution.mjs?v=20261230-r1';
+import { medianOf, nextRenderScale, RESOLUTION_POLICY } from './mobile-resolution.mjs?v=20270102-fill-r2';
 import { summarizeFrameIntervals } from './engine-frame-metrics.mjs?v=20270102-r1';
 import { readPointerDelta } from './camera-look-input.mjs?v=20270102-r1';
 import { getLatestCartographyPlan, getGeneratedAssetById } from './worldforge-bridge.mjs?v=7';
@@ -17,7 +17,7 @@ import { chooseBotCoverPosition } from './bot-cover.mjs?v=20261201-cover-r1';
 import { selectSquadSuppressionTarget } from './bot-suppression.mjs?v=20261201-suppression-r1';
 import { WorldIntelligenceGameAdapter } from './world-intelligence-game-adapter.mjs?v=20261231-map-independent-learning-r4';
 import { loadHumanBotAssets, createHumanBot, animateHumanBot, updateHumanBotAnimation, stopHumanBot, classifyBotHitZone } from './human-bots.mjs?v=20270102-actions-r1';
-import { startBotRagdoll } from './bot-ragdoll.mjs?v=20270102-death-r2';
+import { startBotRagdoll } from './bot-ragdoll.mjs?v=20270102-fall-r3';
 import { createWeaponViewmodel } from './weapon-viewmodel.mjs?v=20261229-muzzle-flash-r1';
 import { createAudioEngine } from './audio/audio-engine.mjs?v=20261130-audio-echo-r3';
 import { SOLO_AUDIO_ASSETS } from './audio/audio-assets.mjs?v=solo-audio-release-r1';
@@ -27,8 +27,8 @@ import { buildMapSnapshotGrid, validateMapSnapshotPoints, uploadReportFile } fro
 import { buildWG2Map } from './wg2-map.mjs?v=wg2-city-backdrop-3d-20261129';
 import { buildWG2CityV3 } from './wg2-city-v3.mjs?v=wg2-city-v3-authored-blocks-r7';
 import { buildPoisonRiverStage1Map, getStage1Spawn, getStage1Objective, sampleStage1WalkHeight, isStage1Walkable, isStage1WaterAt, isStage1ChannelAt, isStage1TunnelAt, findStage1Route, getStage1JumpRoute, findStage1JumpPadAt, getStage1WaterProbe, getStage1BridgeRoute, getStage1TunnelRoute } from './poison-river-stage1-runtime.mjs?v=stage1-flashlight-wired-r12';
-import { createAK74Viewmodel } from './ak74-viewmodel.mjs?v=ak74-modeler-r1';
-import { attachBotAK74, poseBotSupportHand, syncBotAK74Grip } from './bot-ak74.mjs?v=20270102-fixed-right-hand-mount-r3';
+import { createAK74Viewmodel } from './ak74-viewmodel.mjs?v=ak74-winding-r2';
+import { attachBotAK74, poseBotArms, syncBotAK74Grip } from './bot-ak74.mjs?v=20270102-two-hand-hold-r4';
 import { RELOAD_SECONDS } from './ak74-animation.mjs';
 import { createPlayerMotor } from './player-physics.mjs?v=weight-r1';
 import { addTracerStreak, spawnBulletMark } from './weapon-effects.mjs';
@@ -95,7 +95,8 @@ function mat(name, color, roughness=0.8, metallic=0) {
 // ?res=native отключает динамическое разрешение (для сравнения на телефоне).
 const DYNAMIC_RESOLUTION=mobile&&new URLSearchParams(location.search).get('res')!=='native';
 const resolutionMemory={};
-const renderPixelRatio=mobile?Math.min(Math.max(1,window.devicePixelRatio||1),3):Math.min(Math.max(1,window.devicePixelRatio||1),1.5);
+// Phones render at most 1.6 pixels per CSS pixel: the GPU fill rate is the frame-time limit there.
+const renderPixelRatio=mobile?Math.min(Math.max(1,window.devicePixelRatio||1),1.6):Math.min(Math.max(1,window.devicePixelRatio||1),1.5);
 function renderResolution(){
  const width=Math.max(1,Math.round((canvas.clientWidth||innerWidth)*renderPixelRatio*state.scale));
  const height=Math.max(1,Math.round((canvas.clientHeight||innerHeight)*renderPixelRatio*state.scale));
@@ -290,7 +291,7 @@ function makeBot(id, team, x,z, waypoints) {
   configureBotVisuals(root.getChildMeshes(false),[human.body,human.head],BOT_VISUALS_ENABLED);
   const botGripState={root,rightHand:human.rig.rightHand,rig:human.rig,weapons};
   const gripSync=scene.onBeforeRenderObservable.add(()=>{
-    if(!root.isDisposed()&&!weapons.rifle.isDisposed()){const liveBot=state.bots.find(item=>item.id===id);if(liveBot){botGripState.weaponKick=liveBot.weaponKick;syncBotAK74Grip(BABYLON,botGripState);poseBotSupportHand(BABYLON,botGripState);}}
+    if(!root.isDisposed()&&!weapons.rifle.isDisposed()){const liveBot=state.bots.find(item=>item.id===id);if(liveBot&&liveBot.alive&&liveBot.activeWeapon==='rifle'){botGripState.weaponKick=liveBot.weaponKick;syncBotAK74Grip(BABYLON,botGripState);poseBotArms(BABYLON,botGripState);}}
   });
   root.onDisposeObservable.add(()=>scene.onBeforeRenderObservable.remove(gripSync));
   state.bots.push({id,team,root,body:human.body,head:human.head,rig:human.rig,weapons,rifle:weapons.rifle,activeWeapon:'rifle',rightHand:human.rig.rightHand,ammo:30,reserve:90,pistolAmmo:12,pistolReserve:36,reloadUntil:0,meleeUntil:0,weaponKick:0,fireAt:0,deadAt:0,spawn:{x,z},floorOffset:human.floorOffset,faction:z<0?'T':'CT',role:getBotTacticalRole(z<0?'T':'CT',id),waypoints,baseWaypoints:waypoints.map(p=>p.slice()),index:0,speed:team==='enemy'?2.05:1.9,phase:id*.73,health:100,alive:true,navPath:[],navIndex:0,navGoal:null,repathAt:0,target:null,combatState:'patrol',combatStrafeAt:0,combatSide:id%2?1:-1,coverGoal:null,coverTarget:null,coverUntil:0,coverArrivedAt:0,nextCoverScanAt:0,lastThreatPosition:null,lastThreatAt:0,lastThreatId:null,suppressionThreatId:null,routeCompleted:false,jumpOffset:0,jumpVelocity:0,jumpBaseHeight:null,jumpTargetPad:null,stuckSince:0,lastProgressX:x,lastProgressZ:z,lastProgressAt:performance.now(),pathFailures:0});
@@ -837,11 +838,8 @@ function updateBotMotion(dt) {
       bot.root.computeWorldMatrix(true);bot.rightHand.computeWorldMatrix(true);
       const inverse=bot.root.getWorldMatrix().clone().invert();
       const local=BABYLON.Vector3.TransformCoordinates(bot.rightHand.getAbsolutePosition(),inverse);
-      held.position.set(local.x+.02,local.y-.025,local.z+.05);
       bot.weaponKick=Math.max(0,(bot.weaponKick||0)-dt*.8);
-      held.rotation.x=-bot.weaponKick;
-      if(bot.rig.rightHand){bot.rig.rightHand.rotation.x=bot.activeWeapon==='knife'?-0.22:-0.12;bot.rig.rightHand.rotation.z=bot.activeWeapon==='knife'?.08:0;}
-      if(bot.rig.leftHand){bot.rig.leftHand.rotation.x=bot.activeWeapon==='knife'?.08:-.28;bot.rig.leftHand.rotation.z=bot.activeWeapon==='knife'?-.12:.16;}
+      if(bot.activeWeapon&&bot.activeWeapon!=='rifle'){held.position.set(local.x+.02,local.y-.025,local.z+.05);held.rotation.x=-bot.weaponKick;}
     }
     
     bot.phase+=dt*7;
@@ -905,7 +903,7 @@ function startBotDeath(bot,credit,impact){
       from,headshot:Boolean(impact?.headshot)
     });
     if(!bot.ragdoll&&!bot.ragdollFailure)bot.ragdollFailure={reason:'driver-returned-null-without-diagnostics'};
-    bot.ragdollActive=Boolean(bot.ragdoll);
+    bot.ragdollActive=Boolean(bot.ragdoll);if(bot.ragdoll)bot.ragdollFailure=null;
   }catch(error){bot.ragdollFailure={reason:'exception',message:String(error?.message||error),stack:String(error?.stack||'')};console.warn('[SOLO] Bot ragdoll unavailable:',error);bot.ragdoll=null;bot.ragdollActive=false;}
 }
 function resetBotDeath(bot){bot.ragdoll?.restore();bot.ragdoll=null;bot.ragdollActive=false;}
@@ -2628,7 +2626,7 @@ async function boot() {
         botDeathStatus:(advance=0,hold=false)=>{
           if(hold&&state.roundEnding)state.roundEndAt=performance.now()+600000;
           for(let i=0;i<Math.min(600,Math.round(advance*60));i++)updateBotRagdolls(1/60);
-          return state.bots.filter(bot=>!bot.alive&&bot.ragdoll).map(bot=>({id:bot.id,asleep:bot.ragdoll.sim.asleep,seconds:bot.ragdoll.sim.time,particles:bot.ragdoll.sim.particles}));
+          return state.bots.filter(bot=>!bot.alive&&bot.ragdoll).map(bot=>({id:bot.id,asleep:bot.ragdoll.sim.asleep,seconds:bot.ragdoll.sim.time,angle:bot.ragdoll.sim.angle}));
         },
         testNextRound:()=>{const expectedRound=state.roundNumber+1;if(!state.roundEnding)endRound(false,'QA ROUND TRANSITION');state.roundEndAt=performance.now();return{currentRound:state.roundNumber,expectedRound,roundEnding:state.roundEnding};},
         testWorldIntelligenceShadow:()=>{

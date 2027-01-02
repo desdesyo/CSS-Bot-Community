@@ -23,7 +23,6 @@ export function parseAK74Glb(buffer){
     const factor=pbr.baseColorFactor??[1,1,1,1];
     const positions=read(primitive.attributes.POSITION),normals=read(primitive.attributes.NORMAL),indices=read(primitive.indices);
     for(let i=2;i<positions.length;i+=3){positions[i]=-positions[i];normals[i]=-normals[i];}
-    for(let i=0;i<indices.length;i+=3)[indices[i+1],indices[i+2]]=[indices[i+2],indices[i+1]];
     const source=primitive.attributes.COLOR_0===undefined?null:read(primitive.attributes.COLOR_0);
     const width=source?source.length/(positions.length/3):0,colors=[];
     for(let i=0;i<positions.length/3;i++)for(let k=0;k<4;k++)colors.push(k===3?1:factor[k]*(source?source[i*width+k]:1));

@@ -654,9 +654,9 @@ test('FPS telemetry rejects empty and invalid sample windows', () => {
   assert.equal(summarizeFrameIntervals([0,-1,NaN,Infinity],2000),null);
 });
 
-test('mobile gameplay render preserves native scale and uses shadow-only fallback', async () => {
+test('mobile gameplay render caps fill rate and uses shadow-only fallback', async () => {
   const engine = await readFile(new URL('./engine.js', import.meta.url), 'utf8');
-  assert.ok(engine.includes('renderPixelRatio=mobile?Math.min(Math.max(1,window.devicePixelRatio||1),3)'));
+  assert.ok(engine.includes('renderPixelRatio=mobile?Math.min(Math.max(1,window.devicePixelRatio||1),1.6)'));
   assert.ok(engine.includes('setHardwareScalingLevel(1/(state.scale*renderPixelRatio))'));
   assert.ok(!engine.includes('minimumMobileRenderScale'));
   assert.ok(!engine.includes('1280/width,720/height'));
@@ -1679,7 +1679,7 @@ test('Poison River runtime and geometry imports bust stale browser caches',async
  assert.match(engine,/faction:z<0\?'T':'CT'/);
  assert.match(engine,/headshot\?100:34/);
  assert.match(engine,/right mountain tunnel/);
- assert.match(index,/engine\.js\?v=20270102-poison-river-runtime-r4/);
+ assert.match(index,/engine\.js\?v=20270102-poison-river-runtime-r5/);
  assert.match(workbench,/poison-river-worldforge\.mjs\?v=blueprint-iteration-01-r7&iteration=01/);
  assert.ok(blueprint.includes('logs/IMG_20261205_193101.jpg'),"the authoritative blueprint register must retain the user's topology reference");
  assert.match(blueprint,/role: 'topology-reference'/);
@@ -1908,7 +1908,7 @@ test('HUD repair r2 keeps the FPS rail, ammo counter and weapon controls in thei
   assert.match(css, /#weaponPrev,#weaponNext\{\s*left:22px!important;\s*bottom:/);
   assert.match(css, /#weaponNext\{left:calc\(22px \+ 118px - 34px\)!important\}/);
   assert.match(html, /hud-v3\.css\?v=20261205-noclip-camera-r1/);
-  assert.match(html, /engine\.js\?v=20270102-poison-river-runtime-r4/);
+  assert.match(html, /engine\.js\?v=20270102-poison-river-runtime-r5/);
 });
 
 
@@ -2141,9 +2141,9 @@ test('WorldForge Poison River has three distinct passages sharing height zero',a
 });
 
 
-test('bot AK-74 fixed right-hand mount and left support IK run after the skeletal pose',async()=>{
+test('bot AK-74 mount and two-arm IK run after the skeletal pose',async()=>{
  const engine=await readFile(new URL('./engine.js',import.meta.url),'utf8');
- assert.ok(engine.includes("import { attachBotAK74, poseBotSupportHand, syncBotAK74Grip }"));
- assert.ok(engine.includes("syncBotAK74Grip(BABYLON,botGripState);poseBotSupportHand(BABYLON,botGripState)"));
+ assert.ok(engine.includes("import { attachBotAK74, poseBotArms, syncBotAK74Grip }"));
+ assert.ok(engine.includes("syncBotAK74Grip(BABYLON,botGripState);poseBotArms(BABYLON,botGripState)"));
  assert.ok(engine.includes("root.onDisposeObservable.add(()=>scene.onBeforeRenderObservable.remove(gripSync))"));
 });

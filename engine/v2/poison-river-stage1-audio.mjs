@@ -11,8 +11,8 @@ export function ambienceMix(x,z){
 /** Fixed cricket patches in the woods beside the routes; each one is heard only nearby. */
 export const CRICKET_SPOTS=Object.freeze([[-52,-100],[54,-72],[-56,-28],[58,22],[-50,66],[52,104],[-30,128],[30,-128]].map(([x,z])=>Object.freeze({x,z})));
 export const cricketGain=(x,z,spot)=>near(Math.hypot(x-spot.x,z-spot.z),6,34);
-// Deliberately restrained ambience; close sources are positioned in the world and attenuate with distance.
-const LEVEL={wind:.035,crickets:.0022,river:.035,waterfall:.055,hum:.009};
+// Levels are set for phone speakers. Crickets stay well below their first, loud version.
+export const LEVEL=Object.freeze({wind:.14,crickets:.03,river:.3,waterfall:.42,hum:.025});
 
 export function installStage1Ambience(scene){
   const Audio=typeof window==='undefined'?null:window.AudioContext||window.webkitAudioContext;
@@ -48,9 +48,9 @@ export function installStage1Ambience(scene){
     return{filter,gain,panner,position};
   }
   function createBed(){
-    const wind=layer(noiseSource(true),'lowpass',420,.4,{x:0,y:5,z:-12});
-    const river=layer(noiseSource(true),'bandpass',720,.55,{x:0,y:.15,z:0});
-    const waterfall=layer(noiseSource(true),'lowpass',1900,.35,{x:0,y:1,z:12});
+    const wind=layer(noiseSource(true),'lowpass',900,.4,{x:0,y:5,z:-12},14);
+    const river=layer(noiseSource(true),'bandpass',820,.55,{x:0,y:.15,z:0},8);
+    const waterfall=layer(noiseSource(true),'lowpass',2200,.35,{x:0,y:1,z:12},10);
     lfo(.07,145,wind.filter.frequency);lfo(.22,95,river.filter.frequency);
     const chirp=remember(ctx.createGain());chirp.gain.value=.1;lfo(23,.09,chirp.gain);
     const phrase=remember(ctx.createGain());phrase.gain.value=.2;lfo(1.1,.18,phrase.gain);
@@ -58,7 +58,7 @@ export function installStage1Ambience(scene){
     const crickets=CRICKET_SPOTS.map(spot=>layer(phrase,'highpass',2700,.55,{x:spot.x,y:L.walkHeight(spot.x,spot.z)+.2,z:spot.z},6));
     const mains=remember(ctx.createGain());mains.gain.value=.28;
     oscillator('sine',50).connect(mains);oscillator('triangle',100).connect(mains);oscillator('sine',200).connect(mains);
-    const hum=layer(mains,'lowpass',320,.4,{x:-9,y:2,z:0});
+    const hum=layer(mains,'lowpass',320,.4,{x:-9,y:2,z:0},14);
     return{wind,river,waterfall,crickets,hum};
   }
   const start=()=>{
@@ -87,12 +87,12 @@ export function installStage1Ambience(scene){
     nextStepAt=now+interval;
     const p=remember(ctx.createPanner());p.panningModel='equalpower';p.distanceModel='inverse';p.refDistance=1;p.maxDistance=18;p.rolloffFactor=1.5;
     p.positionX.value=position.x;p.positionY.value=position.y-.95;p.positionZ.value=position.z;
-    const impact=remember(ctx.createGain());impact.gain.setValueAtTime(.0001,now);impact.gain.exponentialRampToValueAtTime(.045+sprint*.018,now+.012);impact.gain.exponentialRampToValueAtTime(.0001,now+.12);
-    const thump=remember(ctx.createBiquadFilter());thump.type='lowpass';thump.frequency.value=480;
+    const impact=remember(ctx.createGain());impact.gain.setValueAtTime(.0001,now);impact.gain.exponentialRampToValueAtTime(.24+sprint*.1,now+.012);impact.gain.exponentialRampToValueAtTime(.0001,now+.12);
+    const thump=remember(ctx.createBiquadFilter());thump.type='lowpass';thump.frequency.value=1100;
     const step=noiseSource();step.connect(thump).connect(impact).connect(p);
     step.stop(now+.13);
     // Cloth rustle is a quieter, shorter high-frequency layer coupled to each grounded step.
-    const cloth=remember(ctx.createGain());cloth.gain.setValueAtTime(.0001,now);cloth.gain.exponentialRampToValueAtTime(.009+sprint*.004,now+.025);cloth.gain.exponentialRampToValueAtTime(.0001,now+.19);
+    const cloth=remember(ctx.createGain());cloth.gain.setValueAtTime(.0001,now);cloth.gain.exponentialRampToValueAtTime(.06+sprint*.03,now+.025);cloth.gain.exponentialRampToValueAtTime(.0001,now+.19);
     const high=remember(ctx.createBiquadFilter());high.type='highpass';high.frequency.value=1700;
     const rustle=noiseSource();rustle.connect(high).connect(cloth).connect(p);rustle.stop(now+.2);
     p.connect(ctx.destination);
@@ -110,7 +110,9 @@ export function installStage1Ambience(scene){
     for(const node of nodes){try{node.stop?.();}catch{}try{node.disconnect?.();}catch{}}
     nodes.clear();if(ctx&&ctx.state!=='closed')ctx.close().catch(()=>{});ctx=null;bed=null;
   };
-  for(const type of ['pointerdown','keydown','touchstart'])listen(window,type,start,{passive:true});
+  // Phones only unlock audio when a touch ends (touchend/pointerup/click), not when it starts.
+  // Capture phase: game controls that stop propagation must not keep the world silent.
+  for(const type of ['pointerdown','pointerup','touchend','click','keydown'])listen(window,type,start,{passive:true,capture:true});
   listen(document,'visibilitychange',()=>document.hidden?pause():resume());
   // A page kept in the back/forward cache comes back alive; only a real unload releases the context.
   listen(window,'pagehide',event=>event?.persisted?pause():dispose());

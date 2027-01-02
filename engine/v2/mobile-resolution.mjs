@@ -2,7 +2,7 @@
  * Динамическое разрешение для телефона: снижает число пикселей, только пока кадр
  * не укладывается в бюджет, и возвращает 100%, когда запас есть.
  */
-export const RESOLUTION_POLICY=Object.freeze({floor:.75,step:.125,slowMs:40,fastMs:27,slowWindows:2,fastWindows:5,warmupWindows:2});
+export const RESOLUTION_POLICY=Object.freeze({floor:.75,step:.125,slowMs:23,fastMs:17.5,slowWindows:2,fastWindows:5,warmupWindows:2});
 
 export function medianOf(samples){
   if(!samples?.length)return NaN;
