@@ -5,12 +5,13 @@
 export function createSandbox3DRenderer(B, canvas, {mobile=false}={}) {
   if(!B?.Engine||!B?.Scene||!canvas)throw new TypeError("Babylon engine and canvas are required");
   const engine=new B.Engine(canvas,true,{preserveDrawingBuffer:false,stencil:true,antialias:false,powerPreference:"high-performance"},true);
-  engine.setHardwareScalingLevel(mobile?1.15:1.0);
+  engine.setHardwareScalingLevel(mobile?1.0:.85);engine.setHardwareScalingLevel(mobile?1.0:.85);
   const scene=new B.Scene(engine);scene.clearColor=new B.Color4(.012,.02,.028,1);
   scene.ambientColor=new B.Color3(.12,.14,.16);scene.skipPointerMovePicking=true;
-  const camera=new B.ArcRotateCamera("blacksite-camera",-Math.PI/2,.75,220,new B.Vector3(0,0,0),scene);
-  camera.radius=170;camera.lowerRadiusLimit=95;camera.upperRadiusLimit=235;camera.wheelPrecision=32;camera.pinchPrecision=58;camera.panningSensibility=0;camera.inertia=.68;camera.attachControl(canvas,true);
-  const ambient=new B.HemisphericLight("blacksite-ambient",new B.Vector3(0,1,0),scene);ambient.intensity=.42;ambient.groundColor=new B.Color3(.035,.045,.055);
+  const camera=new B.ArcRotateCamera("blacksite-camera",-Math.PI/2,.78,220,new B.Vector3(0,0,0),scene);
+  camera.mode=B.Camera.ORTHOGRAPHIC_CAMERA;camera.panningSensibility=0;camera.inertia=0;camera.lowerRadiusLimit=95;camera.upperRadiusLimit=235;camera.attachControl(canvas,true);
+  let zoom=1;function fitCamera(){const aspect=Math.max(.5,canvas.clientWidth/Math.max(1,canvas.clientHeight)),halfWidth=94/zoom,halfHeight=halfWidth/aspect;camera.orthoLeft=-halfWidth;camera.orthoRight=halfWidth;camera.orthoTop=halfHeight;camera.orthoBottom=-halfHeight;}fitCamera();
+  const ambient=new B.HemisphericLight("blacksite-ambient",new B.Vector3(0,1,0),scene);ambient.intensity=.55;ambient.groundColor=new B.Color3(.035,.045,.055);
   const key=new B.DirectionalLight("blacksite-key",new B.Vector3(-.35,-1,.28),scene);key.intensity=.65;key.position=new B.Vector3(35,90,-35);
   const mats={};
   const material=(name,color,roughness=.85,metallic=0,emissive=null,alpha=1)=>{
@@ -82,15 +83,23 @@ export function createSandbox3DRenderer(B, canvas, {mobile=false}={}) {
     const root=new B.TransformNode("agent-"+agent.id,scene);
     const team=agent.team==="CT",uniform=team?teamCT:teamT,helmet=team?helmetCT:helmetT;
     const part=(name,mesh,x,y,z,mat)=>{mesh.name=name+"-"+agent.id;mesh.parent=root;mesh.position.set(x,y,z);mesh.material=mat;mesh.isPickable=false;return mesh;};
-    part("torso",B.MeshBuilder.CreateCapsule("torso",{height:1.22,radius:.32,tessellation:6},scene),0,1.03,0,uniform);
-    part("helmet",B.MeshBuilder.CreateSphere("helmet",{diameter:.46,segments:8},scene),0,1.91,0,helmet);
+    part("torso",B.MeshBuilder.CreateBox("torso",{width:.58,height:.82,depth:.34},scene),0,1.12,0,uniform);
+    part("plate-carrier",B.MeshBuilder.CreateBox("plate-carrier",{width:.62,height:.48,depth:.38},scene),0,1.17,-.015,gear);
+    part("backpack",B.MeshBuilder.CreateBox("backpack",{width:.42,height:.58,depth:.2},scene),0,1.18,-.25,gear);
+    part("helmet",B.MeshBuilder.CreateSphere("helmet",{diameter:.43,segments:10},scene),0,1.83,0,helmet);
+    part("helmet-rim",B.MeshBuilder.CreateCylinder("helmet-rim",{height:.07,diameter:.5,tessellation:10},scene),0,1.77,0,gear);
+    part("face",B.MeshBuilder.CreateBox("face",{width:.22,height:.2,depth:.23},scene),0,1.58,.12,skin);
     const legs=[],arms=[];
     for(const side of [-1,1]){
-      const leg=part("leg",B.MeshBuilder.CreateCapsule("leg",{height:.84,radius:.13,tessellation:6},scene),-.12,.46,side*.16,gear);legs.push(leg);
-      const arm=part("arm",B.MeshBuilder.CreateCapsule("arm",{height:.72,radius:.105,tessellation:6},scene),.12,1.2,side*.34,uniform);arm.rotation.z=side*.28;arms.push(arm);
+      const leg=part("leg",B.MeshBuilder.CreateCapsule("leg",{height:.7,radius:.115,tessellation:7},scene),-.04,.43,side*.17,gear);legs.push(leg);
+      const boot=part("boot",B.MeshBuilder.CreateBox("boot",{width:.2,height:.16,depth:.34},scene),.04,.12,side*.17,rifleMat);
+      const arm=part("arm",B.MeshBuilder.CreateCapsule("arm",{height:.64,radius:.095,tessellation:7},scene),.15,1.17,side*.39,uniform);arm.rotation.z=side*.3;arms.push(arm);
+      part("shoulder",B.MeshBuilder.CreateSphere("shoulder",{diameter:.27,segments:8},scene),.1,1.43,side*.39,gear);
     }
-    part("rifle",B.MeshBuilder.CreateBox("rifle",{width:1.05,height:.085,depth:.13},scene),.55,1.28,0,rifleMat);
-    const beam=part("flashlight-beam",B.MeshBuilder.CreateCylinder("flashlight-beam",{height:agent.flashlight?.range??25,diameterTop:.04,diameterBottom:2*(agent.flashlight?.range??25)*Math.tan((agent.flashlight?.coneAngle??Math.PI/10)/2),tessellation:8,sideOrientation:B.Mesh.DOUBLESIDE},scene),(agent.flashlight?.range??25)/2,1.2,0,team?beamCT:beamT);
+    part("rifle-stock",B.MeshBuilder.CreateBox("rifle-stock",{width:.32,height:.12,depth:.14},scene),.34,1.26,.08,gear);
+    part("rifle",B.MeshBuilder.CreateBox("rifle",{width:1.05,height:.085,depth:.13},scene),.76,1.28,.08,rifleMat);
+    part("rifle-barrel",B.MeshBuilder.CreateCylinder("rifle-barrel",{height:.36,diameter:.035,tessellation:6},scene),1.42,1.28,.08,metal);
+    const beamRange=agent.flashlight?.range??25,beam=part("flashlight-beam",B.MeshBuilder.CreateCylinder("flashlight-beam",{height:beamRange,diameterTop:2*beamRange*Math.tan((agent.flashlight?.coneAngle??Math.PI/10)/2),diameterBottom:.035,tessellation:6,sideOrientation:B.Mesh.DOUBLESIDE},scene),beamRange/2,1.2,0,team?beamCT:beamT);
     beam.rotation.z=-Math.PI/2;beam.isPickable=false;
     return {root,legs,arms,beam,agent};
   }
@@ -138,9 +147,9 @@ export function createSandbox3DRenderer(B, canvas, {mobile=false}={}) {
       b.root.position.y=Math.sin(now*2.4+a.id.length)*.018;
       if(a.id===selectedId){selectedFlashlightAgent=a;selectedBot=b;selectionRing.material=a.team==="CT"?selectionCT:selectionT;healthBar.material=a.team==="CT"?healthCT:healthT;selectionRing.position.set(b.root.position.x,.045,b.root.position.z);healthBar.position.set(b.root.position.x,2.25,b.root.position.z);healthBar.scaling.x=Math.max(.02,a.health/Math.max(1,a.maxHealth));selectionRing.setEnabled(true);healthBar.setEnabled(true);}
     }
-    if(!selectedBot){selectionRing.setEnabled(false);healthBar.setEnabled(false);} if(selectedFlashlightAgent?.flashlight?.equipped&&selectedFlashlightAgent.flashlight.enabled){const a=selectedFlashlightAgent,b=bots.get(a.id),angle=Number.isFinite(a.facingAngle)?a.facingAngle:0;activeFlashlight.position.set(b.root.position.x+Math.cos(angle)*.35,1.2,b.root.position.z+Math.sin(angle)*.35);activeFlashlight.direction.set(Math.cos(angle),-.08,Math.sin(angle));activeFlashlight.range=a.flashlight.range??25;activeFlashlight.angle=Math.min(a.flashlight.coneAngle??Math.PI/10,Math.PI/10);activeFlashlight.diffuse=a.team==="CT"?new B.Color3(.48,.72,1):new B.Color3(1,.76,.45);activeFlashlight.setEnabled(true);}else activeFlashlight.setEnabled(false);
+    if(!selectedBot){selectionRing.setEnabled(false);healthBar.setEnabled(false);} if(selectedFlashlightAgent?.flashlight?.equipped&&selectedFlashlightAgent.flashlight.enabled){const a=selectedFlashlightAgent,b=bots.get(a.id),angle=Number.isFinite(a.facingAngle)?a.facingAngle:0;const dx=Math.cos(angle),dz=Math.sin(angle);activeFlashlight.position.set(b.root.position.x+dx*.92,1.28,b.root.position.z+dz*.92);activeFlashlight.direction.set(dx,-.08,dz);activeFlashlight.range=a.flashlight.range??25;activeFlashlight.angle=Math.min(a.flashlight.coneAngle??Math.PI/10,Math.PI/10);activeFlashlight.intensity=.38;activeFlashlight.diffuse=a.team==="CT"?new B.Color3(.38,.58,.78):new B.Color3(.78,.58,.34);activeFlashlight.setEnabled(true);}else activeFlashlight.setEnabled(false);
     scene.render();
   }
   window.addEventListener("resize",()=>engine.resize(),{passive:true});
-  return {setWorld,render,resize(){engine.resize();},dispose(){engine.stopRenderLoop();scene.dispose();engine.dispose();}};
+  return {setWorld,render,resize(){engine.resize();fitCamera();},setZoom(value){zoom=Math.max(.7,Math.min(1.8,value));fitCamera();return zoom;},getZoom(){return zoom;},dispose(){engine.stopRenderLoop();scene.dispose();engine.dispose();}};
 }
