@@ -933,7 +933,7 @@ export class TacticalSandbox {
         affordances:this.agentAffordances(agent,visibleIds)
       };
       const freeMovementIntermission=this.roundRestartAt!==null&&this.roundVictoryAt!==null&&this.time<this.roundVictoryAt;
-      if(agent.nextDecisionAt==null){agent.nextDecisionAt=this.time;agent.decisionPhaseOffset=(stableHash(agent.id)%20)/100;agent.lastDecisionAt=null;}
+      if(agent.nextDecisionAt==null){agent.nextDecisionAt=this.time;agent.decisionPhaseOffset=(stableHash(agent.id)%6)/100;agent.lastDecisionAt=null;}
       const shouldDecide=!freeMovementIntermission&&this.time+1e-8>=agent.nextDecisionAt;
       let intent=agent.currentIntent;
       if(shouldDecide){intent=this.runtime.decide(agent.id,{now:this.time,candidates,cognitiveContext});agent.currentIntent=intent;agent.nextDecisionAt=agent.lastDecisionAt==null?this.time+this.decisionIntervalSeconds+agent.decisionPhaseOffset:agent.nextDecisionAt+this.decisionIntervalSeconds;agent.lastDecisionAt=this.time;}
