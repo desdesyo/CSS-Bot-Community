@@ -53,6 +53,28 @@ try{
   await page.waitForFunction(()=>!document.pointerLockElement,null,{timeout:5000});
   await page.mouse.click(flashlightButton.x+flashlightButton.width/2,flashlightButton.y+flashlightButton.height/2);
   await page.waitForFunction(()=>window.__SOLO_FLASHLIGHT_AUDIT__?.()?.enabled===false,null,{timeout:5000});
+  await page.waitForFunction(()=>{
+    const status=window.__SOLO_BOT_TEST_HOOK__?.botWeaponStatus?.();
+    return Array.isArray(status)&&status.length>0&&status.every(bot=>bot.weaponModel==='ak74-classic-01.glb'&&bot.meshCount>=2&&bot.rightHand&&bot.leftHand&&Number.isFinite(bot.handDistance)&&bot.handDistance<.25&&Number.isFinite(bot.muzzleDistance)&&bot.muzzleDistance<1.5&&bot.muzzleForwardDot>.85);
+  },null,{polling:100,timeout:30000});
+  const botWeaponStatus=await page.evaluate(()=>window.__SOLO_BOT_TEST_HOOK__.botWeaponStatus());
+  await capturePublishedScreenshot(page,join(out,'published-poison-river-bot-ak74.png'));
+  const ragdollAcceptance=[];
+  for(const headshot of [false,true]){
+    const death=await page.evaluate(value=>window.__SOLO_BOT_TEST_HOOK__.testBotDeath(value),headshot);
+    if(!death.ragdoll)throw new Error('Published bot did not enter ragdoll state: '+JSON.stringify({headshot,death}));
+    const statuses=await page.evaluate(()=>window.__SOLO_BOT_TEST_HOOK__.botDeathStatus(4,true));
+    const corpse=statuses.find(item=>item.id===death.id);
+    if(!corpse||!corpse.asleep||corpse.seconds<.8)throw new Error('Published bot ragdoll did not settle: '+JSON.stringify({headshot,death,corpse}));
+    ragdollAcceptance.push({headshot,id:death.id,settled:corpse.asleep,simulationSeconds:corpse.seconds});
+    await capturePublishedScreenshot(page,join(out,headshot?'published-poison-river-headshot-ragdoll.png':'published-poison-river-ragdoll.png'));
+    await page.evaluate(()=>window.__SOLO_BOT_TEST_HOOK__.testNextRound());
+    await page.waitForFunction(()=>window.__SOLO_RUNTIME_AUDIT__?.()?.gameplay?.started===true,null,{polling:100,timeout:30000});
+    await page.waitForFunction(()=>{
+      const status=window.__SOLO_BOT_TEST_HOOK__?.botWeaponStatus?.();
+      return Array.isArray(status)&&status.length>0&&status.every(bot=>bot.weaponModel==='ak74-classic-01.glb'&&bot.meshCount>=2&&bot.rightHand&&bot.leftHand);
+    },null,{polling:100,timeout:20000});
+  }
   const view=await page.evaluate(()=>{
     const p=window.__SOLO_MAP_STATS__.sourceStream,target={x:(p.source.x+p.riverJoin.x)/2,y:(p.source.y+p.riverJoin.y)/2,z:(p.source.z+p.riverJoin.z)/2};
     const camera={x:p.source.x-24,y:p.source.y+22,z:p.source.z-40},dx=target.x-camera.x,dy=target.y-camera.y,dz=target.z-camera.z;
@@ -70,7 +92,7 @@ try{
   if(ctStory){await page.evaluate(p=>{const target={x:p.x,y:p.y+2,z:p.z},camera={x:p.x+8,y:p.y+8,z:p.z-12},dx=target.x-camera.x,dy=target.y-camera.y,dz=target.z-camera.z;window.__SOLO_SET_QA_CAMERA__({...camera,pitch:Math.atan2(-dy,Math.hypot(dx,dz)),yaw:Math.atan2(dx,dz)});},ctStory);await page.waitForTimeout(700);await capturePublishedScreenshot(page,join(out,'published-poison-river-ct-spawn-story.png'));}
   if(boardStory){await page.evaluate(p=>{const target={x:p.x,y:p.y+2,z:p.z},camera={x:p.x+10,y:p.y+8,z:p.z-12},dx=target.x-camera.x,dy=target.y-camera.y,dz=target.z-camera.z;window.__SOLO_SET_QA_CAMERA__({...camera,pitch:Math.atan2(-dy,Math.hypot(dx,dz)),yaw:Math.atan2(dx,dz)});},boardStory);await page.waitForTimeout(700);await capturePublishedScreenshot(page,join(out,'published-poison-river-ct-operation-board.png'));}
   if(errors.length)throw new Error('Published game emitted browser errors: '+errors.join('\n'));
-  await writeFile(join(out,'published-poison-river-report.json'),JSON.stringify({url,rootUrl,rootEntry,rootStatus:rootResponse.status(),status:response.status(),mapMode:state.mapMode,mapId:state.mapStats.mapId,sourceStream:stream,forest,forestSample,rockSample,storyProps,view,errors},null,2)+'\n');
+  await writeFile(join(out,'published-poison-river-report.json'),JSON.stringify({url,rootUrl,rootEntry,rootStatus:rootResponse.status(),status:response.status(),mapMode:state.mapMode,mapId:state.mapStats.mapId,sourceStream:stream,forest,forestSample,rockSample,storyProps,botWeaponStatus,ragdollAcceptance,view,errors},null,2)+'\n');
 }catch(error){
   await capturePublishedScreenshot(page,join(out,'published-poison-river-failure.png')).catch(()=>{});
   await writeFile(join(out,'published-poison-river-failure.json'),JSON.stringify({url,error:String(error?.stack||error),errors},null,2)+'\n');

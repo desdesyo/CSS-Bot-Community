@@ -12,6 +12,7 @@ on:
       - "engine/v2/bot-ak74.test.mjs"
       - "engine/v2/ak74-viewmodel.mjs"
       - "engine/v2/ak74-viewmodel.test.mjs"
+      - "tools/poison-river-published-game-smoke.mjs"
       - "engine/v2/camera-look-input.mjs"
       - ".github/workflows/solo-engine-v2-checks.yml"
   workflow_dispatch:
@@ -57,6 +58,7 @@ jobs:
           node --check engine/v2/human-bots.mjs
           node --check engine/v2/bot-ak74.mjs
           node --check engine/v2/ak74-viewmodel.mjs
+          node --check tools/poison-river-published-game-smoke.mjs
           node --check engine/v2/weapon-viewmodel.mjs
           node --check engine/v2/weapon-pack-runtime.mjs
           node --check engine/v2/map-report-pipeline.mjs

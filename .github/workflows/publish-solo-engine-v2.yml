@@ -57,6 +57,7 @@ on:
       - "engine/v2/world-intelligence-tactical-round.test.mjs"
       - "tools/poison-river-main-runtime-smoke.mjs"
       - "tools/poison-river-published-game-smoke.mjs"
+      - "tools/poison-river-published-game-smoke.mjs"
       - "tools/version-engine-modules.mjs"
   workflow_dispatch:
 
