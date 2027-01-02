@@ -51,7 +51,7 @@ test('support hand uses a two-bone IK chain to reach the forward handguard inste
  assert.match(source,/left.*upper\.?arm/);
  assert.match(source,/left.*forearm/);
  assert.match(source,/rotateBoneToward/);
- assert.match(source,/right\.getAbsolutePosition\(\).*forward/);
+ assert.match(source,/holder\.getAbsolutePosition\(\)/);\n assert.match(source,/solveTwoBoneIK\(B,ru,rf,rh,grip\)/);\n assert.match(source,/solveTwoBoneIK\(B,lu,lf,lh,handguard\)/);
 });
 
 
