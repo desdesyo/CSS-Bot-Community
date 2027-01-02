@@ -168,11 +168,11 @@ test("pathfinder routes around solid obstacles instead of leaving agents permane
 });
 
 test("cached navigation grid invalidates when a gate opens",()=>{
-  const sim=fixture({width:40,height:30,obstacles:[{id:"gate",kind:"gate",x:18,z:4,width:2,depth:22,active:true,open:false}]});
-  const before=sim.findPath({x:8,z:15},{x:30,z:15},{cellSize:1,clearance:.1});
+  const sim=fixture({obstacles:[{id:"gate",kind:"gate",x:45,z:10,width:2,depth:30,active:true,open:false}]});
+  const before=sim.findPath({x:10,z:25},{x:80,z:25},{cellSize:1,clearance:.1});
   assert.ok(before.length>1,"closed gate requires a detour");
   sim.trigger("open-obstacle",{obstacleId:"gate"});
-  const after=sim.findPath({x:8,z:15},{x:30,z:15},{cellSize:1,clearance:.1});
+  const after=sim.findPath({x:10,z:25},{x:80,z:25},{cellSize:1,clearance:.1});
   assert.equal(after.length,1,"opened gate permits direct travel after cache invalidation");
 });
  
