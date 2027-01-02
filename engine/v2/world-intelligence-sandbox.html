@@ -444,7 +444,6 @@ function setSimulationSpeed(value){const speed=Math.max(.25,Math.min(8,Math.roun
 $("start").onclick=startSimulation;$("pause").onclick=pauseSimulation;
 $("step").onclick=()=>{if(!sim.running)sim.start();previousAgentPositions=currentAgentPositions;sim.step(.25);currentAgentPositions=captureAgentPositions();interpolationAlpha=1;sim.pause();persistLearningState(true);render();};
 $("reset").onclick=resetSimulation;
-$("").onchange=()=>{resetSimulation();editorStatus($("").value==="dark-cqb"?"Загружен ночной промышленный полигон: фонари и тёмные зоны активны.":"Загружен дневной городской полигон.");};
 $("speed").oninput=e=>setSimulationSpeed(Number(e.target.value));
 window.addEventListener("keydown",e=>{
  const target=e.target,tag=target?.tagName?.toLowerCase();
