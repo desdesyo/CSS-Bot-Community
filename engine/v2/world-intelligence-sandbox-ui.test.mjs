@@ -16,6 +16,15 @@ test("public sandbox page exposes the required simulation controls and panels", 
   assert.match(moduleScript, /import\s*\{\s*TacticalSandbox\s*\}\s*from\s*["']\.\/world-intelligence-sandbox-core\.mjs(?:\?[^"']*)?["']/);
 });
 
+test("sandbox exposes experienced captains, staged obedience and post-plant overwatch events",()=>{
+ assert.match(moduleScript,/captainObedienceProbability/);
+ assert.match(moduleScript,/Капитаны и командные приказы/);
+ assert.match(moduleScript,/базовое послушание/);
+ assert.match(moduleScript,/captain-order-followed/);
+ assert.match(moduleScript,/bomb-overwatch-position-selected/);
+ assert.match(moduleScript,/a\.captain\?"★ КАПИТАН/);
+});
+
 test("browser module script parses as an ES module", () => {
   assert.ok(moduleScript, "module script must exist");
   const checked = spawnSync(process.execPath, ["--check", "--input-type=module"], { input: moduleScript, encoding: "utf8" });
