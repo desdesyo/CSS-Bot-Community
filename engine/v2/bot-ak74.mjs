@@ -105,3 +105,57 @@ export function syncBotAK74Grip(B,bot){
   holder.computeWorldMatrix(true);
   return true;
 }
+
+
+function worldRotation(B,node){
+  node.computeWorldMatrix(true);
+  const scale=new B.Vector3(),rotation=new B.Quaternion(),position=new B.Vector3();
+  node.getWorldMatrix().decompose(scale,rotation,position);
+  return rotation;
+}
+function rotateBoneToward(B,node,from,to){
+  if(from.lengthSquared()<1e-8||to.lengthSquared()<1e-8)return false;
+  const a=from.normalize(),b=to.normalize(),dot=B.Scalar.Clamp(B.Vector3.Dot(a,b),-1,1);
+  const axis=B.Vector3.Cross(a,b);
+  if(axis.lengthSquared()<1e-8&&dot>.99999)return true;
+  const fallback=Math.abs(a.y)<.9?B.Axis.Y:B.Axis.X;
+  const delta=axis.lengthSquared()>1e-8
+    ?B.Quaternion.RotationAxis(axis.normalize(),Math.acos(dot))
+    :B.Quaternion.RotationAxis(B.Vector3.Cross(a,fallback).normalize(),Math.PI);
+  const parentRotation=node.parent?worldRotation(B,node.parent):B.Quaternion.Identity();
+  const currentWorld=worldRotation(B,node);
+  const desiredWorld=delta.multiply(currentWorld);
+  node.rotationQuaternion=parentRotation.conjugate().multiply(desiredWorld).normalize();
+  node.computeWorldMatrix(true);
+  return true;
+}
+
+/** IK the support arm onto the forward handguard anchor after the locomotion clip. */
+export function poseBotSupportHand(B,bot){
+  const rig=bot?.rig,root=bot?.root,right=bot?.rightHand,left=rig?.leftHand,support=bot?.weapons?.supportHandPosition;
+  const bones=rig?.poseBones||[];
+  const upper=bones.find(item=>/\\bl[ _]upperarm\\b|left.*upper.?arm/.test(item.name))?.node;
+  const fore=bones.find(item=>/\\bl[ _]forearm\\b|left.*forearm/.test(item.name))?.node;
+  if(!B?.Vector3||!B?.Quaternion||!root||!right||!left||!support||!upper||!fore)return false;
+  root.computeWorldMatrix(true);right.computeWorldMatrix(true);
+  const yaw=root.rotation.y||0,forward=new B.Vector3(Math.sin(yaw),0,Math.cos(yaw));
+  const rightAxis=new B.Vector3(Math.cos(yaw),0,-Math.sin(yaw));
+  const scale=Number.isFinite(bot.weapons.gripScale)?bot.weapons.gripScale:1;
+  const target=right.getAbsolutePosition().add(forward.scale(support.z*scale)).add(rightAxis.scale(support.x*scale)).add(B.Axis.Y.scale(support.y*scale));
+  upper.computeWorldMatrix(true);fore.computeWorldMatrix(true);left.computeWorldMatrix(true);
+  const shoulder=upper.getAbsolutePosition().clone(),elbow=fore.getAbsolutePosition().clone(),hand=left.getAbsolutePosition().clone();
+  const upperLength=B.Vector3.Distance(shoulder,elbow),foreLength=B.Vector3.Distance(elbow,hand);
+  if(upperLength<.05||foreLength<.05)return false;
+  const toTarget=target.subtract(shoulder),distance=toTarget.length();
+  const minReach=Math.abs(upperLength-foreLength)+.005,maxReach=upperLength+foreLength-.005;
+  const reach=B.Scalar.Clamp(distance,minReach,maxReach),axis=toTarget.scale(1/Math.max(distance,1e-6));
+  const bend=elbow.subtract(shoulder),projected=bend.subtract(axis.scale(B.Vector3.Dot(bend,axis)));
+  if(projected.lengthSquared()<1e-6)projected.copyFrom(B.Vector3.Cross(axis,Math.abs(axis.y)<.9?B.Axis.Y:B.Axis.X));
+  const bendDir=projected.normalize();
+  const cosine=B.Scalar.Clamp((upperLength*upperLength+reach*reach-foreLength*foreLength)/(2*upperLength*reach),-1,1);
+  const desiredElbow=shoulder.add(axis.scale(upperLength*cosine)).add(bendDir.scale(upperLength*Math.sqrt(Math.max(0,1-cosine*cosine))));
+  if(!rotateBoneToward(B,upper,elbow.subtract(shoulder),desiredElbow.subtract(shoulder)))return false;
+  fore.computeWorldMatrix(true);left.computeWorldMatrix(true);
+  const newElbow=fore.getAbsolutePosition().clone(),newHand=left.getAbsolutePosition().clone();
+  return rotateBoneToward(B,fore,newHand.subtract(newElbow),target.subtract(newElbow));
+}
