@@ -5,6 +5,7 @@ import { spawnSync } from "node:child_process";
 
 const html = readFileSync(new URL("./world-intelligence-sandbox.html", import.meta.url), "utf8");
 const moduleScript = html.match(/<script type="module">([\s\S]*?)<\/script>/)?.[1];
+const mapModule = readFileSync(new URL("./world-intelligence-dark-training-map.mjs", import.meta.url), "utf8");
 
 test("public sandbox page exposes the required simulation controls and panels", () => {
   assert.ok(moduleScript, "module script must exist");
@@ -51,7 +52,7 @@ test("sandbox UI uses one large unified training ground and perception rendering
   assert.match(moduleScript, /a\.suppression/);
   assert.match(moduleScript, /ПОПАДАНИЕ/);
   assert.match(moduleScript, /objectiveStatus/);
-  assert.match(moduleScript, /roundMode:"demolition"/);
+  assert.match(mapModule, /roundMode:"demolition"/);
   assert.match(moduleScript, /РАУНД/);
   assert.match(moduleScript, /Таймер/);
   assert.match(moduleScript, /ВЫБРАНА/);
