@@ -64,7 +64,7 @@ try {
       initial.width !== 180 || initial.height !== 110 || initial.obstacles < 20 ||
       initial.objectives.join(",") !== "A,B" || initial.canvas.width < 500 || initial.canvas.height < 300 ||
       !initial.paused || !initial.round || !["A", "B"].includes(initial.round.siteId) ||
-      initial.scenarioId !== "subterranean-blacksite-v2" || initial.renderMode !== "top-down-2d" || !initial.no3dCanvas || initial.mapOpacity !== "1" || initial.renderDiagnostics?.agentMarkers !== 16 || initial.renderDiagnostics?.halos !== false || initial.renderDiagnostics?.zoom !== 1 || !initial.loaded || !initial.score || initial.score.T !== 0 || initial.score.CT !== 0 || initial.scoreboard.t !== "0" || initial.scoreboard.ct !== "0" || !initial.scoreboard.waveform || !initial.scoreboard.victoryHidden) {
+      initial.scenarioId !== "subterranean-blacksite-v2" || initial.renderMode !== "top-down-2d" || !initial.no3dCanvas || initial.mapOpacity !== "1" || initial.renderDiagnostics?.agentMarkers !== 16 || initial.renderDiagnostics?.halos !== false || initial.renderDiagnostics?.zoom !== 1 || !initial.loaded || !initial.score || initial.score.T !== 0 || initial.score.CT !== 0 || initial.scoreboard.t !== "0" || initial.scoreboard.ct !== "0" || !initial.scoreboard.waveform || !initial.scoreboard.victoryHidden || Math.abs((initial.round.roundTimeRemaining??0)-115)>.01 || initial.roundClock!=="1:55") {
     throw new Error("Unified training world initial state is incomplete: " + JSON.stringify(initial));
   }
 
