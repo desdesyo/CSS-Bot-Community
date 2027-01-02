@@ -57,7 +57,7 @@ test("sandbox UI uses the single underground blacksite and perception rendering"
   assert.match(moduleScript, /Таймер/);
   assert.match(moduleScript, /ВЫБРАНА/);
   assert.match(mapModule, /roles=\["entry","support","anchor","scout","rifle"\]/);
-  assert.match(moduleScript, /width:180,height:110/);
+  assert.match(mapModule, /width:180,height:110/);
   assert.match(moduleScript, /explorationRate:\.28/);
   assert.match(moduleScript, /sim\.step\(FIXED_STEP_SECONDS/);
   assert.match(moduleScript, /interpolatedAgentPosition/);
