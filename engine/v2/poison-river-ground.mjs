@@ -201,7 +201,7 @@ const FAST_FRAGMENT={
     varying vec3 vPrNormal;`+PR_ROUGH,
   CUSTOM_FRAGMENT_UPDATE_DIFFUSE:`{
     vec3 surfaceAlbedo=vec3(0.0);
-    ${FRAGMENT.CUSTOM_FRAGMENT_UPDATE_ALBEDO.replace('texture2D(prDirt,prXZ/47.0)','prSoft(prDirt,prXZ/47.0).rgbb').replace('texture2D(prRock,prXZ/131.0)','prSoft(prRock,prXZ/131.0).rgbb')}
+    ${FRAGMENT.CUSTOM_FRAGMENT_UPDATE_ALBEDO.replace('texture2D(prDirt,prXZ/47.0)','prSoft(prDirt,prXZ/47.0)').replace('texture2D(prRock,prXZ/131.0)','prSoft(prRock,prXZ/131.0)')}
     vec3 n=normalize(vPrNormal);
     ${FRAGMENT.CUSTOM_FRAGMENT_BEFORE_LIGHTS.replaceAll('normalW','n')}
     // Шероховатый грунт отражает не по Ламберту: та же диффузная модель (EON), что в PBR.
@@ -336,7 +336,7 @@ export function scatterGroundDetail(B,scene,mobile){
  * обрабатывала все вершины. Те же треугольники разложены по участкам, чтобы участки
  * вне кадра отсекались. Первый участок остаётся в исходном меше и сохраняет имя.
  */
-export function splitIntoTiles(B,scene,mesh,size=48){
+export export function splitIntoTiles(B,scene,mesh,size=48){
   const indices=mesh.getIndices?.(),kinds=mesh.getVerticesDataKinds?.();
   if(!indices?.length||!kinds?.length)return[mesh];
   const data=kinds.map(kind=>({kind,values:mesh.getVerticesData(kind),stride:mesh.getVertexBuffer(kind).getSize()}));
@@ -365,7 +365,9 @@ export function splitIntoTiles(B,scene,mesh,size=48){
 /** Подключает натуральную поверхность; без настоящего Babylon (тесты) оставляет прежние цвета. */
 export function applyNaturalGround(B,scene,terrain,mobile){
   if(!B.MaterialPluginBase||!B.DynamicTexture||typeof document==='undefined')return null;
-  const pbr=!mobile||!B.StandardMaterial||new URLSearchParams(globalThis.location?.search||'').get('ground')==='pbr';
+  const webglVersion=scene.getEngine?.()?.webGLVersion??1;
+  // textureLod in the fast shader requires WebGL 2; use the supported PBR path otherwise.
+  const pbr=!mobile||!B.StandardMaterial||webglVersion<2||new URLSearchParams(globalThis.location?.search||'').get('ground')==='pbr';
   const material=(pbr?createGroundMaterial:createFastGroundMaterial)(B,scene,createGroundTextures(B,scene,mobile?512:1024));
   paintGround(B,terrain,material);
   splitIntoTiles(B,scene,terrain);
