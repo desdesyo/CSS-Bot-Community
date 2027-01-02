@@ -105,6 +105,8 @@ jobs:
           exit 1
       - name: Run live Poison River gameplay, noclip and traversal smoke
         run: node tools/poison-river-main-runtime-smoke.mjs
+      - name: Run mobile Poison River gameplay and WebGL ground shader smoke
+        run: SOLO_POISON_RIVER_MOBILE=1 node tools/poison-river-main-runtime-smoke.mjs
       - name: Capture Poison River visual review angles
         run: node tools/poison-river-preview-capture.mjs
       - name: Preserve primary author drawings with map review evidence
