@@ -32,7 +32,7 @@ import { attachBotAK74, poseBotSupportHand, syncBotAK74Grip } from './bot-ak74.m
 import { RELOAD_SECONDS } from './ak74-animation.mjs';
 import { createPlayerMotor } from './player-physics.mjs?v=weight-r1';
 import { addTracerStreak, spawnBulletMark } from './weapon-effects.mjs';
-import { buildPoisonRiverMap, samplePoisonRiverWalkHeight, POISON_RIVER_JUMP_PLATFORMS, findPoisonRiverJumpPadAt, POISON_RIVER_JUMP_LINKS, POISON_RIVER_SPEC, isPoisonRiverWalkableAt, isPoisonRiverChannelAt, isPoisonRiverWaterAt, isPoisonRiverTunnelAt, poisonRiverChannelToWorld, advancePoisonRiverExposure } from './poison-river-worldforge.mjs?v=worldforge-iteration-01-r53';
+import { buildPoisonRiverMap, samplePoisonRiverWalkHeight, POISON_RIVER_JUMP_PLATFORMS, findPoisonRiverJumpPadAt, POISON_RIVER_JUMP_LINKS, POISON_RIVER_SPEC, isPoisonRiverWalkableAt, isPoisonRiverChannelAt, isPoisonRiverWaterAt, isPoisonRiverTunnelAt, poisonRiverChannelToWorld, advancePoisonRiverExposure, poisonRiverActorFootY } from './poison-river-worldforge.mjs?v=worldforge-iteration-01-r53';
 // Only Poison River Stage 1 is exposed by the release runtime.
 const MAP_OPTIONS=['poison-river-stage1'];
 // Release scope: only the authored Poison River Stage 1 world is selectable or bootable.
@@ -815,7 +815,7 @@ function updateBotMotion(dt) {
     updateHumanBotAnimation(bot.rig,dt,{moving:bot.rig.current==='walk'||bot.rig.current==='run',running:bot.rig.current==='run',crouched:bot.combatState==='cover'||bot.combatState==='seek-cover',airborne:(bot.jumpOffset||0)>.01,reloading:(bot.reloadUntil||0)>now,fired:!!bot.animationFirePending});
     bot.animationFirePending=false;
       if(POISON_RIVER_MODE){
-        const footY=bot.root.position.y-(bot.floorOffset||0)-bot.jumpOffset;
+        const footY=poisonRiverActorFootY(bot.root.position.y,bot.floorOffset);
         if(activeMapWaterAt(bot.root.position.x,bot.root.position.z,footY)){
           const exposure=advancePoisonRiverExposure(bot.poisonExposureSeconds||0,dt);bot.poisonExposureSeconds=exposure.elapsedSeconds;
           if(exposure.damage>0){const previousHp=bot.health;damageBot(bot,exposure.damage,false);gameLogEvent('bot-toxic-water-damage',{id:bot.id,damage:exposure.damage,ticks:exposure.ticks,exposureSeconds:+bot.poisonExposureSeconds.toFixed(2),previousHp,remainingHp:bot.health});}
