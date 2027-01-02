@@ -231,7 +231,7 @@ test("all optional visual overlays have independent controls and duplicate agent
 });
 test("simulation and canvas cadence are bounded to avoid catch-up rendering spikes",()=>{
  assert.match(moduleScript,/FIXED_STEP_SECONDS=\.1/);
- assert.match(moduleScript,/UI_REFRESH_MS=500/);
+ assert.match(moduleScript,/UI_REFRESH_MS=200/);
  assert.match(moduleScript,/CANVAS_RENDER_INTERVAL_MS=1000\/\(CONSTRAINED_DEVICE\?15:20\)/);
  assert.match(moduleScript,/MAX_CATCH_UP_STEPS=2/);
  assert.match(moduleScript,/simulationAccumulator=Math\.min\(\.15/);
