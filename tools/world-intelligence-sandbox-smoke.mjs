@@ -59,6 +59,11 @@ try {
       bodyMeshCount: window.__SOLO_SANDBOX_3D__?.getDiagnostics?.()?.bodyMeshCount ?? 0,
       visibleBodyMeshCount: window.__SOLO_SANDBOX_3D__?.getDiagnostics?.()?.visibleBodyMeshCount ?? 0,
       perAgentBodyMeshes: window.__SOLO_SANDBOX_3D__?.getDiagnostics?.()?.perAgentBodyMeshes ?? [],
+      projectedParts: window.__SOLO_SANDBOX_3D__?.getDiagnostics?.()?.projectedParts?.slice(0,2) ?? [],
+      map2dOpacity: getComputedStyle(document.querySelector("#map")).opacity,
+      map3dDisplay: getComputedStyle(document.querySelector("#map3d")).display,
+      map3dOpacity: getComputedStyle(document.querySelector("#map3d")).opacity,
+      map3dRect: (()=>{const r=document.querySelector("#map3d").getBoundingClientRect();return{x:r.x,y:r.y,width:r.width,height:r.height}})(),
       offscreenAgents: window.__SOLO_SANDBOX_3D__?.getDiagnostics?.()?.agents?.filter(a => !a.inViewport).map(a => a.id) ?? [],
       renderer3DWidth: document.querySelector("#map3d")?.width || 0,
       renderer3DHeight: document.querySelector("#map3d")?.height || 0,
@@ -169,6 +174,8 @@ try {
   await page.locator("#halos").click();
   await page.locator("#paths").click();
   await page.screenshot({ path: out + "/intelligence-sandbox-inspector.png", fullPage: true });
+  await page.locator("#map3d").screenshot({ path: out + "/intelligence-sandbox-3d-canvas.png" });
+  await page.locator("#map").screenshot({ path: out + "/intelligence-sandbox-2d-canvas.png" });
   await page.setViewportSize({ width: 390, height: 844 });
   const mobile = await page.evaluate(() => {
     const r = document.querySelector("#map").getBoundingClientRect();
