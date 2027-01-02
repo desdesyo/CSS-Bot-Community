@@ -271,8 +271,16 @@ function weaponDrop(B,bot,holder,groundHeight,direction){
 export function startBotRagdoll(B,bot,{groundHeight,blocked=null,from=null,headshot=false}){
   const length=from?Math.hypot(bot.root.position.x-from.x,bot.root.position.z-from.z):0;
   const direction=length>1e-6?{x:(bot.root.position.x-from.x)/length,z:(bot.root.position.z-from.z)/length}:null;
+  const boneNames=bot.rig.skeleton?.bones?.map(bone=>String(bone.name||''))||[];
+  const transformNames=bot.rig.skeleton?.bones?.filter(bone=>bone.getTransformNode?.()).map(bone=>String(bone.name||''))||[];
+  const mapped=mapRagdollBones(transformNames);
+  const required=['pelvis','neck','shoulderL','shoulderR','hipL','hipR'];
   const driver=bot.rig.skeleton?skinnedDriver(B,bot):partsDriver(B,bot);
-  if(!driver)return null;
+  if(!driver){
+    bot.ragdollFailure={reason:'skinned-driver-missing-required-bones',boneNames,transformNames,mapped,missingRequired:required.filter(name=>!mapped[name])};
+    return null;
+  }
+  bot.ragdollFailure=null;
   bot.root.computeWorldMatrix(true);
   const matrix=bot.root.getWorldMatrix(),points={};
   const floorLift=bot.floorOffset||0;
