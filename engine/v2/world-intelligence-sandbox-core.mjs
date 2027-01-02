@@ -962,7 +962,28 @@ export class TacticalSandbox {
     const brain=this.runtime.getAgent(a.id);
     return Object.freeze({...clone(a),learning:brain.learningSnapshot(),perception:Object.freeze({sightRadius:a.sightRadius,knowledge:brain.knowledge(this.time),knownEvidence:brain.memory.snapshot(this.time),beliefs:Object.freeze([...brain.beliefs.values()]),intent:brain.lastDecision??null})});
   }
-  exportLearningState(){return Object.freeze({...this.runtime.exportLearningState(),strategyMemory:clone(this.teamStrategyMemory),roundHistory:clone(this.roundLearningHistory)});}
+  exportLearningState(){
+    const state=clone(this.runtime.exportLearningState()),roleProfiles=new Map();
+    for(const agent of this.agents.values()){
+      const personal=state.agents["agent:"+agent.id]??this.runtime.getAgent(agent.id)?.exportLearningState();
+      if(!personal)continue;
+      const key="team:"+agent.team+":role:"+agent.role;
+      let profile=roleProfiles.get(key);
+      if(!profile){profile={schema:state.schema,samples:0,actions:{},decisionMemory:{lessons:{}}};roleProfiles.set(key,profile);}
+      profile.samples+=personal.samples??0;
+      for(const [action,item] of Object.entries(personal.actions??{})){
+        const prior=profile.actions[action];
+        if(!prior)profile.actions[action]={...item};
+        else{const samples=prior.samples+item.samples;profile.actions[action]={value:samples?(prior.value*prior.samples+item.value*item.samples)/samples:0,samples,lastReward:item.lastUpdatedAt>=prior.lastUpdatedAt?item.lastReward:prior.lastReward,lastUpdatedAt:Math.max(prior.lastUpdatedAt??0,item.lastUpdatedAt??0)};}
+      }
+      for(const [lesson,item] of Object.entries(personal.decisionMemory?.lessons??{})){
+        const prior=profile.decisionMemory.lessons[lesson];
+        profile.decisionMemory.lessons[lesson]=prior?{...item,count:Math.min(16,prior.count+item.count),lastFailedAt:Math.max(prior.lastFailedAt??0,item.lastFailedAt??0)}:{...item};
+      }
+    }
+    for(const [key,profile] of roleProfiles)state.agents[key]=profile;
+    return Object.freeze({...state,strategyMemory:clone(this.teamStrategyMemory),roundHistory:clone(this.roundLearningHistory)});
+  }
   snapshot() {
     return Object.freeze({time:this.time,tick:this.tick,running:this.running,speed:this.speed,roundRestartAt:this.roundRestartAt,roundIntermissionRemaining:this.roundRestartAt===null?null:Math.max(0,this.roundRestartAt-this.time),learning:this.runtime.learningSummary(),score:Object.freeze({...this.teamScore}),lastRoundResult:this.lastRoundResult?Object.freeze({...this.lastRoundResult}):null,world:Object.freeze({width:this.width,height:this.height,obstacles:clone(this.obstacles),objectives:clone(this.objectives)}),round:this.roundSnapshot(),ordnance:this.ordnance.snapshot(),agents:Object.freeze([...this.agents.values()].map(a=>this.getAgent(a.id))),events:Object.freeze(this.events.slice(-120))});
   }
