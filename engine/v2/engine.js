@@ -108,6 +108,7 @@ function setLoadProgress(percent,label){
   if(track)track.setAttribute('aria-valuenow',String(value));
   if(label&&status)status.textContent=label;
 }
+// Count completed Babylon renders independently of rounded FPS; QA uses the delta to prove a live frame loop.
 let engine, scene, camera, shadowGen, enemyMaterial, allyMaterial, humanBotAssets, botWeaponMaterials, botAssetsLoading=null, renderFrameCount=0;
 function publishBotAssetAudit(){
   const a=humanBotAssets;
