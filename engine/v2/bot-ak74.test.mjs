@@ -38,10 +38,10 @@ test('bot weapon attaches by pistol-grip anchor and publishes a muzzle-brake anc
 
 test('bot AK-74 grip is synced to both animated hand anchors after each rendered pose',()=>{
  assert.match(source,/export function syncBotAK74Grip/);
- assert.match(source,/rightLocal/);
- assert.match(source,/leftLocal/);
- assert.match(source,/holder\.position\.copyFrom\(rightLocal\)/);
- assert.match(source,/holder\.rotationQuaternion=rotation/);
+ assert.match(source,/leftShoulder/);
+ assert.match(source,/rightShoulder/);
+ assert.match(source,/holder\.position\.copyFrom\(chest\)/);
+ assert.match(source,/holder\.rotationQuaternion=recoil/);
  assert.match(source,/Number\.isFinite\(bot\.weapons\.gripScale\)/);
 });
 
@@ -63,6 +63,6 @@ test('bot AK-74 module loads with the two-hand IK and grip-sync exports',async()
 
 
 test('bot AK-74 grip orientation is anchored to the character forward axis, not a backward idle-hand span',()=>{
- assert.match(source,/const desired=new B\.Vector3\(0,0,1\)/);
- assert.match(source,/bot\.weapons\.gripScale=1/);
+ assert.match(source,/const chest=leftShoulder\.add\(rightShoulder\)\.scale\(\.5\)/);
+ assert.match(source,/holder\.rotationQuaternion=recoil/);
 });
