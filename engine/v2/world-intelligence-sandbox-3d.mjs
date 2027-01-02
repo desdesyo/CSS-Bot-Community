@@ -4,18 +4,18 @@
  */
 export function createSandbox3DRenderer(B, canvas, {mobile=false}={}) {
   if(!B?.Engine||!B?.Scene||!canvas)throw new TypeError("Babylon engine and canvas are required");
-  const engine=new B.Engine(canvas,true,{preserveDrawingBuffer:false,stencil:true,antialias:false,powerPreference:"high-performance"},true);
+  const engine=new B.Engine(canvas,true,{preserveDrawingBuffer:false,stencil:true,antialias:true,powerPreference:"high-performance"},true);
   const headless=/HeadlessChrome/i.test(globalThis.navigator?.userAgent??"")||globalThis.navigator?.webdriver===true;
   const constrained=mobile||headless||(globalThis.navigator?.hardwareConcurrency??8)<=4||(globalThis.navigator?.deviceMemory??8)<=4;
   // A scaling level above 1 renders fewer pixels; this is critical on software WebGL
   // (CI/headless) and low-memory phones. High-end desktop keeps near-native resolution.
-  const renderScale=headless?1.75:mobile?1.2:constrained?1.35:1.0;
+  const renderScale=headless?1.75:1.0;
   engine.setHardwareScalingLevel(renderScale);
   const scene=new B.Scene(engine);scene.clearColor=new B.Color4(.012,.02,.028,1);
   scene.ambientColor=new B.Color3(.12,.14,.16);scene.skipPointerMovePicking=true;
   const camera=new B.ArcRotateCamera("blacksite-camera",-Math.PI/2,.78,220,new B.Vector3(0,0,0),scene);
   camera.mode=B.Camera.ORTHOGRAPHIC_CAMERA;camera.panningSensibility=0;camera.inertia=0;camera.lowerRadiusLimit=95;camera.upperRadiusLimit=235;camera.attachControl(canvas,true);
-  let zoom=1;function fitCamera(){const aspect=Math.max(.5,canvas.clientWidth/Math.max(1,canvas.clientHeight)),halfWidth=94/zoom,halfHeight=halfWidth/aspect;camera.orthoLeft=-halfWidth;camera.orthoRight=halfWidth;camera.orthoTop=halfHeight;camera.orthoBottom=-halfHeight;}fitCamera();
+  let zoom=1.2;function fitCamera(){const aspect=Math.max(.5,canvas.clientWidth/Math.max(1,canvas.clientHeight)),halfWidth=94/zoom,halfHeight=halfWidth/aspect;camera.orthoLeft=-halfWidth;camera.orthoRight=halfWidth;camera.orthoTop=halfHeight;camera.orthoBottom=-halfHeight;}fitCamera();
   const ambient=new B.HemisphericLight("blacksite-ambient",new B.Vector3(0,1,0),scene);ambient.intensity=.55;ambient.groundColor=new B.Color3(.035,.045,.055);
   const key=new B.DirectionalLight("blacksite-key",new B.Vector3(-.35,-1,.28),scene);key.intensity=.65;key.position=new B.Vector3(35,90,-35);
   const mats={};
@@ -125,7 +125,7 @@ export function createSandbox3DRenderer(B, canvas, {mobile=false}={}) {
       if(merged){merged.parent=root;merged.material=group.material;merged.isPickable=false;rigid.push(merged);}
       else rigid.push(...group.meshes);
     }
-    root.scaling.set(1.35,1.35,1.35);
+    root.scaling.set(1.9,1.9,1.9);
     return {root,legs,arms,beam,agent,alive:null,lastAngle:NaN,lastPosition:null,rigidMeshes:rigid,intentLine:null};
   }
   function mergeStaticGeometry(){
@@ -153,7 +153,7 @@ export function createSandbox3DRenderer(B, canvas, {mobile=false}={}) {
     }
     mergeStaticGeometry();scene.freezeMaterials();
   }
-  let showIntents=true;
+  let showIntents=true,showFlashlights=true;
   function render(snapshot,sim,alpha=1,getPosition=(_,p)=>p,getMotion=()=>({vx:0,vz:0}),selectedId=null){
     if(!snapshot||!sim)return;
     const now=performance.now()/1000;
@@ -167,6 +167,7 @@ export function createSandbox3DRenderer(B, canvas, {mobile=false}={}) {
       const motion=getMotion(a.id),moving=Math.hypot(motion.vx,motion.vz)>.12;
       const motionAngle=Math.hypot(motion.vx,motion.vz)>.12?Math.atan2(motion.vz,motion.vx):NaN;
       const angle=Number.isFinite(motionAngle)?motionAngle:(Number.isFinite(a.facingAngle)?a.facingAngle:(a.team==="CT"?Math.PI:0));
+      b.beam.setEnabled(showFlashlights&&Boolean(a.flashlight?.equipped&&a.flashlight.enabled));
       const yaw=Math.PI/2-angle;
       if(Math.abs(b.lastAngle-yaw)>.0005){b.root.rotation.y=yaw;b.lastAngle=yaw;}
       const gait=now*(moving?Math.min(13,Math.max(5,Math.hypot(motion.vx,motion.vz)*2.8)):1.1)+a.id.length*.73;
@@ -179,9 +180,9 @@ export function createSandbox3DRenderer(B, canvas, {mobile=false}={}) {
       if(showIntents&&target){const points=[new B.Vector3(px,.18,pz),new B.Vector3(target.x-90,.18,target.z-55)];if(!b.intentLine)b.intentLine=B.MeshBuilder.CreateLines("intent-"+a.id,{points,updatable:true},scene);else B.MeshBuilder.CreateLines("intent-"+a.id,{points,instance:b.intentLine});b.intentLine.color=a.team==="CT"?new B.Color3(.25,.62,1):new B.Color3(1,.38,.3);b.intentLine.alpha=.72;b.intentLine.isPickable=false;b.intentLine.setEnabled(true);}else if(b.intentLine)b.intentLine.setEnabled(false);
       if(a.id===selectedId){selectedFlashlightAgent=a;selectedBot=b;selectionRing.material=a.team==="CT"?selectionCT:selectionT;healthBar.material=a.team==="CT"?healthCT:healthT;selectionRing.position.set(b.root.position.x,.045,b.root.position.z);healthBar.position.set(b.root.position.x,2.25,b.root.position.z);healthBar.scaling.x=Math.max(.02,a.health/Math.max(1,a.maxHealth));selectionRing.setEnabled(true);healthBar.setEnabled(true);}
     }
-    if(!selectedBot){selectionRing.setEnabled(false);healthBar.setEnabled(false);} if(selectedFlashlightAgent?.flashlight?.equipped&&selectedFlashlightAgent.flashlight.enabled){const a=selectedFlashlightAgent,b=bots.get(a.id),angle=Number.isFinite(a.facingAngle)?a.facingAngle:0;const dx=Math.cos(angle),dz=Math.sin(angle);activeFlashlight.position.set(b.root.position.x+dx*.92,1.28,b.root.position.z+dz*.92);activeFlashlight.direction.set(dx,-.08,dz);activeFlashlight.range=a.flashlight.range??25;activeFlashlight.angle=Math.min(a.flashlight.coneAngle??Math.PI/10,Math.PI/10);activeFlashlight.intensity=.38;activeFlashlight.diffuse=a.team==="CT"?new B.Color3(.38,.58,.78):new B.Color3(.78,.58,.34);activeFlashlight.setEnabled(true);}else activeFlashlight.setEnabled(false);
+    if(!selectedBot){selectionRing.setEnabled(false);healthBar.setEnabled(false);} if(selectedFlashlightAgent?.flashlight?.equipped&&selectedFlashlightAgent.flashlight.enabled&&showFlashlights){const a=selectedFlashlightAgent,b=bots.get(a.id),motion=getMotion(a.id),moving=Math.hypot(motion.vx,motion.vz)>.12,angle=moving?Math.atan2(motion.vz,motion.vx):(Number.isFinite(a.facingAngle)?a.facingAngle:0);const dx=Math.cos(angle),dz=Math.sin(angle);activeFlashlight.position.set(b.root.position.x+dx*.92,1.28,b.root.position.z+dz*.92);activeFlashlight.direction.set(dx,-.08,dz);activeFlashlight.range=a.flashlight.range??25;activeFlashlight.angle=Math.min(a.flashlight.coneAngle??Math.PI/10,Math.PI/10);activeFlashlight.intensity=.38;activeFlashlight.diffuse=a.team==="CT"?new B.Color3(.38,.58,.78):new B.Color3(.78,.58,.34);activeFlashlight.setEnabled(true);}else activeFlashlight.setEnabled(false);
     scene.render();
   }
   window.addEventListener("resize",()=>{engine.resize();fitCamera();},{passive:true});
-  return {setWorld,render,setShowIntents(value){showIntents=Boolean(value);return showIntents;},resize(){engine.resize();fitCamera();},setZoom(value){zoom=Math.max(.7,Math.min(1.8,value));fitCamera();return zoom;},getZoom(){return zoom;},dispose(){engine.stopRenderLoop();scene.dispose();engine.dispose();}};
+  return {setWorld,render,setShowIntents(value){showIntents=Boolean(value);for(const b of bots.values())if(b.intentLine)b.intentLine.setEnabled(showIntents);return showIntents;},setShowFlashlights(value){showFlashlights=Boolean(value);for(const b of bots.values())b.beam.setEnabled(showFlashlights&&Boolean(b.agent.flashlight?.equipped&&b.agent.flashlight.enabled));if(!showFlashlights)activeFlashlight.setEnabled(false);return showFlashlights;},resize(){engine.resize();fitCamera();},setZoom(value){zoom=Math.max(.7,Math.min(1.8,value));fitCamera();return zoom;},getZoom(){return zoom;},dispose(){engine.stopRenderLoop();scene.dispose();engine.dispose();}};
 }
