@@ -92,7 +92,7 @@ async function loadBabylonRuntime(){
 let ctx=canvas.getContext("2d",{alpha:false,desynchronized:true}),renderer3D=null;
 const BABYLON_RUNTIME=await loadBabylonRuntime();
 if(BABYLON_RUNTIME){
- try{$("map3d").style.display="block";renderer3D=createSandbox3DRenderer(BABYLON_RUNTIME,$("map3d"),{mobile:CONSTRAINED_DEVICE});renderer3D.resize();canvas.style.opacity="0";window.__SOLO_SANDBOX_3D__={ready:true,engine:"Babylon.js",width:$("map3d").width,height:$("map3d").height};}
+ try{$("map3d").style.display="block";renderer3D=createSandbox3DRenderer(BABYLON_RUNTIME,$("map3d"),{mobile:CONSTRAINED_DEVICE});renderer3D.resize();canvas.style.opacity="0";window.__SOLO_SANDBOX_3D__={ready:true,engine:"Babylon.js",width:$("map3d").width,height:$("map3d").height,zoom:renderer3D.getZoom(),getDiagnostics:()=>renderer3D.getDiagnostics()};}
  catch(error){$("map3d").style.display="none";console.error("3D sandbox renderer failed; retaining tactical 2.5D fallback",error);window.__SOLO_SANDBOX_3D__={ready:false,error:String(error.message||error)};}
 }else window.__SOLO_SANDBOX_3D__={ready:false,error:"Babylon.js unavailable"};
 const agentButtonCache=new Map();
