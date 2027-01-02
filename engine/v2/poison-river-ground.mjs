@@ -167,12 +167,20 @@ const FAST_VERTEX={
   CUSTOM_VERTEX_DEFINITIONS:`attribute vec4 splat;attribute vec3 prNormal;varying vec4 vSplat;varying vec3 vPrPos;varying vec3 vPrNormal;`,
   CUSTOM_VERTEX_MAIN_END:`vSplat=splat;vPrPos=(finalWorld*vec4(positionUpdated,1.0)).xyz;vPrNormal=mat3(finalWorld)*prNormal;`,
 };
+// Вспомогательные выборки (второй поворот слоя и крупные пятна) — плавные и слабые:
+// им хватает обычной выборки по уровню, без анизотропии в 8 проб.
+const PR_SOFT=`
+    vec3 prSoft(sampler2D map,vec2 q){
+      vec2 dx=dFdx(q)*512.0,dy=dFdy(q)*512.0;
+      return textureLod(map,q,0.25*log2(max(dot(dx,dx)*dot(dy,dy),1.0))).rgb;
+    }`;
 const FAST_FRAGMENT={
-  CUSTOM_FRAGMENT_DEFINITIONS:FRAGMENT.CUSTOM_FRAGMENT_DEFINITIONS+`
+  CUSTOM_FRAGMENT_DEFINITIONS:FRAGMENT.CUSTOM_FRAGMENT_DEFINITIONS.replace('vec3 prLayer(',PR_SOFT+`
+    vec3 prLayer(`).replace('texture2D(map,q).rgb','prSoft(map,q)')+`
     varying vec3 vPrNormal;`,
   CUSTOM_FRAGMENT_UPDATE_DIFFUSE:`{
     vec3 surfaceAlbedo=vec3(0.0);
-    ${FRAGMENT.CUSTOM_FRAGMENT_UPDATE_ALBEDO}
+    ${FRAGMENT.CUSTOM_FRAGMENT_UPDATE_ALBEDO.replace('texture2D(prDirt,prXZ/47.0)','prSoft(prDirt,prXZ/47.0).rgbb').replace('texture2D(prRock,prXZ/131.0)','prSoft(prRock,prXZ/131.0).rgbb')}
     vec3 n=normalize(vPrNormal);
     ${FRAGMENT.CUSTOM_FRAGMENT_BEFORE_LIGHTS.replaceAll('normalW','n')}
     vec3 light=mix(prHemiGround,prHemiSky,n.y*0.5+0.5)
@@ -297,12 +305,44 @@ export function scatterGroundDetail(B,scene,mobile){
   return{tufts:tuft.length,pebbles:pebble.length};
 }
 
+/**
+ * Рельеф был одним мешем на всю карту: стоило увидеть любой его кусок, и видеокарта
+ * обрабатывала все вершины. Те же треугольники разложены по участкам, чтобы участки
+ * вне кадра отсекались. Первый участок остаётся в исходном меше и сохраняет имя.
+ */
+export function splitIntoTiles(B,scene,mesh,size=48){
+  const indices=mesh.getIndices?.(),kinds=mesh.getVerticesDataKinds?.();
+  if(!indices?.length||!kinds?.length)return[mesh];
+  const data=kinds.map(kind=>({kind,values:mesh.getVerticesData(kind),stride:mesh.getVertexBuffer(kind).getSize()}));
+  const positions=data.find(d=>d.kind===B.VertexBuffer.PositionKind).values,tiles=new Map();
+  for(let i=0;i<indices.length;i+=3){
+    const a=indices[i]*3,b=indices[i+1]*3,c=indices[i+2]*3;
+    const key=Math.floor((positions[a]+positions[b]+positions[c])/3/size)+':'+Math.floor((positions[a+2]+positions[b+2]+positions[c+2])/3/size);
+    (tiles.get(key)||tiles.set(key,[]).get(key)).push(indices[i],indices[i+1],indices[i+2]);
+  }
+  return[...tiles.values()].map((list,tile)=>{
+    const remap=new Map(),order=[];
+    const local=list.map(index=>{let next=remap.get(index);if(next===undefined){next=order.length;remap.set(index,next);order.push(index);}return next;});
+    const target=tile?new B.Mesh(mesh.name+' tile '+tile,scene):mesh;
+    for(const {kind,values,stride} of data){
+      const part=new Float32Array(order.length*stride);
+      order.forEach((from,to)=>{for(let k=0;k<stride;k++)part[to*stride+k]=values[from*stride+k];});
+      target.setVerticesData(kind,part,false,stride);
+    }
+    target.setIndices(local,order.length);
+    if(tile){target.material=mesh.material;target.useVertexColors=mesh.useVertexColors;target.receiveShadows=mesh.receiveShadows;target.isPickable=mesh.isPickable;}
+    target.refreshBoundingInfo?.();
+    return target;
+  });
+}
+
 /** Подключает натуральную поверхность; без настоящего Babylon (тесты) оставляет прежние цвета. */
 export function applyNaturalGround(B,scene,terrain,mobile){
   if(!B.MaterialPluginBase||!B.DynamicTexture||typeof document==='undefined')return null;
   const pbr=!mobile||!B.StandardMaterial||new URLSearchParams(globalThis.location?.search||'').get('ground')==='pbr';
   const material=(pbr?createGroundMaterial:createFastGroundMaterial)(B,scene,createGroundTextures(B,scene,mobile?512:1024));
   paintGround(B,terrain,material);
+  splitIntoTiles(B,scene,terrain);
   const cap=scene.getMeshByName('PR tunnel mountain cap');
   if(cap)paintGround(B,cap,material,true);
   return scatterGroundDetail(B,scene,mobile);

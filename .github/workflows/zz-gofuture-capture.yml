@@ -19,6 +19,8 @@ jobs:
       - run: |
           set +e
           mkdir -p docs/evidence/pass
+          git fetch -q --depth 1 origin main
+          mkdir baseline && git archive origin/main engine | tar -x -C baseline
           python3 -m http.server 4200 --bind 127.0.0.1 >/tmp/head.log 2>&1 &
           sleep 3
           node tools/gofuture-capture.mjs > docs/evidence/pass/log.txt 2>&1

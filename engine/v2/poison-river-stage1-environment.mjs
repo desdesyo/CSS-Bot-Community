@@ -204,6 +204,14 @@ export function setupTunnelAndFlashlight(B,scene){
     if(inside!==wasInside){manual=null;wasInside=inside;}
     beam.position.copyFrom(eye);beam.direction.copyFrom(ahead);
     beam.intensity=(manual??inside)?(inside?34:3):0;
+    // Выключенный прожектор всё равно считался бы в каждом пикселе карты: отключаем его целиком.
+    const lit=beam.intensity>0;
+    if(lit!==beam.isEnabled?.()&&beam.setEnabled){
+      const frozen=scene.materials.filter(m=>m.isFrozen);
+      for(const m of frozen)m.unfreeze();
+      beam.setEnabled(lit);
+      scene.executeWhenReady?.(()=>{for(const m of frozen)m.freeze();});
+    }
     button?.setAttribute('aria-pressed',String(beam.intensity>0));
   });
   scene.onDisposeObservable?.addOnce?.(()=>{scene.onBeforeRenderObservable.remove(observer);window.removeEventListener('keydown',onKey);button?.remove();if(typeof window!=='undefined'&&window.__SOLO_FLASHLIGHT_AUDIT__===flashlightAudit)delete window.__SOLO_FLASHLIGHT_AUDIT__;beam.dispose();});
