@@ -1,4 +1,4 @@
-name: SOLO World Intelligence Core
+name: SOLO World Intelligence Core # blacksite-v2 regression rerun
 on:
   pull_request:
     paths:
