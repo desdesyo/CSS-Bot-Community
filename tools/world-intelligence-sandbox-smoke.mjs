@@ -52,6 +52,7 @@ try {
       paused: !s.running, round: s.round, score: s.score,
       scoreboard: { t: document.querySelector("#scoreT")?.textContent, ct: document.querySelector("#scoreCT")?.textContent, waveform: Boolean(document.querySelector("#teamWaveform")), victoryHidden: document.querySelector("#teamVictoryBanner")?.hidden },
       scenarioId: sim.scenarioId,
+      renderer3D: window.__SOLO_SANDBOX_3D__?.ready === true,
       seed: sim.seed,
       loaded: document.querySelector("#events")?.textContent.includes("scenario-loaded") || s.events.some(e => e.type === "scenario-loaded"),
     };
@@ -60,7 +61,7 @@ try {
       initial.width !== 180 || initial.height !== 110 || initial.obstacles < 20 ||
       initial.objectives.join(",") !== "A,B" || initial.canvas.width < 500 || initial.canvas.height < 300 ||
       !initial.paused || !initial.round || !["A", "B"].includes(initial.round.siteId) ||
-      initial.scenarioId !== "large-tactical-training-ground" || !initial.loaded || !initial.score || initial.score.T !== 0 || initial.score.CT !== 0 || initial.scoreboard.t !== "0" || initial.scoreboard.ct !== "0" || !initial.scoreboard.waveform || !initial.scoreboard.victoryHidden) {
+      initial.scenarioId !== "subterranean-blacksite-v2" || !initial.renderer3D || !initial.loaded || !initial.score || initial.score.T !== 0 || initial.score.CT !== 0 || initial.scoreboard.t !== "0" || initial.scoreboard.ct !== "0" || !initial.scoreboard.waveform || !initial.scoreboard.victoryHidden) {
     throw new Error("Unified training world initial state is incomplete: " + JSON.stringify(initial));
   }
 
