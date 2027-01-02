@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { TacticalSandbox } from "./world-intelligence-sandbox-core.mjs";
+import { createDarkTrainingScenario } from "./world-intelligence-dark-training-map.mjs";
 
 const fixture=(extra={})=>new TacticalSandbox({seed:42,width:100,height:70,autoEvents:false,
   agents:[
@@ -1392,4 +1393,26 @@ test("planted bomb explosion damages and eliminates nearby bots and increments t
  assert.equal(snap.score.T,1);assert.equal(snap.score.CT,0);assert.equal(snap.lastRoundResult.winner,"T");
  const blast=snap.events.findLast(event=>event.type==="bomb-blast");assert.ok(blast,"simulation must publish the visual blast event");
  assert.deepEqual(new Set(blast.data.eliminatedIds),new Set(["T-near","CT-near"]));
+});
+
+test("darkness and flashlight cone control detection",()=>{
+ const sim=fixture({obstacles:[{id:"dark-room",kind:"darkness",x:5,z:0,width:35,depth:30}],agents:[
+  {id:"blue-1",team:"blue",position:{x:10,z:10},sightRadius:30,speed:4,flashlight:{equipped:true,enabled:true,range:28,coneAngle:Math.PI/3},facingAngle:0},
+  {id:"red-1",team:"red",position:{x:27,z:10},sightRadius:30,speed:3}
+ ]});
+ assert.equal(sim.visible(sim.agents.get("blue-1"),sim.agents.get("red-1")),true);
+ sim.agents.get("blue-1").facingAngle=Math.PI;
+ assert.equal(sim.visible(sim.agents.get("blue-1"),sim.agents.get("red-1")),false);
+ sim.agents.get("blue-1").flashlight.enabled=false;
+ assert.equal(sim.visible(sim.agents.get("blue-1"),sim.agents.get("red-1")),false);
+ sim.agents.get("red-1").position={x:14,z:10};
+ assert.equal(sim.visible(sim.agents.get("blue-1"),sim.agents.get("red-1")),true);
+});
+test("dark CQB map has diverse geometry, traversable darkness and equipped bots",()=>{
+ const config=createDarkTrainingScenario(77),sim=new TacticalSandbox({...config,autoRestartRounds:false}),kinds=new Set(sim.obstacles.map(o=>o.kind));
+ for(const kind of ["building","darkness","wall","cover","barrier","door","gate","water","elevation","container","crate","vehicle","pillar","rubble"])assert.ok(kinds.has(kind),"missing "+kind);
+ assert.ok(sim.obstacles.length>=65);assert.equal(sim.agents.size,16);
+ assert.ok([...sim.agents.values()].every(a=>a.flashlight.equipped&&a.flashlight.enabled));
+ const dark=sim.obstacles.filter(o=>o.kind==="darkness");assert.ok(dark.length>=4&&dark.every(o=>!o.blocksMovement&&!o.blocksSight));
+ assert.ok(sim.findPath({x:10,z:55},{x:90,z:55}).length>1);
 });
