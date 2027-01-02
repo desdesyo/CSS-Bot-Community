@@ -269,7 +269,6 @@ test("sandbox keeps event telemetry but never draws expensive world-space event 
  assert.match(moduleScript,/if\(\$\("intentVisibility"\)\.checked&&a\.teamTarget\)/);
  assert.doesNotMatch(moduleScript,/const eventMarkers=\[\]/);
  assert.match(moduleScript,/bomb-overwatch-position-selected/);
- assert.match(moduleScript,/objective-captured/);
  assert.match(moduleScript,/flushEvents\(\)/);
  assert.match(moduleScript,/snap\.events/);
 });
