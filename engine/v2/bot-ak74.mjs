@@ -134,8 +134,8 @@ function rotateBoneToward(B,node,from,to){
 export function poseBotSupportHand(B,bot){
   const rig=bot?.rig,root=bot?.root,right=bot?.rightHand,left=rig?.leftHand,support=bot?.weapons?.supportHandPosition;
   const bones=rig?.poseBones||[];
-  const upper=bones.find(item=>/\\bl[ _]upperarm\\b|left.*upper.?arm/.test(item.name))?.node;
-  const fore=bones.find(item=>/\\bl[ _]forearm\\b|left.*forearm/.test(item.name))?.node;
+  const upper=bones.find(item=>/\bl[ _]upperarm\b|left.*upper.?arm/.test(item.name))?.node;
+  const fore=bones.find(item=>/\bl[ _]forearm\b|left.*forearm/.test(item.name))?.node;
   if(!B?.Vector3||!B?.Quaternion||!root||!right||!left||!support||!upper||!fore){if(bot?.weapons)bot.weapons.supportHandIK=false;return false;}
   root.computeWorldMatrix(true);right.computeWorldMatrix(true);
   const yaw=root.rotation.y||0,forward=new B.Vector3(Math.sin(yaw),0,Math.cos(yaw));
