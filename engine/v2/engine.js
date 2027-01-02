@@ -17,7 +17,7 @@ import { chooseBotCoverPosition } from './bot-cover.mjs?v=20261201-cover-r1';
 import { selectSquadSuppressionTarget } from './bot-suppression.mjs?v=20261201-suppression-r1';
 import { WorldIntelligenceGameAdapter } from './world-intelligence-game-adapter.mjs?v=20261231-map-independent-learning-r4';
 import { loadHumanBotAssets, createHumanBot, animateHumanBot, updateHumanBotAnimation, stopHumanBot, classifyBotHitZone } from './human-bots.mjs?v=20270102-actions-r1';
-import { startBotRagdoll } from './bot-ragdoll.mjs?v=20270102-death-r2';
+import { startBotRagdoll, getRagdollBoneAudit } from './bot-ragdoll.mjs?v=20270102-death-r3';
 import { createWeaponViewmodel } from './weapon-viewmodel.mjs?v=20261229-muzzle-flash-r1';
 import { createAudioEngine } from './audio/audio-engine.mjs?v=20261130-audio-echo-r3';
 import { SOLO_AUDIO_ASSETS } from './audio/audio-assets.mjs?v=solo-audio-release-r1';
@@ -2599,11 +2599,12 @@ async function boot() {
           const facing=new BABYLON.Vector3(Math.sin(bot.root.rotation.y),0,Math.cos(bot.root.rotation.y));
           return{id:bot.id,weaponModel:holder?.metadata?.weaponModel||'fallback',meshCount:holder?.getChildMeshes(false).length||0,rightHand:!!bot.rightHand,leftHand:!!bot.rig?.leftHand,handDistance,supportHandDistance,muzzleDistance,muzzlePosition:point?{x:point.x,y:point.y,z:point.z}:null,muzzleForwardDot:forward?BABYLON.Vector3.Dot(forward,facing):null};
         }),
+        botRagdollAudit:()=>state.bots.map(bot=>({id:bot.id,alive:bot.alive,health:bot.health,hasSkeleton:!!bot.rig?.skeleton,...(bot.rig?.skeleton?getRagdollBoneAudit(bot.rig.skeleton):{boneCount:0,transformCount:0,missing:['skeleton']})})),
         testBotDeath:(headshot=false)=>{
           const bot=state.bots.find(candidate=>candidate.alive&&candidate.team==='enemy');
           if(!bot||!state.started)throw new Error('Start a round with a living enemy before the death test');
           bot.lastHitHeadshot=Boolean(headshot);damageBot(bot,1000,true);
-          return {id:bot.id,ragdoll:Boolean(bot.ragdoll),ragdollAttempted:Boolean(bot.ragdollAttempted),ragdollFailure:bot.ragdollFailure||null,x:bot.root.position.x,y:bot.root.position.y,z:bot.root.position.z,yaw:bot.root.rotation.y};
+          const ragdollAudit=bot.rig?.skeleton?getRagdollBoneAudit(bot.rig.skeleton):null;return {id:bot.id,alive:bot.alive,health:bot.health,ragdoll:Boolean(bot.ragdoll),ragdollAttempted:Boolean(bot.ragdollAttempted),ragdollFailure:bot.ragdollFailure||null,ragdollAudit,x:bot.root.position.x,y:bot.root.position.y,z:bot.root.position.z,yaw:bot.root.rotation.y};
         },
         botDeathStatus:(advance=0,hold=false)=>{
           if(hold&&state.roundEnding)state.roundEndAt=performance.now()+600000;
