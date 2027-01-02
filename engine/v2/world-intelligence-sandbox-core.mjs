@@ -203,15 +203,126 @@ export class TacticalSandbox {
   roundSnapshot() {
     return this.roundController?Object.freeze({...this.roundController.snapshot(),assignments:this.coordinator.snapshot().assignments,leaders:this.coordinator.snapshot().leaders,roundNumber:this.coordinator.roundNumber,attackingTeam:this.coordinator.attackingTeam,defendingTeam:this.coordinator.defendingTeam,roundDurationSeconds:this.roundDurationSeconds,roundTimeRemaining:["attack","planting"].includes(this.roundController.phase)&&this.roundDeadlineAt!==null?Math.max(0,this.roundDeadlineAt-this.time):null,obedienceChance:captainObedienceProbability(Math.max(1,this.coordinator.roundNumber))}):null;
   }
+  restoreCaptainRelationships() {
+    for(const agent of this.agents.values()){
+      const captainId=this.captainIds[agent.team];if(!captainId||captainId===agent.id)continue;
+      const saved=this.captainRelations[agent.id];if(!saved||saved.captainId!==captainId)continue;
+      const brain=this.runtime.getAgent(agent.id),prior=brain?.social.get(captainId);if(!prior)continue;
+      for(const dimension of ["trust","authority","respect","willingness"])if(finite(saved[dimension]))brain.social.adjust(captainId,dimension,saved[dimension]-prior[dimension]);
+      if(finite(saved.competence))brain.social.adjust(captainId,"competence",saved.competence-brain.social.competence(captainId,"general"),{task:"general"});
+    }
+  }
+  applyCaptainRoster() {
+    if(!this.coordinator)return;
+    const teams=[...new Set([...this.agents.values()].map(agent=>agent.team))];
+    for(const team of teams){
+      const previousId=this.captainIds[team]??this.coordinator.getLeader(team);
+      let captain=this.agents.get(String(previousId));
+      if(!captain?.alive){
+        const candidates=[...this.agents.values()].filter(agent=>agent.alive&&agent.team===team).sort((a,b)=>{
+          const experience=agent=>this.runtime.getAgent(agent.id)?.learning.samples??0;
+          return experience(b)-experience(a)||(CAPTAIN_ROLE_PRIORITY[a.role]??9)-(CAPTAIN_ROLE_PRIORITY[b.role]??9)||a.id.localeCompare(b.id);
+        });
+        captain=candidates[0]??null;
+        if(captain)this.captainIds[team]=captain.id;
+      }
+      if(!captain)continue;
+      for(const agent of this.agents.values())if(agent.team===team)agent.captain=agent.id===captain.id;
+      this.coordinator.leaders.set(team,captain.id);
+      if(previousId!==captain.id){
+        this.coordinator.history.push({time:this.time,type:"commander-elected",team,leaderId:captain.id,reason:previousId?"captain-succession":"experienced-captain"});
+        this.emit("captain-elected",{team,captainId:captain.id,previousCaptainId:previousId??null,reason:previousId?"succession":"experienced-captain"});
+      }
+    }
+  }
+  captainComplianceChance(agent,captain) {
+    const base=captainObedienceProbability(Math.max(1,this.coordinator?.roundNumber??1));
+    const belief=this.runtime.getAgent(agent.id).social.get(captain.id);
+    const competence=this.runtime.getAgent(agent.id).social.competence(captain.id,"general");
+    const attitude=belief.trust*.35+belief.authority*.25+competence*.2+belief.willingness*.2;
+    return clamp(base+Math.max(0,attitude-.5)*.2,base,1);
+  }
+  assignBombWatchPositions(site) {
+    if(!this.coordinator||!site?.position)return[];
+    const attackers=[...this.agents.values()].filter(agent=>agent.alive&&agent.team===this.coordinator.attackingTeam);
+    if(!attackers.length)return[];
+    const coverObjects=this.obstacles.filter(obstacle=>obstacle.active!==false&&obstacle.cover>=.25&&obstacleBlocks(obstacle,"movement"));
+    const candidates=[];
+    for(const radius of [8,10,12,14])for(let index=0;index<24;index++){
+      const angle=index*Math.PI/12,position={x:site.position.x+Math.cos(angle)*radius,z:site.position.z+Math.sin(angle)*radius};
+      if(position.x<1||position.z<1||position.x>this.width-1||position.z>this.height-1)continue;
+      if(this.obstacles.some(obstacle=>obstacleBlocks(obstacle,"movement")&&position.x>=obstacle.x-.8&&position.x<=obstacle.x+obstacle.width+.8&&position.z>=obstacle.z-.8&&position.z<=obstacle.z+obstacle.depth+.8))continue;
+      if(blockedByGeometry(position,site.position,this.obstacles,"sight"))continue;
+      let cover=null,coverScore=0;
+      for(const obstacle of coverObjects){
+        const nearestX=clamp(position.x,obstacle.x,obstacle.x+obstacle.width),nearestZ=clamp(position.z,obstacle.z,obstacle.z+obstacle.depth),edgeDistance=distance(position,{x:nearestX,z:nearestZ});
+        if(edgeDistance<.8||edgeDistance>4.5)continue;
+        const score=obstacle.cover*(1-Math.abs(edgeDistance-2.2)/4.5);
+        if(score>coverScore){coverScore=score;cover=obstacle.id;}
+      }
+      candidates.push({position,coverId:cover,coverScore,score:coverScore*12-Math.abs(radius-10)*.35});
+    }
+    const selected=[];
+    const ordered=attackers.slice().sort((a,b)=>(a.id===this.roundController?.carrierId?-1:0)-(b.id===this.roundController?.carrierId?-1:0)||a.id.localeCompare(b.id));
+    for(const agent of ordered){
+      const prior=this.coordinator.get(agent.id),available=candidates.filter(candidate=>selected.every(item=>distance(item.position,candidate.position)>=6));
+      const ranked=available.map(candidate=>({...candidate,score:candidate.score-distance(agent.position,candidate.position)*.08})).sort((a,b)=>b.score-a.score||a.position.x-b.position.x||a.position.z-b.position.z);
+      let choice=null;
+      for(const candidate of ranked.slice(0,18)){
+        if(this.findPath(agent.position,candidate.position,{riskAgent:agent}).length){choice=candidate;break;}
+      }
+      if(!choice)choice=ranked[0]??null;
+      if(!choice)continue;
+      selected.push(choice);
+      const carrier=agent.id===this.roundController?.carrierId;
+      this.coordinator.assignments.set(agent.id,{...(prior??{agentId:agent.id,team:agent.team,siteId:String(site.id)}),task:carrier?"bomb-overwatch":(selected.length===2?"bomb-guard-cover":selected.length===3?"bomb-guard-flank":"bomb-guard-reserve"),target:{...choice.position},updatedAt:this.time,watchPosition:true,coverId:choice.coverId});
+      if(!prior?.target||distance(prior.target,choice.position)>.75)this.emit("bomb-overwatch-position-selected",{agentId:agent.id,siteId:String(site.id),position:choice.position,coverId:choice.coverId,distance:distance(choice.position,site.position)});
+    }
+    return selected;
+  }
+  evaluateCaptainLeadership(round) {
+    if(!round?.winner||!this.coordinator)return[];
+    const evaluations=[];
+    const meanReward=actions=>{
+      const entries=[...(actions?.values()??[])].filter(item=>item.rewardSamples>0);
+      if(!entries.length)return null;
+      const samples=entries.reduce((sum,item)=>sum+item.rewardSamples,0);
+      return entries.reduce((sum,item)=>sum+item.rewardTotal,0)/Math.max(1,samples);
+    };
+    for(const team of [this.coordinator.attackingTeam,this.coordinator.defendingTeam]){
+      const captainId=this.captainIds[team],captain=this.agents.get(String(captainId));if(!captain)continue;
+      const captainOutcome=meanReward(this.roundExperience.get(captain.id));
+      const teamOutcome=round.winner===team?1:-1;
+      for(const agent of this.agents.values()){
+        if(agent.team!==team||agent.id===captain.id)continue;
+        const brain=this.runtime.getAgent(agent.id),individualOutcome=meanReward(this.roundExperience.get(agent.id));
+        const score=clamp(teamOutcome*.55+(captainOutcome??teamOutcome)*.3+(individualOutcome??teamOutcome)*.15,-1,1);
+        const delta=score*.06;
+        brain.social.adjust(captain.id,"trust",delta*.9);
+        brain.social.adjust(captain.id,"authority",delta*.7);
+        brain.social.adjust(captain.id,"respect",delta);
+        brain.social.adjust(captain.id,"willingness",delta*.65);
+        brain.social.adjust(captain.id,"competence",delta*.8,{task:"general"});
+        const relation=brain.social.get(captain.id),observation=this.roundCaptainObservations.get(agent.id)??{orders:0,followed:0,adapted:0,declined:0};
+        const saved={captainId:captain.id,trust:relation.trust,authority:relation.authority,respect:relation.respect,willingness:relation.willingness,competence:brain.social.competence(captain.id,"general")};
+        this.captainRelations[agent.id]=saved;
+        const evaluation={agentId:agent.id,captainId:captain.id,team,roundNumber:this.coordinator.roundNumber,score:Number(score.toFixed(4)),teamOutcome,captainOutcome,individualOutcome,orders:observation.orders,followed:observation.followed,adapted:observation.adapted,declined:observation.declined,relation:saved};
+        evaluations.push(evaluation);this.emit("captain-evaluated",evaluation);
+      }
+    }
+    return evaluations;
+  }
   refreshTeamAssignments(force=false) {
     if(!this.coordinator)return;
-    this.coordinator.electLeaders([...this.agents.values()],this.time);
+    this.coordinator.electLeaders([...this.agents.values()],this.time);this.applyCaptainRoster();
     const sites=this.objectives.filter(o=>o.id==="A"||o.id==="B"),round=this.roundController;
     if(round&&["planted","defusing"].includes(round.phase)) {
       const informed=[...this.agents.values()].filter(a=>{if(!a.alive||a.team!==this.coordinator.defendingTeam)return false;const belief=this.runtime.getAgent(a.id).belief("bomb","bomb-planted-at-site");return Boolean(belief?.position&&belief.confidence>=.5&&this.time-belief.observedAt<=Math.max(30,round.remaining??40));}).map(a=>a.id);
       const currentDefuser=[...this.agents.values()].find(a=>a.alive&&informed.includes(a.id)&&this.coordinator.get(a.id)?.task==="defuser");
       const needsAssignment=informed.some(agentId=>!["defuser","defuse-cover","retake-flank","reserve-retake"].includes(this.coordinator.get(agentId)?.task));
-      if(informed.length&&(force||!currentDefuser||needsAssignment))this.coordinator.assignPostPlant([...this.agents.values()],this.objectives.find(o=>o.id===round.siteId),this.time,informed);
+      const site=this.objectives.find(o=>o.id===round.siteId),attackers=[...this.agents.values()].filter(a=>a.alive&&a.team===this.coordinator.attackingTeam);
+      const missingWatchPosition=attackers.some(agent=>!this.coordinator.get(agent.id)?.watchPosition);
+      if(force||!currentDefuser||needsAssignment||missingWatchPosition)this.coordinator.assignPostPlant([...this.agents.values()],site,this.time,informed);
     } else if(round&&["attack","planting"].includes(round.phase)) {
       const defenders=[...this.agents.values()].filter(agent=>agent.alive&&agent.team===this.coordinator.defendingTeam);
       const contacts=defenders.flatMap(observer=>this.runtime.getAgent(observer.id).memory.recent(this.time,{kind:"visual-contact",minConfidence:.65})
@@ -233,6 +344,7 @@ export class TacticalSandbox {
       }else this.coordinator.assign([...this.agents.values()],sites,this.time,force);
     } else this.coordinator.assign([...this.agents.values()],sites,this.time,force);
     this.applyTeamAssignments();
+    if(round&&["planted","defusing"].includes(round.phase)){this.assignBombWatchPositions(this.objectives.find(o=>o.id===round.siteId));this.applyTeamAssignments();}
     if(round&&["attack","planting"].includes(round.phase)) {
       const carrier=this.agents.get(round.carrierId),site=this.objectives.find(o=>o.id===round.siteId);
       if(!carrier?.alive) {
