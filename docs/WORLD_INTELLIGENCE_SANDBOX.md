@@ -325,3 +325,12 @@ Regression coverage verifies the one-map policy, the new geometry, narrow-beam v
 `world-intelligence-sandbox-3d.mjs` renders the same kernel state through Babylon.js. It creates a 3D industrial floor, full-height reinforced walls, room and corridor floors, containers, vehicles, server racks, pillars, machinery, rubble, water, elevation, blackout volumes, emergency lamps and overhead conduits. Each agent is a multi-part 3D soldier with torso, plate carrier, pack, helmet, arms, articulated legs, boots, rifle, health indicator and a narrow flashlight cone. Gait and idle breathing interpolate continuously from wall-clock time; the tactical kernel remains the source of agent position, facing, health and decisions.
 
 The 3D renderer loads Babylon.js from the local vendor path first and then public CDNs. If all renderer sources fail, the existing canvas tactical view remains as a compatibility fallback. The simulation kernel itself remains independent of Babylon and retains its existing deterministic tests.
+
+
+### Navigation and rendering hardening — 2027-01-02
+
+- The server-vault east wall is split around the airlock so the B objective is physically reachable; a regression test checks a route from the T spawn to the vault objective.
+- Added an operable workshop security gate for training editor interactions.
+- Babylon rendering batches static geometry by material, uses one selected-agent spotlight instead of one light per bot, and shares selection/health overlays. This reduces draw calls and lighting work while keeping 16 articulated agents and individual flashlight cones.
+- The 3D renderer uses adaptive hardware scaling (1.6 on constrained devices, 2.0 on desktop) and disables MSAA to prioritize frame continuity. Performance telemetry is updated from the actual 3D render cadence, not only the 2D fallback.
+- Live Chromium acceptance now requires the single underground map, an initialized Babylon renderer, the editor movement/export/import flow, and a minimum render cadence. The old urban preset and its smoke-test path are removed.
