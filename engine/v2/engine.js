@@ -834,7 +834,7 @@ function updateBotMotion(dt) {
     const held=bot.weapons?.[bot.activeWeapon||'rifle'];
     if(bot.rightHand&&held){
       bot.weaponKick=Math.max(0,(bot.weaponKick||0)-dt*.8);
-      held.rotation.x=-bot.weaponKick;
+      // Bot rifle recoil is composed into its two-hand IK rotation in syncBotAK74Grip.
       if(bot.rig.rightHand){bot.rig.rightHand.rotation.x=bot.activeWeapon==='knife'?-0.22:-0.12;bot.rig.rightHand.rotation.z=bot.activeWeapon==='knife'?.08:0;}
       if(bot.rig.leftHand){bot.rig.leftHand.rotation.x=bot.activeWeapon==='knife'?.08:-.28;bot.rig.leftHand.rotation.z=bot.activeWeapon==='knife'?-.12:.16;}
     }
