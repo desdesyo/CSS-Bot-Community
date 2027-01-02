@@ -5,7 +5,7 @@
 export function createSandbox3DRenderer(B, canvas, {mobile=false}={}) {
   if(!B?.Engine||!B?.Scene||!canvas)throw new TypeError("Babylon engine and canvas are required");
   const engine=new B.Engine(canvas,true,{preserveDrawingBuffer:false,stencil:true,antialias:false,powerPreference:"high-performance"},true);
-  engine.setHardwareScalingLevel(mobile?2.5:2.0);
+  engine.setHardwareScalingLevel(mobile?1.6:2.0);
   const scene=new B.Scene(engine);scene.clearColor=new B.Color4(.012,.02,.028,1);
   scene.ambientColor=new B.Color3(.12,.14,.16);scene.skipPointerMovePicking=true;
   const camera=new B.ArcRotateCamera("blacksite-camera",-Math.PI/2,1.02,220,new B.Vector3(0,0,0),scene);
@@ -22,7 +22,7 @@ export function createSandbox3DRenderer(B, canvas, {mobile=false}={}) {
   const floorMat=material("floor-concrete","#252d31",.95),wallMat=material("reinforced-concrete","#596166"),wallDark=material("wall-shadow","#343e44"),metal=material("aged-metal","#53636a",.38,.55),rust=material("rusted-metal","#75543d",.65,.35),crateMat=material("crate-wood","#745b40"),blueMat=material("blue-water","#163f50",.22,.3,"#071c28",.82),blackoutMat=material("blackout-volume","#03080d",1,0,null,.76),yellow=material("hazard-yellow","#b18b42",.5,.15),teamT=material("team-t-uniform","#795044",.72),teamCT=material("team-ct-uniform","#456b84",.72),gear=material("soldier-gear","#202a30",.6,.18),skin=material("soldier-skin","#98745e"),helmetT=material("helmet-t","#77765e",.6,.25),helmetCT=material("helmet-ct","#526e78",.6,.25),rifleMat=material("rifle-metal","#1a2228",.32,.7);
   const beamT=material("beam-t","#9acdf0",.2,0,"#47799a",.09),beamCT=material("beam-ct","#f3d9a1",.2,0,"#927446",.09),selectionT=material("selection-t","#ff8b72",.3,.15,"#8c3d32"),selectionCT=material("selection-ct","#5aa9ff",.3,.15,"#28659a"),healthT=material("health-t","#ff6b68",.2,0,"#71322e"),healthCT=material("health-ct","#5aa9ff",.2,0,"#1b4e76");
   const staticMeshes=[],bots=new Map();let worldId="";
-  const activeFlashlight=new B.SpotLight("active-agent-flashlight",new B.Vector3(0,1.2,0),new B.Vector3(1,-.08,0),Math.PI/10,18,scene);activeFlashlight.range=25;activeFlashlight.intensity=.82;activeFlashlight.setEnabled(false);
+  const activeFlashlight=new B.SpotLight("active-agent-flashlight",new B.Vector3(0,1.2,0),new B.Vector3(1,-.08,0),Math.PI/10,18,scene);activeFlashlight.range=25;activeFlashlight.intensity=.82;activeFlashlight.setEnabled(false); const selectionRing=B.MeshBuilder.CreateTorus("selected-agent-ring",{diameter:1.55,thickness:.045,tessellation:16},scene);selectionRing.material=selectionT;selectionRing.position.y=.045;selectionRing.isPickable=false;selectionRing.setEnabled(false); const healthBar=B.MeshBuilder.CreateBox("selected-agent-health",{width:1,height:.07,depth:.08},scene);healthBar.material=healthT;healthBar.isPickable=false;healthBar.setEnabled(false);
   const keep=mesh=>{staticMeshes.push(mesh);return mesh;};
   const box=(name,x,y,z,w,h,d,mat)=>{const m=keep(B.MeshBuilder.CreateBox(name,{width:Math.max(.05,w),height:Math.max(.05,h),depth:Math.max(.05,d)},scene));m.position.set(x,y,z);m.material=mat;m.isPickable=false;return m;};
   const ground=keep(B.MeshBuilder.CreateGround("blacksite-floor",{width:180,height:110,subdivisions:2},scene));ground.material=floorMat;ground.position.y=0;
@@ -94,9 +94,7 @@ export function createSandbox3DRenderer(B, canvas, {mobile=false}={}) {
     part("rifle",B.MeshBuilder.CreateBox("rifle",{width:1.05,height:.085,depth:.13},scene),.55,1.28,0,rifleMat);
     const beam=part("flashlight-beam",B.MeshBuilder.CreateCylinder("flashlight-beam",{height:agent.flashlight?.range??25,diameterTop:.04,diameterBottom:2*(agent.flashlight?.range??25)*Math.tan((agent.flashlight?.coneAngle??Math.PI/10)/2),tessellation:10,sideOrientation:B.Mesh.DOUBLESIDE},scene),(agent.flashlight?.range??25)/2,1.2,0,team?beamCT:beamT);
     beam.rotation.z=-Math.PI/2;beam.isPickable=false;
-    const ring=B.MeshBuilder.CreateTorus("selection-"+agent.id,{diameter:1.55,thickness:.045,tessellation:16},scene);ring.parent=root;ring.position.y=.045;ring.material=team?selectionCT:selectionT;ring.setEnabled(false);
-    const health=part("health-bar",B.MeshBuilder.CreateBox("health-bar",{width:1,height:.07,depth:.08},scene),0,2.25,0,team?healthCT:healthT);
-    return {root,legs,arms,beam,ring,health,agent};
+    return {root,legs,arms,beam,agent};
   }
   function mergeStaticGeometry(){
     const groups=new Map();
@@ -126,7 +124,7 @@ export function createSandbox3DRenderer(B, canvas, {mobile=false}={}) {
   function render(snapshot,sim,alpha=1,getPosition=(_,p)=>p,getMotion=()=>({vx:0,vz:0}),selectedId=null){
     if(!snapshot||!sim)return;
     const now=performance.now()/1000;
-    let selectedFlashlightAgent=null;
+    let selectedFlashlightAgent=null,selectedBot=null;
     for(const a of snapshot.agents){
       const b=bots.get(a.id);if(!b)continue;
       b.root.setEnabled(a.alive);if(!a.alive)continue;
@@ -140,11 +138,9 @@ export function createSandbox3DRenderer(B, canvas, {mobile=false}={}) {
       b.arms[0].rotation.z=-.22+(moving?Math.sin(gait+Math.PI)*.18:0);
       b.arms[1].rotation.z=.22+(moving?Math.sin(gait)*.18:0);
       b.root.position.y=Math.sin(now*2.4+a.id.length)*.018;
-      b.health.scaling.x=Math.max(.02,a.health/Math.max(1,a.maxHealth));
-      b.ring.setEnabled(a.id===selectedId);
-      if(a.id===selectedId)selectedFlashlightAgent=a;
+      if(a.id===selectedId){selectedFlashlightAgent=a;selectedBot=b;selectionRing.material=a.team==="CT"?selectionCT:selectionT;healthBar.material=a.team==="CT"?healthCT:healthT;selectionRing.position.set(b.root.position.x,.045,b.root.position.z);healthBar.position.set(b.root.position.x,2.25,b.root.position.z);healthBar.scaling.x=Math.max(.02,a.health/Math.max(1,a.maxHealth));selectionRing.setEnabled(true);healthBar.setEnabled(true);}
     }
-    if(selectedFlashlightAgent?.flashlight?.equipped&&selectedFlashlightAgent.flashlight.enabled){const a=selectedFlashlightAgent,b=bots.get(a.id),angle=Number.isFinite(a.facingAngle)?a.facingAngle:0;activeFlashlight.position.set(b.root.position.x+Math.cos(angle)*.35,1.2,b.root.position.z+Math.sin(angle)*.35);activeFlashlight.direction.set(Math.cos(angle),-.08,Math.sin(angle));activeFlashlight.range=a.flashlight.range??25;activeFlashlight.angle=Math.min(a.flashlight.coneAngle??Math.PI/10,Math.PI/10);activeFlashlight.diffuse=a.team==="CT"?new B.Color3(.48,.72,1):new B.Color3(1,.76,.45);activeFlashlight.setEnabled(true);}else activeFlashlight.setEnabled(false);
+    if(!selectedBot){selectionRing.setEnabled(false);healthBar.setEnabled(false);} if(selectedFlashlightAgent?.flashlight?.equipped&&selectedFlashlightAgent.flashlight.enabled){const a=selectedFlashlightAgent,b=bots.get(a.id),angle=Number.isFinite(a.facingAngle)?a.facingAngle:0;activeFlashlight.position.set(b.root.position.x+Math.cos(angle)*.35,1.2,b.root.position.z+Math.sin(angle)*.35);activeFlashlight.direction.set(Math.cos(angle),-.08,Math.sin(angle));activeFlashlight.range=a.flashlight.range??25;activeFlashlight.angle=Math.min(a.flashlight.coneAngle??Math.PI/10,Math.PI/10);activeFlashlight.diffuse=a.team==="CT"?new B.Color3(.48,.72,1):new B.Color3(1,.76,.45);activeFlashlight.setEnabled(true);}else activeFlashlight.setEnabled(false);
     scene.render();
   }
   window.addEventListener("resize",()=>engine.resize(),{passive:true});
