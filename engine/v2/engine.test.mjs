@@ -2145,6 +2145,6 @@ test('bot AK-74 grip sync runs after each skeletal pose and is removed with its 
  const engine=await readFile(new URL('./engine.js',import.meta.url),'utf8');
  assert.match(engine,/import \{ attachBotAK74, syncBotAK74Grip \}/);
  assert.match(engine,/scene\.onBeforeRenderObservable\.add\(\(\)=>\{/);
- assert.match(engine,/syncBotAK74Grip\(BABYLON,botGripState\)/);
+ assert.match(engine,/poseBotSupportHand\(BABYLON,botGripState\)/);\n assert.match(engine,/syncBotAK74Grip\(BABYLON,botGripState\)/);
  assert.match(engine,/root\.onDisposeObservable\.add\(\(\)=>scene\.onBeforeRenderObservable\.remove\(gripSync\)\)/);
 });
