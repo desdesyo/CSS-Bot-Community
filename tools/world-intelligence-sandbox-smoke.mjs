@@ -50,7 +50,7 @@ try {
       obstacles: s.world.obstacles.length, objectives: s.world.objectives.map(o => o.id).sort(),
       canvas: { width: rect.width, height: rect.height },
       paused: !s.running, round: s.round, score: s.score,
-      scoreboard: { t: document.querySelector("#scoreT")?.textContent, ct: document.querySelector("#scoreCT")?.textContent, waveform: Boolean(document.querySelector("#teamWaveform")), victoryHidden: document.querySelector("#teamVictoryBanner")?.hidden },
+      scoreboard: { t: document.querySelector("#scoreT")?.textContent, ct: document.querySelector("#scoreCT")?.textContent, waveform: Boolean(document.querySelector("#teamWaveform")), victoryHidden: document.querySelector("#teamVictoryBanner")?.hidden }, roundClock: document.querySelector("#roundClock")?.textContent,
       scenarioId: sim.scenarioId,
       renderMode: window.__SOLO_SANDBOX_RENDER_MODE__ ?? null,
       renderDiagnostics: window.__SOLO_SANDBOX_RENDER__ ?? null,
