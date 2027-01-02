@@ -82,6 +82,10 @@ export function syncBotAK74Grip(B,bot){
   right.computeWorldMatrix(true);
   const inverse=root.getWorldMatrix().clone().invert();
   const gripLocal=B.Vector3.TransformCoordinates(right.getAbsolutePosition(),inverse);
+  // The wrist pivot is not the palm contact point. Use one fixed anatomical offset for every rig.
+  const gripOffset=new B.Vector3(-.12,.08,-.04);
+  gripLocal.addInPlace(gripOffset);
+  bot.weapons.gripMountOffset={x:gripOffset.x,y:gripOffset.y,z:gripOffset.z};
   holder.position.copyFrom(gripLocal);
   holder.rotationQuaternion=B.Quaternion.RotationAxis(B.Axis.X,-(bot.weaponKick||0));
   holder.computeWorldMatrix(true);

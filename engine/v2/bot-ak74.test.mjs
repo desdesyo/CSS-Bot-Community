@@ -32,6 +32,8 @@ test('weapon model uses pistol-grip origin, muzzle-brake and lower-handguard anc
 test('all bots use one fixed right-hand grip mount; no shoulder midpoint or per-bot scale fitting',()=>{
  assert.match(source,/export function syncBotAK74Grip/);
  assert.match(source,/TransformCoordinates\(right\.getAbsolutePosition\(\),inverse\)/);
+ assert.match(source,/const gripOffset=new B\.Vector3\(-\.12,\.08,-\.04\)/);
+ assert.match(source,/gripLocal\.addInPlace\(gripOffset\)/);
  assert.match(source,/holder\.position\.copyFrom\(gripLocal\)/);
  assert.match(source,/holder\.rotationQuaternion=B\.Quaternion\.RotationAxis/);
  assert.doesNotMatch(source,/leftShoulder|rightShoulder|gripScale/);

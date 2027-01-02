@@ -116,7 +116,7 @@ try{
     ...(!bot.rightHand?['right hand node missing']:[]),
     ...(!bot.leftHand?['left hand node missing']:[]),
     ...(!bot.supportHandIK?['support-arm IK did not converge']:[]),
-    ...(!(Number.isFinite(bot.handDistance)&&bot.handDistance<.12)?['grip distance >= 0.12m']:[]),
+    ...(!(Number.isFinite(bot.handDistance)&&bot.handDistance<.18)?['grip distance >= 0.18m']:[]),
     ...(!(Number.isFinite(bot.supportHandDistance)&&bot.supportHandDistance<.25)?['support-hand distance >= 0.25m']:[]),
     ...(!(Number.isFinite(bot.muzzleDistance)&&bot.muzzleDistance<1.5)?['muzzle distance >= 1.5m']:[]),
     ...(!(bot.muzzleForwardDot>.85)?['muzzle axis is not facing bot forward']:[])
