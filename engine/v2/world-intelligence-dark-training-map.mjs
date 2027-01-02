@@ -9,7 +9,7 @@ export function createDarkTrainingScenario(seed=20270102) {
   for(let i=0;i<6;i++){
     const role=roles[i%roles.length],weapon=weapons[i%weapons.length];
     const z=43+(i%4)*8;
-    agents.push({id:"T-"+String(i+1).padStart(2,"0"),team:"T",role,weapon,position:{x:7+(i%2)*3,z},sightRadius:22,speed:4.2,ordnance:{he:1,smoke:1,flash:1},flashlight:{equipped:true,enabled:true,range:25,coneAngle:Math.PI/10},facingAngle:0});
+    agents.push({id:"T-"+String(i+1).padStart(2,"0"),team:"T",role,weapon,position:{x:31+(i%2)*3,z},sightRadius:22,speed:4.2,ordnance:{he:1,smoke:1,flash:1},flashlight:{equipped:true,enabled:true,range:25,coneAngle:Math.PI/10},facingAngle:0});
     agents.push({id:"CT-"+String(i+1).padStart(2,"0"),team:"CT",role,weapon,position:{x:173-(i%2)*3,z},sightRadius:22,speed:4.2,ordnance:{he:1,smoke:1,flash:1},flashlight:{equipped:true,enabled:true,range:25,coneAngle:Math.PI/10},facingAngle:Math.PI});
   }
   const obstacles=[];
@@ -56,12 +56,12 @@ export function createDarkTrainingScenario(seed=20270102) {
   add("barrier",54,83,2,8,"trench-pipe-a"); add("barrier",73,78,2,8,"trench-pipe-b");
   add("cover",60,91,11,2,"trench-pump-cover"); add("crate",77,88,5,4,"trench-toolbox");
   add("door",43,80,2,8,"trench-access",{open:true});
-  // South-west server vault: offset chambers and server racks, deep shadow pockets.
-  add("wall",9,72,2,25,"vault-west"); add("wall",9,72,27,2,"vault-north");
-  add("wall",34,72,2,10,"vault-east-upper"); add("wall",34,89,2,8,"vault-east-lower"); add("wall",9,95,27,2,"vault-south");
-  add("darkness",12,76,19,16,"vault-blackout");
-  add("container",14,78,4,12,"server-rack-a"); add("container",23,78,4,12,"server-rack-b");
-  add("cover",28,87,4,2,"vault-console"); add("door",34,82,2,7,"vault-door",{open:true});
+  // South-central server vault: a second objective chamber balanced against the reactor.
+  add("wall",91,72,2,25,"vault-west"); add("wall",91,72,27,2,"vault-north");
+  add("wall",116,72,2,10,"vault-east-upper"); add("wall",116,89,2,8,"vault-east-lower"); add("wall",91,95,27,2,"vault-south");
+  add("darkness",94,76,19,16,"vault-blackout");
+  add("container",96,78,4,12,"server-rack-a"); add("container",105,78,4,12,"server-rack-b");
+  add("cover",110,87,4,2,"vault-console"); add("door",116,82,2,7,"vault-door",{open:true});
   // East lower maintenance workshop, broken partition maze and scattered cover.
   add("wall",119,62,2,36,"workshop-west"); add("wall",119,62,42,2,"workshop-north");
   add("wall",159,62,2,36,"workshop-east"); add("wall",119,96,17,2,"workshop-southwest");
@@ -80,6 +80,6 @@ export function createDarkTrainingScenario(seed=20270102) {
   // Two objective chambers are physically different: reactor controls vs server core.
   return {seed,width:180,height:110,agents,obstacles,objectives:[
     {id:"A",position:{x:102,z:29},captureRadius:4,captureTime:999},
-    {id:"B",position:{x:22,z:85},captureRadius:4,captureTime:999}
+    {id:"B",position:{x:104,z:85},captureRadius:4,captureTime:999}
   ],eventInterval:12,autoEvents:false,roundMode:"demolition",roundOptions:{bombTimer:45,plantDuration:3.2,defuseDuration:5,spacing:9,refreshSeconds:2.4},scenarioId:"subterranean-blacksite-v2",mapVersion:"subterranean-blacksite/v2"};
 }
