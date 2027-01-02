@@ -71,7 +71,8 @@ canvas{display:block;width:100%;height:auto;aspect-ratio:1.55;touch-action:manip
 </div>
 <script type="module">
 import { TacticalSandbox } from "./world-intelligence-sandbox-core.mjs?v=20270102-blacksite-v2";
-import { createDarkTrainingScenario } from "./world-intelligence-dark-training-map.mjs?v=20270102-blacksite-v2";\nimport { createSandbox3DRenderer } from "./world-intelligence-sandbox-3d.mjs?v=20270102-blacksite-3d-r1";
+import { createDarkTrainingScenario } from "./world-intelligence-dark-training-map.mjs?v=20270102-blacksite-v2";
+import { createSandbox3DRenderer } from "./world-intelligence-sandbox-3d.mjs?v=20270102-blacksite-3d-r1";
 import { SandboxEventAnalytics } from "./world-intelligence-event-analytics.mjs?v=20270102-event-analytics-r1";
 const eventAnalytics=new SandboxEventAnalytics();
 const $=id=>document.getElementById(id),canvas=$("map");
@@ -274,7 +275,8 @@ function draw(snap=latestSnapshot,alpha=interpolationAlpha){if(!snap)return;rend
      if(o.kind==="cover"){terrain.strokeStyle="#c2c2b5";terrain.lineWidth=1;terrain.beginPath();terrain.moveTo(x+2,z+hh/2);terrain.lineTo(x+ww-2,z+hh/2);terrain.stroke();}
     }
    }
-   // No parked-car or tree dressing: the setting is a sealed underground complex.\n   // Project the static city scene once. Re-projecting 18×11 terrain tiles and all
+   // No parked-car or tree dressing: the setting is a sealed underground complex.
+   // Project the static city scene once. Re-projecting 18×11 terrain tiles and all
    // building volumes on every animation frame was overwhelming mobile GPUs/CPUs.
    projectedSceneCanvas=document.createElement("canvas");projectedSceneCanvas.width=w;projectedSceneCanvas.height=h;
    const mainContext=ctx;ctx=projectedSceneCanvas.getContext("2d");ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,w,h);
