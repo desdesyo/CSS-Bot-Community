@@ -54,7 +54,7 @@ test('game exposes profiler through the runtime HUD without a legacy-rifle A/B c
   const entry=await readFile(new URL('./index.html',import.meta.url),'utf8');
   assert.match(engine,/createPerformanceHud/);
   assert.match(engine,/mobile-profiler-r2/);
-  assert.match(entry,/engine\.js\?v=20270102-bot-ragdoll-r2/);
+  assert.match(entry,/engine\.js\?v=20270102-bot-ragdoll-r4/);
   assert.match(engine,/BABYLON:B,engine,scene,state,canvas/);
   assert.doesNotMatch(engine,/AK74_DIAGNOSTIC_OFF|legacy rifle/);
   assert.match(engine,/perfHud\?\.update\(now\)/);
