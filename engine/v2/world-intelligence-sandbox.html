@@ -434,7 +434,7 @@ function frame(now){
    else draw(latestSnapshot,interpolationAlpha);
    lastCanvasDraw=now;
   }
- }
+ }else if(renderer3D&&latestSnapshot&&now-lastCanvasDraw>=1000/15){recordSandboxPerformance(1);renderer3D.render(latestSnapshot,sim,1,(id,p)=>interpolatedAgentPosition(id,p,1),()=>({vx:0,vz:0}),selected);lastCanvasDraw=now;}
  requestAnimationFrame(frame);
 }
 function startSimulation(){if(!sim.running){sim.start();render();}}
