@@ -229,6 +229,16 @@ test("all optional visual overlays have independent controls and duplicate agent
  assert.match(moduleScript,/\$\("healthBars"\)\.checked/);
  assert.match(moduleScript,/\$\("labels"\)\.checked/);
 });
+test("monitoring controls live outside the clipped map viewport and sound reactions stay visible",()=>{
+ const stage=html.indexOf('<div class="stage">'),legend=html.indexOf('<div class="legend">');
+ assert.ok(stage>=0&&legend>stage);
+ assert.match(html,/<\/div>\s*<\/div>\s*<div class="legend">/);
+ assert.match(moduleScript,/CANVAS_RENDER_INTERVAL_MS=1000\/\(CONSTRAINED_DEVICE\?30:60\)/);
+ assert.match(moduleScript,/sound-contact-heard/);
+ assert.match(moduleScript,/sound-investigation-started/);
+ assert.match(moduleScript,/marker\.age\/marker\.ttl/);
+});
+
 test("simulation and canvas cadence are bounded to avoid catch-up rendering spikes",()=>{
  assert.match(moduleScript,/FIXED_STEP_SECONDS=\.1/);
  assert.match(moduleScript,/UI_REFRESH_MS=200/);
