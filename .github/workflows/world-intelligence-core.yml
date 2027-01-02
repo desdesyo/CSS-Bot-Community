@@ -1,4 +1,4 @@
-name: SOLO World Intelligence Core # blacksite-v2 regression rerun 2
+name: SOLO World Intelligence Core # blacksite-v2 post-merge CI trigger
 on:
   pull_request:
     paths:
