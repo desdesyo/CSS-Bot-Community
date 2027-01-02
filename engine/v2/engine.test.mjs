@@ -1669,7 +1669,7 @@ test('Poison River runtime and geometry imports bust stale browser caches',async
  const workbench=await readFile(new URL('./poison-river-workbench.html',import.meta.url),'utf8');
  const blueprint=await readFile(new URL('./poison-river-stage1-blueprint.mjs',import.meta.url),'utf8');
  assert.match(engine,/engine-core\.mjs\?v=20261201-ramp-arrow-escape-r2/);
- assert.match(engine,/poison-river-worldforge\.mjs\?v=worldforge-iteration-01-r53/);
+ assert.match(engine,/poison-river-worldforge\.mjs\?v=worldforge-iteration-01-r54/);
  assert.match(engine,/state\.poisonExposureSeconds=0/);
  assert.match(engine,/player-toxic-water-damage/);
  assert.match(engine,/bot-toxic-water-damage/);
@@ -1679,7 +1679,7 @@ test('Poison River runtime and geometry imports bust stale browser caches',async
  assert.match(engine,/faction:z<0\?'T':'CT'/);
  assert.match(engine,/headshot\?100:34/);
  assert.match(engine,/right mountain tunnel/);
- assert.match(index,/engine\.js\?v=20270102-ak74-fixed-mount-r3/);
+ assert.match(index,/engine\.js\?v=20270102-poison-river-runtime-r4/);
  assert.match(workbench,/poison-river-worldforge\.mjs\?v=blueprint-iteration-01-r7&iteration=01/);
  assert.ok(blueprint.includes('logs/IMG_20261205_193101.jpg'),"the authoritative blueprint register must retain the user's topology reference");
  assert.match(blueprint,/role: 'topology-reference'/);
@@ -1700,7 +1700,7 @@ test('Stage 1 forest grounds spruce trunks and keeps trees visible near site edg
 test('Stage 1 installs exactly one flashlight and exposes its audit hook',async()=>{
  const runtime=await readFile(new URL('./poison-river-stage1-runtime.mjs',import.meta.url),'utf8');
  const environment=await readFile(new URL('./poison-river-stage1-environment.mjs',import.meta.url),'utf8');
- assert.match(runtime,/poison-river-stage1-environment\.mjs\?v=stage1-flashlight-wired-r4/);
+ assert.match(runtime,/poison-river-stage1-environment\.mjs\?v=stage1-flashlight-wired-r5/);
  // A second call would stack two lights and two buttons, and the touch button would switch only one.
  assert.equal((runtime+environment).match(/(?<!function )setupTunnelAndFlashlight\(B,scene\)/g).length,1);
  assert.match(environment,/window\.__SOLO_FLASHLIGHT_AUDIT__=flashlightAudit/);
@@ -1711,7 +1711,7 @@ test('Stage 1 QA camera clears rotation quaternion before applying Euler view an
 });
 test('Stage 1 runtime entry imports the cache-busted forest/flashlight runtime module',async()=>{
  const engine=await readFile(new URL('./engine.js',import.meta.url),'utf8');
- assert.match(engine,/poison-river-stage1-runtime\.mjs\?v=stage1-flashlight-wired-r11/);
+ assert.match(engine,/poison-river-stage1-runtime\.mjs\?v=stage1-flashlight-wired-r12/);
 });
 test('Stage 1 forest audit reads canonical blockers and verifies real spatial render batches', async()=>{
  const engine=await readFile(new URL('./engine.js',import.meta.url),'utf8');
@@ -1908,7 +1908,7 @@ test('HUD repair r2 keeps the FPS rail, ammo counter and weapon controls in thei
   assert.match(css, /#weaponPrev,#weaponNext\{\s*left:22px!important;\s*bottom:/);
   assert.match(css, /#weaponNext\{left:calc\(22px \+ 118px - 34px\)!important\}/);
   assert.match(html, /hud-v3\.css\?v=20261205-noclip-camera-r1/);
-  assert.match(html, /engine\.js\?v=20270102-ak74-fixed-mount-r3/);
+  assert.match(html, /engine\.js\?v=20270102-poison-river-runtime-r4/);
 });
 
 

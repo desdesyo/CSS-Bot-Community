@@ -14,7 +14,7 @@ on:
       - "engine/v2/engine.test.mjs"
       - "engine/v2/poison-river-layout.mjs"
       - "engine/v2/poison-river-layout.test.mjs"
-      - "engine/v2/poison-river-source-stream.test.mjs"
+      - "engine/v2/poison-river-source-stream.test.mjs engine/v2/poison-river-toxic-water.test.mjs engine/v2/poison-river-ground.test.mjs"
       - "engine/v2/poison-river-stage1-runtime.mjs"
       - "engine/v2/poison-river-stage1-forest.mjs"
       - "engine/v2/poison-river-stage1-forest.test.mjs"
@@ -29,6 +29,9 @@ on:
       - "engine/v2/wg2-city-v3.test.mjs"
       - "tools/poison-river-browser-smoke.test.mjs"
       - "engine/v2/poison-river-worldforge.mjs"
+      - "engine/v2/poison-river-toxic-water.test.mjs"
+      - "engine/v2/poison-river-ground.mjs"
+      - "engine/v2/poison-river-ground.test.mjs"
       - "engine/v2/poison-river-blueprint-contract.mjs"
       - "engine/v2/poison-river-blueprint-v1.mjs"
       - "engine/v2/poison-river-stage1-author-geometry.mjs"
@@ -57,6 +60,9 @@ on:
       - "engine/v2/wg2-city-v3.test.mjs"
       - "tools/poison-river-browser-smoke.test.mjs"
       - "engine/v2/poison-river-worldforge.mjs"
+      - "engine/v2/poison-river-toxic-water.test.mjs"
+      - "engine/v2/poison-river-ground.mjs"
+      - "engine/v2/poison-river-ground.test.mjs"
       - "engine/v2/poison-river-blueprint-contract.mjs"
       - "engine/v2/poison-river-blueprint-v1.mjs"
       - "engine/v2/poison-river-stage1-author-geometry.mjs"
@@ -99,6 +105,8 @@ jobs:
           exit 1
       - name: Run live Poison River gameplay, noclip and traversal smoke
         run: node tools/poison-river-main-runtime-smoke.mjs
+      - name: Run mobile Poison River gameplay and WebGL ground shader smoke
+        run: SOLO_POISON_RIVER_MOBILE=1 node tools/poison-river-main-runtime-smoke.mjs
       - name: Capture Poison River visual review angles
         run: node tools/poison-river-preview-capture.mjs
       - name: Preserve primary author drawings with map review evidence
