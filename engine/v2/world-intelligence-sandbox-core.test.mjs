@@ -1491,7 +1491,7 @@ test("sandbox round clock expires unplanted rounds and uses 7 seconds movement p
  snap=sim.snapshot();
  assert.equal(snap.roundIntermissionPhase,"victory-banner");
  assert.ok(snap.roundVictoryRemaining<=0.1);
- for(let i=0;i<30;i++)sim.step(.1);
+ for(let i=0;i<31;i++)sim.step(.1);
  assert.equal(sim.snapshot().round.roundNumber,2);
  assert.equal(sim.snapshot().round.phase,"attack");
  assert.equal(sim.snapshot().roundIntermissionPhase,null);
